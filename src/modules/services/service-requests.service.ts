@@ -146,7 +146,7 @@ export async function listServiceRequestsForActor(actor: Actor) {
     return prisma.serviceRequest.findMany({
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: { serviceType: { include: { unit: true } }, history: true },
+      include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } }, history: true },
     });
   }
   const unitIds = actor.assignments
@@ -165,6 +165,6 @@ export async function listServiceRequestsForActor(actor: Actor) {
     },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { serviceType: { include: { unit: true } }, history: true },
+    include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } }, history: true },
   });
 }

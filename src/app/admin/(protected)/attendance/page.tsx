@@ -30,6 +30,11 @@ export default async function AdminAttendance({
         { familyId: { in: familyIds.length ? familyIds : ["none"] } },
       ],
     },
+    include: {
+      campus: { select: { key: true } },
+      unit: { select: { campus: { select: { key: true } } } },
+      family: { select: { campus: { select: { key: true } } } },
+    },
     orderBy: { startsAt: "desc" },
     take: 100,
   });
@@ -51,7 +56,9 @@ export default async function AdminAttendance({
             <select name="programId" required defaultValue={program ?? ""} className="mt-1 w-full rounded-md border border-slate-300 p-2">
               <option value="">Select program</option>
               {programs.map((item) => (
-                <option key={item.id} value={item.id}>{item.title} ({item.scope.toLowerCase()})</option>
+                <option key={item.id} value={item.id}>
+                  {item.title} ({item.campus?.key ?? item.unit?.campus.key ?? item.family?.campus.key ?? "Both campuses"} · {item.scope.toLowerCase()})
+                </option>
               ))}
             </select>
           </label>
@@ -85,6 +92,7 @@ export default async function AdminAttendance({
                   <div>
                     <p className="font-medium">{session.title ?? session.program.title}</p>
                     <p className="text-xs text-slate-500">
+                      {session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both campuses"} ·{" "}
                       {session.status.toLowerCase()} · {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
                       {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
                     </p>

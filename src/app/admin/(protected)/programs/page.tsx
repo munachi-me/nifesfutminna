@@ -44,7 +44,13 @@ export default async function AdminPrograms({
   const [programs, campuses, units, families, dcgGroups] = await Promise.all([
     prisma.program.findMany({
       where: scopeFilter,
-      include: { unit: true, family: { include: { identity: true } }, dcgGroup: true, _count: { select: { registrations: true, attendanceSessions: true } } },
+      include: {
+        campus: { select: { key: true, name: true } },
+        unit: { include: { campus: { select: { key: true, name: true } } } },
+        family: { include: { identity: true, campus: { select: { key: true, name: true } } } },
+        dcgGroup: { include: { campus: { select: { key: true, name: true } } } },
+        _count: { select: { registrations: true, attendanceSessions: true } },
+      },
       orderBy: { startsAt: "desc" },
       take: 100,
     }),
@@ -100,7 +106,8 @@ export default async function AdminPrograms({
                       <StatusBadge status={program.status} />
                     </div>
                     <p className="mt-1 text-xs text-[var(--app-text-muted)]">
-                      {program.scope.toLowerCase()} · {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"} ·{" "}
+                      {program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both campuses"} ·{" "}
+                      {program.scope.toLowerCase()} · {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide"} ·{" "}
                       {program.startsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} · {program.venue ?? "Venue not set"}
                     </p>
                     <p className="mt-1 text-xs text-[var(--app-text-subtle)]">{program._count.registrations} registrations · {program._count.attendanceSessions} attendance sessions</p>

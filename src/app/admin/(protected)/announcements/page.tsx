@@ -108,6 +108,8 @@ export default async function AdminAnnouncements({
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{richTextToPlainText(announcement.body, 220)}</p>
                     <p className="mt-1 text-xs text-[var(--app-text-subtle)]">
+                      {announcement.campus?.key ?? announcement.unit?.campus.key ?? announcement.family?.campus.key ?? announcement.dcgGroup?.campus.key ?? "Both campuses"} ·{" "}
+                      {announcement.unit?.name ?? announcement.family?.identity.name ?? announcement.dcgGroup?.name ?? "Campus-wide"} ·{" "}
                       {announcement.audience.toLowerCase().replaceAll("_", " ")} · {announcement.createdAt.toLocaleDateString("en-NG")}
                       {announcement.expiresAt ? ` · expires ${announcement.expiresAt.toLocaleDateString("en-NG")}` : ""}
                       {announcement.programId ? " · linked to a program" : ""}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-05 (campus grouping and editor fix)
+
+- Grouped the admin Units page into the nine canonical units, each showing its GK and Bosso group separately.
+- Grouped the admin Families page into the five cohort families, each showing its GK and Bosso group separately.
+- Added campus labels to programs, announcements, attendance sessions, service requests and report summaries.
+- Fixed the rich text preview sanitizer so it processes the parsed body instead of replacing the document element.
+- Added a favicon and a regression test for the Super Administrator content editors.
+
 ## 0.4.0 — 2026-12-05 (deletion controls and scrollbars)
 
 - Styled all scrollbars with transparent tracks and translucent theme-aware thumbs.

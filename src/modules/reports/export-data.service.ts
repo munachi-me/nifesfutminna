@@ -542,7 +542,9 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
           unit._count.memberships,
           unit._count.programs,
         ]),
-        summary: [`${units.length} unit(s).`],
+        summary: [
+          `${new Set(units.map((unit) => unit.key)).size} unit type(s) across ${new Set(units.map((unit) => unit.campusId)).size} campus(es).`,
+        ],
       };
     }
 
@@ -573,7 +575,9 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
           family.isActive ? "Yes" : "No",
           family._count.memberships,
         ]),
-        summary: [`${families.length} campus family group(s).`],
+        summary: [
+          `${new Set(families.map((family) => family.familyIdentityId)).size} family cohort(s) across ${new Set(families.map((family) => family.campusId)).size} campus(es).`,
+        ],
       };
     }
 

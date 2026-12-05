@@ -42,7 +42,7 @@ export default async function AdminServices({
               <p className="text-xs text-slate-500">
                 Status: {request.status.toLowerCase().replaceAll("_", " ")}
                 {request.eventDateTime ? ` · Event ${request.eventDateTime.toISOString().slice(0, 16).replace("T", " ")}` : ""}
-                {request.serviceType.unit ? ` · ${request.serviceType.unit.name}` : ""}
+                {request.serviceType.unit ? ` · ${request.serviceType.unit.name} (${request.serviceType.unit.campus.key})` : ""}
               </p>
               <form action={reviewServiceRequestAction} className="mt-2 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="requestId" value={request.id} />

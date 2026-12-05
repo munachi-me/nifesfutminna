@@ -27,7 +27,13 @@ export const metadata: Metadata = {
     "The campus fellowship of the Nigeria Fellowship of Evangelical Students at the Federal University of Technology, Minna. Reaching and discipling students at Gidan Kwano and Bosso.",
   applicationName: "NIFES FUTMinna",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/nifes-logo.png", apple: "/nifes-logo.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48 64x64" },
+      { url: "/nifes-logo.png", type: "image/png", sizes: "500x500" },
+    ],
+    apple: "/nifes-logo.png",
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
