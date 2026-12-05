@@ -29,7 +29,7 @@ The seed is idempotent and never creates fake members.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint with `next/core-web-vitals` and TypeScript rules |
 | `npm test` | Vitest unit tests |
-| `npm run test:e2e` | Playwright smoke tests |
+| `npm run test:e2e` | Playwright smoke, auth, theme and responsive tests |
 | `npm run db:migrate` / `db:deploy` / `db:seed` / `db:generate` | Prisma workflows |
 
 ## Structure
@@ -37,6 +37,7 @@ The seed is idempotent and never creates fake members.
 - `src/app/(public)` — public site: home, about, beliefs, programs, campuses, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
 - `src/app/(auth)` — login, registration, password reset.
 - `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
+- `src/components/dashboard` — shared member/admin shell, theme toggle and icon set. The authenticated UI supports light/dark themes; see `docs/UI_AND_THEMING.md`.
 - `src/app/admin` — administrator login plus the protected unified administration area, scoped by permissions rather than route hiding: campus, members, applications, units, families, leadership, DCG, programs, announcements, attendance, services, deletion requests, audit, settings and system.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
@@ -64,7 +65,7 @@ The seed is idempotent and never creates fake members.
 
 ## Documentation
 
-`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
+`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/UI_AND_THEMING.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
 
 ## Deployment
 

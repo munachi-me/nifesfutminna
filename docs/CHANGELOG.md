@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.6 — 2026-12-05 (authenticated UI and light/dark themes)
+
+- Redesigned the shared member and admin shell: fixed desktop sidebar, collapsible icon rail, mobile drawer, sticky top bar, breadcrumb, page title, notifications and profile menu.
+- Added a light/dark theme toggle persisted in `localStorage`, applied before paint, with system-preference fallback. Theming is scoped to `.app-theme`; public and auth pages keep their existing identity.
+- Added semantic application colour tokens and dark-safe mappings for legacy Tailwind utilities used by existing admin forms and tables.
+- Reworked the member overview into a focused workspace with upcoming programs, announcements, attendance, fellowship summary, profile strength, pending applications, quick actions and recent notifications.
+- Added role/scope context to the admin overview and standardised page headers, notices and feedback across admin pages.
+- Made the admin member directory responsive: table on desktop, cards on mobile, with preserved contact and gender restrictions.
+- Added Playwright coverage for theme persistence, keyboard toggling, public-site isolation, mobile navigation and desktop sidebar collapse.
+- Documented the UI system in `docs/UI_AND_THEMING.md`.
+
 ## 0.2.5 — 2026-12-05 (system actor attribution)
 
 - Fixed `AuditLog_actorId_fkey` failures when the environment Super Administrator performed audited actions. Audit entries now use `actorId: null`, `actorType: "SYSTEM"` and `actorLabel: "super_admin"`.

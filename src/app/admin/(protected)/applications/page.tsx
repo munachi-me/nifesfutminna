@@ -86,7 +86,7 @@ export default async function AdminApplications({
           <Link
             key={item}
             href={`/admin/applications?status=${item}`}
-            className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${status === item ? "bg-[#17162e] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${status === item ? "bg-[var(--app-brand-solid)] text-white" : "text-slate-600 hover:bg-slate-50"}`}
           >
             {item.toLowerCase()}
           </Link>

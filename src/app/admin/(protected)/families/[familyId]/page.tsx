@@ -89,7 +89,7 @@ export default async function FamilyAdmin({
               <option value="">Select cohort member</option>
               {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
             </select>
-            <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-sm text-white">Set Family Head</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Family Head</button>
           </form>
         ) : null}
       </Card>
@@ -155,7 +155,7 @@ export default async function FamilyAdmin({
               {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.identity.level}L)</option>)}
             </select>
             <input name="reason" required placeholder="Reason" className="rounded-md border border-slate-300 p-1.5 text-sm" />
-            <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-sm text-white">Reassign</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Reassign</button>
           </form>
         </Card>
       ) : null}

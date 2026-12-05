@@ -1,6 +1,6 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { openSessionAction } from "@/app/admin/actions";
@@ -35,13 +35,8 @@ export default async function AdminAttendance({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Attendance</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited.
-        </p>
-      </div>
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      <PageHeader eyebrow="Operations" title="Attendance" description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited." />
+      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       <Card title="Open an attendance session">
         <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">
@@ -67,7 +62,7 @@ export default async function AdminAttendance({
             <input name="title" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
           </label>
           <div className="sm:col-span-2">
-            <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Open session</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Open session</button>
           </div>
         </form>
         <p className="mt-2 text-xs text-slate-400">
@@ -89,7 +84,7 @@ export default async function AdminAttendance({
                     </p>
                     <p className="text-xs text-slate-400">{session._count.records} check-ins · {session._count.corrections} corrections</p>
                   </div>
-                  <a className="text-sm text-[var(--nifes-blue)] hover:underline" href={`/admin/attendance/${session.id}`}>Open</a>
+                  <a className="text-sm text-[var(--app-link)] hover:underline" href={`/admin/attendance/${session.id}`}>Open</a>
                 </div>
               </li>
             ))}

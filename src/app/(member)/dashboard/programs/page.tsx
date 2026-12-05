@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { registerProgramAction } from "../../actions";
 
 export default async function MemberPrograms({
@@ -47,11 +47,14 @@ export default async function MemberPrograms({
   });
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Programs</h1>
-      <p className="text-sm text-slate-600">Campus, unit, family and DCG programs you can attend.</p>
-      {registered ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Registration confirmed.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Could not register ({error}).</p> : null}
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Programs"
+        title="Gather, grow and serve"
+        description="Campus, unit, family and DCG programs available to you."
+      />
+      {registered ? <Notice tone="success">Registration confirmed.</Notice> : null}
+      {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}
       <div className="space-y-3">
         {programs.length === 0 ? <EmptyState message="No upcoming programs for you yet." /> : programs.map((program) => (
           <Card key={program.id} title={program.title}>
@@ -70,7 +73,7 @@ export default async function MemberPrograms({
                 ) : (
                   <form action={registerProgramAction}>
                     <input type="hidden" name="programId" value={program.id} />
-                    <button className="rounded-md bg-[var(--nifes-blue)] px-2.5 py-1 text-xs font-medium text-white">Register</button>
+                    <button className="rounded-lg bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--app-brand-solid-hover)]">Register</button>
                   </form>
                 )
               ) : null}

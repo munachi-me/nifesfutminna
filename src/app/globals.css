@@ -41,19 +41,45 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    background: var(--app-brand-solid, #3b3b98);
+  }
+
+  .btn-primary:hover {
+    background: var(--app-brand-solid-hover, #2a2a72);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50;
+    @apply inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-sm transition;
+    border-color: var(--app-border-strong, #cbd5e1);
+    background: var(--app-surface, #ffffff);
+    color: var(--app-text-secondary, #475569);
+  }
+
+  .btn-secondary:hover {
+    background: var(--app-surface-muted, #f8fafc);
+    color: var(--app-text, #0f172a);
   }
 
   .field {
-    @apply mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10;
+    @apply mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm shadow-sm outline-none transition;
+    border-color: var(--app-border-strong, #cbd5e1);
+    background: var(--app-input, #ffffff);
+    color: var(--app-text, #0f172a);
+  }
+
+  .field::placeholder {
+    color: var(--app-text-subtle, #94a3b8);
+  }
+
+  .field:focus {
+    border-color: var(--app-accent, #e91e8c);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent, #e91e8c) 12%, transparent);
   }
 
   .field-label {
-    @apply block text-sm font-medium text-slate-700;
+    @apply block text-sm font-medium;
+    color: var(--app-text-secondary, #475569);
   }
 
   .auth-label {
@@ -184,5 +210,392 @@
   .public-rise-delay-2,
   .marquee {
     animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Authenticated experience theme
+   Scoped to .app-theme so the public website and auth screens keep their
+   existing visual identity. Theme selection lives on <html data-theme>.
+   -------------------------------------------------------------------------- */
+
+.app-theme {
+  --app-bg: #f4f6fb;
+  --app-surface: #ffffff;
+  --app-surface-raised: #ffffff;
+  --app-surface-muted: #f7f9fc;
+  --app-surface-strong: #eef2f8;
+  --app-border: #e4e9f2;
+  --app-border-strong: #cbd5e1;
+  --app-text: #0f172a;
+  --app-text-secondary: #475569;
+  --app-text-muted: #64748b;
+  --app-text-subtle: #94a3b8;
+  --app-link: #35358f;
+  --app-brand-solid: #3b3b98;
+  --app-brand-solid-hover: #2a2a72;
+  --app-brand-soft: #eef0ff;
+  --app-brand-text: #35358f;
+  --app-accent: #e91e8c;
+  --app-accent-text: #b01360;
+  --app-input: #ffffff;
+  --app-popover: #ffffff;
+  --app-sidebar: #ffffff;
+  --app-sidebar-border: #e7ebf3;
+  --app-sidebar-text: #1e293b;
+  --app-sidebar-muted: #64748b;
+  --app-sidebar-kicker: #94a3b8;
+  --app-sidebar-card: #f7f9fc;
+  --app-sidebar-active: #eef0ff;
+  --app-sidebar-active-text: #2a2a72;
+  --app-sidebar-hover: #f1f5f9;
+  --app-topbar: rgb(255 255 255 / 0.88);
+  --app-footer: rgb(255 255 255 / 0.72);
+  --app-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 18px 44px -30px rgb(15 23 42 / 0.3);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] .app-theme {
+  --app-bg: #0b1020;
+  --app-surface: #121a2c;
+  --app-surface-raised: #172136;
+  --app-surface-muted: #101827;
+  --app-surface-strong: #1c2740;
+  --app-border: #243149;
+  --app-border-strong: #33425e;
+  --app-text: #f1f5fb;
+  --app-text-secondary: #cbd5e1;
+  --app-text-muted: #9aa8bd;
+  --app-text-subtle: #7b8aa1;
+  --app-link: #b4b7ff;
+  --app-brand-solid: #4f46b8;
+  --app-brand-solid-hover: #5b52cc;
+  --app-brand-soft: rgb(99 102 241 / 0.16);
+  --app-brand-text: #c7c9ff;
+  --app-accent: #f0439b;
+  --app-accent-text: #ff8fc4;
+  --app-input: #0f1728;
+  --app-popover: #172136;
+  --app-sidebar: #0d1424;
+  --app-sidebar-border: #1d2a42;
+  --app-sidebar-text: #f1f5fb;
+  --app-sidebar-muted: #9aa8bd;
+  --app-sidebar-kicker: #71809a;
+  --app-sidebar-card: #121c30;
+  --app-sidebar-active: rgb(99 102 241 / 0.18);
+  --app-sidebar-active-text: #d5d6ff;
+  --app-sidebar-hover: #16213a;
+  --app-topbar: rgb(11 16 32 / 0.86);
+  --app-footer: rgb(11 16 32 / 0.72);
+  --app-shadow: 0 1px 2px rgb(0 0 0 / 0.24), 0 20px 48px -32px rgb(0 0 0 / 0.8);
+  color-scheme: dark;
+
+  /* Dark adaptations for the slate scale used across existing pages. */
+  --color-slate-50: #101827;
+  --color-slate-100: #18243a;
+  --color-slate-200: #26344d;
+  --color-slate-300: #3a4b68;
+  --color-slate-400: #7b8aa1;
+  --color-slate-500: #9aa8bd;
+  --color-slate-600: #c2cddd;
+  --color-slate-700: #d8e1ee;
+  --color-slate-800: #e8eef8;
+  --color-slate-900: #f4f7fc;
+  --color-slate-950: #020617;
+  --color-sky-50: rgb(14 165 233 / 0.12);
+  --color-sky-100: rgb(14 165 233 / 0.18);
+  --color-sky-200: rgb(14 165 233 / 0.32);
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+
+  --color-emerald-50: rgb(16 185 129 / 0.12);
+  --color-emerald-100: rgb(16 185 129 / 0.18);
+  --color-emerald-200: rgb(16 185 129 / 0.32);
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-amber-50: rgb(245 158 11 / 0.12);
+  --color-amber-100: rgb(245 158 11 / 0.18);
+  --color-amber-200: rgb(245 158 11 / 0.34);
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-red-50: rgb(239 68 68 / 0.12);
+  --color-red-100: rgb(239 68 68 / 0.18);
+  --color-red-200: rgb(239 68 68 / 0.34);
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-green-50: rgb(34 197 94 / 0.12);
+  --color-green-100: rgb(34 197 94 / 0.18);
+  --color-green-200: rgb(34 197 94 / 0.32);
+  --color-green-700: #86efac;
+  --color-green-800: #bbf7d0;
+}
+
+.app-theme .app-sidebar {
+  background: var(--app-sidebar);
+  color: var(--app-sidebar-text);
+  border-color: var(--app-sidebar-border);
+}
+
+.app-theme .app-logo {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--app-sidebar-border);
+}
+
+.app-theme .app-sidebar-card {
+  background: var(--app-sidebar-card);
+  border-color: var(--app-sidebar-border);
+}
+
+.app-theme .app-sidebar-kicker {
+  color: var(--app-sidebar-kicker);
+}
+
+.app-theme .app-nav-link {
+  color: var(--app-sidebar-muted);
+}
+
+.app-theme .app-nav-link:hover {
+  background: var(--app-sidebar-hover);
+  color: var(--app-sidebar-text);
+}
+
+.app-theme .app-nav-link-active {
+  background: var(--app-sidebar-active);
+  color: var(--app-sidebar-active-text);
+  font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--app-brand-solid);
+}
+
+.app-theme .app-nav-badge {
+  background: color-mix(in srgb, var(--app-accent) 16%, transparent);
+  color: var(--app-accent-text);
+}
+
+.app-theme .app-topbar {
+  background: var(--app-topbar);
+  border-color: var(--app-border);
+}
+
+.app-theme .app-footer {
+  background: var(--app-footer);
+  border-color: var(--app-border);
+  color: var(--app-text-muted);
+}
+
+.app-theme .app-footer a:hover {
+  color: var(--app-text);
+}
+
+.app-theme .app-icon-button {
+  display: inline-flex;
+  height: 38px;
+  width: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--app-text-muted);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.app-theme .app-icon-button.lg\:inline-flex {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .app-theme .app-icon-button.lg\:hidden {
+    display: none;
+  }
+
+  .app-theme .app-icon-button.lg\:inline-flex {
+    display: inline-flex;
+  }
+}
+
+.app-theme .app-icon-button:hover {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.app-theme .app-profile-trigger:hover {
+  background: var(--app-surface-muted);
+}
+
+.app-theme .app-popover {
+  background: var(--app-popover);
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.app-theme .app-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--app-text-secondary);
+}
+
+.app-theme .app-menu-item:hover {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.app-theme .app-menu-danger {
+  color: #dc2626;
+}
+
+.app-theme .app-menu-danger:hover {
+  background: var(--color-red-50);
+  color: var(--color-red-700);
+}
+
+.app-theme .app-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 80;
+  transform: translateY(-6rem);
+  border-radius: 999px;
+  background: var(--app-brand-solid);
+  padding: 0.55rem 1rem;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transition: transform 150ms ease;
+}
+
+.app-theme .app-skip-link:focus {
+  transform: translateY(0);
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-icon-sun {
+  display: block;
+}
+
+html[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+/* Existing pages use utility colours directly. These mappings keep those
+   pages coherent without duplicating a dark variant in every component. */
+.app-theme .app-content .bg-white {
+  background-color: var(--app-surface);
+}
+
+.app-theme .app-content .bg-white\/70 {
+  background-color: color-mix(in srgb, var(--app-surface) 70%, transparent);
+}
+
+.app-theme .app-content .bg-white\/60 {
+  background-color: color-mix(in srgb, var(--app-surface) 60%, transparent);
+}
+
+.app-theme .app-content .bg-white\/50 {
+  background-color: color-mix(in srgb, var(--app-surface) 50%, transparent);
+}
+
+html[data-theme="dark"] .app-theme .app-content .text-red-600 {
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .app-theme .app-content .text-emerald-600 {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .app-theme .app-content .text-green-600 {
+  color: #86efac;
+}
+
+.app-theme .app-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app-theme .app-content select,
+.app-theme .app-content textarea {
+  background-color: var(--app-input);
+  color: var(--app-text);
+  border-color: var(--app-border-strong);
+}
+
+.app-theme .app-content input::placeholder,
+.app-theme .app-content textarea::placeholder {
+  color: var(--app-text-subtle);
+}
+
+.app-theme .app-content select option {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+.app-theme .app-content input[type="checkbox"],
+.app-theme .app-content input[type="radio"] {
+  accent-color: var(--app-brand-solid);
+}
+
+.app-theme .app-content input:focus-visible,
+.app-theme .app-content select:focus-visible,
+.app-theme .app-content textarea:focus-visible {
+  border-color: var(--app-accent);
+  outline: 2px solid color-mix(in srgb, var(--app-accent) 35%, transparent);
+  outline-offset: 1px;
+}
+
+.app-theme .app-content table {
+  color: var(--app-text);
+}
+
+.app-theme .app-content thead {
+  background: var(--app-surface-muted);
+  color: var(--app-text-muted);
+}
+
+.app-theme .app-content tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.app-theme .app-content tbody tr:hover {
+  background: color-mix(in srgb, var(--app-brand-soft) 42%, transparent);
+}
+
+.app-theme .app-content .surface-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.app-theme .app-content .surface-muted {
+  background: var(--app-surface-muted);
+  border: 1px solid var(--app-border);
+}
+
+.app-theme .app-content .text-\[var\(--nifes-blue\)\] {
+  color: var(--app-link);
+}
+
+.app-theme .app-content .bg-\[var\(--nifes-blue\)\] {
+  background-color: var(--app-brand-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .app-theme .app-content .text-\[\#111016\] {
+  color: var(--app-text);
+}
+
+html[data-theme="dark"] .app-theme .app-content .bg-\[\#111016\] {
+  background-color: var(--app-brand-solid);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-theme *,
+  .app-theme *::before,
+  .app-theme *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

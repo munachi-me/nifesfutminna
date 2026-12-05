@@ -57,7 +57,7 @@ export default async function MembershipsPage() {
               ))}
             </ul>
           )}
-          <Link href="/families" className="mt-3 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+          <Link href="/families" className="mt-3 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
             Manage family →
           </Link>
         </Card>
@@ -71,7 +71,7 @@ export default async function MembershipsPage() {
               ))}
             </ul>
           )}
-          <Link href="/dcg" className="mt-3 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+          <Link href="/dcg" className="mt-3 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
             View DCG →
           </Link>
         </Card>
@@ -94,7 +94,7 @@ export default async function MembershipsPage() {
               ))}
             </ul>
           )}
-          <Link href="/units" className="mt-3 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+          <Link href="/units" className="mt-3 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
             Apply or leave a unit →
           </Link>
         </Card>

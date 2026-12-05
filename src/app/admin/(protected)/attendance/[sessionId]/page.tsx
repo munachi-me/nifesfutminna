@@ -98,7 +98,7 @@ export default async function SessionDetail({
                 <option key={member.id} value={member.id}>{member.name}</option>
               ))}
             </select>
-            <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-sm text-white">Mark present</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Mark present</button>
           </form>
           <p className="mt-2 text-xs text-slate-400">Manual marking is limited to the program audience and is audited.</p>
         </Card>
@@ -124,7 +124,7 @@ export default async function SessionDetail({
                     <option value="PRESENT">Present</option>
                   </select>
                   <input name="reason" required placeholder="Correction reason" className="w-40 rounded-md border border-slate-300 p-1 text-xs" />
-                  <button className="text-xs text-[var(--nifes-blue)] hover:underline">Correct</button>
+                  <button className="text-xs text-[var(--app-link)] hover:underline">Correct</button>
                 </form>
               </li>
             ))}

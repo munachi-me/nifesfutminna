@@ -1,5 +1,5 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
-import { EmptyState, StatusBadge } from "@/components/ui";
+import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listMembers, memberVisibility } from "@/modules/members/member.service";
 import { prisma } from "@/lib/db/client";
@@ -14,7 +14,7 @@ export default async function MembersPage({
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
-    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have member directory access.</p>;
+    return <Notice tone="error">You do not have member directory access.</Notice>;
   }
   const { q, campus, level, unit, family, updated, error } = await searchParams;
   const visibility = memberVisibility(actor);
@@ -32,124 +32,178 @@ export default async function MembersPage({
       : Promise.resolve([]),
   ]);
 
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold">Members</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records.
-        </p>
-      </div>
-      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Member updated.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+  function canManageMember(member: (typeof members)[number]) {
+    return (
+      can(actor, "members:manage", { campusId: member.campusId }) ||
+      (member.gender === "MALE" && can(actor, "members:manage.brothers", { campusId: member.campusId, subjectGender: "MALE" })) ||
+      (member.gender === "FEMALE" && can(actor, "members:manage.sisters", { campusId: member.campusId, subjectGender: "FEMALE" }))
+    );
+  }
 
-      <form className="flex flex-wrap items-end gap-2" action="/admin/members">
-        <label className="text-sm">
-          Search
-          <input name="q" defaultValue={q ?? ""} placeholder="Name or email" className="mt-1 rounded-md border border-slate-300 p-2 text-sm" />
-        </label>
-        <label className="text-sm">
-          Campus
-          <select name="campus" defaultValue={campus ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
-            <option value="">All permitted campuses</option>
-            {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <label className="text-sm">
-          Level
-          <select name="level" defaultValue={level ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
-            <option value="">All levels</option>
-            {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
-          </select>
-        </label>
-        {filterUnits.length > 0 ? (
-          <label className="text-sm">
-            Unit
-            <select name="unit" defaultValue={unit ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">All permitted units</option>
-              {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+  function statusForm(member: (typeof members)[number], compact = false) {
+    return (
+      <form action={setAccountStatusAction} className={compact ? "mt-3 flex flex-wrap items-center gap-2" : "flex items-center gap-1"}>
+        <input type="hidden" name="userId" value={member.id} />
+        <select name="status" defaultValue={member.status} className={compact ? "rounded-lg border px-2 py-1.5 text-xs" : "rounded-md border p-1 text-xs"}>
+          <option value="ACTIVE">Active</option>
+          <option value="SUSPENDED">Suspended</option>
+          <option value="GRADUATED">Graduated</option>
+          <option value="DEACTIVATED">Deactivated</option>
+        </select>
+        <input name="reason" placeholder="Reason" required className={compact ? "min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-xs" : "w-24 rounded-md border p-1 text-xs"} />
+        <button className="text-xs font-semibold text-[var(--app-link)] hover:underline">Save</button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="People"
+        title="Members"
+        description="Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records."
+        actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>}
+      />
+      {updated ? <Notice tone="success">Member updated.</Notice> : null}
+      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+
+      <form className="surface-card rounded-2xl p-4" action="/admin/members">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <label className="field-label sm:col-span-2">
+            Search
+            <input name="q" defaultValue={q ?? ""} placeholder="Name or email" className="field" />
+          </label>
+          <label className="field-label">
+            Campus
+            <select name="campus" defaultValue={campus ?? ""} className="field">
+              <option value="">All permitted</option>
+              {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
-        ) : null}
-        {filterFamilies.length > 0 ? (
-          <label className="text-sm">
-            Family
-            <select name="family" defaultValue={family ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">All permitted families</option>
-              {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.identity.level}L)</option>)}
+          <label className="field-label">
+            Level
+            <select name="level" defaultValue={level ?? ""} className="field">
+              <option value="">All levels</option>
+              {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
             </select>
           </label>
-        ) : null}
-        <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Filter</button>
+          {filterUnits.length > 0 ? (
+            <label className="field-label">
+              Unit
+              <select name="unit" defaultValue={unit ?? ""} className="field">
+                <option value="">All units</option>
+                {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {filterFamilies.length > 0 ? (
+            <label className="field-label">
+              Family
+              <select name="family" defaultValue={family ?? ""} className="field">
+                <option value="">All families</option>
+                {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.identity.level}L)</option>)}
+              </select>
+            </label>
+          ) : null}
+          <div className="flex items-end">
+            <button className="btn-primary w-full">Filter</button>
+          </div>
+        </div>
       </form>
 
-      {members.length === 0 ? <EmptyState message="No member records match your access." /> : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr>
-                <th className="p-2">Name</th>
-                <th className="p-2">Campus</th>
-                <th className="p-2">Level</th>
-                <th className="p-2">Units</th>
-                <th className="p-2">Family</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Contact</th>
-                <th className="p-2">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {members.map((member) => {
-                const contact = canReadMember(actor, member, can(actor, "members:read.contact", { campusId: member.campusId }));
-                const canManage =
-                  can(actor, "members:manage", { campusId: member.campusId }) ||
-                  (member.gender === "MALE" && can(actor, "members:manage.brothers", { campusId: member.campusId, subjectGender: "MALE" })) ||
-                  (member.gender === "FEMALE" && can(actor, "members:manage.sisters", { campusId: member.campusId, subjectGender: "FEMALE" }));
-                const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
-                return (
-                  <tr key={member.id}>
-                    <td className="p-2">
-                      {canManageAssignments ? (
-                        <Link href={`/admin/members/${member.id}`} className="font-medium text-[var(--nifes-blue)] hover:underline">
-                          {member.name}
-                        </Link>
-                      ) : (
-                        <p className="font-medium">{member.name}</p>
-                      )}
-                      {contact ? <p className="text-xs text-slate-500">{member.email}</p> : null}
-                    </td>
-                    <td className="p-2">{member.campus?.key ?? "—"}</td>
-                    <td className="p-2">{member.academicLevel ?? "—"}</td>
-                    <td className="p-2 text-xs">{member.unitMemberships.map((m) => m.unit.name).join(", ") || "—"}</td>
-                    <td className="p-2 text-xs">{member.familyMemberships.map((m) => m.family.identity.name).join(", ") || "—"}</td>
-                    <td className="p-2"><StatusBadge status={member.status} /></td>
-                    <td className="p-2 text-xs">{contact ? member.phone ?? "No phone" : "Restricted"}</td>
-                    <td className="p-2">
-                      {canManageAssignments ? (
-                        <Link href={`/admin/members/${member.id}`} className="mb-1 block text-xs font-semibold text-[var(--nifes-blue)] hover:underline">
-                          Manage positions
-                        </Link>
-                      ) : null}
-                      {canManage ? (
-                        <form action={setAccountStatusAction} className="flex items-center gap-1">
-                          <input type="hidden" name="userId" value={member.id} />
-                          <select name="status" defaultValue={member.status} className="rounded-md border border-slate-300 p-1 text-xs">
-                            <option value="ACTIVE">Active</option>
-                            <option value="SUSPENDED">Suspended</option>
-                            <option value="GRADUATED">Graduated</option>
-                            <option value="DEACTIVATED">Deactivated</option>
-                          </select>
-                          <input name="reason" placeholder="Reason" required className="w-24 rounded-md border border-slate-300 p-1 text-xs" />
-                          <button className="text-xs text-[var(--nifes-blue)] hover:underline">Save</button>
-                        </form>
-                      ) : "—"}
-                    </td>
+      {members.length === 0 ? (
+        <EmptyState message="No member records match your access." />
+      ) : (
+        <>
+          <div className="surface-card hidden overflow-hidden rounded-2xl lg:block">
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em]">
+                  <tr>
+                    <th className="px-3 py-3">Name</th>
+                    <th className="px-3 py-3">Campus</th>
+                    <th className="px-3 py-3">Level</th>
+                    <th className="px-3 py-3">Units</th>
+                    <th className="px-3 py-3">Family</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3">Contact</th>
+                    <th className="px-3 py-3">Action</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--app-border)]">
+                  {members.map((member) => {
+                    const contact = canReadMember(actor, member, can(actor, "members:read.contact", { campusId: member.campusId }));
+                    const canManage = canManageMember(member);
+                    const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
+                    return (
+                      <tr key={member.id}>
+                        <td className="px-3 py-3">
+                          {canManageAssignments ? (
+                            <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
+                          ) : (
+                            <p className="font-semibold text-[var(--app-text)]">{member.name}</p>
+                          )}
+                          {contact ? <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{member.email}</p> : null}
+                        </td>
+                        <td className="px-3 py-3 text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
+                        <td className="px-3 py-3 text-[var(--app-text-secondary)]">{member.academicLevel ?? "—"}</td>
+                        <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{member.unitMemberships.map((m) => m.unit.name).join(", ") || "—"}</td>
+                        <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{member.familyMemberships.map((m) => m.family.identity.name).join(", ") || "—"}</td>
+                        <td className="px-3 py-3"><StatusBadge status={member.status} /></td>
+                        <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{contact ? member.phone ?? "No phone" : "Restricted"}</td>
+                        <td className="px-3 py-3">
+                          {canManageAssignments ? (
+                            <Link href={`/admin/members/${member.id}`} className="mb-1 block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage positions</Link>
+                          ) : null}
+                          {canManage ? statusForm(member) : <span className="text-xs text-[var(--app-text-subtle)]">—</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+            {members.map((member) => {
+              const contact = canReadMember(actor, member, can(actor, "members:read.contact", { campusId: member.campusId }));
+              const canManage = canManageMember(member);
+              const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
+              return (
+                <article key={member.id} className="surface-card rounded-2xl p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {canManageAssignments ? (
+                        <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
+                      ) : (
+                        <p className="font-semibold text-[var(--app-text)]">{member.name}</p>
+                      )}
+                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
+                        {[member.campus?.key, member.academicLevel ? `${member.academicLevel}L` : null, contact ? member.email : "Contact restricted"].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <StatusBadge status={member.status} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <dt className="font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Units</dt>
+                      <dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.unitMemberships.map((m) => m.unit.name).join(", ") || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Family</dt>
+                      <dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.familyMemberships.map((m) => m.family.identity.name).join(", ") || "—"}</dd>
+                    </div>
+                  </dl>
+                  {canManageAssignments ? (
+                    <Link href={`/admin/members/${member.id}`} className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage positions →</Link>
+                  ) : null}
+                  {canManage ? statusForm(member, true) : null}
+                </article>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );

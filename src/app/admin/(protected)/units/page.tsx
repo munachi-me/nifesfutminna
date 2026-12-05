@@ -49,7 +49,7 @@ export default async function AdminUnitsPage() {
               <p className="mt-1 text-xs text-slate-500">
                 Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit._count.memberships} members · {unit._count.applications} applications
               </p>
-              <Link href={`/admin/units/${unit.id}`} className="mt-4 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+              <Link href={`/admin/units/${unit.id}`} className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
                 Manage unit →
               </Link>
             </Card>

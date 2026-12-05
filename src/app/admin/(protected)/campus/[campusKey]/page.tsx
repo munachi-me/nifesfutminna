@@ -124,7 +124,7 @@ export default async function CampusAdmin({
                         <option key={member.id} value={member.id}>{member.name}{member.academicLevel ? ` (${member.academicLevel}L)` : ""}</option>
                       ))}
                   </select>
-                  <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-xs text-white">Assign</button>
+                  <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs text-white">Assign</button>
                 </form>
               ) : null}
             </div>
@@ -142,7 +142,7 @@ export default async function CampusAdmin({
             {units.map((unit) => (
               <li key={unit.id} className="py-2">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--nifes-blue)] hover:underline" href={`/admin/units/${unit.id}`}>{unit.name}</a>
+                  <a className="text-[var(--app-link)] hover:underline" href={`/admin/units/${unit.id}`}>{unit.name}</a>
                   <span className="text-xs text-slate-500">{unit._count.memberships} members · {unit._count.applications} applications</span>
                 </div>
                 <p className="text-xs text-slate-500">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit.headDesignation}</p>
@@ -154,7 +154,7 @@ export default async function CampusAdmin({
                       <option value="">Set Unit Head</option>
                       {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
                     </select>
-                    <button className="text-xs text-[var(--nifes-blue)] hover:underline">Assign</button>
+                    <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
                   </form>
                 ) : null}
               </li>
@@ -167,7 +167,7 @@ export default async function CampusAdmin({
             {families.map((family) => (
               <li key={family.id} className="py-2">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--nifes-blue)] hover:underline" href={`/admin/families/${family.id}`}>
+                  <a className="text-[var(--app-link)] hover:underline" href={`/admin/families/${family.id}`}>
                     {family.identity.name} ({family.identity.level}L)
                   </a>
                   <span className="text-xs text-slate-500">{family._count.memberships} members · {family._count.applications} applications</span>
@@ -186,7 +186,7 @@ export default async function CampusAdmin({
                         <option key={member.id} value={member.id}>{member.name}</option>
                       ))}
                     </select>
-                    <button className="text-xs text-[var(--nifes-blue)] hover:underline">Assign</button>
+                    <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
                   </form>
                 ) : null}
               </li>
@@ -258,7 +258,7 @@ export default async function CampusAdmin({
           <ul className="list-disc pl-5 text-sm">
             {dcgGroups.map((group) => <li key={group.id}>{group.name}{group.location ? ` — ${group.location}` : ""}</li>)}
           </ul>
-          <a href="/admin/dcg" className="mt-2 inline-block text-sm text-[var(--nifes-blue)] hover:underline">Manage DCG →</a>
+          <a href="/admin/dcg" className="mt-2 inline-block text-sm text-[var(--app-link)] hover:underline">Manage DCG →</a>
         </Card>
       ) : null}
     </div>

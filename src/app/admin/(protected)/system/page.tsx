@@ -1,6 +1,6 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
 import { ROLE_KEYS } from "@/lib/rbac/permissions";
 import { isStorageConfigured } from "@/lib/storage";
@@ -44,15 +44,10 @@ export default async function SystemPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">System administration</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Super Administrator is separate from ordinary campus leadership. Use it for configuration, permissions, security and maintenance.
-        </p>
-      </div>
-      {granted ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Role granted.</p> : null}
-      {revoked ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Role revoked.</p> : null}
-      {storage ? <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">Storage usage: {storage}</p> : null}
+      <PageHeader eyebrow="System" title="System administration" description="Super Administrator is separate from ordinary campus leadership. Use it for configuration, permissions, security and maintenance." />
+      {granted ? <Notice tone="success">Role granted.</Notice> : null}
+      {revoked ? <Notice tone="success">Role revoked.</Notice> : null}
+      {storage ? <Notice tone="info">Storage usage: {storage}</Notice> : null}
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -134,7 +129,7 @@ export default async function SystemPage({
             </select>
           </label>
           <div className="flex items-end">
-            <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Grant role</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Grant role</button>
           </div>
         </form>
       </Card>

@@ -4,6 +4,10 @@
 
 Provide your name, email, password, phone, gender, campus (GK or Bosso), department, academic level and location. Matric number is optional. Your general membership is active immediately; no administrator approval or email verification is required.
 
+## Light and dark mode
+
+Use the sun/moon button in the top bar to switch the member portal or administration area between light and dark mode. Your choice is remembered on this device. The public website keeps its own appearance.
+
 ## Member area
 
 `/dashboard` shows your campus, units, family, DCG (GK), programs, announcements, attendance and notifications.

@@ -1,6 +1,6 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { approveProgramAction, cancelProgramAction, createProgramAction } from "@/app/admin/actions";
 
@@ -71,13 +71,10 @@ export default async function AdminPrograms({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Programs</h1>
-        <p className="mt-1 text-sm text-slate-600">Titles are free text. The Cardinal Programs list is reference material, not a required dropdown.</p>
-      </div>
-      {created ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Program created.</p> : null}
-      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Program updated.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      <PageHeader eyebrow="Operations" title="Programs" description="Titles are free text. The Cardinal Programs list is reference material, not a required dropdown." />
+      {created ? <Notice tone="success">Program created.</Notice> : null}
+      {updated ? <Notice tone="success">Program updated.</Notice> : null}
+      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       {canCreate ? (
         <Card title="Create program">
@@ -154,7 +151,7 @@ export default async function AdminPrograms({
               <input name="requiresRegistration" type="checkbox" /> Requires registration
             </label>
             <div className="sm:col-span-2">
-              <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Create program</button>
+              <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Create program</button>
             </div>
           </form>
         </Card>
@@ -187,7 +184,7 @@ export default async function AdminPrograms({
                       <input type="hidden" name="status" value="CANCELLED" />
                       <button className="text-xs text-red-600 hover:underline">Cancel</button>
                     </form>
-                    <a className="text-xs text-[var(--nifes-blue)] hover:underline" href={`/admin/attendance?program=${program.id}`}>Attendance</a>
+                    <a className="text-xs text-[var(--app-link)] hover:underline" href={`/admin/attendance?program=${program.id}`}>Attendance</a>
                   </div>
                 </div>
               </li>

@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { applyToFamilyAction } from "../actions";
 
 export default async function FamiliesPage({
@@ -33,15 +33,15 @@ export default async function FamiliesPage({
   const cohortFamily = families.find((family) => family.identity.level === user?.academicLevel);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Families</h1>
-      <p className="text-sm text-slate-600">
-        Each campus has its own family groups. You belong to the family of your cohort; Family Head approval is required.
-        Family reassignment is handled by authorized leadership.
-      </p>
-      {applied ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Family application submitted.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Could not complete the action ({error}).</p> : null}
-      {!cohortFamily ? <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">Your cohort family is not configured for this campus yet.</p> : null}
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Community"
+        title="Families"
+        description="Each campus has its own family groups. You belong to the family of your cohort; Family Head approval is required. Family reassignment is handled by authorized leadership."
+      />
+      {applied ? <Notice tone="success">Family application submitted.</Notice> : null}
+      {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
+      {!cohortFamily ? <Notice tone="info">Your cohort family is not configured for this campus yet.</Notice> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {families.length === 0 ? <EmptyState message="No families configured for your campus yet." /> : families.map((family) => {
@@ -61,7 +61,7 @@ export default async function FamiliesPage({
                 ) : isCohort ? (
                   <form action={applyToFamilyAction}>
                     <input type="hidden" name="familyId" value={family.id} />
-                    <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-xs font-medium text-white">Apply to cohort family</button>
+                    <button className="btn-primary px-3 py-2 text-xs">Apply to cohort family</button>
                   </form>
                 ) : (
                   <span className="text-xs text-slate-400">Not your cohort</span>

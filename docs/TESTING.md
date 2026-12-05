@@ -39,6 +39,14 @@ The administrative assignment suite covers assigning a Unit Head position to an 
 
 The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
 
+## Browser and responsive coverage
+
+`tests/e2e/theme.spec.ts` verifies theme toggling, persistence across reloads and navigation, keyboard activation, public-site isolation, the mobile navigation drawer and the desktop sidebar collapse. It uses the environment Super Administrator and skips when `SAU`/`SAP` are not configured. Run it with the local environment loaded:
+
+```bash
+npx dotenv -e .env.local -- npx playwright test tests/e2e/theme.spec.ts
+```
+
 ## Negative tests
 
 Every access rule has a negative case: cross-campus reads, unit head on another unit, family head on another family, cord on the opposite gender, tag without role, financial secretary attempting management, graduated/suspended actors, and unauthenticated access.
