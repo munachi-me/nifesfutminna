@@ -2,8 +2,8 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 import { Card, EmptyState, StatusBadge } from "@/components/ui";
 import { prisma } from "@/lib/db/client";
+import { hasAnyAssignment } from "@/lib/rbac/authorize";
 
-/** Campus-aware member dashboard. Pending users see verification status only. */
 export default async function Dashboard() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
@@ -12,58 +12,102 @@ export default async function Dashboard() {
     where: { id: actor.id },
     include: {
       campus: true,
-      unitMemberships: { include: { unit: true } },
-      familyMemberships: { include: { family: { include: { identity: true, campus: true } } } },
+      unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
+      familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true, campus: true } } } },
       dcgMemberships: { include: { dcgGroup: true } },
+      tags: { include: { tag: true, unit: true, family: { include: { identity: true } } } },
+      familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
+      unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
     },
   });
   if (!user) redirect("/login");
 
-  const isVerified = user.status === "VERIFIED";
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Welcome, {user.name}</h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold">Welcome, {user.name}</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {user.campus ? `${user.campus.name} campus` : "No campus selected"}
+            {user.department ? ` · ${user.department}` : ""}
+            {user.academicLevel ? ` · ${user.academicLevel} level` : ""}
+          </p>
+        </div>
         <StatusBadge status={user.status} />
       </div>
-      <p className="mt-1 text-sm text-slate-600">{user.campus ? `${user.campus.name} campus` : "No campus selected"} · {user.department ?? ""} {user.academicLevel ? `· ${user.academicLevel} level` : ""}</p>
 
-      {!isVerified ? (
-        <div className="mt-6">
-          <Card title="Verification pending">
-            <p className="text-sm text-slate-600">
-              Your account is awaiting student verification by your campus leadership. While pending you can view
-              public pages, your own profile and verification status, and support routes.
-            </p>
-          </Card>
-        </div>
-      ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <Card title="My units">
-            {user.unitMemberships.length === 0 ? <EmptyState message="You have not joined a unit yet." /> : (
-              <ul className="list-disc pl-5 text-sm">{user.unitMemberships.map((m) => <li key={m.id}>{m.unit.name} ({m.role.toLowerCase()})</li>)}</ul>
-            )}
-          </Card>
-          <Card title="My family">
-            {user.familyMemberships.length === 0 ? <EmptyState message="You have not joined a family yet." /> : (
-              <ul className="list-disc pl-5 text-sm">{user.familyMemberships.map((m) => <li key={m.id}>{m.family.identity.name} ({m.family.campus.key})</li>)}</ul>
-            )}
-          </Card>
-          <Card title="DCG">
-            {user.dcgMemberships.length === 0 ? <EmptyState message="No DCG cell membership (GK campus only)." /> : (
-              <ul className="list-disc pl-5 text-sm">{user.dcgMemberships.map((m) => <li key={m.id}>{m.dcgGroup.name}</li>)}</ul>
-            )}
-          </Card>
-          <Card title="Quick links">
+      {user.tags.length > 0 ? (
+        <Card title="Designations">
+          <div className="flex flex-wrap gap-2">
+            {user.tags.map((tag) => (
+              <span key={tag.id} className="rounded-full bg-[var(--nifes-blue)]/10 px-3 py-1 text-xs font-medium text-[var(--nifes-blue)]">
+                {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-400">Designations identify your role. Administrative access is granted separately.</p>
+        </Card>
+      ) : null}
+
+      {user.status === "GRADUATED" ? (
+        <Card title="Graduate account">
+          <p className="text-sm text-slate-600">
+            Your account and historical records are preserved. Ordinary student/member-only privileges are no longer active.
+          </p>
+        </Card>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card title="My units">
+          {user.unitMemberships.length === 0 ? <EmptyState message="You have not joined a unit yet." /> : (
             <ul className="list-disc pl-5 text-sm">
-              <li><a className="text-[var(--nifes-blue)] hover:underline" href="/programs">Programs</a></li>
-              <li><a className="text-[var(--nifes-blue)] hover:underline" href="/announcements">Announcements</a></li>
-              <li><a className="text-[var(--nifes-blue)] hover:underline" href="/notifications">Notifications</a></li>
-              <li><a className="text-[var(--nifes-blue)] hover:underline" href="/settings/security">Security settings</a></li>
+              {user.unitMemberships.map((membership) => (
+                <li key={membership.id}>{membership.unit.name} ({membership.role.toLowerCase()})</li>
+              ))}
             </ul>
-          </Card>
-        </div>
-      )}
-    </main>
+          )}
+          {user.unitApplications.length > 0 ? (
+            <p className="mt-2 text-xs text-slate-500">Pending applications: {user.unitApplications.map((a) => a.unit.name).join(", ")}</p>
+          ) : null}
+        </Card>
+        <Card title="My family">
+          {user.familyMemberships.length === 0 ? <EmptyState message="No active family membership." /> : (
+            <ul className="list-disc pl-5 text-sm">
+              {user.familyMemberships.map((membership) => (
+                <li key={membership.id}>
+                  {membership.family.identity.name} ({membership.family.campus.key})
+                </li>
+              ))}
+            </ul>
+          )}
+          {user.familyApplications.length > 0 ? (
+            <p className="mt-2 text-xs text-slate-500">
+              Pending: {user.familyApplications.map((a) => a.family.identity.name).join(", ")}
+            </p>
+          ) : null}
+        </Card>
+        <Card title="DCG">
+          {user.dcgMemberships.length === 0 ? <EmptyState message="No DCG cell membership (GK campus only)." /> : (
+            <ul className="list-disc pl-5 text-sm">
+              {user.dcgMemberships.map((membership) => <li key={membership.id}>{membership.dcgGroup.name}</li>)}
+            </ul>
+          )}
+        </Card>
+        <Card title="Quick links">
+          <ul className="list-disc pl-5 text-sm">
+            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/dashboard/programs">Programs</a></li>
+            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/dashboard/announcements">Announcements</a></li>
+            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/attendance/check-in">Check in to an event</a></li>
+            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/notifications">Notifications</a></li>
+            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/settings/security">Security settings</a></li>
+          </ul>
+          {hasAnyAssignment(actor) ? (
+            <a href="/admin" className="mt-3 inline-block text-sm font-medium text-[var(--nifes-blue)] hover:underline">
+              Open administration →
+            </a>
+          ) : null}
+        </Card>
+      </div>
+    </div>
   );
 }

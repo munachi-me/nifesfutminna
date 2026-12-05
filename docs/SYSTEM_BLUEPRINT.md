@@ -1,13 +1,98 @@
-# System Blueprint (working copy)
-Authoritative source: `NIFES_FUTMinna_System_Blueprint.pdf` v1.0 (discovery baseline, 3 December 2026), provided by the project owner.
+# System Blueprint (current)
 
-Key confirmed decisions carried into this build:
-- One integrated platform (public website + member portal + scoped administration), modular monolith, one repo, one database.
-- Initial scope: FUTMinna GK + Bosso only. Greenfield: no legacy code or records.
-- Next.js + TypeScript + Tailwind; PostgreSQL + Prisma (Prisma Postgres initially); Better Auth email/password (no mandatory email verification); Netlify hosting; Google Drive storage; Resend email; Sentry; GitHub Actions CI/backups; Vitest + Playwright.
-- Domains: nifesfutminna.com.ng (public), app.nifesfutminna.com.ng (portal), admin under /admin.
-- Pending student verification before member-only access; verification authority: Super Admin (system-wide), central executives (cross-campus), campus President/General Secretary/Follow-up Secretary (own campus).
-- Families = stable cohort identities with separate campus-specific groups; level changes never alter family.
-- Attendance: one static QR per session (no rotation), window validity, duplicate rejection, manual fallback, audited corrections. Geolocation NOT approved.
-- 2FA mandatory for Super Admin, central executives, campus administrators. Member sessions 30d inactivity, admin 12h.
-- Open decisions that must NOT be invented are tracked in DECISIONS.md.
+This document summarises the approved System Guide. Where an older note conflicts with this file, this file and the project owner's System Guide win.
+
+## Scope
+
+One integrated application and database for two campuses: **Gidan Kwano (GK)** and **Bosso**. Each campus has its own members, Main House Executive Council, units, families, programs, announcements and attendance. Public information may be visible across campuses; restricted records stay campus-scoped.
+
+DCG operates at **GK only**. No central, sub-zonal or zonal executive structures exist.
+
+## Membership
+
+- General membership activates automatically on registration. No administrator approval and no email verification.
+- Registration collects full name, email, password, phone, gender, campus, department, academic level, location and an optional profile photo.
+- Matric number is optional.
+- Members can belong to multiple units. Unit membership requires Unit Head approval.
+- Members belong to the family for their cohort. Family membership requires Family Head approval.
+- Pending or rejected unit/family applications never affect general membership.
+- Members can withdraw pending applications and leave units.
+- Graduates keep accounts and history but lose ordinary student/member privileges.
+- Family reassignment is an authorized administrative process, never self-service.
+
+## Campuses and families
+
+| Academic level | Family |
+|---|---|
+| 100L | Unnamed placeholder |
+| 200L | Parah |
+| 300L | Rehoboth |
+| 400L | Glory |
+| 500L | Beacon |
+
+Family identities follow their cohorts as students progress. GK and Bosso have separate campus family groups even when the name is shared.
+
+### FYB Cord
+
+The FYB Cord is the current 500L Family Head. Every Family Head becomes an FYB Cord when their cohort reaches 500L. The person remains the Family Head. This is a dual designation on one person and one family-head relationship. There is no separate FYB appointment, duplicate identity or second family-head record.
+
+## Units
+
+| Unit | Head designation |
+|---|---|
+| Prayer | Prayer Cord |
+| Bible Study | Bible Study Cord |
+| Ushering | Ushering Cord |
+| Technical | Technical Cord |
+| Choir (The Lord's Habitation, TLH) | Music Director |
+| Press/Media | Press Cord |
+| Evangelism | Evangelism Cord |
+| Drama | Drama Cord |
+| Academic | Academic Cord |
+
+Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council. Other unit executives receive no administrative tag or access.
+
+## Main House Executive Council
+
+President · Vice-President · General Secretary · Assistant General Secretary · Financial Secretary · Treasurer · Sisters and Welfare Cord (one person, two designations) · Brothers Cord · FYB Cord · all Unit Heads.
+
+The list is configurable. Council membership is campus-based. Executive tags identify people; they do not grant permissions.
+
+## Authorization
+
+Roles, profile tags, permissions, campus scope, resource scope and gender restrictions are separate concepts.
+
+- **General campus administrators:** President, Vice-President, General Secretary, AGS only.
+- **Unit Heads:** administer only their own unit.
+- **Family Heads:** administer only their own family.
+- **Brothers Cord:** brothers' records only.
+- **Sisters and Welfare Cord:** sisters' records only.
+- **Super Administrator:** separate system-level technical administration. Never a substitute for campus leadership access.
+
+Every administrative action checks the authenticated actor, active role/designation, campus scope, resource ownership, gender restriction and the specific permission. Enforcement is server-side.
+
+## Programs and announcements
+
+The Cardinal Programs are reference names, not an enum or mandatory dropdown:
+
+Freshers' Summit · Discipleship Training · Leadership Training Programme · Bible Training · Missions & Evangelism Training · DCG Facilitators Training · Post Campus Training · Project 10:10 (LIFE Outreach) · Easter Discipleship Conference · Advanced Leadership Training Programme · Leadership Training Conference · National Delegates Prayer Conference · National Missions Conference.
+
+Creators enter their own program/announcement titles. Programs may be scoped to campus, unit, family, DCG or another authorized scope.
+
+Announcements may target public visitors, all members, both campuses, one campus, one unit, one family or DCG members. They support attachments, images, pinning, expiry, audience restrictions and creator attribution. Only authorized users may publish to restricted audiences.
+
+## Attendance
+
+Attendance exists for campus, unit, family and DCG programs. Methods are authorized manual marking and QR check-in.
+
+Each event has one static QR code for its lifetime. No rotating QR codes. The system binds the token to the event, accepts check-in only while the session is active, prevents duplicate records, records timestamps, supports audited corrections and logs check-in attempts. A QR code alone cannot prove physical presence; supervision and anti-fraud controls remain necessary.
+
+## Files and email
+
+Cloudinary is the storage provider behind a provider-independent interface. Server-side credentials only. Images are compressed, PDFs are supported, audio/video are rejected, and limits are configurable. Private files are streamed through an authorized route; metadata and audit records live in PostgreSQL.
+
+Email uses the existing NIFES Gmail account through SMTP and Nodemailer, with a Gmail App Password. The email provider sits behind a provider-independent notification service. In-app notifications work independently of email.
+
+## Access levels
+
+Public · authenticated member · scoped administrator · Super Administrator. Private member information, contact details and attendance records are restricted. GK and Bosso restricted data remain separated.

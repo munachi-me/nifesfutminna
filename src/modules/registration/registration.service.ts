@@ -1,0 +1,106 @@
+import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/modules/audit/audit.service";
+import { notifyWelcome } from "@/modules/notifications/services/notification.service";
+
+export const ACADEMIC_LEVELS = ["100", "200", "300", "400", "500"] as const;
+export type AcademicLevel = (typeof ACADEMIC_LEVELS)[number];
+
+export function normalizeAcademicLevel(value: string | null | undefined): AcademicLevel | null {
+  if (!value) return null;
+  const digits = value.replace(/[^0-9]/g, "").slice(0, 3);
+  return (ACADEMIC_LEVELS as readonly string[]).includes(digits) ? (digits as AcademicLevel) : null;
+}
+
+export function normalizeGender(value: string | null | undefined): "MALE" | "FEMALE" | null {
+  const upper = (value ?? "").toUpperCase();
+  if (upper === "MALE" || upper === "M") return "MALE";
+  if (upper === "FEMALE" || upper === "F") return "FEMALE";
+  return null;
+}
+
+/**
+ * Completes a Better Auth sign-up. General membership is active immediately:
+ * no administrator approval and no email verification gate.
+ */
+export async function completeRegistration(params: {
+  userId: string;
+  name: string;
+  email: string;
+  campusKey?: string | null;
+  gender?: string | null;
+  phone?: string | null;
+  department?: string | null;
+  academicLevel?: string | null;
+  location?: string | null;
+  matricNumber?: string | null;
+}): Promise<{ campusId: string | null; familyApplicationCreated: boolean }> {
+  const campus = params.campusKey
+    ? await prisma.campus.findUnique({ where: { key: params.campusKey.toUpperCase() } })
+    : null;
+  const level = normalizeAcademicLevel(params.academicLevel);
+  const gender = normalizeGender(params.gender);
+
+  await prisma.user.update({
+    where: { id: params.userId },
+    data: {
+      status: "ACTIVE",
+      isGraduate: false,
+      campusId: campus?.id ?? null,
+      gender,
+      phone: params.phone ?? null,
+      department: params.department ?? null,
+      academicLevel: level,
+      location: params.location ?? null,
+      matricNumber: params.matricNumber ?? null,
+    },
+  });
+
+  const memberRole = await prisma.role.findUnique({ where: { key: "MEMBER" } });
+  if (memberRole) {
+    await prisma.roleAssignment.upsert({
+      where: { id: `member-${params.userId}` },
+      update: { campusId: campus?.id ?? null },
+      create: {
+        id: `member-${params.userId}`,
+        userId: params.userId,
+        roleId: memberRole.id,
+        scopeType: "CAMPUS",
+        campusId: campus?.id ?? null,
+      },
+    });
+  }
+
+  // The member belongs to the family of their cohort. Membership still needs
+  // Family Head approval, so a pending application is created automatically.
+  let familyApplicationCreated = false;
+  if (campus && level) {
+    const family = await prisma.campusFamily.findFirst({
+      where: { campusId: campus.id, identity: { level }, isActive: true },
+    });
+    if (family) {
+      const existingMembership = await prisma.familyMembership.findUnique({
+        where: { familyId_userId: { familyId: family.id, userId: params.userId } },
+      });
+      const existingApplication = await prisma.familyMembershipApplication.findFirst({
+        where: { familyId: family.id, userId: params.userId, status: "PENDING" },
+      });
+      if (!existingMembership && !existingApplication) {
+        await prisma.familyMembershipApplication.create({
+          data: { familyId: family.id, userId: params.userId, note: "Cohort family application (automatic)" },
+        });
+        familyApplicationCreated = true;
+      }
+    }
+  }
+
+  await recordAudit({
+    actorId: params.userId,
+    action: "membership.general.activate",
+    entityType: "User",
+    entityId: params.userId,
+    after: { campus: params.campusKey ?? null, academicLevel: level, familyApplicationCreated },
+  });
+  await notifyWelcome({ userId: params.userId, name: params.name, email: params.email }).catch(() => undefined);
+
+  return { campusId: campus?.id ?? null, familyApplicationCreated };
+}

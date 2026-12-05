@@ -1,15 +1,34 @@
-# Environment Variables
-Placeholders live in `.env.example`. Never commit real secrets.
+# Environment variables
 
-| Variable | Purpose |
-|---|---|
-| NEXT_PUBLIC_APP_NAME / NEXT_PUBLIC_APP_URL | App identity/URL |
-| NEXT_PUBLIC_PUBLIC_URL / PRIMARY_DOMAIN | Public host for host-aware routing |
-| BETTER_AUTH_URL / BETTER_AUTH_SECRET | Better Auth base URL and secret (long random) |
-| DATABASE_URL / DIRECT_URL | PostgreSQL (Prisma Postgres initially) |
-| GOOGLE_DRIVE_CLIENT_EMAIL / GOOGLE_DRIVE_PRIVATE_KEY / GOOGLE_DRIVE_FOLDER_ID | Drive service-account upload/read |
-| RESEND_API_KEY / EMAIL_FROM | Transactional email |
-| SENTRY_DSN | Error monitoring |
-| CRON_SECRET | Protects /api/system/* cron callbacks |
+Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production values belong in Netlify's environment settings and must differ from development secrets.
 
-Note: the owner previously shared a working `.env.local` containing real credentials. It was used only for local reference and is NOT committed; rotate the exposed secrets before production.
+| Variable | Required | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_APP_NAME` | No | Public application name |
+| `NEXT_PUBLIC_APP_URL` | Yes | Public application origin |
+| `PRIMARY_DOMAIN` | Production | Public domain used by host-aware routing |
+| `BETTER_AUTH_URL` | Yes | Better Auth origin; must match the deployed HTTPS origin |
+| `BETTER_AUTH_SECRET` | Yes | Long random secret used by Better Auth |
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary server-side API key |
+| `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary server-side API secret |
+| `MAX_IMAGE_MB` | No | Image upload limit; default 5 |
+| `MAX_PDF_MB` | No | PDF upload limit; default 25 |
+| `MAX_DOC_MB` | No | Other document limit; default 15 |
+| `SMTP_HOST` | Email | Defaults to `smtp.gmail.com` |
+| `SMTP_PORT` | Email | Defaults to `587` |
+| `SMTP_USER` | Email | NIFES Gmail address |
+| `SMTP_PASSWORD` | Email | Gmail App Password, never the account password |
+| `EMAIL_FROM` | Email | From name/address |
+| `CRON_SECRET` | Scheduled tasks | Protects the maintenance endpoint |
+
+`DIRECT_URL` is not required by the current provider and Prisma configuration, so it is not included.
+
+## Rules
+
+- No server credential may use a `NEXT_PUBLIC_` prefix.
+- Never log credentials or full email bodies.
+- Rotate any credential that has been shared in plaintext.
+- Keep production and development secrets separate.
+- `CLOUDINARY_API_SECRET` and `SMTP_PASSWORD` are read only on the server.

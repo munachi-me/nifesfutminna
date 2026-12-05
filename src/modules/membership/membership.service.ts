@@ -1,125 +1,539 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { notify } from "@/modules/notifications/notification.service";
-import { can } from "@/lib/rbac/authorize";
-import type { Actor } from "@/lib/rbac/authorize";
-import { canTransitionApplication } from "./membership.rules";
+import { notify } from "@/modules/notifications/services/notification.service";
+import { can, type Actor } from "@/lib/rbac/authorize";
+import { canTransitionApplication, familyMatchesCohort } from "./membership.rules";
+import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
 
-/**
- * Unit & family application decisions. Authority is scoped:
- * unit head/delegated officer for units (scope UNIT), family head for the
- * campus-specific family (scope FAMILY). Decision + actor are audited.
- */
+async function unitWithCampus(unitId: string) {
+  return prisma.unit.findUnique({ where: { id: unitId }, include: { campus: true } });
+}
+
+async function familyWithIdentity(familyId: string) {
+  return prisma.campusFamily.findUnique({ where: { id: familyId }, include: { identity: true, campus: true } });
+}
+
+function canForUnit(actor: Actor, permission: "units:manage" | "units:membership.decide", unit: { id: string; campusId: string }) {
+  return can(actor, permission, { unitId: unit.id }) || can(actor, permission, { campusId: unit.campusId });
+}
+
+function canForFamily(
+  actor: Actor,
+  permission: "families:manage" | "families:membership.decide" | "families:head.assign" | "families:reassign",
+  family: { id: string; campusId: string },
+) {
+  return can(actor, permission, { familyId: family.id }) || can(actor, permission, { campusId: family.campusId });
+}
+
+// ---------------------------------------------------------------------------
+// Unit membership
+// ---------------------------------------------------------------------------
+
+export async function applyToUnit(actor: Actor, unitId: string, note?: string) {
+  if (actor.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_ACCOUNT" };
+  const unit = await unitWithCampus(unitId);
+  if (!unit || !unit.isActive) return { ok: false as const, reason: "UNIT_NOT_FOUND" };
+  if (unit.campusId !== actor.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
+
+  const membership = await prisma.unitMembership.findUnique({ where: { unitId_userId: { unitId, userId: actor.id } } });
+  if (membership?.status === "ACTIVE") return { ok: false as const, reason: "ALREADY_MEMBER" };
+  const pending = await prisma.unitMembershipApplication.findFirst({
+    where: { unitId, userId: actor.id, status: "PENDING" },
+  });
+  if (pending) return { ok: false as const, reason: "ALREADY_PENDING" };
+
+  const application = await prisma.unitMembershipApplication.create({
+    data: { unitId, userId: actor.id, note },
+  });
+  const heads = await prisma.unitMembership.findMany({
+    where: { unitId, role: "HEAD", status: "ACTIVE" },
+    select: { userId: true },
+  });
+  await Promise.all(
+    heads.map((head) =>
+      notify({
+        userId: head.userId,
+        title: "New unit membership application",
+        body: `${actor.id === head.userId ? "A member" : "A member"} applied to ${unit.name}.`,
+        category: "MEMBERSHIP",
+        link: `/admin/units/${unitId}`,
+      }),
+    ),
+  );
+  await recordAudit({ actorId: actor.id, action: "membership.unit.apply", entityType: "UnitMembershipApplication", entityId: application.id });
+  return { ok: true as const, applicationId: application.id };
+}
+
+export async function withdrawUnitApplication(actor: Actor, applicationId: string) {
+  const application = await prisma.unitMembershipApplication.findUnique({ where: { id: applicationId } });
+  if (!application || application.userId !== actor.id) return { ok: false as const, reason: "NOT_FOUND" };
+  if (!canTransitionApplication(application.status, "WITHDRAWN")) return { ok: false as const, reason: "INVALID_TRANSITION" };
+  await prisma.unitMembershipApplication.update({
+    where: { id: application.id },
+    data: { status: "WITHDRAWN", decidedAt: new Date(), decidedById: actor.id },
+  });
+  await recordAudit({ actorId: actor.id, action: "membership.unit.withdraw", entityType: "UnitMembershipApplication", entityId: application.id });
+  return { ok: true as const };
+}
+
+export async function leaveUnit(actor: Actor, unitId: string) {
+  const membership = await prisma.unitMembership.findUnique({ where: { unitId_userId: { unitId, userId: actor.id } } });
+  if (!membership || membership.status !== "ACTIVE") return { ok: false as const, reason: "NOT_MEMBER" };
+  if (membership.role === "HEAD") return { ok: false as const, reason: "HEAD_MUST_BE_REPLACED" };
+  await prisma.unitMembership.update({
+    where: { id: membership.id },
+    data: { status: "LEFT", suspendedAt: new Date(), suspendedById: actor.id },
+  });
+  await recordAudit({ actorId: actor.id, action: "membership.unit.leave", entityType: "UnitMembership", entityId: membership.id });
+  return { ok: true as const };
+}
+
 export async function decideUnitApplication(params: {
-  actor: Actor; applicationId: string; decision: "APPROVED" | "REJECTED" | "WITHDRAWN"; reason?: string;
+  actor: Actor;
+  applicationId: string;
+  decision: "APPROVED" | "REJECTED";
+  reason?: string;
 }) {
-  const app = await prisma.unitMembershipApplication.findUnique({ where: { id: params.applicationId } });
-  if (!app) return { ok: false as const, reason: "NOT_FOUND" };
-
-  const isWithdraw = params.decision === "WITHDRAWN" && app.userId === params.actor.id;
-  if (!isWithdraw) {
-    const authorized =
-      can(params.actor, "units:membership.decide", { unitId: app.unitId }) ||
-      can(params.actor, "units:membership.decide", {});
-    if (!authorized) return { ok: false as const, reason: "FORBIDDEN" };
+  const application = await prisma.unitMembershipApplication.findUnique({ where: { id: params.applicationId } });
+  if (!application) return { ok: false as const, reason: "NOT_FOUND" };
+  const unit = await unitWithCampus(application.unitId);
+  if (!unit) return { ok: false as const, reason: "UNIT_NOT_FOUND" };
+  if (!canForUnit(params.actor, "units:membership.decide", unit)) {
+    return { ok: false as const, reason: "FORBIDDEN" };
   }
-
-  if (!canTransitionApplication(app.status as "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN", params.decision)) {
+  if (!canTransitionApplication(application.status, params.decision)) {
     return { ok: false as const, reason: "INVALID_TRANSITION" };
   }
 
   await prisma.unitMembershipApplication.update({
-    where: { id: app.id },
-    data: { status: params.decision, decisionReason: params.reason, decidedById: params.actor.id, decidedAt: new Date() },
+    where: { id: application.id },
+    data: {
+      status: params.decision,
+      decisionReason: params.reason,
+      decidedById: params.actor.id,
+      decidedAt: new Date(),
+    },
   });
   if (params.decision === "APPROVED") {
     await prisma.unitMembership.upsert({
-      where: { unitId_userId: { unitId: app.unitId, userId: app.userId } },
-      update: { status: "ACTIVE" },
-      create: { unitId: app.unitId, userId: app.userId, status: "ACTIVE" },
+      where: { unitId_userId: { unitId: application.unitId, userId: application.userId } },
+      update: { status: "ACTIVE", suspendedAt: null, suspendedById: null },
+      create: { unitId: application.unitId, userId: application.userId, status: "ACTIVE" },
     });
   }
   await recordAudit({
-    actorId: params.actor.id, action: "membership.unit.decide", entityType: "UnitMembershipApplication",
-    entityId: app.id, before: { status: app.status }, after: { status: params.decision }, reason: params.reason,
+    actorId: params.actor.id,
+    action: "membership.unit.decide",
+    entityType: "UnitMembershipApplication",
+    entityId: application.id,
+    before: { status: application.status },
+    after: { status: params.decision },
+    reason: params.reason,
   });
   await notify({
-    userId: app.userId, title: `Unit application ${params.decision.toLowerCase()}`,
-    body: params.reason ?? "", category: "MEMBERSHIP", email: true,
+    userId: application.userId,
+    title: `Unit application ${params.decision.toLowerCase()}`,
+    body: `${unit.name}: ${params.reason ?? (params.decision === "APPROVED" ? "Welcome to the unit." : "Application not approved.")}`,
+    category: "MEMBERSHIP",
+    link: "/units",
+    email: true,
   });
   return { ok: true as const };
+}
+
+// ---------------------------------------------------------------------------
+// Family membership
+// ---------------------------------------------------------------------------
+
+export async function applyToFamily(actor: Actor, familyId: string, note?: string) {
+  if (actor.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_ACCOUNT" };
+  const family = await familyWithIdentity(familyId);
+  if (!family || !family.isActive) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
+  if (family.campusId !== actor.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
+
+  const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { academicLevel: true } });
+  if (!familyMatchesCohort(family.identity.level, user?.academicLevel)) {
+    return { ok: false as const, reason: "COHORT_MISMATCH" };
+  }
+
+  const activeMembership = await prisma.familyMembership.findFirst({
+    where: { userId: actor.id, status: "ACTIVE" },
+  });
+  if (activeMembership) return { ok: false as const, reason: "ALREADY_IN_FAMILY" };
+  const pending = await prisma.familyMembershipApplication.findFirst({
+    where: { userId: actor.id, status: "PENDING" },
+  });
+  if (pending) return { ok: false as const, reason: "ALREADY_PENDING" };
+
+  const application = await prisma.familyMembershipApplication.create({
+    data: { familyId, userId: actor.id, note },
+  });
+  const head = await prisma.familyHeadTerm.findFirst({ where: { familyId, endedAt: null } });
+  if (head) {
+    await notify({
+      userId: head.userId,
+      title: "New family membership application",
+      body: `A member applied to ${family.identity.name}.`,
+      category: "MEMBERSHIP",
+      link: `/admin/families/${familyId}`,
+    });
+  }
+  await recordAudit({ actorId: actor.id, action: "membership.family.apply", entityType: "FamilyMembershipApplication", entityId: application.id });
+  return { ok: true as const, applicationId: application.id };
 }
 
 export async function decideFamilyApplication(params: {
-  actor: Actor; applicationId: string; decision: "APPROVED" | "REJECTED" | "WITHDRAWN"; reason?: string;
+  actor: Actor;
+  applicationId: string;
+  decision: "APPROVED" | "REJECTED";
+  reason?: string;
 }) {
-  const app = await prisma.familyMembershipApplication.findUnique({ where: { id: params.applicationId } });
-  if (!app) return { ok: false as const, reason: "NOT_FOUND" };
-
-  const isWithdraw = params.decision === "WITHDRAWN" && app.userId === params.actor.id;
-  if (!isWithdraw) {
-    const authorized =
-      can(params.actor, "families:membership.decide", { familyId: app.familyId }) ||
-      can(params.actor, "families:membership.decide", {});
-    if (!authorized) return { ok: false as const, reason: "FORBIDDEN" };
+  const application = await prisma.familyMembershipApplication.findUnique({ where: { id: params.applicationId } });
+  if (!application) return { ok: false as const, reason: "NOT_FOUND" };
+  const family = await familyWithIdentity(application.familyId);
+  if (!family) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
+  if (!canForFamily(params.actor, "families:membership.decide", family)) {
+    return { ok: false as const, reason: "FORBIDDEN" };
   }
-
-  if (!canTransitionApplication(app.status as "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN", params.decision)) {
+  if (!canTransitionApplication(application.status, params.decision)) {
     return { ok: false as const, reason: "INVALID_TRANSITION" };
   }
 
+  if (params.decision === "APPROVED") {
+    const active = await prisma.familyMembership.findFirst({
+      where: { userId: application.userId, status: "ACTIVE", familyId: { not: application.familyId } },
+    });
+    if (active) return { ok: false as const, reason: "ALREADY_IN_FAMILY" };
+  }
+
   await prisma.familyMembershipApplication.update({
-    where: { id: app.id },
-    data: { status: params.decision, decisionReason: params.reason, decidedById: params.actor.id, decidedAt: new Date() },
+    where: { id: application.id },
+    data: {
+      status: params.decision,
+      decisionReason: params.reason,
+      decidedById: params.actor.id,
+      decidedAt: new Date(),
+    },
   });
   if (params.decision === "APPROVED") {
     await prisma.familyMembership.upsert({
-      where: { familyId_userId: { familyId: app.familyId, userId: app.userId } },
-      update: { status: "ACTIVE" },
-      create: { familyId: app.familyId, userId: app.userId, status: "ACTIVE" },
+      where: { familyId_userId: { familyId: application.familyId, userId: application.userId } },
+      update: { status: "ACTIVE", suspendedAt: null, suspendedById: null },
+      create: { familyId: application.familyId, userId: application.userId, status: "ACTIVE" },
     });
   }
   await recordAudit({
-    actorId: params.actor.id, action: "membership.family.decide", entityType: "FamilyMembershipApplication",
-    entityId: app.id, before: { status: app.status }, after: { status: params.decision }, reason: params.reason,
+    actorId: params.actor.id,
+    action: "membership.family.decide",
+    entityType: "FamilyMembershipApplication",
+    entityId: application.id,
+    before: { status: application.status },
+    after: { status: params.decision },
+    reason: params.reason,
   });
   await notify({
-    userId: app.userId, title: `Family application ${params.decision.toLowerCase()}`,
-    body: params.reason ?? "", category: "MEMBERSHIP", email: true,
+    userId: application.userId,
+    title: `Family application ${params.decision.toLowerCase()}`,
+    body: `${family.identity.name}: ${params.reason ?? (params.decision === "APPROVED" ? "Welcome to the family." : "Application not approved.")}`,
+    category: "MEMBERSHIP",
+    link: "/families",
+    email: true,
   });
   return { ok: true as const };
 }
 
-/** Suspension/removal by authorized admins with audit trail (spec 5.2/5.5). */
-export async function setMembershipStatus(params: {
-  actor: Actor; kind: "unit" | "family"; membershipId: string;
-  status: "SUSPENDED" | "REMOVED" | "ACTIVE"; reason: string;
+/** Authorized family reassignment; members cannot do this themselves. */
+export async function reassignFamily(params: {
+  actor: Actor;
+  userId: string;
+  familyId: string;
+  reason: string;
 }) {
-  const permission = params.kind === "unit" ? "units:manage" : "families:manage";
-  const membership =
-    params.kind === "unit"
-      ? await prisma.unitMembership.findUnique({ where: { id: params.membershipId } })
-      : await prisma.familyMembership.findUnique({ where: { id: params.membershipId } });
-  if (!membership) return { ok: false as const, reason: "NOT_FOUND" };
-  const scope = params.kind === "unit"
-    ? { unitId: (membership as { unitId: string }).unitId }
-    : { familyId: (membership as { familyId: string }).familyId };
-  if (!can(params.actor, permission as never, scope)) return { ok: false as const, reason: "FORBIDDEN" };
-
-  const statusData = {
-    status: params.status,
-    suspendedAt: params.status === "ACTIVE" ? null : new Date(),
-    suspendedById: params.status === "ACTIVE" ? null : params.actor.id,
-  };
-  if (params.kind === "unit") {
-    await prisma.unitMembership.update({ where: { id: membership.id }, data: statusData });
-  } else {
-    await prisma.familyMembership.update({ where: { id: membership.id }, data: statusData });
+  const family = await familyWithIdentity(params.familyId);
+  if (!family) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
+  if (!canForFamily(params.actor, "families:reassign", family)) return { ok: false as const, reason: "FORBIDDEN" };
+  const user = await prisma.user.findUnique({ where: { id: params.userId }, select: { campusId: true, academicLevel: true } });
+  if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
+  if (!familyMatchesCohort(family.identity.level, user.academicLevel)) {
+    return { ok: false as const, reason: "COHORT_MISMATCH" };
   }
+
+  const previous = await prisma.familyMembership.findMany({ where: { userId: params.userId, status: "ACTIVE" } });
+  await prisma.$transaction([
+    prisma.familyMembership.updateMany({
+      where: { userId: params.userId, status: "ACTIVE" },
+      data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: params.actor.id },
+    }),
+    prisma.familyMembership.upsert({
+      where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
+      update: { status: "ACTIVE", suspendedAt: null, suspendedById: null },
+      create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE" },
+    }),
+  ]);
   await recordAudit({
-    actorId: params.actor.id, action: `membership.${params.kind}.status`,
-    entityType: params.kind === "unit" ? "UnitMembership" : "FamilyMembership",
-    entityId: membership.id, before: { status: membership.status }, after: { status: params.status }, reason: params.reason,
+    actorId: params.actor.id,
+    action: "membership.family.reassign",
+    entityType: "User",
+    entityId: params.userId,
+    before: { families: previous.map((m) => m.familyId) },
+    after: { familyId: params.familyId },
+    reason: params.reason,
+  });
+  await notify({
+    userId: params.userId,
+    title: "Family reassignment",
+    body: `You have been moved to ${family.identity.name}. Reason: ${params.reason}`,
+    category: "MEMBERSHIP",
+    email: true,
+  });
+  return { ok: true as const };
+}
+
+// ---------------------------------------------------------------------------
+// Family Head and Unit Head assignments (designations + scoped role)
+// ---------------------------------------------------------------------------
+
+export async function assignFamilyHead(params: {
+  actor: Actor;
+  familyId: string;
+  userId: string;
+  reason: string;
+}) {
+  const family = await familyWithIdentity(params.familyId);
+  if (!family) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
+  if (!canForFamily(params.actor, "families:head.assign", family)) return { ok: false as const, reason: "FORBIDDEN" };
+  const user = await prisma.user.findUnique({ where: { id: params.userId } });
+  if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
+  if (user.academicLevel !== family.identity.level) return { ok: false as const, reason: "COHORT_MISMATCH" };
+
+  const current = await prisma.familyHeadTerm.findMany({ where: { familyId: params.familyId, endedAt: null } });
+  const familyHeadRole = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
+
+  await prisma.$transaction(async (tx) => {
+    for (const term of current) {
+      await tx.familyHeadTerm.update({ where: { id: term.id }, data: { endedAt: new Date() } });
+      await tx.familyMembership.updateMany({
+        where: { familyId: params.familyId, userId: term.userId, role: "HEAD" },
+        data: { role: "MEMBER" },
+      });
+      if (familyHeadRole) {
+        await tx.roleAssignment.updateMany({
+          where: { userId: term.userId, roleId: familyHeadRole.id, familyId: params.familyId, effectiveUntil: null },
+          data: { effectiveUntil: new Date() },
+        });
+      }
+    }
+    await tx.familyHeadTerm.create({
+      data: {
+        familyId: params.familyId,
+        userId: params.userId,
+        appointedById: params.actor.id,
+      },
+    });
+    await tx.familyMembership.upsert({
+      where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
+      update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+      create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
+    });
+    if (familyHeadRole) {
+      const existing = await tx.roleAssignment.findFirst({
+        where: { userId: params.userId, roleId: familyHeadRole.id, familyId: params.familyId, effectiveUntil: null },
+      });
+      if (!existing) {
+        await tx.roleAssignment.create({
+          data: {
+            userId: params.userId,
+            roleId: familyHeadRole.id,
+            scopeType: "FAMILY",
+            campusId: family.campusId,
+            familyId: params.familyId,
+            grantedById: params.actor.id,
+          },
+        });
+      }
+    }
+  });
+
+  for (const term of current) {
+    if (term.userId !== params.userId) {
+      await endTag({
+        userId: term.userId,
+        key: "FAMILY_HEAD",
+        scope: { campusId: family.campusId, familyId: params.familyId },
+      });
+      await endTag({
+        userId: term.userId,
+        key: "FYB_CORD",
+        scope: { campusId: family.campusId, familyId: params.familyId },
+      });
+    }
+  }
+
+  // The FYB Cord is applied to the same person when this family is 500L.
+  await syncFamilyHeadTags({
+    userId: params.userId,
+    familyId: params.familyId,
+    campusId: family.campusId,
+    familyLevel: family.identity.level,
+    assignedById: params.actor.id,
+  });
+
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "family.head.assign",
+    entityType: "CampusFamily",
+    entityId: params.familyId,
+    after: { userId: params.userId, fybCord: family.identity.level === "500" },
+    reason: params.reason,
+  });
+  await notify({
+    userId: params.userId,
+    title: "Family Head appointment",
+    body: `You are now Family Head of ${family.identity.name}${family.identity.level === "500" ? " and FYB Cord" : ""}.`,
+    category: "MEMBERSHIP",
+    email: true,
+  });
+  return { ok: true as const, fybCord: family.identity.level === "500" };
+}
+
+export async function assignUnitHead(params: {
+  actor: Actor;
+  unitId: string;
+  userId: string;
+  reason: string;
+}) {
+  const unit = await unitWithCampus(params.unitId);
+  if (!unit) return { ok: false as const, reason: "UNIT_NOT_FOUND" };
+  const allowed =
+    canForUnit(params.actor, "units:manage", unit) || can(params.actor, "leadership:manage", { campusId: unit.campusId });
+  if (!allowed) return { ok: false as const, reason: "FORBIDDEN" };
+  const user = await prisma.user.findUnique({ where: { id: params.userId } });
+  if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.campusId !== unit.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
+
+  const unitHeadRole = await prisma.role.findUnique({ where: { key: "UNIT_HEAD" } });
+  const current = await prisma.unitMembership.findMany({ where: { unitId: params.unitId, role: "HEAD" } });
+
+  await prisma.$transaction(async (tx) => {
+    for (const membership of current) {
+      await tx.unitMembership.update({ where: { id: membership.id }, data: { role: "MEMBER" } });
+      if (unitHeadRole) {
+        await tx.roleAssignment.updateMany({
+          where: { userId: membership.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
+          data: { effectiveUntil: new Date() },
+        });
+      }
+    }
+    await tx.unitMembership.upsert({
+      where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
+      update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+      create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
+    });
+    if (unitHeadRole) {
+      const existing = await tx.roleAssignment.findFirst({
+        where: { userId: params.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
+      });
+      if (!existing) {
+        await tx.roleAssignment.create({
+          data: {
+            userId: params.userId,
+            roleId: unitHeadRole.id,
+            scopeType: "UNIT",
+            campusId: unit.campusId,
+            unitId: params.unitId,
+            grantedById: params.actor.id,
+          },
+        });
+      }
+    }
+  });
+
+  for (const membership of current) {
+    if (membership.userId !== params.userId) {
+      await removeUnitHeadTag({ userId: membership.userId, unitId: params.unitId, campusId: unit.campusId });
+    }
+  }
+  await syncUnitHeadTag({
+    userId: params.userId,
+    unitId: params.unitId,
+    campusId: unit.campusId,
+    assignedById: params.actor.id,
+  });
+
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "unit.head.assign",
+    entityType: "Unit",
+    entityId: params.unitId,
+    after: { userId: params.userId, designation: unit.headDesignation },
+    reason: params.reason,
+  });
+  await notify({
+    userId: params.userId,
+    title: "Unit Head appointment",
+    body: `You are now ${unit.headDesignation} of ${unit.name}.`,
+    category: "MEMBERSHIP",
+    email: true,
+  });
+  return { ok: true as const };
+}
+
+export async function setMembershipStatus(params: {
+  actor: Actor;
+  kind: "unit" | "family";
+  membershipId: string;
+  status: "SUSPENDED" | "REMOVED" | "ACTIVE";
+  reason: string;
+}) {
+  if (params.kind === "unit") {
+    const membership = await prisma.unitMembership.findUnique({ where: { id: params.membershipId } });
+    if (!membership) return { ok: false as const, reason: "NOT_FOUND" };
+    const unit = await unitWithCampus(membership.unitId);
+    if (!unit || !canForUnit(params.actor, "units:manage", unit)) return { ok: false as const, reason: "FORBIDDEN" };
+    await prisma.unitMembership.update({
+      where: { id: membership.id },
+      data: {
+        status: params.status,
+        suspendedAt: params.status === "ACTIVE" ? null : new Date(),
+        suspendedById: params.status === "ACTIVE" ? null : params.actor.id,
+      },
+    });
+    await recordAudit({
+      actorId: params.actor.id,
+      action: "membership.unit.status",
+      entityType: "UnitMembership",
+      entityId: membership.id,
+      before: { status: membership.status },
+      after: { status: params.status },
+      reason: params.reason,
+    });
+    return { ok: true as const };
+  }
+
+  const membership = await prisma.familyMembership.findUnique({ where: { id: params.membershipId } });
+  if (!membership) return { ok: false as const, reason: "NOT_FOUND" };
+  const family = await familyWithIdentity(membership.familyId);
+  if (!family || !canForFamily(params.actor, "families:manage", family)) {
+    return { ok: false as const, reason: "FORBIDDEN" };
+  }
+  await prisma.familyMembership.update({
+    where: { id: membership.id },
+    data: {
+      status: params.status,
+      suspendedAt: params.status === "ACTIVE" ? null : new Date(),
+      suspendedById: params.status === "ACTIVE" ? null : params.actor.id,
+    },
+  });
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "membership.family.status",
+    entityType: "FamilyMembership",
+    entityId: membership.id,
+    before: { status: membership.status },
+    after: { status: params.status },
+    reason: params.reason,
   });
   return { ok: true as const };
 }

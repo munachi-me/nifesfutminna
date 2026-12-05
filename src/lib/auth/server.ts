@@ -1,47 +1,62 @@
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/db/client";
+import { auth } from "./auth";
 import type { Actor } from "@/lib/rbac/authorize";
-import type { PermissionKey, RoleAssignmentLike } from "@/lib/rbac/permissions";
-import { DEFAULT_ROLE_PERMISSIONS, type RoleKey } from "@/lib/rbac/permissions";
+import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 
 /**
- * Builds the server-side Actor (identity + scoped role grants) for the
- * current request from the Better Auth session cookie. Every protected
- * server path resolves authorization through this module.
+ * Resolves the server-side Actor for the current request through Better Auth.
+ * Every protected server path resolves authorization through this module.
  */
 export async function getCurrentActor(): Promise<Actor | null> {
-  const store = await cookies();
-  const token = store.get("better-auth.session_token")?.value;
-  if (!token) return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return null;
 
-  const { createHash } = await import("node:crypto");
-  const tokenHash = createHash("sha256").update(token).digest("hex");
-
-  const session = await prisma.authSession.findUnique({
-    where: { tokenHash },
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
     include: {
-      user: {
-        include: {
-          roleAssignments: { include: { role: { include: { rolePerms: { include: { permission: true } } } } } },
-        },
+      roleAssignments: {
+        include: { role: { include: { rolePerms: { include: { permission: true } } } } },
       },
+      tags: { include: { tag: true } },
     },
   });
-  if (!session || !session.active || session.expiresAt < new Date()) return null;
+  if (!user) return null;
 
-  const user = session.user;
-  const assignments: RoleAssignmentLike[] = user.roleAssignments.map((ra) => ({
-    roleId: ra.roleId,
-    roleKey: ra.role.key as RoleKey,
-    scopeType: ra.scopeType as RoleAssignmentLike["scopeType"],
-    campusId: ra.campusId,
-    unitId: ra.unitId,
-    familyId: ra.familyId,
-    dcgGroupId: ra.dcgGroupId,
-    permissions: ra.role.rolePerms.map((rp) => rp.permission.key as PermissionKey),
+  const assignments: RoleAssignmentLike[] = user.roleAssignments.map((assignment) => ({
+    roleId: assignment.roleId,
+    roleKey: assignment.role.key as RoleAssignmentLike["roleKey"],
+    scopeType: assignment.scopeType,
+    campusId: assignment.campusId,
+    unitId: assignment.unitId,
+    familyId: assignment.familyId,
+    dcgGroupId: assignment.dcgGroupId,
+    genderScope: assignment.genderScope,
+    effectiveFrom: assignment.effectiveFrom,
+    effectiveUntil: assignment.effectiveUntil,
+    permissions: assignment.role.rolePerms.map((rp) => rp.permission.key as PermissionKey),
   }));
 
-  return { id: user.id, status: user.status, assignments };
+  const tags: TagLike[] = user.tags.map((userTag) => ({
+    key: userTag.tag.key,
+    name: userTag.tag.name,
+    campusId: userTag.campusId,
+    unitId: userTag.unitId,
+    familyId: userTag.familyId,
+  }));
+
+  return {
+    id: user.id,
+    status: user.status,
+    gender: user.gender,
+    campusId: user.campusId,
+    assignments,
+    tags,
+  };
 }
 
-export { DEFAULT_ROLE_PERMISSIONS };
+export async function requireActor(): Promise<Actor> {
+  const actor = await getCurrentActor();
+  if (!actor) throw new Error("UNAUTHENTICATED");
+  return actor;
+}

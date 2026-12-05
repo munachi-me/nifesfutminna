@@ -1,20 +1,91 @@
 /**
- * Permission catalog - granular, scope-aware. No single "admin" boolean.
- * Keys follow "resource:action". Scope resolves at assignment time.
+ * Permission catalog and default role templates.
+ *
+ * Two rules drive this file:
+ *  1. A designation/tag is identification only; permissions are granted by
+ *     role assignments. Tags never appear here.
+ *  2. Only the four general campus administrators receive broad campus
+ *     administration. Unit Heads, Family Heads and gender cords receive
+ *     resource-scoped or gender-scoped permissions only.
  */
 export const PERMISSIONS = [
-  "verification:decide",
-  "verification:appeal.decide",
-  "verification:request",
+  // Member records
   "members:read",
   "members:read.contact",
   "members:manage",
-  "roles:manage",
+  "members:read.brothers",
+  "members:manage.brothers",
+  "members:read.sisters",
+  "members:manage.sisters",
+  // Leadership and designations
   "leadership:manage",
+  "tags:manage",
+  "roles:manage",
+  // Units
+  "units:manage",
+  "units:membership.decide",
+  // Families
+  "families:manage",
+  "families:membership.decide",
+  "families:head.assign",
+  "families:reassign",
+  // DCG (GK only)
+  "dcg:manage",
+  // Programs and announcements
+  "programs:manage",
+  "programs:approve",
+  "announcements:manage",
+  // Attendance
+  "attendance:manage",
+  "attendance:mark",
+  "attendance:correct",
+  // External services
+  "services:manage",
+  "services:review",
+  // Files
+  "files:manage",
+  "files:read.private",
+  // Governance
+  "audit:read",
+  "system:manage",
+  "system:backup.read",
+  "storage:manage",
+] as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[number];
+
+export const ROLE_KEYS = [
+  "SUPER_ADMIN",
+  "CAMPUS_PRESIDENT",
+  "CAMPUS_VICE_PRESIDENT",
+  "CAMPUS_GENERAL_SECRETARY",
+  "CAMPUS_AGS",
+  "CAMPUS_FINANCIAL_SECRETARY",
+  "CAMPUS_TREASURER",
+  "CAMPUS_SISTERS_WELFARE_CORD",
+  "CAMPUS_BROTHERS_CORD",
+  "UNIT_HEAD",
+  "FAMILY_HEAD",
+  "MEMBER",
+] as const;
+
+export type RoleKey = (typeof ROLE_KEYS)[number];
+
+export type RoleScopeType = "SYSTEM" | "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+
+/** Broad campus administration: President, VP, General Secretary, AGS. */
+const GENERAL_CAMPUS_ADMIN: readonly PermissionKey[] = [
+  "members:read",
+  "members:read.contact",
+  "members:manage",
+  "leadership:manage",
+  "tags:manage",
   "units:manage",
   "units:membership.decide",
   "families:manage",
   "families:membership.decide",
+  "families:head.assign",
+  "families:reassign",
   "dcg:manage",
   "programs:manage",
   "programs:approve",
@@ -23,70 +94,82 @@ export const PERMISSIONS = [
   "attendance:mark",
   "attendance:correct",
   "services:manage",
+  "services:review",
   "files:manage",
   "files:read.private",
   "audit:read",
-  "system:manage",
-  "system:backup.read",
-] as const;
+];
 
-export type PermissionKey = (typeof PERMISSIONS)[number];
+const UNIT_HEAD_PERMISSIONS: readonly PermissionKey[] = [
+  "units:manage",
+  "units:membership.decide",
+  "programs:manage",
+  "announcements:manage",
+  "attendance:manage",
+  "attendance:mark",
+  "attendance:correct",
+  "members:read",
+  "files:manage",
+  "files:read.private",
+];
 
-export const ROLE_KEYS = [
-  "SUPER_ADMIN",
-  "CENTRAL_EXEC",
-  "CAMPUS_PRESIDENT",
-  "CAMPUS_GEN_SEC",
-  "CAMPUS_FOLLOWUP_SEC",
-  "UNIT_HEAD",
-  "UNIT_EXEC",
-  "FAMILY_HEAD",
-  "FAMILY_EXEC",
-  "VERIFIED_MEMBER",
-] as const;
-
-export type RoleKey = (typeof ROLE_KEYS)[number];
-
-export type RoleScopeType = "SYSTEM" | "CENTRAL" | "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+const FAMILY_HEAD_PERMISSIONS: readonly PermissionKey[] = [
+  "families:manage",
+  "families:membership.decide",
+  "programs:manage",
+  "announcements:manage",
+  "attendance:manage",
+  "attendance:mark",
+  "attendance:correct",
+  "members:read",
+  "files:manage",
+  "files:read.private",
+];
 
 /**
- * Default permission templates per role. Actual grants are stored per
- * assignment (RolePermission x RoleAssignment scope) and are configurable -
- * these templates seed the catalog only. Do not treat them as final policy;
- * exact position mapping is an open owner decision (spec section 19).
+ * Default templates. The seed writes these into RolePermission rows; they are
+ * configurable by the Super Administrator afterwards.
  */
 export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
   SUPER_ADMIN: [...PERMISSIONS],
-  CENTRAL_EXEC: [
-    "verification:decide", "members:read", "members:read.contact", "leadership:manage",
-    "programs:manage", "programs:approve", "announcements:manage", "audit:read",
-    "attendance:manage", "families:manage", "units:manage",
-  ],
-  CAMPUS_PRESIDENT: [
-    "verification:decide", "members:read", "members:read.contact", "leadership:manage",
-    "programs:manage", "programs:approve", "announcements:manage", "attendance:manage",
-    "units:manage", "families:manage", "dcg:manage", "services:manage", "audit:read",
-  ],
-  CAMPUS_GEN_SEC: [
-    "verification:decide", "members:read", "members:read.contact", "programs:manage",
-    "announcements:manage", "attendance:manage", "services:manage", "audit:read",
-  ],
-  CAMPUS_FOLLOWUP_SEC: [
-    // Verification for own campus ONLY - no unrelated permissions by default.
-    "verification:decide", "members:read",
-  ],
-  UNIT_HEAD: [
-    "units:manage", "units:membership.decide", "programs:manage", "announcements:manage",
-    "attendance:manage", "attendance:mark", "members:read", "files:manage",
-  ],
-  UNIT_EXEC: [], // empty by default; unit head grants individually
-  FAMILY_HEAD: [
-    "families:manage", "families:membership.decide", "programs:manage", "announcements:manage",
-    "attendance:manage", "attendance:mark", "members:read",
-  ],
-  FAMILY_EXEC: [], // empty by default; family head delegates individually
-  VERIFIED_MEMBER: ["verification:request"],
+  CAMPUS_PRESIDENT: GENERAL_CAMPUS_ADMIN,
+  CAMPUS_VICE_PRESIDENT: GENERAL_CAMPUS_ADMIN,
+  CAMPUS_GENERAL_SECRETARY: GENERAL_CAMPUS_ADMIN,
+  CAMPUS_AGS: GENERAL_CAMPUS_ADMIN,
+  // Council members without general administration: identification + read only.
+  CAMPUS_FINANCIAL_SECRETARY: ["members:read"],
+  CAMPUS_TREASURER: ["members:read"],
+  CAMPUS_SISTERS_WELFARE_CORD: ["members:read.sisters", "members:manage.sisters"],
+  CAMPUS_BROTHERS_CORD: ["members:read.brothers", "members:manage.brothers"],
+  UNIT_HEAD: UNIT_HEAD_PERMISSIONS,
+  FAMILY_HEAD: FAMILY_HEAD_PERMISSIONS,
+  MEMBER: [],
 };
+
+export const ROLE_NAMES: Record<RoleKey, string> = {
+  SUPER_ADMIN: "Super Administrator",
+  CAMPUS_PRESIDENT: "Campus President",
+  CAMPUS_VICE_PRESIDENT: "Campus Vice-President",
+  CAMPUS_GENERAL_SECRETARY: "Campus General Secretary",
+  CAMPUS_AGS: "Assistant General Secretary",
+  CAMPUS_FINANCIAL_SECRETARY: "Financial Secretary",
+  CAMPUS_TREASURER: "Treasurer",
+  CAMPUS_SISTERS_WELFARE_CORD: "Sisters and Welfare Cord",
+  CAMPUS_BROTHERS_CORD: "Brothers Cord",
+  UNIT_HEAD: "Unit Head",
+  FAMILY_HEAD: "Family Head",
+  MEMBER: "Member",
+};
+
+/** Gender-specific permission pairs used by the cords. */
+export const BROTHERS_PERMISSIONS: readonly PermissionKey[] = ["members:read.brothers", "members:manage.brothers"];
+export const SISTERS_PERMISSIONS: readonly PermissionKey[] = ["members:read.sisters", "members:manage.sisters"];
+
+export function isGenderScopedPermission(permission: PermissionKey): "MALE" | "FEMALE" | null {
+  if (BROTHERS_PERMISSIONS.includes(permission)) return "MALE";
+  if (SISTERS_PERMISSIONS.includes(permission)) return "FEMALE";
+  return null;
+}
 
 export interface RoleAssignmentLike {
   roleId: string;
@@ -96,5 +179,16 @@ export interface RoleAssignmentLike {
   unitId?: string | null;
   familyId?: string | null;
   dcgGroupId?: string | null;
+  genderScope?: "MALE" | "FEMALE" | null;
+  effectiveFrom?: Date | null;
+  effectiveUntil?: Date | null;
   permissions: readonly PermissionKey[];
+}
+
+export interface TagLike {
+  key: string;
+  name: string;
+  campusId?: string | null;
+  unitId?: string | null;
+  familyId?: string | null;
 }

@@ -1,86 +1,149 @@
 import { describe, expect, it } from "vitest";
-import { can, canVerifyStudents, type Actor } from "@/lib/rbac/authorize";
+import { can, canReadMember, canManageMember, type Actor } from "@/lib/rbac/authorize";
 import type { RoleAssignmentLike } from "@/lib/rbac/permissions";
+import { designationsForFamilyHead, designationsForPosition } from "@/lib/rbac/designations";
 
-function actorWith(status: Actor["status"], assignments: RoleAssignmentLike[]): Actor {
-  return { id: "u1", status, assignments };
+function actorWith(assignments: RoleAssignmentLike[], overrides: Partial<Actor> = {}): Actor {
+  return { id: "u1", status: "ACTIVE", assignments, ...overrides };
 }
 
-const gkMember: RoleAssignmentLike = { roleId: "r1", roleKey: "VERIFIED_MEMBER", scopeType: "CAMPUS", campusId: "gk", permissions: ["verification:request"] };
-const gkFollowup: RoleAssignmentLike = { roleId: "r2", roleKey: "CAMPUS_FOLLOWUP_SEC", scopeType: "CAMPUS", campusId: "gk", permissions: ["verification:decide", "members:read"] };
-const bossoPresident: RoleAssignmentLike = { roleId: "r3", roleKey: "CAMPUS_PRESIDENT", scopeType: "CAMPUS", campusId: "bosso", permissions: ["verification:decide", "members:read", "members:read.contact"] };
-const unitHeadA: RoleAssignmentLike = { roleId: "r4", roleKey: "UNIT_HEAD", scopeType: "UNIT", unitId: "unit-a", permissions: ["units:manage", "units:membership.decide", "attendance:manage", "attendance:mark"] };
-const unitExecAAttendance: RoleAssignmentLike = { roleId: "r5", roleKey: "UNIT_EXEC", scopeType: "UNIT", unitId: "unit-a", permissions: ["attendance:mark"] };
-const centralExec: RoleAssignmentLike = { roleId: "r6", roleKey: "CENTRAL_EXEC", scopeType: "SYSTEM", permissions: ["verification:decide", "members:read", "audit:read"] };
-const superAdmin: RoleAssignmentLike = { roleId: "r7", roleKey: "SUPER_ADMIN", scopeType: "SYSTEM", permissions: ["system:manage", "verification:decide"] };
+const gkPresident: RoleAssignmentLike = {
+  roleId: "r-president", roleKey: "CAMPUS_PRESIDENT", scopeType: "CAMPUS", campusId: "gk",
+  permissions: ["members:read", "members:read.contact", "members:manage", "programs:manage", "announcements:manage"],
+};
+const bossoPresident: RoleAssignmentLike = {
+  roleId: "r-president-b", roleKey: "CAMPUS_PRESIDENT", scopeType: "CAMPUS", campusId: "bosso",
+  permissions: ["members:read", "members:read.contact", "members:manage"],
+};
+const gkFinancialSecretary: RoleAssignmentLike = {
+  roleId: "r-fin", roleKey: "CAMPUS_FINANCIAL_SECRETARY", scopeType: "CAMPUS", campusId: "gk",
+  permissions: ["members:read"],
+};
+const unitHeadA: RoleAssignmentLike = {
+  roleId: "r-unit-a", roleKey: "UNIT_HEAD", scopeType: "UNIT", unitId: "unit-a",
+  permissions: ["units:manage", "units:membership.decide", "members:read", "attendance:manage"],
+};
+const familyHeadA: RoleAssignmentLike = {
+  roleId: "r-family-a", roleKey: "FAMILY_HEAD", scopeType: "FAMILY", familyId: "family-a",
+  permissions: ["families:manage", "families:membership.decide", "members:read", "attendance:manage"],
+};
+const brothersCord: RoleAssignmentLike = {
+  roleId: "r-brothers", roleKey: "CAMPUS_BROTHERS_CORD", scopeType: "CAMPUS", campusId: "gk",
+  permissions: ["members:read.brothers", "members:manage.brothers"], genderScope: "MALE",
+};
+const sistersCord: RoleAssignmentLike = {
+  roleId: "r-sisters", roleKey: "CAMPUS_SISTERS_WELFARE_CORD", scopeType: "CAMPUS", campusId: "gk",
+  permissions: ["members:read.sisters", "members:manage.sisters"], genderScope: "FEMALE",
+};
+const superAdmin: RoleAssignmentLike = {
+  roleId: "r-super", roleKey: "SUPER_ADMIN", scopeType: "SYSTEM",
+  permissions: ["system:manage", "members:read", "members:read.contact", "audit:read"],
+};
 
-describe("campus isolation (spec 5.1, tests 1-2)", () => {
-  const gk = actorWith("VERIFIED", [gkMember]);
-  it("GK member cannot access restricted Bosso records", () => {
+describe("campus isolation", () => {
+  it("GK administrator cannot read Bosso member records", () => {
+    const gk = actorWith([gkPresident]);
     expect(can(gk, "members:read", { campusId: "bosso" })).toBe(false);
+    expect(can(gk, "members:read.contact", { campusId: "bosso" })).toBe(false);
   });
-  it("Bosso member cannot access restricted GK records", () => {
-    const bosso = actorWith("VERIFIED", [bossoPresident]);
-    expect(can(bosso, "members:read.contact", { campusId: "gk" })).toBe(false);
+  it("Bosso administrator cannot read GK member records", () => {
+    expect(can(actorWith([bossoPresident]), "members:read", { campusId: "gk" })).toBe(false);
   });
-});
-
-describe("status gates (tests 3-5)", () => {
-  it("public visitor (no actor) cannot access member data", () => {
+  it("public visitor cannot read member data", () => {
     expect(can(null, "members:read", { campusId: "gk" })).toBe(false);
   });
-  it("pending user cannot access verified-member features", () => {
-    expect(can(actorWith("PENDING_VERIFICATION", [gkMember]), "verification:request")).toBe(false);
-  });
-  it("verified student can access permitted campus features", () => {
-    expect(can(actorWith("VERIFIED", [gkMember]), "verification:request", { campusId: "gk" })).toBe(true);
-  });
 });
 
-describe("unit scoping (tests 6, 8, 16)", () => {
-  it("unit head cannot manage another unit", () => {
-    const head = actorWith("VERIFIED", [unitHeadA]);
+describe("unit scoping", () => {
+  it("unit head manages only their unit", () => {
+    const head = actorWith([unitHeadA]);
     expect(can(head, "units:manage", { unitId: "unit-a" })).toBe(true);
     expect(can(head, "units:manage", { unitId: "unit-b" })).toBe(false);
+    expect(can(head, "units:membership.decide", { unitId: "unit-b" })).toBe(false);
   });
-  it("delegated unit executive can perform only assigned actions", () => {
-    const exec = actorWith("VERIFIED", [unitExecAAttendance]);
-    expect(can(exec, "attendance:mark", { unitId: "unit-a" })).toBe(true);
-    expect(can(exec, "units:membership.decide", { unitId: "unit-a" })).toBe(false);
-    expect(can(exec, "attendance:mark", { unitId: "unit-b" })).toBe(false);
+  it("unit head cannot manage family or campus records", () => {
+    const head = actorWith([unitHeadA]);
+    expect(can(head, "families:manage", { familyId: "family-a" })).toBe(false);
+    expect(can(head, "members:manage", { campusId: "gk" })).toBe(false);
   });
-});
-
-describe("central and super admin (tests 9-10)", () => {
-  it("central role accesses both campuses according to permissions", () => {
-    const c = actorWith("VERIFIED", [centralExec]);
-    expect(can(c, "verification:decide", { campusId: "gk" })).toBe(true);
-    expect(can(c, "verification:decide", { campusId: "bosso" })).toBe(true);
-    expect(can(c, "system:manage")).toBe(false);
-  });
-  it("follow-up secretary verifies own campus but gains no unrelated permissions", () => {
-    const f = actorWith("VERIFIED", [gkFollowup]);
-    expect(canVerifyStudents(f, "gk")).toBe(true);
-    expect(canVerifyStudents(f, "bosso")).toBe(false);
-    expect(can(f, "programs:manage", { campusId: "gk" })).toBe(false);
-    expect(can(f, "members:read.contact", { campusId: "gk" })).toBe(false);
-  });
-  it("unit and family heads cannot verify general student status (spec 6.4)", () => {
-    const head = actorWith("VERIFIED", [unitHeadA]);
-    expect(canVerifyStudents(head, "gk")).toBe(false);
-  });
-  it("super admin has system-wide technical authority", () => {
-    const s = actorWith("VERIFIED", [superAdmin]);
-    expect(can(s, "system:manage")).toBe(true);
-    expect(can(s, "verification:decide", { campusId: "bosso" })).toBe(true);
+  it("unit executive tag without a role has no access", () => {
+    const exec = actorWith([], { tags: [{ key: "UNIT_EXECUTIVE", name: "Unit Executive", unitId: "unit-a" }] });
+    expect(can(exec, "units:manage", { unitId: "unit-a" })).toBe(false);
   });
 });
 
-describe("status transitions", () => {
-  it("graduated users lose student-only access (test 19)", () => {
-    expect(can(actorWith("GRADUATED", [gkMember]), "verification:request")).toBe(false);
+describe("family scoping", () => {
+  it("family head manages only their family", () => {
+    const head = actorWith([familyHeadA]);
+    expect(can(head, "families:manage", { familyId: "family-a" })).toBe(true);
+    expect(can(head, "families:manage", { familyId: "family-b" })).toBe(false);
   });
-  it("suspended users lose access", () => {
-    expect(can(actorWith("SUSPENDED", [bossoPresident]), "verification:decide", { campusId: "bosso" })).toBe(false);
+  it("family head cannot manage unit records", () => {
+    expect(can(actorWith([familyHeadA]), "units:manage", { unitId: "unit-a" })).toBe(false);
+  });
+});
+
+describe("gender cord restrictions", () => {
+  it("Brothers Cord reads and manages brothers only", () => {
+    const cord = actorWith([brothersCord]);
+    expect(canReadMember(cord, { campusId: "gk", gender: "MALE" })).toBe(true);
+    expect(canManageMember(cord, { campusId: "gk", gender: "MALE" })).toBe(true);
+    expect(canReadMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(false);
+    expect(canManageMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(false);
+  });
+  it("Sisters and Welfare Cord reads and manages sisters only", () => {
+    const cord = actorWith([sistersCord]);
+    expect(canReadMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(true);
+    expect(canManageMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(true);
+    expect(canReadMember(cord, { campusId: "gk", gender: "MALE" })).toBe(false);
+    expect(canManageMember(cord, { campusId: "gk", gender: "MALE" })).toBe(false);
+  });
+  it("cords remain campus-scoped", () => {
+    expect(canReadMember(actorWith([brothersCord]), { campusId: "bosso", gender: "MALE" })).toBe(false);
+  });
+});
+
+describe("general administration boundaries", () => {
+  it("Financial Secretary has read-only access", () => {
+    const fin = actorWith([gkFinancialSecretary]);
+    expect(can(fin, "members:read", { campusId: "gk" })).toBe(true);
+    expect(can(fin, "members:manage", { campusId: "gk" })).toBe(false);
+    expect(can(fin, "programs:manage", { campusId: "gk" })).toBe(false);
+    expect(can(fin, "announcements:manage", { campusId: "gk" })).toBe(false);
+  });
+  it("a profile tag alone never grants access", () => {
+    const tagged = actorWith([], { tags: [{ key: "PRESIDENT", name: "President", campusId: "gk" }] });
+    expect(can(tagged, "members:manage", { campusId: "gk" })).toBe(false);
+  });
+  it("Super Administrator is system-scoped", () => {
+    const sa = actorWith([superAdmin]);
+    expect(can(sa, "system:manage")).toBe(true);
+    expect(can(sa, "members:read", { campusId: "bosso" })).toBe(true);
+  });
+});
+
+describe("account status gates", () => {
+  it("graduated accounts lose member and administrative access", () => {
+    expect(can(actorWith([gkPresident], { status: "GRADUATED" }), "members:read", { campusId: "gk" })).toBe(false);
+  });
+  it("suspended accounts lose access", () => {
+    expect(can(actorWith([bossoPresident], { status: "SUSPENDED" }), "members:read", { campusId: "bosso" })).toBe(false);
+  });
+});
+
+describe("dual designations", () => {
+  it("500L Family Head holds FAMILY_HEAD and FYB_CORD on one person", () => {
+    const designations = designationsForFamilyHead("500");
+    expect(designations).toContain("FAMILY_HEAD");
+    expect(designations).toContain("FYB_CORD");
+  });
+  it("non-500L Family Head does not hold FYB_CORD", () => {
+    expect(designationsForFamilyHead("400")).toContain("FAMILY_HEAD");
+    expect(designationsForFamilyHead("400")).not.toContain("FYB_CORD");
+  });
+  it("Sisters and Welfare Cord holds both designations", () => {
+    const designations = designationsForPosition("SISTERS_WELFARE_CORD");
+    expect(designations).toContain("SISTERS_CORD");
+    expect(designations).toContain("WELFARE_CORD");
   });
 });

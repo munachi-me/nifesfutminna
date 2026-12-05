@@ -1,101 +1,169 @@
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { canAccessFile } from "@/lib/files/file-access.rules";
-import type { Actor } from "@/lib/rbac/authorize";
-import { uploadToDrive } from "@/lib/files/drive.service";
+import { can, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
+import {
+  getStorageProvider,
+  isStorageConfigured,
+  sanitizeFileName,
+  validateUpload,
+  type StorageProvider,
+} from "@/lib/storage";
 
-/** Configurable per-type limits (spec 9.3 - final limits are an open decision). */
-export const FILE_LIMITS = {
-  "image/jpeg": { maxBytes: 5 * 1024 * 1024 },
-  "image/png": { maxBytes: 5 * 1024 * 1024 },
-  "application/pdf": { maxBytes: 25 * 1024 * 1024 }, // PDFs may exceed 1 MB
-  "application/msword": { maxBytes: 15 * 1024 * 1024 },
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { maxBytes: 15 * 1024 * 1024 },
-} as const;
+export { validateUpload, configuredLimits, formatBytes } from "@/lib/storage";
 
-export const ALLOWED_MIME = Object.keys(FILE_LIMITS);
-export const DISALLOWED: string[] = ["audio/", "video/"]; // no audio/video uploads
-
-export function validateUpload(mimeType: string, sizeBytes: number): { ok: boolean; reason?: string } {
-  if (DISALLOWED.some((p) => mimeType.startsWith(p))) return { ok: false, reason: "AUDIO_VIDEO_NOT_SUPPORTED" };
-  if (!ALLOWED_MIME.includes(mimeType)) return { ok: false, reason: "TYPE_NOT_ALLOWED" };
-  const limit = FILE_LIMITS[mimeType as keyof typeof FILE_LIMITS];
-  if (limit && sizeBytes > limit.maxBytes) return { ok: false, reason: "FILE_TOO_LARGE" };
-  return { ok: true };
-}
-
-export async function uploadFile(params: {
+export interface UploadFileParams {
   actor: Actor;
   name: string;
   mimeType: string;
   content: Buffer;
   category: string;
-  scope?: { campusId?: string; unitId?: string; familyId?: string };
-}): Promise<{ id: string }> {
-  const v = validateUpload(params.mimeType, params.content.byteLength);
-  if (!v.ok) throw new Error(v.reason);
+  visibility?: "PUBLIC" | "PRIVATE";
+  scope?: ResourceScope;
+  programId?: string;
+  announcementId?: string;
+  /** Profile photos are personal; their owner may upload without files:manage. */
+  personal?: boolean;
+}
 
-  let driveFileId: string;
-  try {
-    const r = await uploadToDrive({ name: params.name, mimeType: params.mimeType, content: params.content });
-    driveFileId = r.driveFileId;
-  } catch (e) {
-    if ((e as Error).message === "DRIVE_NOT_CONFIGURED") throw e;
-    // quarantine-on-failure path handled by operator runbook
-    throw e;
+export async function uploadFile(params: UploadFileParams): Promise<{ id: string }> {
+  const validation = validateUpload(params.mimeType, params.content.byteLength);
+  if (!validation.ok) throw new Error(validation.reason);
+  if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
+
+  const scope = params.scope ?? {};
+  if (!params.personal && !can(params.actor, "files:manage", scope)) {
+    throw new Error("FORBIDDEN");
   }
 
+  const provider: StorageProvider = getStorageProvider();
+  const uploaded = await provider.upload({
+    name: sanitizeFileName(params.name),
+    mimeType: params.mimeType,
+    content: params.content,
+    visibility: params.visibility ?? "PRIVATE",
+    category: params.category,
+  });
+
+  const checksum = createHash("sha256").update(params.content).digest("hex");
   const file = await prisma.storedFile.create({
     data: {
-      driveFileId,
+      storageProvider: provider.name,
+      storageKey: uploaded.key,
+      resourceType: uploaded.resourceType,
+      format: uploaded.format,
+      secureUrl: uploaded.secureUrl,
       ownerId: params.actor.id,
+      uploadedById: params.actor.id,
       category: params.category,
-      visibility: "PRIVATE",
+      scopeCampusId: scope.campusId ?? params.actor.campusId ?? null,
+      scopeUnitId: scope.unitId ?? null,
+      scopeFamilyId: scope.familyId ?? null,
+      programId: params.programId,
+      announcementId: params.announcementId,
+      visibility: params.visibility ?? "PRIVATE",
       mimeType: params.mimeType,
       sizeBytes: params.content.byteLength,
-      originalName: params.name,
-      scopeCampusId: params.scope?.campusId,
-      scopeUnitId: params.scope?.unitId,
-      scopeFamilyId: params.scope?.familyId,
+      originalName: sanitizeFileName(params.name),
+      checksum,
     },
   });
-  await recordAudit({ actorId: params.actor.id, action: "file.upload", entityType: "StoredFile", entityId: file.id });
+
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "file.upload",
+    entityType: "StoredFile",
+    entityId: file.id,
+    after: { category: params.category, mimeType: params.mimeType, sizeBytes: params.content.byteLength },
+  });
   return { id: file.id };
 }
 
-/** Authorization-gated retrieval. Never returns raw Drive URLs to clients. */
+/** Authorization-gated retrieval. Private content is streamed by the server. */
 export async function retrieveFile(fileId: string, actor: Actor | null): Promise<Response> {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
   if (!file) return new Response("Not found", { status: 404 });
 
   const decision = canAccessFile(actor, {
-    visibility: file.visibility as "PUBLIC" | "PRIVATE" | "QUARANTINED",
+    visibility: file.visibility,
     ownerId: file.ownerId,
     scopeCampusId: file.scopeCampusId,
     scopeUnitId: file.scopeUnitId,
     scopeFamilyId: file.scopeFamilyId,
   });
 
-  await prisma.fileAccessAudit.create({
-    data: { fileId: file.id, actorId: actor?.id, granted: decision.granted, detail: decision.granted ? undefined : decision.reason },
-  }).catch(() => undefined);
+  await prisma.fileAccessAudit
+    .create({
+      data: {
+        fileId: file.id,
+        actorId: actor?.id,
+        granted: decision.granted,
+        detail: decision.granted ? undefined : decision.reason,
+      },
+    })
+    .catch(() => undefined);
 
   if (!decision.granted) return new Response("Forbidden", { status: 403 });
+  if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
+
+  const provider = getStorageProvider();
   if (file.visibility === "PUBLIC") {
-    return Response.redirect(publicDriveUrl(file.driveFileId), 302);
+    return Response.redirect(
+      file.secureUrl ?? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format),
+      302,
+    );
   }
-  const upstream = await (await import("@/lib/files/drive.service")).fetchDriveContent(file.driveFileId);
+
+  const upstream = await fetch(provider.privateDownloadUrl(file.storageKey, file.resourceType as "image" | "raw"));
   if (!upstream.ok || !upstream.body) return new Response("Storage error", { status: 502 });
   return new Response(upstream.body, {
     headers: {
       "Content-Type": file.mimeType,
       "Content-Disposition": `inline; filename="${encodeURIComponent(file.originalName)}"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
 
-/** Public files only: explicitly designated public Drive sharing link. */
-function publicDriveUrl(driveFileId: string): string {
-  return `https://drive.google.com/uc?id=${driveFileId}`;
+export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string }> {
+  const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
+  if (!file) return { ok: false, reason: "NOT_FOUND" };
+  const isOwner = file.ownerId === actor.id;
+  const scoped = can(actor, "files:manage", {
+    campusId: file.scopeCampusId,
+    unitId: file.scopeUnitId,
+    familyId: file.scopeFamilyId,
+  });
+  if (!isOwner && !scoped) return { ok: false, reason: "FORBIDDEN" };
+
+  if (isStorageConfigured()) {
+    await getStorageProvider()
+      .delete(file.storageKey, file.resourceType as "image" | "raw", file.visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE")
+      .catch(() => undefined);
+  }
+  await prisma.storedFile.delete({ where: { id: file.id } });
+  await recordAudit({
+    actorId: actor.id,
+    action: "file.delete",
+    entityType: "StoredFile",
+    entityId: file.id,
+    before: { key: file.storageKey, category: file.category },
+  });
+  return { ok: true };
+}
+
+export async function recordStorageUsage(): Promise<void> {
+  if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
+  const usage = await getStorageProvider().usage();
+  await prisma.storageUsageSnapshot.create({
+    data: {
+      provider: getStorageProvider().name,
+      storageBytes: usage.storageBytes,
+      bandwidthBytes: usage.bandwidthBytes,
+      transformations: usage.transformations,
+      creditsUsed: usage.creditsUsed,
+    },
+  });
 }

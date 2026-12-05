@@ -1,0 +1,158 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getCurrentActor } from "@/lib/auth/server";
+import { prisma } from "@/lib/db/client";
+import {
+  applyToFamily,
+  applyToUnit,
+  leaveUnit,
+  withdrawUnitApplication,
+} from "@/modules/membership/membership.service";
+import { joinDcgGroup } from "@/modules/dcg/dcg.service";
+import { updateOwnProfile } from "@/modules/members/member.service";
+import { registerForProgram } from "@/modules/programs/programs.service";
+import { uploadFile } from "@/modules/files/files.service";
+
+function value(form: FormData, key: string): string {
+  return String(form.get(key) ?? "").trim();
+}
+
+export async function applyToUnitAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await applyToUnit(actor, value(form, "unitId"), value(form, "note") || undefined);
+  revalidatePath("/units");
+  redirect(`/units?${result.ok ? "applied=1" : `error=${result.reason}`}`);
+}
+
+export async function withdrawUnitApplicationAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await withdrawUnitApplication(actor, value(form, "applicationId"));
+  revalidatePath("/units");
+  redirect(`/units?${result.ok ? "withdrawn=1" : `error=${result.reason}`}`);
+}
+
+export async function leaveUnitAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await leaveUnit(actor, value(form, "unitId"));
+  revalidatePath("/units");
+  redirect(`/units?${result.ok ? "left=1" : `error=${result.reason}`}`);
+}
+
+export async function applyToFamilyAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await applyToFamily(actor, value(form, "familyId"), value(form, "note") || undefined);
+  revalidatePath("/families");
+  redirect(`/families?${result.ok ? "applied=1" : `error=${result.reason}`}`);
+}
+
+export async function joinDcgAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await joinDcgGroup(actor, value(form, "groupId"));
+  revalidatePath("/dcg");
+  redirect(`/dcg?${result.ok ? "joined=1" : `error=${result.reason}`}`);
+}
+
+export async function registerProgramAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await registerForProgram(actor, value(form, "programId"));
+  revalidatePath("/dashboard/programs");
+  redirect(`/dashboard/programs?${result.ok ? "registered=1" : `error=${result.reason}`}`);
+}
+
+export async function updateProfileAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await updateOwnProfile(actor, {
+    phone: value(form, "phone"),
+    location: value(form, "location"),
+    department: value(form, "department"),
+    academicLevel: value(form, "academicLevel"),
+  });
+  revalidatePath("/profile");
+  redirect(`/profile?${result.ok ? "saved=1" : `error=${result.reason}`}`);
+}
+
+export async function uploadProfilePhotoAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const photo = form.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) redirect("/profile?error=NO_FILE");
+  try {
+    const uploaded = await uploadFile({
+      actor,
+      name: photo.name,
+      mimeType: photo.type,
+      content: Buffer.from(await photo.arrayBuffer()),
+      category: "PROFILE_PHOTO",
+      visibility: "PRIVATE",
+      personal: true,
+    });
+    await prisma.user.update({ where: { id: actor.id }, data: { photoFileId: uploaded.id } });
+  } catch (error) {
+    redirect(`/profile?error=${encodeURIComponent(String((error as Error).message).slice(0, 40))}`);
+  }
+  revalidatePath("/profile");
+  redirect("/profile?saved=1");
+}
+
+export async function markNotificationReadAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  await prisma.notification.updateMany({
+    where: { id: value(form, "notificationId"), userId: actor.id },
+    data: { readAt: new Date() },
+  });
+  revalidatePath("/notifications");
+  redirect("/notifications");
+}
+
+export async function markAllNotificationsReadAction() {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  await prisma.notification.updateMany({ where: { userId: actor.id, readAt: null }, data: { readAt: new Date() } });
+  revalidatePath("/notifications");
+  redirect("/notifications");
+}
+
+export async function checkInAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const { headers } = await import("next/headers");
+  const headerStore = await headers();
+  const { checkInByToken } = await import("@/modules/attendance/attendance.service");
+  const result = await checkInByToken({
+    actor,
+    token: value(form, "token"),
+    ip: headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    userAgent: headerStore.get("user-agent"),
+  });
+  revalidatePath("/attendance");
+  redirect(`/attendance?${result.ok ? "checkedin=1" : `error=${result.reason}`}`);
+}
+
+export async function changePasswordAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const currentPassword = value(form, "currentPassword");
+  const newPassword = value(form, "newPassword");
+  if (newPassword.length < 10) redirect("/settings/security?error=PASSWORD_TOO_SHORT");
+  const { auth } = await import("@/lib/auth/auth");
+  const { headers } = await import("next/headers");
+  try {
+    await auth.api.changePassword({
+      body: { currentPassword, newPassword, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch {
+    redirect("/settings/security?error=CHANGE_FAILED");
+  }
+  redirect("/settings/security?changed=1");
+}

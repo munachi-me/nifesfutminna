@@ -1,6 +1,7 @@
 /**
- * Private-file authorization (spec 9.4). Private Drive URLs are never
- * exposed; retrieval happens only through backend authorization.
+ * Private-file authorization. Provider URLs are never sent to clients for
+ * private files; retrieval always passes through this decision and the
+ * backend stream in src/modules/files/files.service.ts.
  */
 import type { Actor, ResourceScope } from "@/lib/rbac/authorize";
 import { can } from "@/lib/rbac/authorize";
@@ -17,7 +18,7 @@ export interface FileRecordLike {
 
 export type FileAccessDecision =
   | { granted: true }
-  | { granted: false; reason: "QUARANTINED" | "UNAUTHENTICATED" | "NOT_OWNER" | "NO_PERMISSION" };
+  | { granted: false; reason: "QUARANTINED" | "UNAUTHENTICATED" | "NO_PERMISSION" };
 
 export function canAccessFile(
   actor: Actor | null,
@@ -28,10 +29,12 @@ export function canAccessFile(
   if (file.visibility === "PUBLIC") return { granted: true };
   if (!actor) return { granted: false, reason: "UNAUTHENTICATED" };
   if (file.ownerId && file.ownerId === actor.id) return { granted: true };
-  const scoped = can(actor, "files:read.private", {
+
+  const granted = can(actor, "files:read.private", {
     campusId: file.scopeCampusId ?? extraScope.campusId,
     unitId: file.scopeUnitId ?? extraScope.unitId,
     familyId: file.scopeFamilyId ?? extraScope.familyId,
+    dcgGroupId: extraScope.dcgGroupId,
   });
-  return scoped ? { granted: true } : { granted: false, reason: "NO_PERMISSION" };
+  return granted ? { granted: true } : { granted: false, reason: "NO_PERMISSION" };
 }

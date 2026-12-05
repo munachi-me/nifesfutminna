@@ -9,9 +9,7 @@ export function Card({ title, children }: { title?: string; children: React.Reac
 
 export function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    VERIFIED: "bg-green-100 text-green-800",
-    PENDING_VERIFICATION: "bg-amber-100 text-amber-800",
-    REJECTED: "bg-red-100 text-red-800",
+    ACTIVE: "bg-green-100 text-green-800",
     SUSPENDED: "bg-red-100 text-red-800",
     GRADUATED: "bg-slate-200 text-slate-700",
     DEACTIVATED: "bg-slate-200 text-slate-500",

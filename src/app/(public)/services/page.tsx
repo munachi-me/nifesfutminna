@@ -1,30 +1,30 @@
-import { PublicHeader, PublicFooter } from "@/components/Brand";
+import { prisma } from "@/lib/db/client";
 import { Card } from "@/components/ui";
 
-export default function Services() {
+export const dynamic = "force-dynamic";
+
+export default async function Services() {
+  const serviceTypes = await prisma.serviceType.findMany({ where: { isActive: true }, include: { unit: true }, orderBy: { name: "asc" } });
   return (
-    <>
-      <PublicHeader />
-      <main className="mx-auto max-w-3xl px-4 py-12">
+    <div className="space-y-6">
+      <div>
         <h1 className="text-2xl font-bold">Request a service</h1>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 max-w-2xl text-slate-600">
           External individuals and organizations may request NIFES unit services such as Media Unit coverage for an event.
-          Requests are reviewed by the relevant unit and approved by authorized leadership.
+          Requests are reviewed by the relevant unit and approved by authorized leadership. You do not need an account.
         </p>
-        <form className="mt-6 space-y-3" action="/api/services/requests" method="post">
-          <Card title="Request details">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm">Full name<input name="requesterName" required className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-              <label className="text-sm">Email<input name="requesterEmail" type="email" required className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-              <label className="text-sm">Phone<input name="requesterPhone" className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-              <label className="text-sm">Organization<input name="externalOrg" className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-            </div>
-            <label className="mt-3 block text-sm">Details<textarea name="details" required rows={4} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-            <button type="submit" className="mt-4 rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white">Submit request</button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {serviceTypes.map((type) => (
+          <Card key={type.id} title={type.name}>
+            <p className="text-sm text-slate-600">{type.description ?? "Service available on request."}</p>
+            <p className="mt-1 text-xs text-slate-400">{type.unit ? `${type.unit.name} unit` : "Fellowship-wide"}</p>
           </Card>
-        </form>
-      </main>
-      <PublicFooter />
-    </>
+        ))}
+      </div>
+      <a className="inline-block rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white" href="/services/request">
+        Start a service request
+      </a>
+    </div>
   );
 }

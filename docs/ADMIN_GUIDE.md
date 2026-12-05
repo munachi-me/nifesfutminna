@@ -1,11 +1,46 @@
-# Administrator Guide
+# Administrator guide
 
-- **Sign in** at app host → `/admin` (visible only to accounts with role assignments; every page re-checks permissions server-side).
-- **Verification queue** (`/admin/verification`): shows PENDING cases scoped to your authorized campuses. Follow-up Secretaries/Presidents/Gen Secs see own campus; central executives see both. Rejected students can resubmit (auto-flagged at the 3rd attempt) and appeal.
-- **Members** (`/admin/members`): scoped list with status badges (pending/verified/rejected/suspended/graduated/deactivated).
-- **Programs/Announcements**: creation and audience targeting are permission-scoped (unit head → own unit; campus roles → own campus; DCG announcements stay general to DCG).
-- **Attendance**: officers open a session (one static QR for the whole window), close it explicitly; manual marking is the fallback; corrections need `attendance:correct` and always record before/after + reason.
-- **Services**: external requests arrive from the public form; unit reviews, leadership approves, statuses are tracked with history.
-- **Audit** (`/admin/audit`): read-only, append-only trail of every sensitive action.
-- **System** (`/admin/system`): Super Admin only — backups, incidents, alerts, failed email deliveries.
-- 2FA is mandatory for Super Admin, central executives, and campus administrators before admin use.
+Sign in and open `/admin`. The unified admin area shows only the sections your role assignments allow. Every page and action re-checks permissions on the server.
+
+## General campus administrators
+
+President, Vice-President, General Secretary and AGS can manage their own campus:
+
+- member records and status, subject to audit;
+- Main House leadership records and tags;
+- units and unit membership decisions;
+- families and family membership decisions;
+- campus programs and announcements;
+- campus attendance and corrections;
+- service requests and reports;
+- audit records for their campus.
+
+They cannot read another campus's restricted records.
+
+## Unit Heads
+
+Open `/admin/units/[unitId]`. You can manage your unit's membership applications, member records, announcements, programs, attendance and reports. You cannot open another unit's administrative data or manage the whole campus.
+
+## Family Heads
+
+Open `/admin/families/[familyId]`. You can manage your family's applications, member information, announcements, programs, attendance and reports. You cannot access another family.
+
+## Brothers Cord and Sisters and Welfare Cord
+
+Your access is limited by gender and campus. Brothers Cord handles brothers' records; Sisters and Welfare Cord handles sisters' records. The server rejects opposite-gender requests even if a URL is typed directly.
+
+## Super Administrator
+
+`/admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
+
+## Attendance
+
+Open a session for a program, display the one static QR code, and close the session when the event ends. Manual marking is the fallback. Corrections require `attendance:correct`, a reason and an audit record.
+
+## Services
+
+External requests arrive from the public service form. The relevant unit reviews and authorized leadership approves. Status history is retained.
+
+## Council and tags
+
+Main House positions are configurable. Assigning a tag identifies a person; it does not grant access. Grant access separately through a role assignment.

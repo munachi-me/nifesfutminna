@@ -1,31 +1,105 @@
 import { getCurrentActor } from "@/lib/auth/server";
-import { can } from "@/lib/rbac/authorize";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { redirect } from "next/navigation";
+import { can } from "@/lib/rbac/authorize";
+import { listCampusCouncil } from "@/modules/leadership/leadership.service";
+import { assignPositionAction, reconcileFybAction, removePositionAction } from "../actions";
 
-export default async function AdminLeadership() {
+export default async function LeadershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ assigned?: string; updated?: string; reconciled?: string; error?: string }>;
+}) {
   const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
-  if (!can(actor, "leadership:manage") && !can(actor, "roles:manage")) {
-    return <EmptyState message="Leadership records are managed by authorized central/campus authorities and the Super Admin." />;
-  }
-  const [central, campusPositions] = await Promise.all([
-    prisma.centralLeadershipPosition.findMany({ include: { assignments: { include: { user: true }, where: { effectiveUntil: null } } } }),
-    prisma.campusLeadershipPosition.findMany({ include: { campus: true, assignments: { include: { user: true }, where: { effectiveUntil: null } } } }),
-  ]);
+  if (!actor) return null;
+  const { assigned, updated, reconciled, error } = await searchParams;
+
+  const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
+  const visibleCampuses = campuses.filter(
+    (campus) => can(actor, "leadership:manage", { campusId: campus.id }) || can(actor, "system:manage"),
+  );
+  const councils = await Promise.all(
+    visibleCampuses.map(async (campus) => ({
+      campus,
+      positions: await listCampusCouncil(campus.id),
+      members: await prisma.user.findMany({
+        where: { campusId: campus.id, status: "ACTIVE" },
+        select: { id: true, name: true, gender: true, academicLevel: true },
+        orderBy: { name: "asc" },
+        take: 500,
+      }),
+    })),
+  );
+  const fybTags = await prisma.userTag.findMany({
+    where: { tag: { key: "FYB_CORD" }, effectiveUntil: null },
+    include: { user: { select: { name: true } }, family: { include: { identity: true, campus: true } } },
+  });
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Leadership records</h1>
-      <p className="text-sm text-slate-600">Central President/Vice President are drawn from the two campus Presidents; the roster remains configurable (open owner decision).</p>
-      {central.map((p) => (
-        <Card key={p.id} title={p.title}>
-          {p.assignments.length === 0 ? <EmptyState message="Unassigned" /> : p.assignments.map((a) => <p key={a.id} className="text-sm">{a.user.name} (from {a.effectiveFrom.toISOString().slice(0, 10)})</p>)}
-        </Card>
-      ))}
-      {campusPositions.map((p) => (
-        <Card key={p.id} title={`${p.title} — ${p.campus.name}`}>
-          {p.assignments.length === 0 ? <EmptyState message="Unassigned" /> : p.assignments.map((a) => <p key={a.id} className="text-sm">{a.user.name} (from {a.effectiveFrom.toISOString().slice(0, 10)})</p>)}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Main House Executive Council</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Positions are configurable per campus. Designations are identification; only the approved role permissions grant access.
+        </p>
+      </div>
+      {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Position assigned.</p> : null}
+      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Position updated.</p> : null}
+      {reconciled ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">FYB Cord designations reconciled.</p> : null}
+      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+
+      <Card title="FYB Cord reconciliation">
+        <p className="text-sm text-slate-600">
+          Every active 500L Family Head holds the FYB Cord on the same person and family-head record. Run this after family
+          head changes or cohort progression.
+        </p>
+        <form action={reconcileFybAction} className="mt-2">
+          <button className="rounded-md border border-slate-300 px-3 py-1.5 text-sm">Reconcile now</button>
+        </form>
+        <ul className="mt-3 list-disc pl-5 text-sm">
+          {fybTags.map((tag) => (
+            <li key={tag.id}>{tag.user.name} — {tag.family?.identity.name ?? "unknown family"} ({tag.family?.campus.key ?? ""})</li>
+          ))}
+          {fybTags.length === 0 ? <li className="text-slate-500">No FYB Cord designations yet.</li> : null}
+        </ul>
+      </Card>
+
+      {councils.length === 0 ? <EmptyState message="You do not have leadership management access for any campus." /> : councils.map(({ campus, positions, members }) => (
+        <Card key={campus.id} title={`${campus.name} campus council`}>
+          <div className="space-y-3">
+            {positions.map((position) => (
+              <div key={position.id} className="rounded-md border border-slate-100 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-medium">{position.title}</p>
+                    <p className="text-xs text-slate-500">{position.assignments.map((a) => a.user.name).join(", ") || "Vacant"}</p>
+                  </div>
+                  {position.assignments.length > 0 ? (
+                    <form action={removePositionAction}>
+                      <input type="hidden" name="campusId" value={campus.id} />
+                      <input type="hidden" name="positionKey" value={position.key} />
+                      <input type="hidden" name="returnTo" value="/admin/leadership" />
+                      <button className="text-xs text-red-600 hover:underline">End appointment</button>
+                    </form>
+                  ) : null}
+                </div>
+                <form action={assignPositionAction} className="mt-2 flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="campusId" value={campus.id} />
+                  <input type="hidden" name="positionKey" value={position.key} />
+                  <input type="hidden" name="returnTo" value="/admin/leadership" />
+                  <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-xs">
+                    <option value="">Select member</option>
+                    {members
+                      .filter((member) =>
+                        position.key === "BROTHERS_CORD" ? member.gender === "MALE" : position.key === "SISTERS_WELFARE_CORD" ? member.gender === "FEMALE" : true,
+                      )
+                      .map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                  </select>
+                  <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-xs text-white">Assign</button>
+                </form>
+              </div>
+            ))}
+          </div>
         </Card>
       ))}
     </div>

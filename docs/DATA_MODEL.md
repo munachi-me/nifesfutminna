@@ -1,12 +1,57 @@
-# Data Model
-See `prisma/schema.prisma` (source of truth). Highlights:
+# Data model
 
-- **Identity & access**: User (+ status enum), AuthAccount/AuthSession (Better Auth-shaped), Role, Permission, RolePermission, RoleAssignment (scope: SYSTEM | CAMPUS | CENTRAL | UNIT | FAMILY | DCG with explicit scope IDs), TwoFactorConfiguration, RecoveryCode, SecurityEvent, AccountStatusHistory.
-- **Organization**: Campus, CentralLeadershipPosition + CampusLeadershipPosition (configurable titles) + LeadershipAssignment/Transition (effective dates), Unit/UnitMembership/UnitMembershipApplication, FamilyIdentity + CampusFamily (shared identity vs campus instance) + FamilyMembership/Application, DcgGroup/DcgMembership.
-- **Verification**: StudentVerificationCase (+checklist, resubmission counter, flagged), VerificationDecision, VerificationAppeal, AcademicLevelChange, ProfileChangeHistory.
-- **Programs/announcements**: Program (scope CENTRAL|CAMPUS|UNIT|FAMILY|DCG|ZONAL, recurrence, capacity, registration, visibility), ProgramVenue, ProgramRegistration, Announcement (audience enum, pinned, expiry, publication status).
-- **Attendance**: AttendanceSession (window + status), AttendanceQrToken (ONE static token per session; unique), AttendanceRecord (unique sessionId+userId => duplicate prevention at DB level), AttendanceCorrection (before/after/reason/actor).
-- **Services/files**: ServiceType, ServiceRequest (+status history), StoredFile (Drive ID + scope + visibility incl. QUARANTINED), FileAccessAudit.
-- **Ops**: Notification, NotificationPreference, EmailDeliveryRecord, AuditLog (append-only), SystemSetting, BackupRun, BackupRestoreTest, SystemIncident, AdminAlert.
+`prisma/schema.prisma` is the source of truth. Migrations live in `prisma/migrations`.
 
-Data rules implemented: cuid IDs, explicit FKs, unique constraints ([sessionId,userId], [unitId,userId], [familyIdentityId,campusId], ...), indexes on campus/status/user/date filters, no polymorphic relations, no derived stored values, timestamps UTC with Africa/Lagos display noted as pending polish.
+## Identity and access
+
+- `User` — profile, campus, gender, academic level, status (`ACTIVE`, `SUSPENDED`, `GRADUATED`, `DEACTIVATED`).
+- Better Auth tables — `Session`, `Account`, `Verification`.
+- `Role`, `Permission`, `RolePermission` — role templates and permission catalog.
+- `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
+- `Tag`, `UserTag` — designations such as President or FYB Cord. Identification only.
+- `SecurityEvent`, `AccountStatusHistory`, `ProfileChangeHistory`.
+
+## Organization
+
+- `Campus` — GK and Bosso only.
+- `CampusLeadershipPosition` — configurable Main House positions per campus.
+- `LeadershipAssignment` — who holds a campus position, with effective dates.
+- `Unit` — nine units per campus; Choir carries the TLH alias and Music Director head designation.
+- `UnitMembership`, `UnitMembershipApplication`.
+- `FamilyIdentity` — cohort name/level (100L placeholder, Parah, Rehoboth, Glory, Beacon).
+- `CampusFamily` — separate campus instance of an identity.
+- `FamilyMembership`, `FamilyMembershipApplication`, `FamilyHeadTerm`.
+- `DcgGroup`, `DcgMembership` — GK only.
+
+## Programs and announcements
+
+- `Program` — campus/unit/family/DCG scope, free-text title, status, schedule, capacity.
+- `ProgramRegistration`.
+- `Announcement` — audience (`PUBLIC`, `ALL_MEMBERS`, `BOTH_CAMPUSES`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), free-text title/content, pinned, expiry, publication status, attachments.
+- Cardinal Programs are stored as a `SystemSetting` reference list, not an enum.
+
+## Attendance
+
+- `AttendanceSession` — program, open/closed window, opener/closer.
+- `AttendanceQrToken` — one static token per session (`sessionId @unique`).
+- `AttendanceRecord` — unique `(sessionId, userId)` prevents duplicates at the database.
+- `AttendanceCheckInAttempt` — anti-fraud and diagnostics.
+- `AttendanceCorrection` — before/after status, reason, actor, timestamp.
+
+## Services and files
+
+- `ServiceType`, `ServiceRequest`, `ServiceRequestStatusHistory` — external intake and review workflow.
+- `StoredFile` — Cloudinary public ID/storage key, resource type, format, secure URL, owner/uploader, category, visibility.
+- `FileAccessAudit` — private file access trail.
+- `StorageUsageSnapshot` — provider usage monitoring (`capturedAt`, `acknowledgedAt`).
+
+## Operations
+
+- `Notification`, `NotificationPreference`.
+- `EmailDeliveryRecord` — delivery status and retry history.
+- `AuditLog` — append-only sensitive action trail.
+- `SystemSetting`, `BackupRun`, `BackupRestoreTest`, `SystemIncident`, `AdminAlert`.
+
+## Constraints
+
+CUID identifiers, explicit foreign keys, unique constraints on memberships and attendance, indexes on campus/status/user/date filters, no polymorphic relations, UTC timestamps.

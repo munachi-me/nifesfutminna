@@ -1,7 +1,6 @@
 /**
- * Pure attendance business rules (spec 8.3). Static QR: one token per
- * session, valid for the configured window, no rotation. Geolocation is
- * NOT approved and must never be introduced here.
+ * Pure attendance rules. One static QR token per session; no rotation.
+ * Geolocation is not approved and must never be introduced here.
  */
 export type SessionStatus = "OPEN" | "CLOSED" | "EXPIRED";
 
@@ -13,19 +12,32 @@ export interface SessionState {
 
 export type CheckInResult =
   | { allowed: true }
-  | { allowed: false; reason: "SESSION_CLOSED" | "SESSION_EXPIRED" | "OUTSIDE_WINDOW" | "DUPLICATE_CHECKIN" | "NOT_OPEN" };
+  | {
+      allowed: false;
+      reason:
+        | "SESSION_CLOSED"
+        | "SESSION_EXPIRED"
+        | "OUTSIDE_WINDOW"
+        | "DUPLICATE_CHECKIN"
+        | "NOT_OPEN"
+        | "NOT_ELIGIBLE"
+        | "RATE_LIMITED";
+    };
 
 export function checkInAllowed(
   session: SessionState,
   now: Date,
   alreadyCheckedIn: boolean,
+  eligible = true,
+  recentAttempts = 0,
 ): CheckInResult {
   if (alreadyCheckedIn) return { allowed: false, reason: "DUPLICATE_CHECKIN" };
   if (session.status === "CLOSED") return { allowed: false, reason: "SESSION_CLOSED" };
   if (session.status === "EXPIRED") return { allowed: false, reason: "SESSION_EXPIRED" };
   if (session.status !== "OPEN") return { allowed: false, reason: "NOT_OPEN" };
-  if (now < session.windowStart) return { allowed: false, reason: "OUTSIDE_WINDOW" };
-  if (now > session.windowEnd) return { allowed: false, reason: "OUTSIDE_WINDOW" };
+  if (now < session.windowStart || now > session.windowEnd) return { allowed: false, reason: "OUTSIDE_WINDOW" };
+  if (!eligible) return { allowed: false, reason: "NOT_ELIGIBLE" };
+  if (recentAttempts >= MAX_ATTEMPTS_PER_MINUTE) return { allowed: false, reason: "RATE_LIMITED" };
   return { allowed: true };
 }
 
@@ -33,6 +45,15 @@ export function checkInAllowed(
 export function effectiveStatus(session: SessionState, now: Date): SessionStatus {
   if (session.status === "OPEN" && now > session.windowEnd) return "EXPIRED";
   return session.status;
+}
+
+export const MAX_ATTEMPTS_PER_MINUTE = 5;
+
+/** Shared-IP anomaly threshold. Alerts, never blocks by itself. */
+export const SHARED_IP_DISTINCT_USER_THRESHOLD = 5;
+
+export function isSharedIpAnomaly(distinctUsersOnIp: number): boolean {
+  return distinctUsersOnIp >= SHARED_IP_DISTINCT_USER_THRESHOLD;
 }
 
 export interface CorrectionInput {
@@ -54,7 +75,6 @@ export type CorrectionResult =
   | { ok: true; audit: CorrectionAudit }
   | { ok: false; reason: "NO_PERMISSION" | "REASON_REQUIRED" | "NO_CHANGE" };
 
-/** Corrections require authorized roles, a reason, and preserve before/after values. */
 export function buildCorrection(
   input: CorrectionInput,
   actorId: string,

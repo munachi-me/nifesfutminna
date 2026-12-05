@@ -1,20 +1,50 @@
 /**
- * Seed ONLY safe reference data (spec 14): campuses, permission catalog,
- * roles + default permission templates, configurable leadership positions,
- * family identities. NEVER seed fake students or legacy data.
+ * Seeds safe reference data only: campuses, permission catalog, roles and
+ * default templates, designations, Main House positions, units, family
+ * identities/groups and reference lists. It never creates students or fake
+ * members. Idempotent: safe to run repeatedly.
  */
-import { PrismaClient } from "@prisma/client";
-import { PERMISSIONS, ROLE_KEYS, DEFAULT_ROLE_PERMISSIONS } from "../src/lib/rbac/permissions";
+import { PrismaClient, type Prisma } from "@prisma/client";
+import {
+  PERMISSIONS,
+  ROLE_KEYS,
+  ROLE_NAMES,
+  DEFAULT_ROLE_PERMISSIONS,
+  type RoleKey,
+} from "../src/lib/rbac/permissions";
+import {
+  CARDINAL_PROGRAMS,
+  DESIGNATION_NAMES,
+  FAMILIES,
+  MAIN_HOUSE_POSITIONS,
+  UNITS,
+  type DesignationKey,
+} from "../src/lib/rbac/designations";
 
 const prisma = new PrismaClient();
 
+const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
+  PRESIDENT: "MAIN_HOUSE",
+  VICE_PRESIDENT: "MAIN_HOUSE",
+  GENERAL_SECRETARY: "MAIN_HOUSE",
+  ASSISTANT_GENERAL_SECRETARY: "MAIN_HOUSE",
+  FINANCIAL_SECRETARY: "MAIN_HOUSE",
+  TREASURER: "MAIN_HOUSE",
+  SISTERS_CORD: "MAIN_HOUSE",
+  WELFARE_CORD: "MAIN_HOUSE",
+  BROTHERS_CORD: "MAIN_HOUSE",
+  FYB_CORD: "FYB_CORD",
+  UNIT_HEAD: "UNIT_HEAD",
+  FAMILY_HEAD: "FAMILY_HEAD",
+};
+
 async function main() {
-  const gk = await prisma.campus.upsert({
-    where: { key: "GK" },
-    update: {},
-    create: { key: "GK", name: "Gidan Kwano" },
-  });
-  await prisma.campus.upsert({ where: { key: "BOSSO" }, update: {}, create: { key: "BOSSO", name: "Bosso" } });
+  const campuses = await Promise.all(
+    [
+      { key: "GK", name: "Gidan Kwano" },
+      { key: "BOSSO", name: "Bosso" },
+    ].map((c) => prisma.campus.upsert({ where: { key: c.key }, update: { name: c.name }, create: c })),
+  );
 
   for (const key of PERMISSIONS) {
     await prisma.permission.upsert({ where: { key }, update: {}, create: { key } });
@@ -23,43 +53,110 @@ async function main() {
   for (const roleKey of ROLE_KEYS) {
     const role = await prisma.role.upsert({
       where: { key: roleKey },
-      update: {},
-      create: { key: roleKey, name: roleKey.replaceAll("_", " ").toLowerCase(), isSystem: true },
+      update: { name: ROLE_NAMES[roleKey] },
+      create: { key: roleKey, name: ROLE_NAMES[roleKey], isSystem: true },
     });
-    const perms = DEFAULT_ROLE_PERMISSIONS[roleKey];
-    for (const p of perms) {
-      const perm = await prisma.permission.findUnique({ where: { key: p } });
-      if (perm) {
-        await prisma.rolePermission.upsert({
-          where: { roleId_permissionId: { roleId: role.id, permissionId: perm.id } },
-          update: {},
-          create: { roleId: role.id, permissionId: perm.id },
-        });
-      }
+    const permissions = await prisma.permission.findMany({
+      where: { key: { in: [...DEFAULT_ROLE_PERMISSIONS[roleKey as RoleKey]] } },
+    });
+    for (const permission of permissions) {
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
+        update: {},
+        create: { roleId: role.id, permissionId: permission.id },
+      });
     }
   }
 
-  // Configurable leadership positions (spec 5.2/5.3 - exact roster is an open decision)
-  await prisma.campusLeadershipPosition.upsert({
-    where: { id: "seed-gk-president" },
-    update: {},
-    create: { id: "seed-gk-president", campusId: gk.id, title: "Campus President" },
-  });
-  await prisma.campusLeadershipPosition.upsert({
-    where: { id: "seed-gk-gensec" },
-    update: {},
-    create: { id: "seed-gk-gensec", campusId: gk.id, title: "General Secretary" },
-  });
-  await prisma.campusLeadershipPosition.upsert({
-    where: { id: "seed-gk-followup" },
-    update: {},
-    create: { id: "seed-gk-followup", campusId: gk.id, title: "Follow-up Secretary" },
+  for (const [key, name] of Object.entries(DESIGNATION_NAMES)) {
+    await prisma.tag.upsert({
+      where: { key },
+      update: { name },
+      create: { key, name, kind: TAG_KINDS[key as DesignationKey] },
+    });
+  }
+
+  for (const campus of campuses) {
+    for (const position of MAIN_HOUSE_POSITIONS) {
+      await prisma.campusLeadershipPosition.upsert({
+        where: { campusId_key: { campusId: campus.id, key: position.key } },
+        update: { title: position.title, sortOrder: position.sortOrder },
+        create: {
+          campusId: campus.id,
+          key: position.key,
+          title: position.title,
+          sortOrder: position.sortOrder,
+        },
+      });
+    }
+
+    for (const unit of UNITS) {
+      await prisma.unit.upsert({
+        where: { campusId_key: { campusId: campus.id, key: unit.key } },
+        update: { name: unit.name, headDesignation: unit.headDesignation, alias: unit.alias },
+        create: {
+          campusId: campus.id,
+          key: unit.key,
+          name: unit.name,
+          headDesignation: unit.headDesignation,
+          alias: unit.alias,
+        },
+      });
+    }
+  }
+
+  for (const family of FAMILIES) {
+    const identity = await prisma.familyIdentity.upsert({
+      where: { name: family.name },
+      update: { level: family.level, isPlaceholder: family.isPlaceholder },
+      create: { name: family.name, level: family.level, isPlaceholder: family.isPlaceholder },
+    });
+    for (const campus of campuses) {
+      await prisma.campusFamily.upsert({
+        where: { familyIdentityId_campusId: { familyIdentityId: identity.id, campusId: campus.id } },
+        update: {},
+        create: { familyIdentityId: identity.id, campusId: campus.id },
+      });
+    }
+  }
+
+  const serviceCatalog = [
+    { unitKey: "PRESS_MEDIA", name: "Media coverage", description: "Photo, video-free coverage and press reporting for an event." },
+    { unitKey: "TECHNICAL", name: "Technical support", description: "Sound, lighting and technical support for an event." },
+    { unitKey: "CHOIR", name: "Music ministry", description: "Choir ministration at an event." },
+    { unitKey: "USHERING", name: "Ushering support", description: "Ushering and protocol support for an event." },
+    { unitKey: "DRAMA", name: "Drama ministration", description: "Drama presentation at an event." },
+  ];
+  for (const campus of campuses) {
+    for (const item of serviceCatalog) {
+      const unit = await prisma.unit.findUnique({
+        where: { campusId_key: { campusId: campus.id, key: item.unitKey } },
+      });
+      if (!unit) continue;
+      await prisma.serviceType.upsert({
+        where: { unitId_name: { unitId: unit.id, name: item.name } },
+        update: { description: item.description },
+        create: { unitId: unit.id, name: item.name, description: item.description },
+      });
+    }
+  }
+
+  await prisma.systemSetting.upsert({
+    where: { key: "reference.cardinal_programs" },
+    update: { value: [...CARDINAL_PROGRAMS] },
+    create: {
+      key: "reference.cardinal_programs",
+      value: [...CARDINAL_PROGRAMS],
+      description: "Reference names only. Programs and announcements use free-text titles.",
+    },
   });
 
-  // Example family identity (structure only, no campus groups created for fake members)
-  await prisma.familyIdentity.upsert({ where: { name: "Glory Family" }, update: {}, create: { name: "Glory Family" } });
-
-  console.log("Seed complete: campuses, permissions, roles, leadership positions, family identity.");
+  console.log("Seed complete: campuses, permissions, roles, designations, positions, units, families, service types.");
 }
 
-main().finally(() => prisma.$disconnect());
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

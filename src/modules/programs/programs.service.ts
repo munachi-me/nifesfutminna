@@ -1,101 +1,197 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { can } from "@/lib/rbac/authorize";
-import type { Actor } from "@/lib/rbac/authorize";
+import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
 
-export type ProgramScope = "CENTRAL" | "CAMPUS" | "UNIT" | "FAMILY" | "DCG" | "ZONAL";
+export type ProgramScope = "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
 
-/** Configurable approval routing (spec 5.5/7.4) - never hard-coded to one approver. */
-export function approvalAuthorityFor(scope: ProgramScope): "central" | "campus" | "unit_head" | "family_leadership" | "dcg_leadership" {
-  switch (scope) {
-    case "CENTRAL": return "central";
-    case "CAMPUS": return "campus";
-    case "UNIT": return "unit_head";
-    case "FAMILY": return "family_leadership";
-    case "DCG": return "dcg_leadership";
-    case "ZONAL": return "central"; // configured per zonal program
+export interface CreateProgramInput {
+  title: string;
+  description?: string;
+  scope: ProgramScope;
+  campusId?: string;
+  unitId?: string;
+  familyId?: string;
+  dcgGroupId?: string;
+  startsAt: Date;
+  endsAt?: Date;
+  venue?: string;
+  isRecurring?: boolean;
+  recurrenceRule?: string;
+  capacity?: number;
+  requiresRegistration?: boolean;
+  visibility?: "PUBLIC" | "MEMBERS";
+}
+
+async function resolveScope(data: CreateProgramInput): Promise<
+  | { ok: true; scope: ResourceScope; campusId: string | null }
+  | { ok: false; reason: string }
+> {
+  switch (data.scope) {
+    case "CAMPUS": {
+      if (!data.campusId) return { ok: false, reason: "CAMPUS_REQUIRED" };
+      return { ok: true, scope: { campusId: data.campusId }, campusId: data.campusId };
+    }
+    case "UNIT": {
+      if (!data.unitId) return { ok: false, reason: "UNIT_REQUIRED" };
+      const unit = await prisma.unit.findUnique({ where: { id: data.unitId } });
+      if (!unit) return { ok: false, reason: "UNIT_NOT_FOUND" };
+      return { ok: true, scope: { campusId: unit.campusId, unitId: unit.id }, campusId: unit.campusId };
+    }
+    case "FAMILY": {
+      if (!data.familyId) return { ok: false, reason: "FAMILY_REQUIRED" };
+      const family = await prisma.campusFamily.findUnique({ where: { id: data.familyId } });
+      if (!family) return { ok: false, reason: "FAMILY_NOT_FOUND" };
+      return { ok: true, scope: { campusId: family.campusId, familyId: family.id }, campusId: family.campusId };
+    }
+    case "DCG": {
+      if (!data.dcgGroupId) return { ok: false, reason: "DCG_REQUIRED" };
+      const group = await prisma.dcgGroup.findUnique({
+        where: { id: data.dcgGroupId },
+        include: { campus: true },
+      });
+      if (!group) return { ok: false, reason: "DCG_NOT_FOUND" };
+      if (group.campus.key !== "GK") return { ok: false, reason: "DCG_GK_ONLY" };
+      return { ok: true, scope: { campusId: group.campusId, dcgGroupId: group.id }, campusId: group.campusId };
+    }
+    default:
+      return { ok: false, reason: "INVALID_SCOPE" };
   }
 }
 
-export async function createProgram(params: {
-  actor: Actor; data: {
-    title: string; description?: string; scope: ProgramScope;
-    campusId?: string; unitId?: string; familyId?: string; dcgGroupId?: string;
-    startsAt: Date; endsAt?: Date; isRecurring?: boolean; recurrenceRule?: string;
-    capacity?: number; requiresRegistration?: boolean; visibility?: "PUBLIC" | "MEMBERS";
-    venues?: string[];
-  };
-}) {
-  const { data, actor } = params;
-  const scopePermission =
-    data.scope === "CENTRAL" ? "programs:manage" : "programs:manage";
-  const scopeArg =
-    data.scope === "CAMPUS" ? { campusId: data.campusId }
-    : data.scope === "UNIT" ? { unitId: data.unitId }
-    : data.scope === "FAMILY" ? { familyId: data.familyId }
-    : data.scope === "DCG" ? { dcgGroupId: data.dcgGroupId }
-    : {};
+function canManageScope(actor: Actor, scope: ResourceScope, scopeType: ProgramScope): boolean {
+  if (can(actor, "programs:manage", scope)) return true;
+  // Campus administrators also oversee DCG programs on their campus.
+  if (scopeType === "DCG" && can(actor, "dcg:manage", { campusId: scope.campusId })) return true;
+  return false;
+}
 
-  if (!can(actor, scopePermission as never, scopeArg)) return { ok: false as const, reason: "FORBIDDEN" };
+export async function createProgram(actor: Actor, data: CreateProgramInput) {
+  if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
+  if (Number.isNaN(data.startsAt.getTime())) return { ok: false as const, reason: "INVALID_START" };
+  if (data.endsAt && (Number.isNaN(data.endsAt.getTime()) || data.endsAt <= data.startsAt)) {
+    return { ok: false as const, reason: "INVALID_WINDOW" };
+  }
+  const resolved = await resolveScope(data);
+  if (!resolved.ok) return { ok: false as const, reason: resolved.reason };
+  if (!canManageScope(actor, resolved.scope, data.scope)) return { ok: false as const, reason: "FORBIDDEN" };
 
   const program = await prisma.program.create({
     data: {
-      title: data.title,
+      title: data.title.trim(),
       description: data.description,
       scope: data.scope,
-      campusId: data.campusId,
+      campusId: resolved.campusId,
       unitId: data.unitId,
       familyId: data.familyId,
       dcgGroupId: data.dcgGroupId,
       startsAt: data.startsAt,
       endsAt: data.endsAt,
+      venue: data.venue,
       isRecurring: data.isRecurring ?? false,
       recurrenceRule: data.recurrenceRule,
       capacity: data.capacity,
       requiresRegistration: data.requiresRegistration ?? false,
       visibility: data.visibility ?? "MEMBERS",
+      status: "SCHEDULED",
       createdById: actor.id,
-      venues: { create: (data.venues ?? []).map((name) => ({ name })) },
     },
   });
-  await recordAudit({ actorId: actor.id, action: "program.create", entityType: "Program", entityId: program.id });
+  await recordAudit({
+    actorId: actor.id,
+    action: "program.create",
+    entityType: "Program",
+    entityId: program.id,
+    after: { title: program.title, scope: program.scope },
+  });
   return { ok: true as const, programId: program.id };
 }
 
 export async function approveProgram(actor: Actor, programId: string, approve: boolean) {
-  const program = await prisma.program.findUnique({ where: { id: programId } });
+  const program = await prisma.program.findUnique({
+    where: { id: programId },
+    include: { unit: true, family: true, dcgGroup: true },
+  });
   if (!program) return { ok: false as const, reason: "NOT_FOUND" };
-  const scopeArg =
-    program.scope === "CAMPUS" ? { campusId: program.campusId }
-    : program.scope === "UNIT" ? { unitId: program.unitId }
-    : program.scope === "FAMILY" ? { familyId: program.familyId }
-    : program.scope === "DCG" ? { dcgGroupId: program.dcgGroupId }
-    : {};
-  if (!can(actor, "programs:approve" as never, scopeArg)) return { ok: false as const, reason: "FORBIDDEN" };
+  const scope = programScope(program);
+  if (!can(actor, "programs:approve", scope)) return { ok: false as const, reason: "FORBIDDEN" };
 
   await prisma.program.update({
     where: { id: programId },
-    data: { approvedById: actor.id, approvedAt: new Date(), status: approve ? "SCHEDULED" : "CANCELLED" },
+    data: {
+      approvedById: actor.id,
+      approvedAt: new Date(),
+      status: approve ? "SCHEDULED" : "CANCELLED",
+    },
   });
   await recordAudit({
-    actorId: actor.id, action: "program.approve", entityType: "Program", entityId: programId,
+    actorId: actor.id,
+    action: "program.approve",
+    entityType: "Program",
+    entityId: programId,
     after: { approved: approve },
   });
   return { ok: true as const };
 }
 
 export async function cancelOrPostpone(actor: Actor, programId: string, status: "CANCELLED" | "POSTPONED") {
-  const program = await prisma.program.findUnique({ where: { id: programId } });
+  const program = await prisma.program.findUnique({
+    where: { id: programId },
+    include: { unit: true, family: true, dcgGroup: true },
+  });
   if (!program) return { ok: false as const, reason: "NOT_FOUND" };
-  if (!can(actor, "programs:manage" as never, {})) return { ok: false as const, reason: "FORBIDDEN" };
+  const scope = programScope(program);
+  if (!can(actor, "programs:manage", scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.program.update({ where: { id: programId }, data: { status } });
-  await recordAudit({ actorId: actor.id, action: `program.${status.toLowerCase()}`, entityType: "Program", entityId: programId });
+  await recordAudit({
+    actorId: actor.id,
+    action: `program.${status.toLowerCase()}`,
+    entityType: "Program",
+    entityId: programId,
+  });
   return { ok: true as const };
+}
+
+/** Program audience eligibility is checked server-side. */
+export async function isEligibleForProgram(
+  userId: string,
+  program: {
+    scope: string;
+    campusId: string | null;
+    unitId: string | null;
+    familyId: string | null;
+    dcgGroupId: string | null;
+  },
+): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      unitMemberships: { where: { status: "ACTIVE" } },
+      familyMemberships: { where: { status: "ACTIVE" } },
+      dcgMemberships: true,
+    },
+  });
+  if (!user || user.status !== "ACTIVE") return false;
+  switch (program.scope) {
+    case "CAMPUS":
+      return user.campusId === program.campusId;
+    case "UNIT":
+      return user.unitMemberships.some((membership) => membership.unitId === program.unitId);
+    case "FAMILY":
+      return user.familyMemberships.some((membership) => membership.familyId === program.familyId);
+    case "DCG":
+      return user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId);
+    default:
+      return false;
+  }
 }
 
 export async function registerForProgram(actor: Actor, programId: string) {
   const program = await prisma.program.findUnique({ where: { id: programId } });
   if (!program || !program.requiresRegistration) return { ok: false as const, reason: "REGISTRATION_NOT_OPEN" };
+  if (program.status !== "SCHEDULED" && program.status !== "ONGOING") {
+    return { ok: false as const, reason: "PROGRAM_NOT_OPEN" };
+  }
+  if (!(await isEligibleForProgram(actor.id, program))) return { ok: false as const, reason: "NOT_ELIGIBLE" };
   if (program.capacity != null) {
     const count = await prisma.programRegistration.count({ where: { programId } });
     if (count >= program.capacity) return { ok: false as const, reason: "CAPACITY_REACHED" };

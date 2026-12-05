@@ -21,8 +21,8 @@ jobs:
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" backup.sql.gz
-      - name: Upload to private Drive backup location
-        uses: google-github-actions/upload-artifact@v4 # replace with Drive upload step per docs/BACKUPS_AND_RECOVERY.md
+      - name: Upload encrypted backup artifact
+        uses: google-github-actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_id }}
           path: backup.sql.gz

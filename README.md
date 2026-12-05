@@ -1,49 +1,75 @@
 # NIFES FUTMinna Digital Ecosystem
 
-Greenfield build of the NIFES FUTMinna platform: public website, verified student member portal, and scoped administration for the **Gidan Kwano (GK)** and **Bosso** campuses. Governed by the approved *System Blueprint v1.0* and the *Implementation Master Prompt* (both supplied by the project owner).
+Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by one PostgreSQL database.
+
+The System Guide supplied by the project owner is the source of truth. See `docs/SYSTEM_BLUEPRINT.md`, `docs/ROLES_AND_PERMISSIONS.md` and `docs/AUDIT.md`.
 
 ## Stack
 
-Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS · PostgreSQL + Prisma (Prisma Postgres initially) · Better Auth (email/password) · Netlify · Google Drive storage · Resend email · Sentry · GitHub Actions (CI + nightly encrypted backups) · Vitest · Playwright · PWA.
+Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL + Prisma 6 · Better Auth (email/password) · Cloudinary · Gmail SMTP via Nodemailer · Netlify · Vitest · Playwright.
 
 ## Quick start
 
 ```bash
 npm install
-cp .env.example .env.local        # fill in real values (placeholders only in the repo)
+cp .env.example .env.local        # fill in real values; never commit .env.local
 npx prisma generate
-npx prisma migrate deploy         # or: npm run db:migrate for dev
-npm run db:seed                   # reference data ONLY: campuses, permission catalog, roles, leadership positions
+npx prisma migrate deploy         # or: npm run db:migrate for local development
+npm run db:seed                   # reference data only: campuses, roles, permissions, tags, units, families
 npm run dev                       # http://localhost:3000
 ```
+
+The seed is idempotent and never creates fake members.
 
 ## Scripts
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` / `build` / `start` | Next.js |
-| `npm run typecheck` / `lint` / `format` | quality gates |
-| `npm test` | Vitest unit/integration suites |
-| `npm run test:e2e` | Playwright |
-| `npm run db:migrate` / `db:deploy` / `db:seed` / `db:generate` | Prisma |
+| `npm run dev` / `build` / `start` | Next.js development, production build and production server |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint with `next/core-web-vitals` and TypeScript rules |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright smoke tests |
+| `npm run db:migrate` / `db:deploy` / `db:seed` / `db:generate` | Prisma workflows |
 
 ## Structure
 
-- `src/app/(public)` — public website · `src/app/(auth)` — login/register/reset · `src/app/(member)` — member portal · `src/app/admin` — scoped administration · `src/app/api` — auth, health, attendance check-in, authorized file retrieval, service intake, cron callbacks.
-- `src/lib/rbac` — granular, scope-aware authorization (no single admin boolean) · `src/modules` — business services · `src/lib/files` — Drive backend + private-file rules.
-- `prisma/schema.prisma` — full data model · `prisma/seed.ts` — safe reference data only (never fake students).
-- `docs/` — SYSTEM_BLUEPRINT, ARCHITECTURE, DATA_MODEL, ROLES_AND_PERMISSIONS, SECURITY_AND_PRIVACY, FILE_STORAGE, BACKUPS_AND_RECOVERY, DEPLOYMENT, ENVIRONMENT_VARIABLES, TESTING, ADMIN_GUIDE, USER_GUIDE, CHANGELOG, DECISIONS.
+- `src/app/(public)` — public site: home, campuses, programs, announcements, services, about, contact, privacy, terms.
+- `src/app/(auth)` — login, registration, password reset.
+- `src/app/(member)` — authenticated member area. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
+- `src/app/admin` — unified administration, scoped by permissions rather than route hiding.
+- `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
+- `src/lib/rbac` — permissions, designations and the server-side authorization core.
+- `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
+- `src/modules` — membership, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications and audit services.
+- `prisma/schema.prisma` — data model; `prisma/migrations` — committed migration history.
 
-## Domains
+## Product rules that must not regress
 
-One deployment serves both hostnames via host-aware middleware: `nifesfutminna.com.ng` (public) and `app.nifesfutminna.com.ng` (portal; admin under `/admin`). Cookies stay host-only. DNS/Netlify steps: `docs/DEPLOYMENT.md`.
+- General membership activates automatically after registration. No email verification and no administrator approval.
+- A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
+- Only President, Vice-President, General Secretary and AGS receive general campus administration.
+- Unit Heads administer only their unit; Family Heads administer only their family. Other unit/family executives get no administrative access.
+- Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
+- The FYB Cord is the 500L Family Head, represented as a dual designation on one person. It is never a separate appointment.
+- The Sisters and Welfare Cord is one person with two designations.
+- No central, sub-zonal or zonal structures exist.
+- Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database.
+- Programs and announcements use free-text titles. Cardinal Programs are reference data only.
+- Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route.
+- PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 
-## Status
+## Documentation
 
-Phases 0–1 foundation implemented (schema, RBAC core, services, pages, tests, CI, backups, docs). Remaining before launch: migrate + seed against live Prisma Postgres, provider POCs (Netlify/Drive/Resend/Sentry), 2FA wiring, Playwright journeys on a live deploy, and the open decisions in `docs/DECISIONS.md`. A backup is not proven until a restore test succeeds.
+`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
+
+## Deployment
+
+Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` against the production database before releasing. See `docs/DEPLOYMENT.md`.
 
 ## Security notes
 
-- Never commit `.env.local`. Rotate any credential previously shared in plaintext.
-- Attendance uses ONE static QR per session (owner decision) — it cannot prove physical presence; supervision remains required. Geolocation is intentionally absent.
-- The audit log is append-only; no application path edits or deletes it.
+- Never commit `.env.local` or production credentials.
+- Rotate any credential that has been shared in plaintext.
+- Authorization is enforced in services, route handlers and server actions, not only by hiding UI.
+- The audit log is append-only in application code.

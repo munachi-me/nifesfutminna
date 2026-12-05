@@ -1,20 +1,53 @@
+import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { checkInAllowed, buildCorrection, effectiveStatus } from "./attendance.rules";
-import type { Actor } from "@/lib/rbac/authorize";
-import { can } from "@/lib/rbac/authorize";
-import { randomBytes } from "node:crypto";
+import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
+import { isEligibleForProgram } from "@/modules/programs/programs.service";
+import {
+  buildCorrection,
+  checkInAllowed,
+  effectiveStatus,
+  isSharedIpAnomaly,
+  type SessionStatus,
+} from "./attendance.rules";
 
-/** Officers create a session with ONE static QR token valid for the window. */
+function hash(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return createHash("sha256").update(value).digest("hex").slice(0, 64);
+}
+
+async function sessionProgram(sessionId: string) {
+  return prisma.attendanceSession.findUnique({
+    where: { id: sessionId },
+    include: { program: { include: { unit: true, family: true, dcgGroup: true } }, qrToken: true },
+  });
+}
+
+function canManageAttendance(actor: Actor, scope: ResourceScope, scopeType: string): boolean {
+  if (can(actor, "attendance:manage", scope)) return true;
+  if (scopeType === "DCG" && can(actor, "dcg:manage", { campusId: scope.campusId })) return true;
+  return false;
+}
+
 export async function openSession(params: {
   actor: Actor;
   programId: string;
   windowStart: Date;
   windowEnd: Date;
   title?: string;
-}): Promise<{ sessionId: string; token: string }> {
-  if (!can(params.actor, "attendance:manage", {})) throw new Error("FORBIDDEN");
-  if (params.windowEnd <= params.windowStart) throw new Error("INVALID_WINDOW");
+}): Promise<{ ok: true; sessionId: string; token: string } | { ok: false; reason: string }> {
+  if (Number.isNaN(params.windowStart.getTime()) || Number.isNaN(params.windowEnd.getTime())) {
+    return { ok: false, reason: "INVALID_WINDOW" };
+  }
+  if (params.windowEnd <= params.windowStart) return { ok: false, reason: "INVALID_WINDOW" };
+  const program = await prisma.program.findUnique({
+    where: { id: params.programId },
+    include: { unit: true, family: true, dcgGroup: true },
+  });
+  if (!program) return { ok: false, reason: "PROGRAM_NOT_FOUND" };
+  const scope = programScope(program);
+  if (!canManageAttendance(params.actor, scope, program.scope)) return { ok: false, reason: "FORBIDDEN" };
+
   const token = randomBytes(24).toString("base64url");
   const session = await prisma.attendanceSession.create({
     data: {
@@ -26,76 +59,213 @@ export async function openSession(params: {
       qrToken: { create: { token } },
     },
   });
-  await recordAudit({ actorId: params.actor.id, action: "attendance.session.open", entityType: "AttendanceSession", entityId: session.id });
-  return { sessionId: session.id, token };
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "attendance.session.open",
+    entityType: "AttendanceSession",
+    entityId: session.id,
+    after: { programId: params.programId, windowStart: params.windowStart, windowEnd: params.windowEnd },
+  });
+  return { ok: true, sessionId: session.id, token };
 }
 
-export async function closeSession(actor: Actor, sessionId: string): Promise<void> {
-  if (!can(actor, "attendance:manage", {})) throw new Error("FORBIDDEN");
+export async function closeSession(actor: Actor, sessionId: string) {
+  const session = await sessionProgram(sessionId);
+  if (!session) return { ok: false as const, reason: "NOT_FOUND" };
+  const scope = programScope(session.program);
+  if (!canManageAttendance(actor, scope, session.program.scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.attendanceSession.update({
     where: { id: sessionId },
     data: { status: "CLOSED", closedById: actor.id, closedAt: new Date() },
   });
   await recordAudit({ actorId: actor.id, action: "attendance.session.close", entityType: "AttendanceSession", entityId: sessionId });
+  return { ok: true as const };
 }
 
 export async function checkInByToken(params: {
   actor: Actor;
   token: string;
   now?: Date;
+  ip?: string | null;
+  userAgent?: string | null;
 }): Promise<{ ok: true; recordId: string } | { ok: false; reason: string }> {
   const now = params.now ?? new Date();
   const session = await prisma.attendanceSession.findFirst({
     where: { qrToken: { token: params.token } },
-    include: { records: { where: { userId: params.actor.id } } },
+    include: {
+      program: true,
+      records: { where: { userId: params.actor.id } },
+    },
   });
-  if (!session) return { ok: false, reason: "INVALID_TOKEN" };
+  if (!session) {
+    await prisma.attendanceCheckInAttempt.create({
+      data: {
+        success: false,
+        reason: "INVALID_TOKEN",
+        userId: params.actor.id,
+        ipHash: hash(params.ip),
+        userAgentHash: hash(params.userAgent),
+      },
+    });
+    return { ok: false, reason: "INVALID_TOKEN" };
+  }
 
-  const eff = effectiveStatus(
-    { status: session.status as "OPEN" | "CLOSED" | "EXPIRED", windowStart: session.windowStart, windowEnd: session.windowEnd },
+  const effective = effectiveStatus(
+    {
+      status: session.status as SessionStatus,
+      windowStart: session.windowStart,
+      windowEnd: session.windowEnd,
+    },
     now,
   );
+  const eligible = await isEligibleForProgram(params.actor.id, session.program);
+  const recentAttempts = await prisma.attendanceCheckInAttempt.count({
+    where: {
+      sessionId: session.id,
+      userId: params.actor.id,
+      createdAt: { gte: new Date(now.getTime() - 60_000) },
+    },
+  });
   const result = checkInAllowed(
-    { status: eff, windowStart: session.windowStart, windowEnd: session.windowEnd },
+    { status: effective, windowStart: session.windowStart, windowEnd: session.windowEnd },
     now,
     session.records.length > 0,
+    eligible,
+    recentAttempts,
   );
-  if (!result.allowed) return { ok: false, reason: result.reason };
+  if (!result.allowed) {
+    await prisma.attendanceCheckInAttempt.create({
+      data: {
+        sessionId: session.id,
+        userId: params.actor.id,
+        success: false,
+        reason: result.reason,
+        ipHash: hash(params.ip),
+        userAgentHash: hash(params.userAgent),
+      },
+    });
+    return { ok: false, reason: result.reason };
+  }
 
-  const record = await prisma.attendanceRecord.create({
-    data: { sessionId: session.id, userId: params.actor.id, markedVia: "QR" },
+  let recordId: string;
+  try {
+    const record = await prisma.attendanceRecord.create({
+      data: {
+        sessionId: session.id,
+        userId: params.actor.id,
+        markedVia: "QR",
+        ipHash: hash(params.ip),
+        userAgentHash: hash(params.userAgent),
+      },
+    });
+    recordId = record.id;
+  } catch {
+    // Unique constraint: duplicate check-in race.
+    await prisma.attendanceCheckInAttempt.create({
+      data: {
+        sessionId: session.id,
+        userId: params.actor.id,
+        success: false,
+        reason: "DUPLICATE_CHECKIN",
+        ipHash: hash(params.ip),
+        userAgentHash: hash(params.userAgent),
+      },
+    });
+    return { ok: false, reason: "DUPLICATE_CHECKIN" };
+  }
+
+  await prisma.attendanceCheckInAttempt.create({
+    data: {
+      sessionId: session.id,
+      userId: params.actor.id,
+      success: true,
+      ipHash: hash(params.ip),
+      userAgentHash: hash(params.userAgent),
+    },
   });
-  return { ok: true, recordId: record.id };
+
+  await flagSharedIpAnomaly(session.id, hash(params.ip));
+  return { ok: true, recordId };
 }
 
-/** Manual marking by authorized officers (fallback). */
-export async function markManually(params: { actor: Actor; sessionId: string; userId: string }): Promise<{ ok: boolean; reason?: string }> {
-  if (!can(params.actor, "attendance:mark", {})) return { ok: false, reason: "FORBIDDEN" };
-  const session = await prisma.attendanceSession.findUnique({
-    where: { id: params.sessionId },
-    include: { records: { where: { userId: params.userId } } },
+async function flagSharedIpAnomaly(sessionId: string, ipHash: string | null): Promise<void> {
+  if (!ipHash) return;
+  const records = await prisma.attendanceRecord.findMany({
+    where: { sessionId, ipHash },
+    select: { userId: true },
   });
+  const distinct = new Set(records.map((record) => record.userId)).size;
+  if (!isSharedIpAnomaly(distinct)) return;
+  const existing = await prisma.adminAlert.findFirst({
+    where: { category: "ATTENDANCE_SHARED_IP", message: { contains: `${sessionId}:${ipHash}` } },
+  });
+  if (existing) return;
+  await prisma.adminAlert.create({
+    data: {
+      category: "ATTENDANCE_SHARED_IP",
+      message: `Shared-IP attendance anomaly for session ${sessionId}:${ipHash} (${distinct} distinct members).`,
+    },
+  });
+}
+
+export async function markManually(params: {
+  actor: Actor;
+  sessionId: string;
+  userId: string;
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const session = await sessionProgram(params.sessionId);
   if (!session) return { ok: false, reason: "SESSION_NOT_FOUND" };
-  const eff = effectiveStatus(
-    { status: session.status as "OPEN" | "CLOSED" | "EXPIRED", windowStart: session.windowStart, windowEnd: session.windowEnd },
+  const scope = programScope(session.program);
+  if (!canManageAttendance(params.actor, scope, session.program.scope) || !can(params.actor, "attendance:mark", scope)) {
+    return { ok: false, reason: "FORBIDDEN" };
+  }
+  const effective = effectiveStatus(
+    {
+      status: session.status as SessionStatus,
+      windowStart: session.windowStart,
+      windowEnd: session.windowEnd,
+    },
     new Date(),
   );
-  const result = checkInAllowed({ status: eff, windowStart: session.windowStart, windowEnd: session.windowEnd }, new Date(), session.records.length > 0);
+  const eligible = await isEligibleForProgram(params.userId, session.program);
+  const existing = await prisma.attendanceRecord.findUnique({
+    where: { sessionId_userId: { sessionId: session.id, userId: params.userId } },
+  });
+  const result = checkInAllowed(
+    { status: effective, windowStart: session.windowStart, windowEnd: session.windowEnd },
+    new Date(),
+    Boolean(existing),
+    eligible,
+  );
   if (!result.allowed) return { ok: false, reason: result.reason };
-  await prisma.attendanceRecord.create({
+  const record = await prisma.attendanceRecord.create({
     data: { sessionId: session.id, userId: params.userId, markedVia: "MANUAL", markedById: params.actor.id },
+  });
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "attendance.mark",
+    entityType: "AttendanceRecord",
+    entityId: record.id,
+    after: { sessionId: session.id, userId: params.userId },
   });
   return { ok: true };
 }
 
-/** Corrections restricted to authorized roles; before/after + reason always recorded. */
-export async function correctRecord(params: { actor: Actor; recordId: string; newStatus: string; reason: string }) {
-  if (!can(params.actor, "attendance:correct", {})) {
-    return { ok: false as const, reason: "NO_PERMISSION" };
-  }
-  const record = await prisma.attendanceRecord.findUnique({ where: { id: params.recordId } });
+export async function correctRecord(params: {
+  actor: Actor;
+  recordId: string;
+  newStatus: string;
+  reason: string;
+}) {
+  const record = await prisma.attendanceRecord.findUnique({
+    where: { id: params.recordId },
+    include: { session: { include: { program: { include: { unit: true, family: true, dcgGroup: true } } } } },
+  });
   if (!record) return { ok: false as const, reason: "NOT_FOUND" };
-  const before = record.markedVia === "QR" || record.markedVia === "MANUAL" ? "PRESENT" : "UNKNOWN";
+  const scope = programScope(record.session.program);
+  if (!can(params.actor, "attendance:correct", scope)) return { ok: false as const, reason: "NO_PERMISSION" };
+
+  const before = "PRESENT";
   const result = buildCorrection(
     { beforeStatus: before, afterStatus: params.newStatus, reason: params.reason, actorHasPermission: true },
     params.actor.id,
@@ -122,4 +292,43 @@ export async function correctRecord(params: { actor: Actor; recordId: string; ne
     reason: params.reason,
   });
   return { ok: true as const };
+}
+
+/** Static QR content: the token does not change during the event. */
+export function checkInUrl(token: string): string {
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  return `${base.replace(/\/$/, "")}/attendance/check-in?token=${encodeURIComponent(token)}`;
+}
+
+export async function listSessionsForActor(actor: Actor) {
+  if (can(actor, "attendance:manage", {})) {
+    return prisma.attendanceSession.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { program: true, _count: { select: { records: true, corrections: true } } },
+    });
+  }
+  const campusIds = actor.assignments
+    .filter((a) => a.scopeType === "CAMPUS" && a.campusId && a.permissions.includes("attendance:manage"))
+    .map((a) => a.campusId as string);
+  const unitIds = actor.assignments
+    .filter((a) => a.scopeType === "UNIT" && a.unitId && a.permissions.includes("attendance:manage"))
+    .map((a) => a.unitId as string);
+  const familyIds = actor.assignments
+    .filter((a) => a.scopeType === "FAMILY" && a.familyId && a.permissions.includes("attendance:manage"))
+    .map((a) => a.familyId as string);
+  return prisma.attendanceSession.findMany({
+    where: {
+      program: {
+        OR: [
+          { campusId: { in: campusIds } },
+          { unitId: { in: unitIds } },
+          { familyId: { in: familyIds } },
+        ],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: { program: true, _count: { select: { records: true, corrections: true } } },
+  });
 }

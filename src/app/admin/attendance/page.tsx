@@ -1,26 +1,98 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { redirect } from "next/navigation";
+import { can } from "@/lib/rbac/authorize";
+import { listSessionsForActor } from "@/modules/attendance/attendance.service";
+import { openSessionAction } from "../actions";
 
-export default async function AdminAttendance() {
+export default async function AdminAttendance({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; program?: string }>;
+}) {
   const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
-  const sessions = await prisma.attendanceSession.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { program: true, _count: { select: { records: true, corrections: true } } },
+  if (!actor) return null;
+  const { error, program } = await searchParams;
+
+  const sessions = await listSessionsForActor(actor);
+  const campusIds = actor.assignments.filter((a) => a.campusId).map((a) => a.campusId as string);
+  const unitIds = actor.assignments.filter((a) => a.scopeType === "UNIT" && a.unitId).map((a) => a.unitId as string);
+  const familyIds = actor.assignments.filter((a) => a.scopeType === "FAMILY" && a.familyId).map((a) => a.familyId as string);
+  const programs = await prisma.program.findMany({
+    where: can(actor, "attendance:manage", {}) ? {} : {
+      OR: [
+        { campusId: { in: campusIds.length ? campusIds : ["none"] } },
+        { unitId: { in: unitIds.length ? unitIds : ["none"] } },
+        { familyId: { in: familyIds.length ? familyIds : ["none"] } },
+      ],
+    },
+    orderBy: { startsAt: "desc" },
+    take: 100,
   });
+
   return (
-    <div>
-      <h1 className="text-xl font-bold">Attendance sessions</h1>
-      <div className="mt-4 space-y-3">
-        {sessions.length === 0 ? <EmptyState message="No attendance sessions yet." /> : sessions.map((s) => (
-          <Card key={s.id} title={s.title ?? s.program.title}>
-            <p className="text-sm text-slate-600">{s.status.toLowerCase()} · window {s.windowStart.toISOString().slice(0, 16).replace("T", " ")} → {s.windowEnd.toISOString().slice(0, 16).replace("T", " ")} · {s._count.records} check-ins · {s._count.corrections} corrections</p>
-          </Card>
-        ))}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Attendance</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited.
+        </p>
       </div>
+      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+
+      <Card title="Open an attendance session">
+        <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm sm:col-span-2">
+            Program
+            <select name="programId" required defaultValue={program ?? ""} className="mt-1 w-full rounded-md border border-slate-300 p-2">
+              <option value="">Select program</option>
+              {programs.map((item) => (
+                <option key={item.id} value={item.id}>{item.title} ({item.scope.toLowerCase()})</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            Window starts
+            <input name="windowStart" type="datetime-local" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+          </label>
+          <label className="block text-sm">
+            Window ends
+            <input name="windowEnd" type="datetime-local" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            Session title (optional)
+            <input name="title" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+          </label>
+          <div className="sm:col-span-2">
+            <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Open session</button>
+          </div>
+        </form>
+        <p className="mt-2 text-xs text-slate-400">
+          QR check-in reduces paperwork but does not by itself prove physical presence. Shared-IP anomalies are flagged for review.
+        </p>
+      </Card>
+
+      <Card title="Sessions">
+        {sessions.length === 0 ? <EmptyState message="No attendance sessions in your scope." /> : (
+          <ul className="space-y-2 text-sm">
+            {sessions.map((session) => (
+              <li key={session.id} className="rounded-md border border-slate-100 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-medium">{session.title ?? session.program.title}</p>
+                    <p className="text-xs text-slate-500">
+                      {session.status.toLowerCase()} · {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
+                      {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
+                    </p>
+                    <p className="text-xs text-slate-400">{session._count.records} check-ins · {session._count.corrections} corrections</p>
+                  </div>
+                  <a className="text-sm text-[var(--nifes-blue)] hover:underline" href={`/admin/attendance/${session.id}`}>Open</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

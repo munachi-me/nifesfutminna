@@ -1,28 +1,69 @@
-# Roles and Permissions
+# Roles and permissions
 
-RBAC + resource scope. Authorization runs server-side for every protected read/write (`src/lib/rbac/authorize.ts`).
+Designations and tags identify people. They never grant permissions. Permissions come from `RoleAssignment` rows and are checked by `src/lib/rbac/authorize.ts` on the server.
 
-| Role | Default grants (seed templates, configurable) | Scope |
+## Role templates
+
+| Role | Scope | Administrative permissions |
 |---|---|---|
-| Technical Super Admin | all permissions | SYSTEM |
-| Central executives | verification, members(+contact), leadership, programs, announcements, attendance, audit, units/families management | SYSTEM/CENTRAL (cross-campus) |
-| Campus President | verification, members(+contact), leadership, programs(+approve), announcements, attendance, units/families/DCG/services, audit | CAMPUS (own) |
-| Campus General Secretary | verification, members(+contact), programs, announcements, attendance, services, audit | CAMPUS (own) |
-| Campus Follow-up Secretary | verification:decide, members:read ONLY | CAMPUS (own) |
-| Unit head | unit management, unit membership decisions, programs, announcements, attendance manage/mark, members:read, files | UNIT (own unit) |
-| Selected unit executive | EMPTY by default — unit head grants individually | UNIT |
-| Family head | family management, membership decisions, programs, announcements, attendance, members:read | FAMILY (own campus family) |
-| Selected family executive | EMPTY by default — family head delegates individually | FAMILY |
-| Verified member | verification:request | own record |
-| Pending user | public pages, own profile/verification status, support only | — |
-| Public visitor | public pages and public announcements | — |
+| `SUPER_ADMIN` | SYSTEM | All permissions, including `system:manage`, `roles:manage`, `storage:manage` and audit access |
+| `CAMPUS_PRESIDENT` | CAMPUS | General campus administration |
+| `CAMPUS_VICE_PRESIDENT` | CAMPUS | General campus administration |
+| `CAMPUS_GENERAL_SECRETARY` | CAMPUS | General campus administration |
+| `CAMPUS_AGS` | CAMPUS | General campus administration |
+| `CAMPUS_FINANCIAL_SECRETARY` | CAMPUS | `members:read` only; no administration |
+| `CAMPUS_TREASURER` | CAMPUS | `members:read` only; no administration |
+| `CAMPUS_SISTERS_WELFARE_CORD` | CAMPUS, gender FEMALE | `members:read.sisters`, `members:manage.sisters` |
+| `CAMPUS_BROTHERS_CORD` | CAMPUS, gender MALE | `members:read.brothers`, `members:manage.brothers` |
+| `UNIT_HEAD` | UNIT | Unit management, unit membership decisions, unit programs/announcements/attendance, scoped member read and private files |
+| `FAMILY_HEAD` | FAMILY | Family management, family membership decisions, family programs/announcements/attendance, scoped member read and private files |
+| `MEMBER` | CAMPUS | No administrative permissions |
 
-Enforced behaviors (tested in `tests/unit/rbac.test.ts`):
-- Campus isolation both directions; central roles cross campuses per granted permissions only.
-- Follow-up Secretary verifies own campus and gains NO unrelated permissions.
-- Unit/family heads cannot verify general student status.
-- A selected unit executive may mark attendance but not approve membership (granular keys).
-- Status gates: PENDING_VERIFICATION / SUSPENDED / GRADUATED / DEACTIVATED lose member privileges.
-- Audit log readable only with `audit:read`; no write/delete path exists.
+The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private` and `audit:read`.
 
-Exact central/campus position roster and permission mapping remains an open owner decision (DECISIONS.md).
+## Scope matching
+
+`can(actor, permission, scope)` requires:
+
+1. An authenticated, active actor. Graduated, suspended, deactivated and unauthenticated actors fail.
+2. A live role assignment containing the permission.
+3. A scope match:
+   - SYSTEM assignments match any scope.
+   - CAMPUS assignments match the same `campusId`.
+   - UNIT assignments match the same `unitId`; campus-only resources are not accessible through a unit assignment.
+   - FAMILY assignments match the same `familyId`.
+   - DCG assignments match the same `dcgGroupId`.
+4. A gender match when the assignment has a `genderScope` and the resource supplies `subjectGender`.
+
+## Member record access
+
+- `canReadMember(actor, member)` grants access to:
+  - the actor's own profile;
+  - a general campus administrator within their campus;
+  - a Unit Head when the member has an active membership in that unit;
+  - a Family Head when the member has an active membership in that family;
+  - Brothers Cord for male records in their campus;
+  - Sisters and Welfare Cord for female records in their campus;
+  - Super Administrator.
+- `canReadMemberContact()` additionally requires `members:read.contact`, which only general campus administrators and Super Administrator hold by default.
+- `canManageMember()` follows the same scope and gender rules.
+
+## Designations
+
+Tags are seeded for President, Vice-President, General Secretary, Assistant General Secretary, Financial Secretary, Treasurer, Sisters Cord, Welfare Cord, Brothers Cord, FYB Cord, Unit Head and Family Head.
+
+- The Sisters and Welfare Cord is one person with both `SISTERS_CORD` and `WELFARE_CORD` tags.
+- The FYB Cord is the 500L Family Head. The same person holds `FAMILY_HEAD` and `FYB_CORD`; there is no separate appointment.
+- Unit Heads receive `UNIT_HEAD` and are members of the campus Main House Executive Council. Other unit executives receive no tag or access.
+
+## Negative rules
+
+- A tag without a role assignment grants nothing.
+- Financial Secretary and Treasurer cannot manage members, programs or announcements.
+- Unit Heads cannot manage another unit, a family, or the whole campus.
+- Family Heads cannot manage a unit or another family.
+- Cords cannot read or manage the opposite gender.
+- Campus administrators cannot read another campus's restricted records.
+- Super Administrator is not a substitute for ordinary campus leadership permission; it is a separate technical role.
+
+Tests: `tests/unit/rbac.test.ts`, `tests/unit/file-access.test.ts`, `tests/unit/announcements.test.ts`.

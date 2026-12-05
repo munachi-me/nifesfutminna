@@ -1,13 +1,20 @@
 # Changelog
 
-## 0.1.0 — 2026-12-04 (Phase 0/1 foundation, greenfield)
-- Fresh repository: Next.js 15 + TypeScript (strict) + Tailwind 4, Netlify config, host-aware middleware, PWA manifest + conservative service worker.
-- Prisma schema covering identity/RBAC, organization (campuses, units, families, DCG, leadership), verification, programs, announcements, static-QR attendance, services, Drive-backed files, notifications, append-only audit, backups/incidents/alerts.
-- Better Auth email/password integration + session policy (30d member / 12h admin) + login rate limiting.
-- RBAC core: 25 granular permission keys, scoped role assignments, campus isolation, verification authority rules.
-- Services: verification (decide/resubmit/appeal), membership (unit/family decisions, suspension with audit), programs (scoped create/approve/cancel, registration + capacity), attendance (session open/close, static QR token, check-in rules, manual marking, audited corrections), files (validation, Drive upload, authorized private streaming), notifications (in-app + Resend abstraction), audit.
-- Pages: full public site, auth pages, member portal, admin dashboards (verification/members/programs/announcements/attendance/services/audit/system/leadership), app-entry, offline fallback.
-- APIs: Better Auth handler, health, attendance check-in, authorized file retrieval, public service intake, cron backup-status/alert callbacks.
-- Tests: Vitest suites mapping Master Prompt §16 items (12 executed offline), Playwright smoke specs.
-- CI (lint/typecheck/unit/e2e + Postgres service) and nightly encrypted backup workflow.
-- Docs: 14 documents under /docs + README.
+## 0.2.0 — 2026-12-05 (alignment with the current System Guide)
+
+- Removed Google Drive storage, Resend and SMTP2GO. Cloudinary and Gmail SMTP are the selected providers behind replaceable interfaces.
+- Removed central/zonal structures, student verification, `UNIT_EXEC`/`FAMILY_EXEC` roles and the separate FYB appointment.
+- Added designations/tags distinct from permissions, including the FYB Cord dual designation and the Sisters and Welfare Cord dual designation.
+- Added gender-scoped Brothers/Sisters permissions enforced in the authorization core.
+- Added Cloudinary storage validation, private file delivery, metadata, audit and usage snapshots.
+- Added Gmail SMTP notification provider with delivery records and failure handling.
+- Added announcement audience rules and publishing authority.
+- Added public site pages and member routes; member programs/announcements moved under `/dashboard` to avoid route conflicts.
+- Added reference-data seed for campuses, roles, permissions, tags, Main House positions, nine units per campus, five family identities and per-campus family groups.
+- Added unit/family/member scoping to member reads and file access.
+- Added tests for RBAC, gender cords, dual designations, announcements, storage, membership rules and Gmail configuration.
+- Fixed TypeScript, ESLint and production build issues; build and tests pass.
+
+## 0.1.0 — 2026-12-04 (initial foundation)
+
+- Initial Next.js/Prisma/Better Auth foundation, public site, member portal, admin pages, attendance, services and audit.

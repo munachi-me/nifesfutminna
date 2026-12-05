@@ -1,14 +1,61 @@
 # Deployment (Netlify)
 
-1. Push the repo to a fresh GitHub repository (e.g. `nifes-futminna`).
-2. Netlify → Add new site → Import from Git. Build command `npm run build`, plugin `@netlify/plugin-nextjs` (already in `netlify.toml`).
-3. Set environment variables from `.env.example` (DATABASE_URL, BETTER_AUTH_SECRET, RESEND_API_KEY, EMAIL_FROM, GOOGLE_DRIVE_*, SENTRY_DSN, CRON_SECRET, PRIMARY_DOMAIN=nifesfutminna.com.ng).
-4. Run `npx prisma migrate deploy` (one-off job or release step) and `npm run db:seed` for reference data.
-5. Domains:
-   - `nifesfutminna.com.ng` → A/CNAME to Netlify load balancer (Netlify DNS panel gives exact values).
-   - `www.nifesfutminna.com.ng` → CNAME, Netlify redirect to canonical.
-   - `app.nifesfutminna.com.ng` → CNAME to the same site; the middleware serves the app experience on the `app.` host and keeps cookies host-only.
-6. HTTPS certificates provision automatically (Let's Encrypt).
-7. Resend: verify the sending domain, add SPF/DKIM/DMARC records at the registrar.
-8. GitHub secrets for CI/backup: DATABASE_URL, BACKUP_PASSPHRASE, APP_URL, CRON_SECRET.
-9. Cost note: free tiers are the priority but NOT guaranteed indefinitely — monitor Netlify build minutes, Prisma Postgres quotas, Resend volume, Drive quota; keep the architecture portable.
+## Build
+
+`netlify.toml` uses:
+
+```toml
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+```
+
+Node.js 22 is configured. The build runs `next build`, which performs TypeScript checking and linting.
+
+## Database
+
+1. Provision PostgreSQL.
+2. Set `DATABASE_URL` in Netlify.
+3. Run `npx prisma migrate deploy` against production before the release.
+4. Run `npm run db:seed` once (idempotent) to load campuses, roles, permissions, tags, units, families and service types.
+5. Do not run `prisma migrate dev` in production.
+
+The current schema does not require `DIRECT_URL`.
+
+## Environment
+
+Set every required variable from `.env.example` in Netlify. Keep production secrets separate from development. At minimum:
+
+- `DATABASE_URL`
+- `BETTER_AUTH_URL` (production HTTPS origin)
+- `BETTER_AUTH_SECRET`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`
+- `PRIMARY_DOMAIN`
+- `CRON_SECRET`
+
+## Authentication
+
+- `BETTER_AUTH_URL` must match the deployed origin.
+- Trusted origins must include the production host(s).
+- Cookies are host-only; the public and app hosts share one deployment through `middleware.ts`.
+- Verify login, registration and password reset on the deployed HTTPS origin, not only locally.
+
+## Checks before release
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx prisma migrate status
+```
+
+Also verify: public pages, registration and automatic membership, a unit application and decision, a family application and decision, a campus-scoped admin denial, a private file download, and an email send or recorded failure.
+
+## Netlify limitations
+
+A successful local build does not guarantee a successful Netlify deployment. Verify the plugin version, Node version, environment variables, build logs and cold-start behaviour after the first deploy. Free-tier limits are not guaranteed indefinitely; monitor them.

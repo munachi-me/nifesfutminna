@@ -1,9 +1,13 @@
+import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentActor } from "@/lib/auth/server";
 import { retrieveFile } from "@/modules/files/files.service";
 
-/** Private-file retrieval is always backend-authorized; never a raw Drive URL. */
-export async function GET(_req: Request, ctx: { params: Promise<{ fileId: string }> }) {
-  const { fileId } = await ctx.params;
+export async function GET(_request: NextRequest, context: { params: Promise<{ fileId: string }> }) {
+  const { fileId } = await context.params;
   const actor = await getCurrentActor();
-  return retrieveFile(fileId, actor);
+  try {
+    return await retrieveFile(fileId, actor);
+  } catch {
+    return NextResponse.json({ error: "FILE_RETRIEVAL_FAILED" }, { status: 500 });
+  }
 }

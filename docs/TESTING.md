@@ -1,13 +1,38 @@
 # Testing
 
-- Unit/integration: Vitest (`npm test`). E2E: Playwright (`npm run test:e2e`). CI: `.github/workflows/ci.yml` runs lint, typecheck, unit tests, and e2e on a Postgres service.
-- Spec-mapped coverage (Master Prompt §16):
-  - tests 1–5 campus isolation + status gates → `tests/unit/rbac.test.ts`
-  - test 6 unit head vs other units, test 8 delegated exec granularity → `tests/unit/rbac.test.ts`
-  - test 9 central cross-campus per permissions, test 10 follow-up secretary scope → `tests/unit/rbac.test.ts`
-  - test 11 private file authorization → `tests/unit/file-access.test.ts`
-  - tests 12–14 duplicate/closed-session rejection + correction audit → `tests/unit/attendance.test.ts`
-  - test 18 resubmission/appeal → `tests/unit/verification.test.ts`
-  - test 16 multiple units, test 17 family stability, zonal conflict → `tests/unit/verification.test.ts`
-  - test 19 graduated access loss → `tests/unit/rbac.test.ts`
-- Tests 7, 15, 20 and full Playwright journeys require a live database + Better Auth runtime (Phase 1 verification on a real deploy); they are specified, not yet executable offline.
+## Commands
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e   # requires a running app
+npm run build
+```
+
+## Unit coverage
+
+| Area | File |
+|---|---|
+| Campus isolation, unit/family scope, gender cords, status gates, tag-vs-permission, dual designations | `tests/unit/rbac.test.ts` |
+| Private file access and quarantine | `tests/unit/file-access.test.ts` |
+| Static QR window, duplicate check-in, correction audit | `tests/unit/attendance.test.ts` |
+| Announcement audiences and publishing authority | `tests/unit/announcements.test.ts` |
+| Upload MIME/size validation, PDF allowance, audio/video rejection | `tests/unit/storage.test.ts` |
+| Membership rules (multiple units, cohort family, no self reassignment) | `tests/unit/membership-rules.test.ts` |
+| Gmail SMTP configuration defaults | `tests/unit/notifications.test.ts` |
+| Rate limiting | `tests/unit/rate-limit.test.ts` |
+
+## Integration verification
+
+The membership flow was exercised against PostgreSQL: automatic general membership, automatic cohort family application, unit application and Unit Head approval, family application and Family Head approval, cross-campus decision denial, and gender-cord denial. Test records were removed afterwards.
+
+## Negative tests
+
+Every access rule has a negative case: cross-campus reads, unit head on another unit, family head on another family, cord on the opposite gender, tag without role, financial secretary attempting management, graduated/suspended actors, and unauthenticated access.
+
+## Gaps
+
+- Playwright journeys need a live deployment and seeded accounts.
+- Email delivery failure/retry is covered at the provider boundary, not with a real Gmail send in CI.
+- Cloudinary upload is validated by unit tests; a live upload should be checked once credentials are configured.

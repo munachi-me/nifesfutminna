@@ -1,0 +1,153 @@
+import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/modules/audit/audit.service";
+import { notify } from "@/modules/notifications/services/notification.service";
+import { can, type Actor } from "@/lib/rbac/authorize";
+import { canTransitionServiceStatus, type ServiceStatus } from "./service-requests.rules";
+
+export interface ServiceRequestInput {
+  serviceTypeId?: string;
+  requesterName: string;
+  requesterEmail: string;
+  requesterPhone?: string;
+  externalOrg?: string;
+  details: string;
+  eventDateTime?: Date | null;
+}
+
+export function validateServiceRequest(input: ServiceRequestInput): string | null {
+  if (!input.requesterName.trim()) return "NAME_REQUIRED";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.requesterEmail)) return "INVALID_EMAIL";
+  if (!input.details.trim()) return "DETAILS_REQUIRED";
+  if (input.details.length > 5000) return "DETAILS_TOO_LONG";
+  if (input.eventDateTime && Number.isNaN(input.eventDateTime.getTime())) return "INVALID_EVENT_DATE";
+  return null;
+}
+
+/** Public intake. External requesters do not need an account. */
+export async function submitServiceRequest(input: ServiceRequestInput) {
+  const error = validateServiceRequest(input);
+  if (error) return { ok: false as const, reason: error };
+
+  let serviceType = input.serviceTypeId
+    ? await prisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, include: { unit: true } })
+    : null;
+  if (input.serviceTypeId && !serviceType) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
+  if (!serviceType) {
+    serviceType = await prisma.serviceType.findFirst({ where: { isActive: true }, include: { unit: true } });
+  }
+  if (!serviceType) return { ok: false as const, reason: "SERVICE_INTAKE_NOT_CONFIGURED" };
+
+  const request = await prisma.serviceRequest.create({
+    data: {
+      serviceTypeId: serviceType.id,
+      requesterName: input.requesterName.trim(),
+      requesterEmail: input.requesterEmail.trim().toLowerCase(),
+      requesterPhone: input.requesterPhone?.trim() || null,
+      externalOrg: input.externalOrg?.trim() || null,
+      details: input.details.trim(),
+      eventDateTime: input.eventDateTime ?? null,
+      assignedUnitId: serviceType.unitId,
+      status: "SUBMITTED",
+      history: { create: { toStatus: "SUBMITTED", note: "Request submitted" } },
+    },
+  });
+  await recordAudit({
+    actorType: "SYSTEM",
+    action: "service.request.submit",
+    entityType: "ServiceRequest",
+    entityId: request.id,
+  });
+  return { ok: true as const, requestId: request.id };
+}
+
+function canReview(actor: Actor, request: { assignedUnitId: string | null; serviceType: { unitId: string; unit: { campusId: string } } }) {
+  const unitId = request.assignedUnitId ?? request.serviceType.unitId;
+  const campusId = request.serviceType.unit.campusId;
+  return (
+    can(actor, "services:review", { unitId }) ||
+    can(actor, "services:review", { campusId }) ||
+    can(actor, "services:manage", { campusId })
+  );
+}
+
+export async function reviewServiceRequest(params: {
+  actor: Actor;
+  requestId: string;
+  status: ServiceStatus;
+  note?: string;
+}) {
+  const request = await prisma.serviceRequest.findUnique({
+    where: { id: params.requestId },
+    include: { serviceType: { include: { unit: true } } },
+  });
+  if (!request) return { ok: false as const, reason: "NOT_FOUND" };
+  if (!canReview(params.actor, request)) return { ok: false as const, reason: "FORBIDDEN" };
+  if (!canTransitionServiceStatus(request.status as ServiceStatus, params.status)) {
+    return { ok: false as const, reason: "INVALID_TRANSITION" };
+  }
+
+  await prisma.$transaction([
+    prisma.serviceRequest.update({
+      where: { id: request.id },
+      data: { status: params.status, assignedUnitId: request.assignedUnitId ?? request.serviceType.unitId },
+    }),
+    prisma.serviceRequestStatusHistory.create({
+      data: {
+        requestId: request.id,
+        fromStatus: request.status,
+        toStatus: params.status,
+        actorId: params.actor.id,
+        note: params.note,
+      },
+    }),
+  ]);
+  await recordAudit({
+    actorId: params.actor.id,
+    action: "service.status",
+    entityType: "ServiceRequest",
+    entityId: request.id,
+    before: { status: request.status },
+    after: { status: params.status },
+    reason: params.note,
+  });
+
+  // External requesters have no account; in-app notification only for members.
+  if (request.createdById) {
+    await notify({
+      userId: request.createdById,
+      title: `Service request ${params.status.toLowerCase().replaceAll("_", " ")}`,
+      body: params.note ?? `Your request is now ${params.status.toLowerCase().replaceAll("_", " ")}.`,
+      category: "SERVICE",
+      email: true,
+    });
+  }
+  return { ok: true as const };
+}
+
+export async function listServiceRequestsForActor(actor: Actor) {
+  if (can(actor, "services:manage", {})) {
+    return prisma.serviceRequest.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { serviceType: { include: { unit: true } }, history: true },
+    });
+  }
+  const unitIds = actor.assignments
+    .filter((a) => (a.scopeType === "UNIT" || a.scopeType === "CAMPUS") && a.permissions.includes("services:review"))
+    .map((a) => a.unitId)
+    .filter((id): id is string => Boolean(id));
+  const campusIds = actor.assignments
+    .filter((a) => a.scopeType === "CAMPUS" && a.campusId && (a.permissions.includes("services:review") || a.permissions.includes("services:manage")))
+    .map((a) => a.campusId as string);
+  return prisma.serviceRequest.findMany({
+    where: {
+      OR: [
+        { assignedUnitId: { in: unitIds.length ? unitIds : ["none"] } },
+        { serviceType: { unit: { campusId: { in: campusIds.length ? campusIds : ["none"] } } } },
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: { serviceType: { include: { unit: true } }, history: true },
+  });
+}

@@ -1,23 +1,57 @@
 import { getCurrentActor } from "@/lib/auth/server";
-import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { redirect } from "next/navigation";
+import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
+import { reviewServiceRequestAction } from "../actions";
 
-export default async function AdminServices() {
+const STATUSES = ["UNDER_REVIEW", "APPROVED", "DECLINED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] as const;
+
+export default async function AdminServices({
+  searchParams,
+}: {
+  searchParams: Promise<{ updated?: string; error?: string }>;
+}) {
   const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
-  const requests = await prisma.serviceRequest.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { serviceType: { include: { unit: true } } } });
+  if (!actor) return null;
+  const { updated, error } = await searchParams;
+  const requests = await listServiceRequestsForActor(actor);
+
   return (
-    <div>
-      <h1 className="text-xl font-bold">External service requests</h1>
-      <div className="mt-4 space-y-3">
-        {requests.length === 0 ? <EmptyState message="No service requests yet." /> : requests.map((r) => (
-          <Card key={r.id} title={`${r.serviceType.name} — ${r.requesterName}`}>
-            <p className="text-sm text-slate-600">{r.status.toLowerCase().replaceAll("_", " ")} · unit: {r.serviceType.unit.name} · {r.requesterEmail}</p>
-            <p className="mt-1 text-sm">{r.details.slice(0, 200)}</p>
-          </Card>
-        ))}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Service requests</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership.
+        </p>
       </div>
+      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Request updated.</p> : null}
+      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+
+      {requests.length === 0 ? <EmptyState message="No service requests in your scope." /> : (
+        <div className="space-y-3">
+          {requests.map((request) => (
+            <Card key={request.id} title={`${request.requesterName} — ${request.serviceType.name}`}>
+              <p className="text-sm text-slate-700">{request.details}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {request.requesterEmail}{request.requesterPhone ? ` · ${request.requesterPhone}` : ""}
+                {request.externalOrg ? ` · ${request.externalOrg}` : ""}
+              </p>
+              <p className="text-xs text-slate-500">
+                Status: {request.status.toLowerCase().replaceAll("_", " ")}
+                {request.eventDateTime ? ` · Event ${request.eventDateTime.toISOString().slice(0, 16).replace("T", " ")}` : ""}
+                {request.serviceType.unit ? ` · ${request.serviceType.unit.name}` : ""}
+              </p>
+              <form action={reviewServiceRequestAction} className="mt-2 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="requestId" value={request.id} />
+                <select name="status" required className="rounded-md border border-slate-300 p-1.5 text-sm">
+                  {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
+                </select>
+                <input name="note" placeholder="Decision note" className="rounded-md border border-slate-300 p-1.5 text-sm" />
+                <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-sm text-white">Update</button>
+              </form>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

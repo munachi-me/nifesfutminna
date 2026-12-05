@@ -1,35 +1,64 @@
-# Architecture
+# Architecture and development guide
 
-Modular monolith: one Next.js 15 (App Router) application serving both hostnames, one PostgreSQL database, feature modules with explicit boundaries.
+## Shape
 
-```
-nifes-futminna/
-├── prisma/schema.prisma        # full data model + enums
-├── prisma/seed.ts              # reference data ONLY (campuses, permission catalog, roles, leadership positions, family identity)
-├── src/
-│   ├── app/
-│   │   ├── (public)/           # public website: /, about, campuses, programs, announcements, services, contact, privacy, terms
-│   │   ├── (auth)/             # login, register, forgot-password, reset-password
-│   │   ├── (member)/           # dashboard, profile, programs, announcements, units, families, dcg, attendance, notifications, settings/security
-│   │   ├── admin/              # scoped administration (server-gated, per-page permission checks)
-│   │   ├── app-entry/          # app-host landing (middleware rewrite on app.* host)
-│   │   ├── offline/            # PWA offline fallback
-│   │   └── api/                # auth (Better Auth), health, attendance check-in, files/[id], services intake, system cron callbacks
-│   ├── lib/
-│   │   ├── rbac/               # permission catalog + scoped authorization (can(), canVerifyStudents())
-│   │   ├── auth/               # Better Auth config, session policy, rate limiting, server actor resolution
-│   │   ├── files/              # Drive backend + private-file authorization rules
-│   │   ├── api/                # route-handler guards (requirePermission)
-│   │   └── db/                 # Prisma client singleton
-│   ├── modules/                # business services: attendance, verification, membership, programs, files, notifications, audit
-│   └── components/             # shared brand + UI primitives
-├── middleware.ts               # host-aware routing (public vs app host), host-only cookies
-├── tests/unit | tests/e2e      # Vitest + Playwright
-└── .github/workflows/          # ci.yml, backup.yml (nightly encrypted pg_dump)
+A modular monolith. Next.js App Router pages and server actions call feature services in `src/modules`. Services call Prisma and shared infrastructure. Authorization is a cross-cutting library, not a page concern.
+
+```text
+src/app        routes, layouts, server actions, route handlers
+src/modules    business services (membership, programs, announcements, attendance, dcg, services, files, members, registration, leadership, notifications, audit, system, tags)
+src/lib/rbac   permission catalog, designations, actor loading, can()/canReadMember()/canManageMember()
+src/lib/storage provider-independent storage interface + Cloudinary adapter
+src/lib/auth   Better Auth configuration and server-side actor loader
+prisma         schema, migrations, idempotent reference-data seed
 ```
 
-Rules enforced:
-- No business logic in React components; services in `src/modules`, authorization in `src/lib/rbac`.
-- Server-side authorization on every protected read/write (`can()` / `requirePermission()` / per-page checks). Hiding UI is not authorization.
-- Audit log is append-only; the application exposes no update/delete path for it.
-- Host-only session cookies (no cross-subdomain broadening).
+## Request flow
+
+1. A page, server action or route handler obtains the actor with `getCurrentActor()`.
+2. The service receives the actor and the target resource scope.
+3. `can()` checks the actor's active assignments for the required permission and a matching scope (SYSTEM, CAMPUS, UNIT, FAMILY, DCG), including gender scope.
+4. The service validates ownership/campus constraints again before reading or writing.
+5. Sensitive writes call `recordAudit()`.
+6. Pages render only data the actor is allowed to see; UI hiding is never the only control.
+
+## Authorization model
+
+- `RoleAssignment` grants a role and permission set in a scope. Assignments may be campus, unit, family, DCG or system scoped, and may carry a gender scope for cords.
+- `UserTag` records designations such as President, FYB Cord or Unit Head. Tags are display/identification only. `can()` never reads tags.
+- General campus administration belongs only to President, Vice-President, General Secretary and AGS.
+- Unit Head and Family Head permissions are resource-scoped. `members:read` and `files:read.private` understand unit/family scopes.
+- Cords hold gender-specific permissions (`members:read.brothers`, `members:manage.sisters`, etc.) and a matching `genderScope`. Server checks reject opposite-gender records.
+- Super Administrator holds `system:manage` in SYSTEM scope.
+
+See `docs/ROLES_AND_PERMISSIONS.md` for the matrix.
+
+## Data and migrations
+
+Prisma schema and committed SQL migrations are the source of truth. Use `prisma migrate dev` locally and `prisma migrate deploy` in deployment. The seed is idempotent and contains reference data only: campuses, permissions, roles/templates, designations/tags, Main House positions, nine units per campus, five family identities with per-campus groups, and service types.
+
+## Family progression
+
+`FamilyIdentity.level` is the cohort level. Campus families are separate rows pointing at the same identity. `FamilyHeadTerm` records the active head. The 500L Family Head also receives the FYB Cord designation; the leadership service reconciles this dual designation instead of creating a second appointment.
+
+## Attendance
+
+`AttendanceSession` belongs to a program and has an open/closed window. `AttendanceQrToken` stores one static token per session. `AttendanceRecord` has a unique `(sessionId, userId)` constraint, so duplicate check-ins fail at the database. Check-in attempts, corrections and audit records are retained.
+
+## Files
+
+`src/lib/storage` defines the provider interface and validation. `src/lib/storage/cloudinary.provider.ts` is the only place that reads Cloudinary credentials. `src/modules/files/files.service.ts` owns metadata, upload/delete audit and storage usage. Private files are fetched through `/api/files/[fileId]`, never exposed as raw Cloudinary URLs.
+
+## Email and notifications
+
+`src/modules/notifications` owns in-app notifications and email delivery. The Gmail SMTP provider is replaceable. Notification creation does not depend on email success. Email failures are recorded and retried without blocking the business action.
+
+## Development rules
+
+- TypeScript strict; do not weaken compiler settings.
+- Preserve working behaviour unless the System Guide requires a change.
+- Keep designations and permissions separate.
+- Never duplicate a person to represent multiple designations.
+- Do not invent roles, scopes, programs or approval steps.
+- Enforce authorization on the server and test negative cases.
+- Add a migration for every schema change; never edit an applied migration.

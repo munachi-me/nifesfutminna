@@ -1,22 +1,32 @@
-# Decisions Register
+# Decisions register
 
-## Confirmed by owner (implemented as specified)
-See docs/SYSTEM_BLUEPRINT.md — one platform, GK+Bosso scope, greenfield, selected stack, static QR (no rotation), pending verification gate, family stability, campus isolation, 2FA policy, session expiries, no audio/video uploads, no geolocation.
+## Confirmed and implemented
 
-## Open decisions — owner confirmation REQUIRED (not invented in code)
-1. Exact central executive positions and number (Central President + Central Vice President drawn from campus Presidents confirmed; further roles TBD).
-2. Exact campus executive positions and permission mapping (seeded defaults are templates, not policy).
-3. Verification evidence checklist and practical procedure (schema field ready; content TBD).
-4. Academic level change approver/evidence/period process.
-5. Final per-type file size limits (defaults provided in FILE_LIMITS, configurable).
-6. Google Drive account vs shared-drive configuration, quotas, deletion recovery (service-account limitations must be validated).
-7. Retention periods and applicable legal/privacy obligations.
-8. Final approved brand colors/typography beyond the provided logo assets (blue #3b3b98 / pink ~#e91e8c sampled from logo as interim).
-9. Approval routing for unusual programs and services (defaults per spec 5.5, configurable).
-10. Additional attendance anti-sharing controls beyond static QR + window + duplicates + supervision (none added; geolocation forbidden).
-11. Provider free-tier limits and production suitability (Netlify, Prisma Postgres, Resend, Drive) — validate before launch and periodically.
-12. Domain registrar access and DNS control.
-13. Whether DCG must be prioritized into the first public release.
+- One platform, one database, two campuses: GK and Bosso. DCG at GK only.
+- No central, sub-zonal or zonal structures.
+- Better Auth email/password; no mandatory email verification; automatic general membership.
+- Designations/tags are identification only; permissions come from scoped role assignments.
+- General campus administration only for President, Vice-President, General Secretary and AGS.
+- Unit Head and Family Head access is resource-scoped; other executives get no administrative access.
+- Brothers Cord and Sisters and Welfare Cord access is gender-restricted and enforced server-side.
+- FYB Cord is the 500L Family Head, a dual designation on one person.
+- Sisters and Welfare Cord is one person with two designations.
+- Static QR per attendance session; no rotation.
+- Cloudinary storage; Gmail SMTP; no Resend or Google Drive.
+- Cardinal Programs are reference data, not an enum.
+- PDFs may exceed 1 MB; limits are configurable.
+
+## Open decisions requiring the project owner
+
+1. Final per-type upload limits (`MAX_IMAGE_MB=5`, `MAX_PDF_MB=25`, `MAX_DOC_MB=15` are defaults).
+2. Who advances family cohort levels each session, and when.
+3. Retention periods for attendance, audit and service records.
+4. Whether device binding or other attendance anti-sharing controls are required beyond the current event-bound token, active window, duplicate prevention and attempt logging.
+5. Whether DCG administration should be part of the first public release.
+6. Final brand colours and typography beyond the supplied logo assets.
+7. Production domain/DNS access and the exact public/app host split.
+8. Any future student verification process. None is implemented today.
 
 ## Incident note
-The owner's `.env.local` containing live-looking secrets (database URL, Better Auth secret, Cloudinary keys, Resend key) was shared in plaintext. Recommendation: rotate all of those credentials and never transmit secrets in chat.
+
+Credentials have been shared in plaintext during development. Rotate the database URL, Better Auth secret, Cloudinary keys and any email credential. Never send secrets in chat.

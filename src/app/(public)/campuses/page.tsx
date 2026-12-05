@@ -1,24 +1,29 @@
-import { PublicHeader, PublicFooter } from "@/components/Brand";
+import { prisma } from "@/lib/db/client";
 import { Card } from "@/components/ui";
 
-export default function Campuses() {
+export const dynamic = "force-dynamic";
+
+export default async function Campuses() {
+  const campuses = await prisma.campus.findMany({
+    include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
+    orderBy: { name: "asc" },
+  });
   return (
-    <>
-      <PublicHeader />
-      <main className="mx-auto max-w-4xl px-4 py-12">
-        <h1 className="text-2xl font-bold">Our campuses</h1>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <Card title="Gidan Kwano (GK)">
-            <p className="text-sm text-slate-600">The main campus, home of the fellowship&apos;s DCG ministry.</p>
-            <a className="mt-2 inline-block text-sm text-[var(--nifes-blue)] hover:underline" href="/campuses/gk">GK campus →</a>
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">Our campuses</h1>
+      <p className="text-sm text-slate-600">NIFES FUTMinna operates at Gidan Kwano (GK) and Bosso.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {campuses.map((campus) => (
+          <Card key={campus.id} title={campus.name}>
+            <p className="text-sm text-slate-600">
+              {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families
+            </p>
+            <a className="mt-3 inline-block text-sm text-[var(--nifes-blue)] hover:underline" href={`/campuses/${campus.key.toLowerCase()}`}>
+              Open campus page →
+            </a>
           </Card>
-          <Card title="Bosso">
-            <p className="text-sm text-slate-600">The Bosso campus fellowship.</p>
-            <a className="mt-2 inline-block text-sm text-[var(--nifes-blue)] hover:underline" href="/campuses/bosso">Bosso campus →</a>
-          </Card>
-        </div>
-      </main>
-      <PublicFooter />
-    </>
+        ))}
+      </div>
+    </div>
   );
 }

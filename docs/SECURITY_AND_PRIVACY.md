@@ -1,13 +1,49 @@
-# Security and Privacy
+# Security and privacy
 
-- **Auth**: Better Auth email/password only; min 10-char passwords; no mandatory email verification; no social/phone login.
-- **Sessions**: HTTP-only, SameSite=Lax, Secure in production, host-only (no cross-subdomain). Member inactivity 30 days; admin inactivity 12 hours (`src/lib/auth/session.ts`). Sensitive admin actions should require fresh auth (threshold constant provided).
-- **Rate limiting**: sliding window (5 attempts / 15 min) with progressive delay, no permanent lockout (`src/lib/auth/rate-limit.ts`). In-memory store — swap for a shared store before multi-instance production.
-- **2FA**: mandatory for Super Admin, central executives, campus administrators; optional for others (schema + settings UI present; provider wiring is Phase 4 hardening). Recovery codes modeled.
-- **Privacy**: phone/email private from ordinary members; contact visible only to scoped administrators (`members:read.contact` within their scope). Attendance private to member + authorized officers. Profile correction requests supported.
-- **Recovery**: time-limited single-use email reset (Better Auth); lost-email manual recovery requires authorized administrator verification and is audited.
-- **Account lifecycle**: deactivation request → review → disable; graduates retain account/history but lose student-only access; deletion restricted to authorized administrators and audited. Retention periods NOT invented — pending owner/legal confirmation.
-- **Breach process**: contain, alert Super Admin + leadership, preserve evidence, identify affected, notify where required, record incident (SystemIncident), review controls.
-- **Encryption**: provider encryption in transit/at rest; no secrets in source; keys separate from backups. Application-level encryption reserved for justified sensitive fields.
-- **Logging**: redact tokens, passwords, reset links, private URLs; SecurityEvent records logins, password/email changes, new devices, suspension/reactivation.
-- **Known limitation**: in-memory rate limiting and the single-node assumption; review before scale-out.
+## Authentication
+
+- Better Auth email/password only. No social or phone login.
+- Registration does not require email verification; general membership activates automatically.
+- Password reset uses a single-use, time-limited email link.
+- Sessions are HTTP-only, SameSite=Lax, Secure in production and host-only.
+- Login rate limiting uses a sliding window with progressive delay; the current store is in-memory and should be replaced with a shared store before multi-instance deployment.
+
+## Authorization
+
+- Every administrative action checks the authenticated actor, active status, role assignment, campus scope, resource ownership, gender restriction and the specific permission.
+- Authorization lives in services, route handlers and server actions. UI hiding is not a control.
+- Tags/designations never grant permissions.
+- Super Administrator is system-scoped and separate from campus leadership.
+- Negative authorization tests exist for campus isolation, unit/family scoping, gender cords and status gates.
+
+## Privacy
+
+- Phone and email are private. Contact details require `members:read.contact` in the correct campus scope.
+- Members may see appropriate profile information: name, campus, department, level, family and unit memberships.
+- Attendance records are private to the member and authorized administrators.
+- GK and Bosso restricted records stay separated.
+- Private files are streamed through an authenticated route and access is audited.
+
+## Uploads
+
+- MIME type and size validation, no audio/video, configurable limits, PDFs allowed above 1 MB.
+- Cloudinary credentials are server-only.
+- Public and private assets are separated; private assets are never exposed as raw provider URLs.
+
+## Secrets and logging
+
+- No secrets in source, client bundles or logs.
+- No `NEXT_PUBLIC_` prefix on server credentials.
+- `.env.local` is ignored by Git.
+- Production and development secrets are separate.
+- Redact tokens, passwords, reset links and private URLs from logs.
+
+## Account lifecycle
+
+- Graduates keep their account and history but lose student/member-only privileges.
+- Suspension and deactivation are authorized, reasoned and audited.
+- Retention periods are not invented; they require owner/legal confirmation.
+
+## Incident response
+
+Contain, alert the Super Administrator and leadership, preserve evidence, identify affected records, notify where required, record a `SystemIncident`, and review controls.

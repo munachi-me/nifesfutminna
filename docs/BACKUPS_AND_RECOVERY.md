@@ -1,8 +1,8 @@
-# Backups and Recovery
+# Backups and recovery
 
-- `.github/workflows/backup.yml`: nightly (02:00 UTC) `pg_dump` → gzip → AES256 GPG encryption (passphrase from GitHub secret) → upload to private Drive backup location → POST status to `/api/system/backup-status` (CRON_SECRET) → alert on failure via `/api/system/alert`.
-- Retention proposal (pending confirmation): daily 7 days, weekly 4 weeks, monthly 3 months.
-- Keys/passphrases live in GitHub Secrets and a separate store — never in the repo or the backups themselves.
-- GitHub schedules can be delayed or fail: monitor last successful backup (admin/system dashboard reads BackupRun) and alert when stale.
-- Restore runbook: provision replacement PostgreSQL → retrieve + decrypt latest backup → `pg_restore`/`psql` → reconfigure app `DATABASE_URL` → verify accounts, memberships, attendance, programs, announcements, audit records → record the test in BackupRestoreTest. A backup is not proven until a restore test succeeds.
-- Drive file contents need their own protection policy (separate from DB backups).
+- `.github/workflows/backup.yml` runs nightly at 02:00 UTC: `pg_dump` → gzip → AES256 GPG encryption → GitHub Actions artifact upload → status POST to `/api/system/backup-status` → failure alert to `/api/system/alert`.
+- Retention proposal (pending owner confirmation): daily 7 days, weekly 4 weeks, monthly 3 months.
+- Passphrases live in GitHub Secrets and a separate store, never in the repository or the backup itself.
+- GitHub schedules can be delayed or fail. Monitor the last successful run and alert when stale.
+- Restore runbook: provision PostgreSQL → retrieve and decrypt the latest backup → `pg_restore`/`psql` → update `DATABASE_URL` → verify accounts, memberships, attendance, programs, announcements and audit records → record the test in `BackupRestoreTest`.
+- A backup is not proven until a restore test succeeds.

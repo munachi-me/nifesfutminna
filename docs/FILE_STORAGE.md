@@ -1,7 +1,53 @@
-# File Storage (Google Drive)
+# File storage (Cloudinary)
 
-- Dedicated NIFES-controlled Drive account/shared drive; users never need Google accounts. Validate the service-account/shared-drive model and quotas before production (service accounts cannot own files in a personal My Drive — must be confirmed, see DECISIONS.md).
-- Upload pipeline (`src/modules/files/files.service.ts`): client pre-validation → server revalidation (type, MIME, extension, size, ownership) → no audio/video ever → PDFs may exceed 1 MB (25 MB default cap; per-type limits configurable in `FILE_LIMITS`) → backend uploads via service-account JWT to Drive → PostgreSQL stores Drive file ID, owner, category, scope, visibility, MIME, size, status → access enforced by the app.
-- Private files stay private in Drive and are streamed only through `/api/files/[fileId]` after `canAccessFile()` authorization (owner or scoped `files:read.private`). Quarantined files are never served. Public access only when explicitly designated.
-- Drive URLs, OAuth tokens and credentials are never exposed to the browser. FileAccessAudit records granted/denied access.
-- DB backups do NOT back up file contents; a separate Drive deletion-recovery and inventory policy is required (open item).
+Cloudinary is the selected storage and media-delivery provider. Google Drive is removed. Credentials are read only on the server.
+
+## Configuration
+
+```env
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+MAX_IMAGE_MB=5
+MAX_PDF_MB=25
+MAX_DOC_MB=15
+```
+
+Never prefix these with `NEXT_PUBLIC_`. The Cloudinary API secret must never reach the browser.
+
+## Architecture
+
+- `src/lib/storage/storage.interface.ts` — provider-independent upload/delete/signed-URL contract.
+- `src/lib/storage/cloudinary.provider.ts` — Cloudinary implementation and server-side configuration.
+- `src/lib/storage/validation.ts` — MIME type, size and category validation.
+- `src/modules/files/files.service.ts` — ownership, metadata, audit, private access and usage monitoring.
+- `src/lib/files/file-access.rules.ts` — pure access decision for private files.
+- `src/app/api/files/[fileId]/route.ts` — authenticated streaming for private files.
+
+## Validation
+
+- Images: JPEG, PNG, WebP, GIF. Images are compressed/optimised on upload.
+- Documents: PDF and selected office/document MIME types.
+- Audio and video are rejected.
+- Empty files are rejected.
+- Limits are configurable per category. PDFs may exceed 1 MB; there is no universal 1 MB cap.
+- File names and MIME types are validated before upload.
+
+## Public and private files
+
+- Public files may use delivery URLs and are appropriate for public announcements, program images and similar content.
+- Private files are never returned as raw provider URLs. They are fetched through `/api/files/[fileId]`, which authenticates the actor, checks `canAccessFile()` and streams the asset.
+- Private file access is audited in `FileAccessAudit`.
+- Signed URLs are issued only through the storage interface when a provider requires them.
+
+## Metadata and audit
+
+`StoredFile` stores provider, storage key, resource type, format, secure URL, owner/uploader, category and visibility. Upload and delete operations create audit records. `StorageUsageSnapshot` records provider usage for monitoring.
+
+## Cost note
+
+Cloudinary's free plan provides 25 monthly shared credits across storage, bandwidth and transformations. Do not treat it as 25 GB of guaranteed storage. Avoid unnecessary transformations and preserve document readability.
+
+## Tests
+
+`tests/unit/storage.test.ts` covers MIME validation, PDF size allowance, audio/video rejection and configurable limits. `tests/unit/file-access.test.ts` covers private access, owner access, scope and quarantine.

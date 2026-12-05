@@ -1,19 +1,32 @@
+import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentActor } from "@/lib/auth/server";
 import { checkInByToken } from "@/modules/attendance/attendance.service";
+import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 
-/** QR check-in endpoint: member scans the session's static QR code. */
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   const actor = await getCurrentActor();
-  if (!actor) return Response.json({ error: "Authentication required" }, { status: 401 });
-  if (actor.status !== "VERIFIED") return Response.json({ error: "Verified members only" }, { status: 403 });
+  if (!actor) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  if (actor.status !== "ACTIVE") return NextResponse.json({ error: "INACTIVE_ACCOUNT" }, { status: 403 });
 
-  const body = (await req.json().catch(() => null)) as { token?: string } | null;
-  if (!body?.token) return Response.json({ error: "Missing token" }, { status: 422 });
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const limit = checkRateLimit({ key: rateLimitKey("checkin", actor.id, ip), maxAttempts: 20, windowMs: 60_000 });
+  if (!limit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429 });
 
-  const result = await checkInByToken({ actor, token: body.token });
-  if (!result.ok) {
-    const status = result.reason === "INVALID_TOKEN" ? 404 : 409;
-    return Response.json({ error: result.reason }, { status });
+  let token = "";
+  try {
+    const body = (await request.json()) as { token?: string };
+    token = String(body.token ?? "");
+  } catch {
+    return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
   }
-  return Response.json({ ok: true, recordId: result.recordId });
+  if (!token) return NextResponse.json({ error: "TOKEN_REQUIRED" }, { status: 400 });
+
+  const result = await checkInByToken({
+    actor,
+    token,
+    ip,
+    userAgent: request.headers.get("user-agent"),
+  });
+  if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 });
+  return NextResponse.json({ ok: true, recordId: result.recordId });
 }

@@ -1,18 +1,24 @@
-import { PublicHeader, PublicFooter } from "@/components/Brand";
-
 export default function Privacy() {
   return (
-    <>
-      <PublicHeader />
-      <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-bold">Privacy</h1>
-        <div className="mt-4 space-y-3 text-slate-600">
-          <p>Your phone number and email address are never shown to other ordinary members. Attendance records are private to you and authorized officers.</p>
-          <p>Administrators may view contact details only within their own campus or group scope and for legitimate operational purposes.</p>
-          <p>Final retention periods and privacy notices require leadership/legal confirmation before launch.</p>
-        </div>
-      </main>
-      <PublicFooter />
-    </>
+    <div className="prose prose-slate max-w-3xl">
+      <h1>Privacy and data protection</h1>
+      <p>
+        We collect the information needed to operate fellowship membership: name, email, phone, gender, campus,
+        department, academic level, location and optional profile picture. Matric number is optional.
+      </p>
+      <p>
+        Contact details and attendance records are restricted. Members can see appropriate profile information.
+        Campus-restricted records are not available to administrators of the other campus unless a system-level
+        permission is explicitly granted.
+      </p>
+      <p>
+        Uploaded files are stored with Cloudinary through a server-side storage module. Private documents require
+        authenticated access. We keep audit records for sensitive administrative actions and file uploads or deletions.
+      </p>
+      <p>
+        Email is sent through the fellowship&apos;s Gmail account for initial operations. Credentials are server-side
+        only and are never exposed to the browser.
+      </p>
+    </div>
   );
 }
