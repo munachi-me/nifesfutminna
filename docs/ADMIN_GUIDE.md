@@ -41,6 +41,10 @@ Open a session for a program, display the one static QR code, and close the sess
 
 External requests arrive from the public service form. The relevant unit reviews and authorized leadership approves. Status history is retained.
 
+## Account deletion requests
+
+Open `/admin/account-deletion-requests`. Review pending member requests within your campus. You cannot review your own request. Approval anonymises the member, ends live access and preserves the audit trail; rejection leaves the account active and records the decision note. This action requires `accounts:deletion.review` or `system:manage`.
+
 ## Council and tags
 
 Main House positions are configurable. Assigning a tag identifies a person; it does not grant access. Grant access separately through a role assignment.

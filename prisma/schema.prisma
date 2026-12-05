@@ -9,8 +9,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // ---------------------------------------------------------------------------
@@ -30,13 +30,13 @@ enum Gender {
 }
 
 model User {
-  id            String     @id @default(cuid())
+  id            String   @id @default(cuid())
   name          String
-  email         String     @unique
-  emailVerified Boolean    @default(false)
+  email         String   @unique
+  emailVerified Boolean  @default(false)
   image         String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   // Member profile — general membership activates on registration.
   phone         String?
@@ -48,39 +48,41 @@ model User {
   matricNumber  String?
   status        UserStatus @default(ACTIVE)
   isGraduate    Boolean    @default(false)
-  photoFileId   String?  @unique
+  photoFileId   String?    @unique
 
-  campus                Campus?                 @relation(fields: [campusId], references: [id])
-  photoFile             StoredFile?             @relation("UserPhoto", fields: [photoFileId], references: [id])
-  sessions              Session[]
-  accounts              Account[]
-  roleAssignments       RoleAssignment[]        @relation("UserRoleAssignments")
-  grantsMade            RoleAssignment[]        @relation("RoleGrantedBy")
-  tags                  UserTag[]               @relation("UserTags")
-  tagsAssigned          UserTag[]               @relation("TagAssignedBy")
-  leadershipAssignments LeadershipAssignment[]  @relation("LeaderUser")
-  leadershipAppointments LeadershipAssignment[] @relation("LeaderAppointedBy")
-  unitMemberships       UnitMembership[]
-  unitApplications      UnitMembershipApplication[]
-  familyMemberships     FamilyMembership[]
-  familyApplications    FamilyMembershipApplication[]
-  familyHeadTerms       FamilyHeadTerm[]        @relation("FamilyHeadUser")
-  familyHeadAppointments FamilyHeadTerm[]       @relation("FamilyHeadAppointedBy")
-  dcgMemberships        DcgMembership[]
-  attendanceRecords     AttendanceRecord[]
-  attendanceMarked      AttendanceRecord[]      @relation("AttendanceMarkedBy")
-  attendanceCorrections AttendanceCorrection[]  @relation("CorrectionActor")
-  attendanceAttempts    AttendanceCheckInAttempt[]
-  programRegistrations  ProgramRegistration[]
-  notifications         Notification[]
-  notificationPreference NotificationPreference?
-  auditEntries          AuditLog[]
-  files                 StoredFile[]            @relation("OwnedFiles")
-  uploads               StoredFile[]            @relation("UploadedFiles")
-  fileAccessAudits      FileAccessAudit[]
-  profileChanges        ProfileChangeHistory[]
-  securityEvents        SecurityEvent[]
-  accountStatusHistory  AccountStatusHistory[]
+  campus                   Campus?                       @relation(fields: [campusId], references: [id])
+  photoFile                StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
+  sessions                 Session[]
+  accounts                 Account[]
+  roleAssignments          RoleAssignment[]              @relation("UserRoleAssignments")
+  grantsMade               RoleAssignment[]              @relation("RoleGrantedBy")
+  tags                     UserTag[]                     @relation("UserTags")
+  tagsAssigned             UserTag[]                     @relation("TagAssignedBy")
+  leadershipAssignments    LeadershipAssignment[]        @relation("LeaderUser")
+  leadershipAppointments   LeadershipAssignment[]        @relation("LeaderAppointedBy")
+  unitMemberships          UnitMembership[]
+  unitApplications         UnitMembershipApplication[]
+  familyMemberships        FamilyMembership[]
+  familyApplications       FamilyMembershipApplication[]
+  familyHeadTerms          FamilyHeadTerm[]              @relation("FamilyHeadUser")
+  familyHeadAppointments   FamilyHeadTerm[]              @relation("FamilyHeadAppointedBy")
+  dcgMemberships           DcgMembership[]
+  attendanceRecords        AttendanceRecord[]
+  attendanceMarked         AttendanceRecord[]            @relation("AttendanceMarkedBy")
+  attendanceCorrections    AttendanceCorrection[]        @relation("CorrectionActor")
+  attendanceAttempts       AttendanceCheckInAttempt[]
+  programRegistrations     ProgramRegistration[]
+  notifications            Notification[]
+  notificationPreference   NotificationPreference?
+  auditEntries             AuditLog[]
+  files                    StoredFile[]                  @relation("OwnedFiles")
+  uploads                  StoredFile[]                  @relation("UploadedFiles")
+  fileAccessAudits         FileAccessAudit[]
+  profileChanges           ProfileChangeHistory[]
+  securityEvents           SecurityEvent[]
+  accountStatusHistory     AccountStatusHistory[]
+  accountDeletionRequests  AccountDeletionRequest[]      @relation("AccountDeletionRequester")
+  accountDeletionDecisions AccountDeletionRequest[]      @relation("AccountDeletionReviewer")
 }
 
 // Better Auth managed tables. Model names are mapped in src/lib/auth/auth.ts.
@@ -169,6 +171,33 @@ model ProfileChangeHistory {
   @@index([userId])
 }
 
+enum AccountDeletionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+// Member-initiated, administrator-approved account deletion. The User row is
+// anonymised on approval so attendance and operational history keep integrity.
+model AccountDeletionRequest {
+  id           String                @id @default(cuid())
+  userId       String
+  reason       String?
+  status       AccountDeletionStatus @default(PENDING)
+  requestedAt  DateTime              @default(now())
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  updatedAt    DateTime              @updatedAt
+
+  user      User  @relation("AccountDeletionRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("AccountDeletionReviewer", fields: [decidedById], references: [id])
+
+  @@index([userId, status])
+  @@index([status, requestedAt])
+}
+
 // ---------------------------------------------------------------------------
 // Campuses and organization
 // ---------------------------------------------------------------------------
@@ -192,14 +221,14 @@ model Campus {
 }
 
 model CampusLeadershipPosition {
-  id          String  @id @default(cuid())
+  id          String                 @id @default(cuid())
   campusId    String
   key         String // PRESIDENT | VICE_PRESIDENT | GENERAL_SECRETARY | AGS | FINANCIAL_SECRETARY | TREASURER | SISTERS_WELFARE_CORD | BROTHERS_CORD
   title       String
   description String?
-  sortOrder   Int     @default(0)
-  isActive    Boolean @default(true)
-  campus      Campus  @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  sortOrder   Int                    @default(0)
+  isActive    Boolean                @default(true)
+  campus      Campus                 @relation(fields: [campusId], references: [id], onDelete: Cascade)
   assignments LeadershipAssignment[]
 
   @@unique([campusId, key])
@@ -207,14 +236,14 @@ model CampusLeadershipPosition {
 }
 
 model LeadershipAssignment {
-  id                 String   @id @default(cuid())
-  positionId         String
-  userId             String
-  effectiveFrom      DateTime @default(now())
-  effectiveUntil     DateTime?
-  appointedById      String?
-  notes              String?
-  createdAt          DateTime @default(now())
+  id             String    @id @default(cuid())
+  positionId     String
+  userId         String
+  effectiveFrom  DateTime  @default(now())
+  effectiveUntil DateTime?
+  appointedById  String?
+  notes          String?
+  createdAt      DateTime  @default(now())
 
   position    CampusLeadershipPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
   user        User                     @relation("LeaderUser", fields: [userId], references: [id], onDelete: Cascade)
@@ -235,7 +264,7 @@ model Unit {
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
 
-  campus          Campus           @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  campus          Campus                      @relation(fields: [campusId], references: [id], onDelete: Cascade)
   memberships     UnitMembership[]
   applications    UnitMembershipApplication[]
   roleAssignments RoleAssignment[]
@@ -271,16 +300,16 @@ enum ApplicationStatus {
 }
 
 model UnitMembership {
-  id            String          @id @default(cuid())
+  id            String           @id @default(cuid())
   unitId        String
   userId        String
-  role          UnitMemberRole  @default(MEMBER)
+  role          UnitMemberRole   @default(MEMBER)
   status        MembershipStatus @default(ACTIVE)
-  joinedAt      DateTime        @default(now())
+  joinedAt      DateTime         @default(now())
   suspendedAt   DateTime?
   suspendedById String?
-  unit          Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit          Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([unitId, userId])
   @@index([userId])
@@ -305,11 +334,11 @@ model UnitMembershipApplication {
 
 // Family identity is cohort-level and stable; campus groups are separate rows.
 model FamilyIdentity {
-  id            String   @id @default(cuid())
-  name          String   @unique
+  id            String         @id @default(cuid())
+  name          String         @unique
   level         String // 100 | 200 | 300 | 400 | 500
-  isPlaceholder Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  isPlaceholder Boolean        @default(false)
+  createdAt     DateTime       @default(now())
   campusGroups  CampusFamily[]
 }
 
@@ -321,8 +350,8 @@ model CampusFamily {
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
 
-  identity        FamilyIdentity     @relation(fields: [familyIdentityId], references: [id])
-  campus          Campus             @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  identity        FamilyIdentity                @relation(fields: [familyIdentityId], references: [id])
+  campus          Campus                        @relation(fields: [campusId], references: [id], onDelete: Cascade)
   memberships     FamilyMembership[]
   applications    FamilyMembershipApplication[]
   headTerms       FamilyHeadTerm[]
@@ -394,18 +423,18 @@ model FamilyHeadTerm {
 }
 
 model DcgGroup {
-  id        String   @id @default(cuid())
-  campusId  String
-  name      String
-  location  String?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  campus    Campus   @relation(fields: [campusId], references: [id], onDelete: Cascade)
-  memberships DcgMembership[]
+  id              String           @id @default(cuid())
+  campusId        String
+  name            String
+  location        String?
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  campus          Campus           @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  memberships     DcgMembership[]
   roleAssignments RoleAssignment[]
-  programs  Program[]
-  announcements Announcement[]
-  userTags  UserTag[]
+  programs        Program[]
+  announcements   Announcement[]
+  userTags        UserTag[]
 
   @@unique([campusId, name])
 }
@@ -495,13 +524,13 @@ enum TagKind {
 }
 
 model Tag {
-  id          String   @id @default(cuid())
-  key         String   @unique
+  id          String    @id @default(cuid())
+  key         String    @unique
   name        String
   kind        TagKind
   description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
   userTags    UserTag[]
 }
 
@@ -574,10 +603,10 @@ model Program {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  campus             Campus?       @relation(fields: [campusId], references: [id])
-  unit               Unit?         @relation(fields: [unitId], references: [id])
-  family             CampusFamily? @relation(fields: [familyId], references: [id])
-  dcgGroup           DcgGroup?     @relation(fields: [dcgGroupId], references: [id])
+  campus             Campus?               @relation(fields: [campusId], references: [id])
+  unit               Unit?                 @relation(fields: [unitId], references: [id])
+  family             CampusFamily?         @relation(fields: [familyId], references: [id])
+  dcgGroup           DcgGroup?             @relation(fields: [dcgGroupId], references: [id])
   registrations      ProgramRegistration[]
   attendanceSessions AttendanceSession[]
   files              StoredFile[]
@@ -614,7 +643,7 @@ enum PublicationStatus {
 }
 
 model Announcement {
-  id          String              @id @default(cuid())
+  id          String               @id @default(cuid())
   title       String
   body        String
   audience    AnnouncementAudience
@@ -622,18 +651,18 @@ model Announcement {
   unitId      String?
   familyId    String?
   dcgGroupId  String?
-  isPinned    Boolean             @default(false)
+  isPinned    Boolean              @default(false)
   expiresAt   DateTime?
-  status      PublicationStatus   @default(DRAFT)
+  status      PublicationStatus    @default(DRAFT)
   createdById String
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 
-  campus     Campus?       @relation(fields: [campusId], references: [id])
-  unit       Unit?         @relation(fields: [unitId], references: [id])
-  family     CampusFamily? @relation(fields: [familyId], references: [id])
-  dcgGroup   DcgGroup?     @relation(fields: [dcgGroupId], references: [id])
-  files      StoredFile[]
+  campus   Campus?       @relation(fields: [campusId], references: [id])
+  unit     Unit?         @relation(fields: [unitId], references: [id])
+  family   CampusFamily? @relation(fields: [familyId], references: [id])
+  dcgGroup DcgGroup?     @relation(fields: [dcgGroupId], references: [id])
+  files    StoredFile[]
 
   @@index([audience, status])
   @@index([campusId])
@@ -650,7 +679,7 @@ enum AttendanceSessionStatus {
 }
 
 model AttendanceSession {
-  id          String                 @id @default(cuid())
+  id          String                  @id @default(cuid())
   programId   String
   title       String?
   status      AttendanceSessionStatus @default(OPEN)
@@ -659,9 +688,9 @@ model AttendanceSession {
   openedById  String
   closedById  String?
   closedAt    DateTime?
-  createdAt   DateTime               @default(now())
+  createdAt   DateTime                @default(now())
 
-  program     Program                 @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program     Program                    @relation(fields: [programId], references: [id], onDelete: Cascade)
   qrToken     AttendanceQrToken?
   records     AttendanceRecord[]
   corrections AttendanceCorrection[]
@@ -747,19 +776,19 @@ enum ServiceRequestStatus {
 }
 
 model ServiceType {
-  id          String   @id @default(cuid())
+  id          String           @id @default(cuid())
   unitId      String
   name        String
   description String?
-  isActive    Boolean  @default(true)
-  unit        Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  isActive    Boolean          @default(true)
+  unit        Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
   requests    ServiceRequest[]
 
   @@unique([unitId, name])
 }
 
 model ServiceRequest {
-  id             String              @id @default(cuid())
+  id             String               @id @default(cuid())
   serviceTypeId  String
   requesterName  String
   requesterEmail String
@@ -769,12 +798,12 @@ model ServiceRequest {
   eventDateTime  DateTime?
   status         ServiceRequestStatus @default(SUBMITTED)
   assignedUnitId String?
-  assignedUnit   Unit?               @relation(fields: [assignedUnitId], references: [id])
+  assignedUnit   Unit?                @relation(fields: [assignedUnitId], references: [id])
   createdById    String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
-  serviceType ServiceType                  @relation(fields: [serviceTypeId], references: [id])
+  serviceType ServiceType                   @relation(fields: [serviceTypeId], references: [id])
   history     ServiceRequestStatusHistory[]
 
   @@index([status])
@@ -782,13 +811,13 @@ model ServiceRequest {
 }
 
 model ServiceRequestStatusHistory {
-  id         String   @id @default(cuid())
+  id         String         @id @default(cuid())
   requestId  String
   fromStatus String?
   toStatus   String
   actorId    String?
   note       String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime       @default(now())
   request    ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([requestId])
@@ -805,10 +834,10 @@ enum StoredFileVisibility {
 }
 
 model StoredFile {
-  id              String              @id @default(cuid())
-  storageProvider String              @default("cloudinary")
-  storageKey      String              @unique // Cloudinary public_id
-  resourceType    String              @default("image") // image | raw
+  id              String               @id @default(cuid())
+  storageProvider String               @default("cloudinary")
+  storageKey      String               @unique // Cloudinary public_id
+  resourceType    String               @default("image") // image | raw
   format          String?
   secureUrl       String?
   ownerId         String?
@@ -824,17 +853,17 @@ model StoredFile {
   sizeBytes       Int
   originalName    String
   checksum        String?
-  uploadStatus    String              @default("COMPLETED")
-  createdAt       DateTime            @default(now())
+  uploadStatus    String               @default("COMPLETED")
+  createdAt       DateTime             @default(now())
 
-  owner        User?        @relation("OwnedFiles", fields: [ownerId], references: [id])
-  uploadedBy   User?        @relation("UploadedFiles", fields: [uploadedById], references: [id])
-  campus       Campus?      @relation(fields: [scopeCampusId], references: [id])
-  unit         Unit?        @relation(fields: [scopeUnitId], references: [id])
-  program      Program?     @relation(fields: [programId], references: [id])
-  announcement Announcement? @relation(fields: [announcementId], references: [id])
+  owner        User?             @relation("OwnedFiles", fields: [ownerId], references: [id])
+  uploadedBy   User?             @relation("UploadedFiles", fields: [uploadedById], references: [id])
+  campus       Campus?           @relation(fields: [scopeCampusId], references: [id])
+  unit         Unit?             @relation(fields: [scopeUnitId], references: [id])
+  program      Program?          @relation(fields: [programId], references: [id])
+  announcement Announcement?     @relation(fields: [announcementId], references: [id])
   accessAudits FileAccessAudit[]
-  photoOf      User?        @relation("UserPhoto")
+  photoOf      User?             @relation("UserPhoto")
 
   @@index([category])
   @@index([scopeCampusId])
@@ -842,12 +871,12 @@ model StoredFile {
 }
 
 model FileAccessAudit {
-  id        String   @id @default(cuid())
+  id        String     @id @default(cuid())
   fileId    String
   actorId   String?
   granted   Boolean
   detail    String?
-  createdAt DateTime @default(now())
+  createdAt DateTime   @default(now())
   file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
   actor     User?      @relation(fields: [actorId], references: [id])
 
@@ -885,11 +914,16 @@ model Notification {
 }
 
 model NotificationPreference {
-  id           String  @id @default(cuid())
-  userId       String  @unique
-  emailEnabled Boolean @default(true)
-  inAppEnabled Boolean @default(true)
-  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String  @id @default(cuid())
+  userId              String  @unique
+  emailEnabled        Boolean @default(true)
+  inAppEnabled        Boolean @default(true)
+  applicationUpdates  Boolean @default(true)
+  announcementUpdates Boolean @default(true)
+  programUpdates      Boolean @default(true)
+  attendanceUpdates   Boolean @default(true)
+  serviceUpdates      Boolean @default(true)
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model EmailDeliveryRecord {

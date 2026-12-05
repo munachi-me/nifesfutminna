@@ -25,7 +25,13 @@ npm run build
 
 ## Integration verification
 
-The membership flow was exercised against PostgreSQL: automatic general membership, automatic cohort family application, unit application and Unit Head approval, family application and Family Head approval, cross-campus decision denial, and gender-cord denial. Test records were removed afterwards.
+Run the PostgreSQL-backed tests with the local environment loaded:
+
+```bash
+npx dotenv -e .env.local -- npx vitest run tests/integration
+```
+
+The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic cohort family application, unit application and Unit Head approval, family application and Family Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
 
 ## Negative tests
 

@@ -1,7 +1,7 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { can } from "@/lib/rbac/authorize";
+import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { approveProgramAction, cancelProgramAction, createProgramAction } from "../actions";
 
 export default async function AdminPrograms({
@@ -11,31 +11,62 @@ export default async function AdminPrograms({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have program management access.</p>;
+  }
   const { created, updated, error } = await searchParams;
 
-  const campusIds = actor.assignments.filter((a) => a.campusId).map((a) => a.campusId as string);
-  const unitIds = actor.assignments.filter((a) => a.scopeType === "UNIT" && a.unitId).map((a) => a.unitId as string);
-  const familyIds = actor.assignments.filter((a) => a.scopeType === "FAMILY" && a.familyId).map((a) => a.familyId as string);
   const system = can(actor, "programs:manage", {});
-  const canCreate = can(actor, "programs:manage", {}) || actor.assignments.some((a) => a.permissions.includes("programs:manage"));
+  const campusIds = campusIdsFor(actor, ["programs:manage"]);
+  const unitIds = unitIdsFor(actor, ["programs:manage"]);
+  const familyIds = familyIdsFor(actor, ["programs:manage"]);
+  const canCreate = hasPermissionAssignment(actor, ["programs:manage"]);
+  const scopeFilter = system
+    ? {}
+    : {
+        OR: [
+          ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
+          ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
+        ],
+      };
 
   const [programs, campuses, units, families, dcgGroups] = await Promise.all([
     prisma.program.findMany({
-      where: system ? {} : {
-        OR: [
-          { campusId: { in: campusIds.length ? campusIds : ["none"] } },
-          { unitId: { in: unitIds.length ? unitIds : ["none"] } },
-          { familyId: { in: familyIds.length ? familyIds : ["none"] } },
-        ],
-      },
+      where: scopeFilter,
       include: { unit: true, family: { include: { identity: true } }, dcgGroup: true, _count: { select: { registrations: true, attendanceSessions: true } } },
       orderBy: { startsAt: "desc" },
       take: 100,
     }),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
-    prisma.unit.findMany({ where: { isActive: true }, include: { campus: true }, orderBy: { name: "asc" } }),
-    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: true }, orderBy: { identity: { level: "asc" } } }),
-    prisma.dcgGroup.findMany({ where: { isActive: true }, include: { campus: true }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({
+      where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.unit.findMany({
+      where: system
+        ? { isActive: true }
+        : { isActive: true, OR: [
+            ...(unitIds.length ? [{ id: { in: unitIds } }] : []),
+            ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ] },
+      include: { campus: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: system
+        ? { isActive: true }
+        : { isActive: true, OR: [
+            ...(familyIds.length ? [{ id: { in: familyIds } }] : []),
+            ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ] },
+      include: { identity: true, campus: true },
+      orderBy: { identity: { level: "asc" } },
+    }),
+    prisma.dcgGroup.findMany({
+      where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } },
+      include: { campus: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   return (

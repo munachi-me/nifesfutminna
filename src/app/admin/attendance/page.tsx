@@ -1,7 +1,7 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { can } from "@/lib/rbac/authorize";
+import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { openSessionAction } from "../actions";
 
@@ -12,12 +12,15 @@ export default async function AdminAttendance({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
+  }
   const { error, program } = await searchParams;
 
   const sessions = await listSessionsForActor(actor);
-  const campusIds = actor.assignments.filter((a) => a.campusId).map((a) => a.campusId as string);
-  const unitIds = actor.assignments.filter((a) => a.scopeType === "UNIT" && a.unitId).map((a) => a.unitId as string);
-  const familyIds = actor.assignments.filter((a) => a.scopeType === "FAMILY" && a.familyId).map((a) => a.familyId as string);
+  const campusIds = campusIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
+  const unitIds = unitIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
+  const familyIds = familyIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const programs = await prisma.program.findMany({
     where: can(actor, "attendance:manage", {}) ? {} : {
       OR: [

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — 2026-12-05 (member and admin portal completion)
+
+- Added a unified member settings area for profile details, profile photo, notification preferences and account deletion requests.
+- Added the account deletion request workflow: request, withdraw, scoped review, rejection, approval with anonymisation, self-review prevention and audit preservation.
+- Added an admin deletion review queue and `accounts:deletion.review` permission for the four general campus administrators and Super Administrator.
+- Added scoped admin applications, units and families overview pages, plus permission-aware admin navigation and dashboard summaries.
+- Added member membership overview and public profile pages; tightened page metadata and dashboard copy.
+- Added PostgreSQL-backed integration tests for the deletion workflow and documented the new permissions and settings flows.
+
 ## 0.2.1 — 2026-12-05 (styling fix)
 
 - Fixed the missing PostCSS/Tailwind pipeline: utility classes were previously not generated, so pages rendered essentially unstyled.

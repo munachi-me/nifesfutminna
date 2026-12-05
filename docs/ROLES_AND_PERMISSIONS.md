@@ -19,7 +19,7 @@ Designations and tags identify people. They never grant permissions. Permissions
 | `FAMILY_HEAD` | FAMILY | Family management, family membership decisions, family programs/announcements/attendance, scoped member read and private files |
 | `MEMBER` | CAMPUS | No administrative permissions |
 
-The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private` and `audit:read`.
+The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private`, `audit:read` and `accounts:deletion.review`.
 
 ## Scope matching
 
@@ -66,4 +66,8 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 - Campus administrators cannot read another campus's restricted records.
 - Super Administrator is not a substitute for ordinary campus leadership permission; it is a separate technical role.
 
-Tests: `tests/unit/rbac.test.ts`, `tests/unit/file-access.test.ts`, `tests/unit/announcements.test.ts`.
+## Account deletion review
+
+Account deletion is a request workflow, never an immediate self-service delete. Members can request deletion and withdraw a pending request from `/settings`. A reviewer must hold `accounts:deletion.review` in the member's campus, or `system:manage`; self-review is rejected. Approval anonymises the account, ends live assignments and memberships, removes sessions and credentials, and preserves the audit trail.
+
+Tests: `tests/unit/rbac.test.ts`, `tests/integration/account-deletion.test.ts`, `tests/unit/file-access.test.ts`, `tests/unit/announcements.test.ts`.

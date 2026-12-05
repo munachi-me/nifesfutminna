@@ -1,0 +1,274 @@
+import { prisma } from "@/lib/db/client";
+import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
+import { recordAudit } from "@/modules/audit/audit.service";
+import { notify } from "@/modules/notifications/services/notification.service";
+
+export const ACCOUNT_DELETION_REVIEW_PERMISSION = "accounts:deletion.review" as const;
+
+export async function getLatestAccountDeletionRequest(userId: string) {
+  return prisma.accountDeletionRequest.findFirst({
+    where: { userId },
+    orderBy: { requestedAt: "desc" },
+    include: { decidedBy: { select: { name: true } } },
+  });
+}
+
+export async function requestAccountDeletion(actor: Actor, reason?: string) {
+  if (actor.status !== "ACTIVE" && actor.status !== "GRADUATED") {
+    return { ok: false as const, reason: "INACTIVE_ACCOUNT" };
+  }
+
+  const existing = await prisma.accountDeletionRequest.findFirst({
+    where: { userId: actor.id, status: "PENDING" },
+  });
+  if (existing) return { ok: false as const, reason: "ALREADY_PENDING" };
+
+  const user = await prisma.user.findUnique({
+    where: { id: actor.id },
+    select: { id: true, name: true, email: true, campusId: true },
+  });
+  if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+
+  const request = await prisma.accountDeletionRequest.create({
+    data: {
+      userId: actor.id,
+      reason: reason?.trim() || null,
+    },
+  });
+
+  await recordAudit({
+    actorId: actor.id,
+    action: "account.deletion.request",
+    entityType: "AccountDeletionRequest",
+    entityId: request.id,
+    after: { status: "PENDING" },
+  });
+
+  const reviewerAssignments = await prisma.roleAssignment.findMany({
+    where: {
+      effectiveUntil: null,
+      OR: [
+        { role: { key: "SUPER_ADMIN" } },
+        { role: { rolePerms: { some: { permission: { key: ACCOUNT_DELETION_REVIEW_PERMISSION } } } } },
+      ],
+    },
+    include: {
+      user: { select: { id: true, status: true, campusId: true } },
+    },
+  });
+  const reviewerIds = [
+    ...new Set(
+      reviewerAssignments
+        .filter(
+          (assignment) =>
+            assignment.user.status === "ACTIVE" &&
+            (assignment.scopeType === "SYSTEM" || assignment.campusId === user.campusId),
+        )
+        .map((assignment) => assignment.user.id),
+    ),
+  ];
+
+  await Promise.all(
+    reviewerIds.map((userId) =>
+      notify({
+        userId,
+        title: "Account deletion request",
+        body: `${user.name} has requested deletion of their account. Review the request in account administration.`,
+        category: "SYSTEM",
+        link: "/admin/account-deletion-requests",
+      }),
+    ),
+  );
+
+  return { ok: true as const, requestId: request.id };
+}
+
+export async function withdrawAccountDeletionRequest(actor: Actor) {
+  const request = await prisma.accountDeletionRequest.findFirst({
+    where: { userId: actor.id, status: "PENDING" },
+    orderBy: { requestedAt: "desc" },
+  });
+  if (!request) return { ok: false as const, reason: "NOT_FOUND" };
+
+  await prisma.accountDeletionRequest.update({
+    where: { id: request.id },
+    data: {
+      status: "WITHDRAWN",
+      decidedById: actor.id,
+      decidedAt: new Date(),
+      decisionNote: "Withdrawn by member",
+    },
+  });
+  await recordAudit({
+    actorId: actor.id,
+    action: "account.deletion.withdraw",
+    entityType: "AccountDeletionRequest",
+    entityId: request.id,
+    before: { status: request.status },
+    after: { status: "WITHDRAWN" },
+  });
+  return { ok: true as const };
+}
+
+export async function listAccountDeletionRequests(actor: Actor) {
+  const system = can(actor, "system:manage", {});
+  const campusIds = campusIdsFor(actor, [ACCOUNT_DELETION_REVIEW_PERMISSION]);
+  if (!system && campusIds.length === 0) return [];
+
+  return prisma.accountDeletionRequest.findMany({
+    where: system ? {} : { user: { campusId: { in: campusIds } } },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          status: true,
+          academicLevel: true,
+          department: true,
+          campus: { select: { key: true, name: true } },
+        },
+      },
+      decidedBy: { select: { name: true } },
+    },
+    orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
+    take: 200,
+  });
+}
+
+export async function reviewAccountDeletionRequest(params: {
+  actor: Actor;
+  requestId: string;
+  decision: "APPROVED" | "REJECTED";
+  note?: string;
+}) {
+  const request = await prisma.accountDeletionRequest.findUnique({
+    where: { id: params.requestId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          status: true,
+          campusId: true,
+        },
+      },
+    },
+  });
+  if (!request) return { ok: false as const, reason: "NOT_FOUND" };
+  if (request.status !== "PENDING") return { ok: false as const, reason: "INVALID_TRANSITION" };
+  if (request.userId === params.actor.id) return { ok: false as const, reason: "SELF_REVIEW_FORBIDDEN" };
+
+  const allowed =
+    can(params.actor, ACCOUNT_DELETION_REVIEW_PERMISSION, { campusId: request.user.campusId }) ||
+    can(params.actor, "system:manage", {});
+  if (!allowed) return { ok: false as const, reason: "FORBIDDEN" };
+
+  const now = new Date();
+  const note = params.note?.trim() || null;
+
+  if (params.decision === "REJECTED") {
+    await prisma.accountDeletionRequest.update({
+      where: { id: request.id },
+      data: {
+        status: "REJECTED",
+        decidedById: params.actor.id,
+        decidedAt: now,
+        decisionNote: note,
+      },
+    });
+    await recordAudit({
+      actorId: params.actor.id,
+      action: "account.deletion.reject",
+      entityType: "AccountDeletionRequest",
+      entityId: request.id,
+      before: { status: request.status },
+      after: { status: "REJECTED" },
+      reason: note ?? undefined,
+    });
+    await notify({
+      userId: request.userId,
+      title: "Account deletion request not approved",
+      body: note
+        ? `Your account remains active. Reviewer note: ${note}`
+        : "Your account remains active. Contact the fellowship administrators if you need more information.",
+      category: "SYSTEM",
+      link: "/settings",
+      email: true,
+    });
+    return { ok: true as const };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: request.userId },
+      data: {
+        name: "Deleted member",
+        email: `deleted-${request.userId}@deleted.nifes.local`,
+        emailVerified: false,
+        image: null,
+        phone: null,
+        gender: null,
+        department: null,
+        academicLevel: null,
+        location: null,
+        matricNumber: null,
+        photoFileId: null,
+        status: "DEACTIVATED",
+      },
+    });
+    await tx.session.deleteMany({ where: { userId: request.userId } });
+    await tx.account.deleteMany({ where: { userId: request.userId } });
+    await tx.roleAssignment.updateMany({
+      where: { userId: request.userId, effectiveUntil: null },
+      data: { effectiveUntil: now },
+    });
+    await tx.userTag.updateMany({
+      where: { userId: request.userId, effectiveUntil: null },
+      data: { effectiveUntil: now },
+    });
+    await tx.leadershipAssignment.updateMany({
+      where: { userId: request.userId, effectiveUntil: null },
+      data: { effectiveUntil: now },
+    });
+    await tx.familyHeadTerm.updateMany({
+      where: { userId: request.userId, endedAt: null },
+      data: { endedAt: now },
+    });
+    await tx.unitMembership.updateMany({
+      where: { userId: request.userId, status: "ACTIVE" },
+      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: params.actor.id },
+    });
+    await tx.familyMembership.updateMany({
+      where: { userId: request.userId, status: "ACTIVE" },
+      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: params.actor.id },
+    });
+    await tx.notification.deleteMany({ where: { userId: request.userId } });
+    await tx.storedFile.updateMany({ where: { ownerId: request.userId }, data: { ownerId: null } });
+    await tx.storedFile.updateMany({ where: { uploadedById: request.userId }, data: { uploadedById: null } });
+    await tx.accountDeletionRequest.update({
+      where: { id: request.id },
+      data: {
+        status: "APPROVED",
+        decidedById: params.actor.id,
+        decidedAt: now,
+        decisionNote: note,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: params.actor.id,
+        action: "account.deletion.approve",
+        entityType: "User",
+        entityId: request.userId,
+        before: { status: request.user.status, email: request.user.email, name: request.user.name },
+        after: { status: "DEACTIVATED", anonymized: true, requestId: request.id },
+        reason: note ?? undefined,
+      },
+    });
+  });
+
+  return { ok: true as const };
+}

@@ -12,6 +12,11 @@ import {
 } from "@/modules/membership/membership.service";
 import { joinDcgGroup } from "@/modules/dcg/dcg.service";
 import { updateOwnProfile } from "@/modules/members/member.service";
+import {
+  requestAccountDeletion,
+  withdrawAccountDeletionRequest,
+} from "@/modules/members/account-deletion.service";
+import { updateNotificationPreferences } from "@/modules/notifications/services/notification.service";
 import { registerForProgram } from "@/modules/programs/programs.service";
 import { uploadFile } from "@/modules/files/files.service";
 
@@ -71,20 +76,24 @@ export async function updateProfileAction(form: FormData) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
   const result = await updateOwnProfile(actor, {
+    name: value(form, "name") || undefined,
     phone: value(form, "phone"),
     location: value(form, "location"),
     department: value(form, "department"),
     academicLevel: value(form, "academicLevel"),
   });
   revalidatePath("/profile");
-  redirect(`/profile?${result.ok ? "saved=1" : `error=${result.reason}`}`);
+  revalidatePath("/settings");
+  const returnTo = value(form, "returnTo") === "/profile" ? "/profile" : "/settings";
+  redirect(`${returnTo}?${result.ok ? "saved=1" : `error=${result.reason}`}`);
 }
 
 export async function uploadProfilePhotoAction(form: FormData) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const returnTo = value(form, "returnTo") === "/settings" ? "/settings" : "/profile";
   const photo = form.get("photo");
-  if (!(photo instanceof File) || photo.size === 0) redirect("/profile?error=NO_FILE");
+  if (!(photo instanceof File) || photo.size === 0) redirect(`${returnTo}?error=NO_FILE`);
   try {
     const uploaded = await uploadFile({
       actor,
@@ -96,11 +105,12 @@ export async function uploadProfilePhotoAction(form: FormData) {
       personal: true,
     });
     await prisma.user.update({ where: { id: actor.id }, data: { photoFileId: uploaded.id } });
-  } catch (error) {
-    redirect(`/profile?error=${encodeURIComponent(String((error as Error).message).slice(0, 40))}`);
+  } catch {
+    redirect(`${returnTo}?error=UPLOAD_FAILED`);
   }
   revalidatePath("/profile");
-  redirect("/profile?saved=1");
+  revalidatePath("/settings");
+  redirect(`${returnTo}?saved=1`);
 }
 
 export async function markNotificationReadAction(form: FormData) {
@@ -155,4 +165,38 @@ export async function changePasswordAction(form: FormData) {
     redirect("/settings/security?error=CHANGE_FAILED");
   }
   redirect("/settings/security?changed=1");
+}
+
+
+export async function updateNotificationPreferencesAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  await updateNotificationPreferences(actor.id, {
+    emailEnabled: form.get("emailEnabled") === "on",
+    inAppEnabled: form.get("inAppEnabled") === "on",
+    applicationUpdates: form.get("applicationUpdates") === "on",
+    announcementUpdates: form.get("announcementUpdates") === "on",
+    programUpdates: form.get("programUpdates") === "on",
+    attendanceUpdates: form.get("attendanceUpdates") === "on",
+    serviceUpdates: form.get("serviceUpdates") === "on",
+  });
+  revalidatePath("/settings");
+  redirect("/settings?preferences=1");
+}
+
+export async function requestAccountDeletionAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  if (form.get("confirm") !== "on") redirect("/settings?error=CONFIRM_REQUIRED#account-deletion");
+  const result = await requestAccountDeletion(actor, value(form, "reason") || undefined);
+  revalidatePath("/settings");
+  redirect(`/settings?${result.ok ? "deletion=requested" : `error=${result.reason}`}#account-deletion`);
+}
+
+export async function withdrawAccountDeletionAction() {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await withdrawAccountDeletionRequest(actor);
+  revalidatePath("/settings");
+  redirect(`/settings?${result.ok ? "deletion=withdrawn" : `error=${result.reason}`}#account-deletion`);
 }

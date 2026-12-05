@@ -28,6 +28,7 @@ import {
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
 import { createDcgGroup } from "@/modules/dcg/dcg.service";
 import { setAccountStatus } from "@/modules/members/member.service";
+import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
 import type { ServiceStatus } from "@/modules/services/service-requests.rules";
@@ -367,4 +368,19 @@ export async function revokeRoleAction(form: FormData) {
   const result = await revokeRole(actor, value(form, "assignmentId"), value(form, "reason") || "Revoked by administrator");
   revalidatePath("/admin/system");
   redirect(`/admin/system?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
+}
+
+
+export async function reviewAccountDeletionAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
+  const result = await reviewAccountDeletionRequest({
+    actor,
+    requestId: value(form, "requestId"),
+    decision,
+    note: optional(form, "note") ?? undefined,
+  });
+  revalidatePath("/admin/account-deletion-requests");
+  redirect(`/admin/account-deletion-requests?${result.ok ? "decided=1" : `error=${result.reason}`}`);
 }

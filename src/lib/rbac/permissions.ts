@@ -47,6 +47,7 @@ export const PERMISSIONS = [
   "files:read.private",
   // Governance
   "audit:read",
+  "accounts:deletion.review",
   "system:manage",
   "system:backup.read",
   "storage:manage",
@@ -98,6 +99,7 @@ const GENERAL_CAMPUS_ADMIN: readonly PermissionKey[] = [
   "files:manage",
   "files:read.private",
   "audit:read",
+  "accounts:deletion.review",
 ];
 
 const UNIT_HEAD_PERMISSIONS: readonly PermissionKey[] = [
