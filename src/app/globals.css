@@ -1,6 +1,57 @@
 @import "tailwindcss";
+@source "../**/*.{js,ts,jsx,tsx,mdx}";
+
+@theme {
+  --color-brand: #3b3b98;
+  --color-brand-dark: #2a2a72;
+  --color-brand-soft: #eef0ff;
+  --color-accent: #e91e8c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.25);
+}
 
 :root {
-  --nifes-blue: #3b3b98; /* brand blue sampled from approved NIFES logo */
-  --nifes-pink: #e91e8c; /* brand cross pink sampled from approved NIFES logo */
+  --nifes-blue: #3b3b98;
+  --nifes-pink: #e91e8c;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 8% -10%, rgb(59 59 152 / 0.08), transparent 32rem),
+      radial-gradient(circle at 95% 8%, rgb(233 30 140 / 0.05), transparent 26rem),
+      #f8fafc;
+  }
+
+  ::selection {
+    background: rgb(233 30 140 / 0.18);
+    color: #1e1b4b;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--nifes-pink);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50;
+  }
+
+  .field {
+    @apply mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-slate-700;
+  }
 }

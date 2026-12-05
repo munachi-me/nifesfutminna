@@ -1,6 +1,7 @@
-import { getCurrentActor } from "@/lib/auth/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, EmptyState, StatusBadge } from "@/components/ui";
+import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { hasAnyAssignment } from "@/lib/rbac/authorize";
 
@@ -24,87 +25,109 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">Welcome, {user.name}</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {user.campus ? `${user.campus.name} campus` : "No campus selected"}
-            {user.department ? ` · ${user.department}` : ""}
-            {user.academicLevel ? ` · ${user.academicLevel} level` : ""}
-          </p>
-        </div>
-        <StatusBadge status={user.status} />
+      <PageHeader
+        eyebrow="Member dashboard"
+        title={`Welcome, ${user.name}`}
+        description={[
+          user.campus?.name ?? "No campus selected",
+          user.department,
+          user.academicLevel ? `${user.academicLevel} level` : null,
+        ].filter(Boolean).join(" · ")}
+        actions={<StatusBadge status={user.status} />}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Units" value={user.unitMemberships.length} hint={user.unitApplications.length ? `${user.unitApplications.length} pending` : "Active memberships"} />
+        <Stat label="Family" value={user.familyMemberships[0]?.family.identity.name ?? "None"} hint={user.familyApplications.length ? `${user.familyApplications.length} pending` : user.familyMemberships[0]?.family.campus.key} />
+        <Stat label="DCG" value={user.dcgMemberships[0]?.dcgGroup.name ?? "None"} hint="GK campus only" />
+        <Stat label="Designations" value={user.tags.length} hint="Identification only" />
       </div>
 
       {user.tags.length > 0 ? (
         <Card title="Designations">
           <div className="flex flex-wrap gap-2">
             {user.tags.map((tag) => (
-              <span key={tag.id} className="rounded-full bg-[var(--nifes-blue)]/10 px-3 py-1 text-xs font-medium text-[var(--nifes-blue)]">
+              <span key={tag.id} className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
                 {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
               </span>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-400">Designations identify your role. Administrative access is granted separately.</p>
+          <p className="mt-3 text-xs text-slate-500">Designations identify your role. Administrative access is granted separately.</p>
         </Card>
       ) : null}
 
       {user.status === "GRADUATED" ? (
         <Card title="Graduate account">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm leading-6 text-slate-600">
             Your account and historical records are preserved. Ordinary student/member-only privileges are no longer active.
           </p>
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="My units">
           {user.unitMemberships.length === 0 ? <EmptyState message="You have not joined a unit yet." /> : (
-            <ul className="list-disc pl-5 text-sm">
+            <ul className="space-y-2 text-sm">
               {user.unitMemberships.map((membership) => (
-                <li key={membership.id}>{membership.unit.name} ({membership.role.toLowerCase()})</li>
+                <li key={membership.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
+                  <span className="font-medium text-slate-800">{membership.unit.name}</span>
+                  <span className="text-xs capitalize text-slate-500">{membership.role.toLowerCase()}</span>
+                </li>
               ))}
             </ul>
           )}
           {user.unitApplications.length > 0 ? (
-            <p className="mt-2 text-xs text-slate-500">Pending applications: {user.unitApplications.map((a) => a.unit.name).join(", ")}</p>
+            <p className="mt-3 text-xs text-slate-500">Pending applications: {user.unitApplications.map((a) => a.unit.name).join(", ")}</p>
           ) : null}
         </Card>
+
         <Card title="My family">
           {user.familyMemberships.length === 0 ? <EmptyState message="No active family membership." /> : (
-            <ul className="list-disc pl-5 text-sm">
+            <ul className="space-y-2 text-sm">
               {user.familyMemberships.map((membership) => (
-                <li key={membership.id}>
-                  {membership.family.identity.name} ({membership.family.campus.key})
+                <li key={membership.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
+                  <span className="font-medium text-slate-800">{membership.family.identity.name}</span>
+                  <span className="text-xs text-slate-500">{membership.family.campus.key} campus</span>
                 </li>
               ))}
             </ul>
           )}
           {user.familyApplications.length > 0 ? (
-            <p className="mt-2 text-xs text-slate-500">
-              Pending: {user.familyApplications.map((a) => a.family.identity.name).join(", ")}
-            </p>
+            <p className="mt-3 text-xs text-slate-500">Pending: {user.familyApplications.map((a) => a.family.identity.name).join(", ")}</p>
           ) : null}
         </Card>
+
         <Card title="DCG">
           {user.dcgMemberships.length === 0 ? <EmptyState message="No DCG cell membership (GK campus only)." /> : (
-            <ul className="list-disc pl-5 text-sm">
-              {user.dcgMemberships.map((membership) => <li key={membership.id}>{membership.dcgGroup.name}</li>)}
+            <ul className="space-y-2 text-sm">
+              {user.dcgMemberships.map((membership) => (
+                <li key={membership.id} className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 font-medium text-slate-800">
+                  {membership.dcgGroup.name}
+                </li>
+              ))}
             </ul>
           )}
         </Card>
+
         <Card title="Quick links">
-          <ul className="list-disc pl-5 text-sm">
-            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/dashboard/programs">Programs</a></li>
-            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/dashboard/announcements">Announcements</a></li>
-            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/attendance/check-in">Check in to an event</a></li>
-            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/notifications">Notifications</a></li>
-            <li><a className="text-[var(--nifes-blue)] hover:underline" href="/settings/security">Security settings</a></li>
-          </ul>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([
+              ["Programs", "/dashboard/programs"],
+              ["Announcements", "/dashboard/announcements"],
+              ["Check in to an event", "/attendance/check-in"],
+              ["Notifications", "/notifications"],
+              ["Security settings", "/settings/security"],
+              ["My profile", "/profile"],
+            ] as const).map(([label, href]) => (
+              <Link key={href} href={href} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-brand/30 hover:bg-brand-soft/50 hover:text-brand">
+                {label}
+              </Link>
+            ))}
+          </div>
           {hasAnyAssignment(actor) ? (
-            <a href="/admin" className="mt-3 inline-block text-sm font-medium text-[var(--nifes-blue)] hover:underline">
+            <Link href="/admin" className="mt-3 inline-flex text-sm font-semibold text-brand hover:text-brand-dark">
               Open administration →
-            </a>
+            </Link>
           ) : null}
         </Card>
       </div>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-05 (styling fix)
+
+- Fixed the missing PostCSS/Tailwind pipeline: utility classes were previously not generated, so pages rendered essentially unstyled.
+- Added explicit Tailwind source scanning and brand design tokens.
+- Refreshed the public homepage, header/footer, cards, login, registration, member dashboard and admin navigation.
+
 ## 0.2.0 — 2026-12-05 (alignment with the current System Guide)
 
 - Removed Google Drive storage, Resend and SMTP2GO. Cloudinary and Gmail SMTP are the selected providers behind replaceable interfaces.
