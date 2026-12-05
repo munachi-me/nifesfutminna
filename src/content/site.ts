@@ -26,7 +26,7 @@ export const SITE = {
 export const SOCIALS = [
   { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://facebook.com/nifesfutminna", blurb: "Celebration service pictorials" },
   { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://instagram.com/nifesfutminna", blurb: "Fellowship life and updates" },
-  { key: "tiktok", label: "TikTok", handle: "@nifesfutminna", href: "https://tiktok.com/nifesfutminna", blurb: "Short clips from campus" },
+  { key: "tiktok", label: "TikTok", handle: "@nifesfutminna", href: "https://www.tiktok.com/@nifesfutminna", blurb: "Short clips from campus" },
   { key: "audiomack", label: "Audiomack", handle: "NIFESFUTMINNA", href: "https://audiomack.com/NIFESFUTMINNA", blurb: "Audio messages" },
   { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z", blurb: "Messages and teaching" },
   { key: "youtube", label: "YouTube", handle: "@Nifesfutminnaa", href: "https://youtube.com/@Nifesfutminnaa", blurb: "Recent messages and highlights" },

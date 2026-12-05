@@ -39,7 +39,7 @@ test("official social links and email are present and safe", async ({ page }) =>
   );
   await expect(page.getByRole("link", { name: /tiktok/i }).first()).toHaveAttribute(
     "href",
-    "https://tiktok.com/nifesfutminna",
+    "https://www.tiktok.com/@nifesfutminna",
   );
   await expect(page.getByRole("link", { name: "nifesfutminna25@gmail.com" }).first()).toHaveAttribute(
     "href",

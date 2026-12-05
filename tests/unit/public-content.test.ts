@@ -41,7 +41,7 @@ describe("public website content", () => {
     expect(SOCIALS.map((social) => social.href)).toEqual([
       "https://facebook.com/nifesfutminna",
       "https://instagram.com/nifesfutminna",
-      "https://tiktok.com/nifesfutminna",
+      "https://www.tiktok.com/@nifesfutminna",
       "https://audiomack.com/NIFESFUTMINNA",
       "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z",
       "https://youtube.com/@Nifesfutminnaa",
