@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { Section } from "@/components/public/Section";
 import { CARDINAL_PROGRAMS } from "@/content/site";
+import { PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
 
@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "Programs",
-  description:
-    "NIFES FUTMinna Cardinal Programs and upcoming public fellowship events across Gidan Kwano and Bosso.",
+  description: "NIFES FUTMinna Cardinal Programs and upcoming public fellowship events across Gidan Kwano and Bosso.",
   path: "/programs",
 });
 
@@ -34,86 +33,92 @@ export default async function PublicPrograms() {
     orderBy: { startsAt: "asc" },
     take: 50,
   });
+  const photo = PHOTOS.find((item) => item.key === "gk")!;
 
   return (
     <>
       <PageHero
         eyebrow="Programs"
-        title="Formation for campus life and the life after it."
-        intro="The chapter's Cardinal Programs are a local reference list for discipleship, leadership, mission and campus witness. Upcoming public events appear below when they are published by authorised leaders."
+        title="Formation for the whole of life."
+        intro="Discipleship, leadership, mission and campus witness, shaped for students at GK and Bosso."
+        imageSrc={photo.src}
+        imageAlt={photo.alt}
+        imagePosition="center 30%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="Upcoming" title="Public fellowship events.">
-        {programs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#c9bda9] bg-white/60 p-8">
-            <p className="font-display text-2xl text-[#17162e]">No public programs are currently published.</p>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-[#625b6d]">
-              Members see the full campus, unit, family and DCG calendar after signing in. Public events appear here
-              only when a leader explicitly publishes them to a public audience.
-            </p>
-            <Link href="/login" className="public-link mt-4 inline-flex text-sm">Member login →</Link>
-          </div>
-        ) : (
-          <ul className="border-t border-[#dcd2c2]">
-            {programs.map((program) => (
-              <li key={program.id} className="grid gap-3 border-b border-[#dcd2c2] py-5 sm:grid-cols-[12rem_1fr] sm:gap-8">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c2186f]">{formatDateTime(program.startsAt)}</p>
-                  <p className="mt-1 text-xs text-[#8a8175]">{program.venue ?? "Venue to be announced"}</p>
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl text-[#17162e]">{program.title}</h3>
-                  {program.description ? <p className="mt-2 max-w-3xl text-sm leading-7 text-[#625b6d]">{program.description}</p> : null}
-                  <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8a8175]">
-                    {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES"} · {program.scope.toLowerCase()}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
+      <section className={programs.length === 0 ? "py-12 sm:py-16" : "py-16 sm:py-24"}>
         <Container>
-          <div className="max-w-3xl">
-            <p className="eyebrow">Cardinal Programs</p>
-            <h2 className="mt-3 font-display text-3xl text-[#17162e] sm:text-4xl">The chapter&apos;s reference programme list.</h2>
-            <p className="mt-4 text-base leading-8 text-[#625b6d]">
-              These are local NIFES FUTMinna programmes, not the four national cardinal strategies. They are
-              reference information for public understanding. Event creators remain free to enter their own titles;
-              this list is not a restrictive enum.
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Upcoming</p>
+              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Public fellowship events.</h2>
+            </div>
+            <Link href="/announcements" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">Announcements →</Link>
+          </div>
+
+          {programs.length === 0 ? (
+            <p className="mt-8 max-w-xl border-t border-[#111016]/15 pt-5 text-sm leading-6 text-[#5c5661]">
+              No public programs are currently published. Members see the full campus, unit, family and DCG calendar
+              after signing in.
+            </p>
+          ) : (
+            <div className="mt-8 border-t border-[#111016]/15">
+              {programs.map((program) => (
+                <article key={program.id} className="grid gap-3 border-b border-[#111016]/15 py-5 sm:grid-cols-[11rem_1fr] sm:gap-8">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{formatDateTime(program.startsAt)}</p>
+                    <p className="mt-1 text-xs text-[#6c6570]">{program.venue ?? "Venue to be announced"}</p>
+                  </div>
+                  <div>
+                    <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
+                    {program.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5661]">{program.description}</p> : null}
+                    <p className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6c6570]">
+                      {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES"} · {program.scope.toLowerCase()}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </Container>
+      </section>
+
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-24">
+        <Container>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Cardinal Programs</p>
+              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">The chapter&apos;s reference list.</h2>
+            </div>
+            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">
+              These are reference names, not a restrictive dropdown. Event creators can enter their own titles.
             </p>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+
+          <div className="mt-10 grid gap-x-10 sm:grid-cols-2">
             {CARDINAL_PROGRAMS.map((program, index) => (
-              <article key={program.title} className="rounded-2xl bg-white p-6">
-                <span className="text-xs font-bold tracking-[0.2em] text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="mt-2 font-display text-xl text-[#17162e]">{program.title}</h3>
-                <p className="mt-2 text-sm leading-7 text-[#625b6d]">{program.body}</p>
-              </article>
+              <details key={program.title} className="group border-t border-[#111016]/20 py-4">
+                <summary className="flex cursor-pointer list-none items-baseline gap-4 [&::-webkit-details-marker]:hidden">
+                  <span className="text-[10px] font-extrabold tracking-[0.18em] text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</span>
+                  <span className="ml-auto text-[#c2186f] transition group-open:rotate-45" aria-hidden>+</span>
+                </summary>
+                <p className="mt-3 pl-8 text-sm leading-6 text-[#5c5661]">{program.body}</p>
+              </details>
             ))}
           </div>
-          <p className="mt-8 text-xs leading-6 text-[#8a8175]">
-            Descriptions are general introductions only. Dates, venues, editions and current programme details must be
-            confirmed by the chapter before publication.
-          </p>
         </Container>
       </section>
 
       <section className="py-16 sm:py-20">
-        <Container className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+        <Container className="flex flex-col gap-5 rounded-[1.5rem] bg-[#111016] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div>
-            <p className="eyebrow">Stay current</p>
-            <h2 className="mt-2 font-display text-3xl text-[#17162e]">Announcements and the member calendar.</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-[#625b6d]">
-              Public announcements are open to everyone. Members see campus, unit, family and DCG updates in their
-              dashboard.
-            </p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">Stay current</p>
+            <h2 className="display-tight mt-2 text-3xl sm:text-4xl">Announcements and the member calendar.</h2>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/announcements" className="rounded-full border border-[#c9bda9] px-5 py-2.5 text-sm font-bold text-[#17162e]">Public announcements</Link>
-            <Link href="/login" className="rounded-full bg-[#17162e] px-5 py-2.5 text-sm font-bold text-white">Member login</Link>
+            <Link href="/announcements" className="public-btn public-btn-light">Public announcements</Link>
+            <Link href="/login" className="public-btn public-btn-ghost">Member login</Link>
           </div>
         </Container>
       </section>

@@ -4,6 +4,7 @@ export const SITE = {
   legalName: "Nigeria Fellowship of Evangelical Students, FUTMinna Chapter",
   domain: "nifesfutminna.com.ng",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "https://nifesfutminna.com.ng",
+  email: "nifesfutminna25@gmail.com",
   description:
     "The campus fellowship of the Nigeria Fellowship of Evangelical Students at the Federal University of Technology, Minna — reaching and discipling students at Gidan Kwano and Bosso.",
   tagline: "Students reaching students for Christ.",
@@ -19,17 +20,15 @@ export const SITE = {
     philosophyUrl: "https://nifes.org.ng/our-philosophy/",
     distinctivesUrl: "https://nifes.org.ng/our-distinctive",
     trainingsUrl: "https://trainings.nifes.org.ng/about-us/",
-    email: "info@nifes.org.ng",
-    phone: "+234 816 285 2239",
-    address: "No. 22 JD Gomwalk Boulevard, GRA, Jos, Plateau State, Nigeria",
   },
 } as const;
 
 export const SOCIALS = [
-  { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://www.facebook.com/nifesfutminna" },
-  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://www.instagram.com/nifesfutminna" },
-  { key: "youtube", label: "YouTube", handle: "@nifesfutminna", href: "https://www.youtube.com/@nifesfutminna" },
-  { key: "tiktok", label: "TikTok", handle: "@nifesfutminna", href: "https://www.tiktok.com/@nifesfutminna" },
+  { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://facebook.com/nifesfutminna" },
+  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://instagram.com/nifesfutminna" },
+  { key: "audiomack", label: "Audiomack", handle: "NIFESFUTMINNA", href: "https://audiomack.com/NIFESFUTMINNA" },
+  { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z" },
+  { key: "youtube", label: "YouTube", handle: "@Nifesfutminnaa", href: "https://youtube.com/@Nifesfutminnaa" },
 ] as const;
 
 export const VISION =

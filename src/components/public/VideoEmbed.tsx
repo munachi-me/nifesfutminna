@@ -1,0 +1,55 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
+export function VideoEmbed({
+  title,
+  embed,
+  href,
+  thumbnail,
+}: {
+  title: string;
+  embed: string;
+  href: string;
+  thumbnail: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div className="overflow-hidden rounded-[1.4rem] bg-black">
+      <div className="relative aspect-video">
+        {playing ? (
+          <iframe
+            src={`${embed}?autoplay=1`}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full"
+          />
+        ) : (
+          <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 h-full w-full" aria-label={`Play ${title}`}>
+            <Image src={thumbnail} alt="" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover" />
+            <span className="absolute inset-0 bg-black/25 transition group-hover:bg-black/15" />
+            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#e91e8c] text-white shadow-xl transition group-hover:scale-105">
+              <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+              </svg>
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <p className="text-sm font-bold text-white">{title}</p>
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#ff9bce] hover:text-white"
+        >
+          YouTube ↗
+        </a>
+      </div>
+    </div>
+  );
+}

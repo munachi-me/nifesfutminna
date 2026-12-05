@@ -1,42 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  CARDINAL_PROGRAMS,
-  CORE_VALUES,
-  DOCTRINE,
-  FAMILIES,
-  MISSION,
-  SOCIALS,
-  UNITS,
-  VISION,
-} from "@/content/site";
+import { CARDINAL_PROGRAMS, FAMILIES, SITE, SOCIALS, UNITS } from "@/content/site";
 
 describe("public website content", () => {
-  it("contains all ten national core values", () => {
-    expect(CORE_VALUES).toHaveLength(10);
-    expect(CORE_VALUES.map((value) => value.title)).toEqual(
-      expect.arrayContaining([
-        "Evangelical Heritage",
-        "Biblical Discipleship",
-        "Leadership Development",
-        "Integrity and Accountability",
-        "Students' Initiatives",
-        "Interdenominational and Nondenominational",
-        "Missions",
-        "Academic and Vocational Excellence",
-        "Promotion of Reading Culture",
-        "Promoting Christian Maturity Through Small Groups",
-      ]),
-    );
-  });
-
-  it("contains the national vision and mission", () => {
-    expect(VISION).toMatch(/Christ-like students/i);
-    expect(MISSION).toMatch(/evangelism and discipleship training/i);
-  });
-
-  it("contains the doctrinal statement without duplication", () => {
-    expect(DOCTRINE).toHaveLength(11);
-    expect(new Set(DOCTRINE).size).toBe(DOCTRINE.length);
+  it("uses the official local email address", () => {
+    expect(SITE.email).toBe("nifesfutminna25@gmail.com");
   });
 
   it("contains the 13 local Cardinal Programs without duplicates", () => {
@@ -57,11 +24,14 @@ describe("public website content", () => {
     expect(FAMILIES.find((family) => family.level === "500L")?.note).toMatch(/FYB Cord/);
   });
 
-  it("links only to the official social profiles", () => {
-    expect(SOCIALS).toHaveLength(4);
-    for (const social of SOCIALS) {
-      expect(social.href).toMatch(/^https:\/\//);
-      expect(social.href).toContain("nifesfutminna");
-    }
+  it("uses only the five confirmed official social profiles", () => {
+    expect(SOCIALS.map((social) => social.href)).toEqual([
+      "https://facebook.com/nifesfutminna",
+      "https://instagram.com/nifesfutminna",
+      "https://audiomack.com/NIFESFUTMINNA",
+      "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z",
+      "https://youtube.com/@Nifesfutminnaa",
+    ]);
+    expect(SOCIALS).toHaveLength(5);
   });
 });

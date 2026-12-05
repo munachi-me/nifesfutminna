@@ -1,90 +1,140 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { Section } from "@/components/public/Section";
 import { SocialLinks } from "@/components/public/SocialLinks";
-import { FAQS, SITE, SOCIALS } from "@/content/site";
+import { prisma } from "@/lib/db/client";
+import { phoneHref } from "@/modules/leadership/leadership.rules";
+import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
 import { pageMetadata } from "@/lib/seo";
+import { SITE, SOCIALS } from "@/content/site";
+import { PHOTOS } from "@/content/media";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "Contact",
   description:
-    "Contact NIFES FUTMinna through the official social channels, the national NIFES office or the service request form.",
+    "Reach NIFES FUTMinna at Gidan Kwano or Bosso, follow the official channels or request a unit service.",
   path: "/contact",
 });
 
-export default function Contact() {
+const MAPS = {
+  GK: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Gidan+Kwano",
+  BOSSO: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Bosso",
+} as const;
+
+export default async function Contact() {
+  const campuses = await prisma.campus.findMany({ select: { id: true, key: true, name: true } });
+  const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
+  const contacts = await getPublicPresidentContacts(ordered.map((campus) => campus.id));
+  const contactByCampus = new Map(contacts.map((contact) => [contact.campusId, contact]));
+  const photo = PHOTOS.find((item) => item.key === "gk")!;
+
   return (
     <>
       <PageHero
         eyebrow="Contact"
-        title="Let&apos;s talk."
-        intro="For campus-specific enquiries, reach the chapter through its official social channels. For national NIFES enquiries, use the national office contacts. External organisations can request unit services through the form."
+        title="Talk to us."
+        intro="Questions, a first visit, or a request for a unit service? Start here."
+        imageSrc={photo.src}
+        imageAlt={photo.alt}
+        imagePosition="center 45%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="Official channels" title="The quickest ways to reach us.">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl bg-[#17162e] p-7 text-white sm:p-9">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff8fc4]">NIFES FUTMinna</p>
-            <h2 className="mt-3 font-display text-3xl">Campus fellowship</h2>
-            <p className="mt-4 text-sm leading-7 text-indigo-100/80">
-              The chapter&apos;s official social handle is @nifesfutminna. A verified public email address and phone
-              line for the chapter have not been supplied for publication, so they are not invented here.
+      <section className="py-16 sm:py-24">
+        <Container>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Campus contacts</p>
+              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Find your campus.</h2>
+            </div>
+            <p className="max-w-sm text-xs leading-5 text-[#6c6570]">
+              The current campus President&apos;s phone appears when one is on file.
             </p>
-            <div className="mt-6">
-              <SocialLinks tone="light" />
-            </div>
-            <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-              {SOCIALS.map((social) => (
-                <a key={social.key} href={social.href} target="_blank" rel="noreferrer noopener" className="text-indigo-100 hover:text-white">
-                  {social.label}
-                </a>
-              ))}
-            </div>
           </div>
-          <div className="rounded-3xl border border-[#ded4c4] bg-[#fbf7ef] p-7 sm:p-9">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c2186f]">National NIFES</p>
-            <h2 className="mt-3 font-display text-3xl text-[#17162e]">National office</h2>
-            <dl className="mt-5 grid gap-4 text-sm">
-              <div><dt className="font-semibold text-[#17162e]">Email</dt><dd className="mt-1"><a href={`mailto:${SITE.national.email}`} className="public-link">{SITE.national.email}</a></dd></div>
-              <div><dt className="font-semibold text-[#17162e]">Phone</dt><dd className="mt-1"><a href={`tel:${SITE.national.phone.replace(/\s/g, "")}`} className="public-link">{SITE.national.phone}</a></dd></div>
-              <div><dt className="font-semibold text-[#17162e]">Website</dt><dd className="mt-1"><a href={SITE.national.url} target="_blank" rel="noreferrer noopener" className="public-link">nifes.org.ng ↗</a></dd></div>
-              <div><dt className="font-semibold text-[#17162e]">Office</dt><dd className="mt-1 text-[#625b6d]">{SITE.national.address}</dd></div>
-            </dl>
-          </div>
-        </div>
-      </Section>
 
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
-        <Container className="grid gap-8 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="eyebrow">External organisations</p>
-            <h2 className="mt-3 font-display text-3xl text-[#17162e] sm:text-4xl">Request a unit service.</h2>
-            <p className="mt-4 text-base leading-8 text-[#625b6d]">
-              Need media coverage, technical support or another approved unit service? Submit a request. It will be
-              reviewed by the relevant unit and authorised leadership. You do not need an account.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 lg:justify-end">
-            <Link href="/services/request" className="rounded-full bg-[#17162e] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#c2186f]">Start a service request</Link>
-            <Link href="/services" className="rounded-full border border-[#c9bda9] px-6 py-3 text-sm font-bold text-[#17162e]">See available services</Link>
+          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+            {ordered.map((campus) => {
+              const contact = contactByCampus.get(campus.id);
+              const map = MAPS[campus.key as keyof typeof MAPS];
+              return (
+                <article key={campus.id} className="rounded-[1.5rem] border border-[#111016]/15 bg-[#faf7f0] p-6 sm:p-8">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#c2186f]">{campus.key} campus</p>
+                      <h3 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.04em] text-[#111016]">{campus.name}</h3>
+                    </div>
+                    <a
+                      href={map}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="rounded-full border border-[#111016]/20 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#111016] transition hover:bg-[#111016] hover:text-white"
+                    >
+                      Map ↗
+                    </a>
+                  </div>
+
+                  <p className="mt-5 text-sm leading-6 text-[#5c5661]">
+                    Chapel of Grace, FUT Minna — {campus.key === "GK" ? "Gidan Kwano" : "Bosso"} Campus.
+                  </p>
+
+                  <div className="mt-6 border-t border-[#111016]/15 pt-5">
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#6c6570]">President</p>
+                    {contact ? (
+                      <div className="mt-2">
+                        <p className="font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{contact.name}</p>
+                        <a href={phoneHref(contact.phone)} className="public-link mt-1 inline-flex text-sm">
+                          {contact.phone}
+                        </a>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm leading-6 text-[#5c5661]">
+                        Contact this campus through our official social media channels.
+                      </p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </Container>
       </section>
 
-      <Section className="py-16 sm:py-24" eyebrow="Questions" title="Before you ask.">
-        <div className="grid gap-0 border-t border-[#dcd2c2]">
-          {FAQS.map((faq) => (
-            <details key={faq.q} className="group border-b border-[#dcd2c2] py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-xl text-[#17162e] [&::-webkit-details-marker]:hidden">
-                {faq.q}
-                <span className="text-[#c2186f] transition group-open:rotate-45" aria-hidden>+</span>
-              </summary>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-[#625b6d]">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </Section>
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-20">
+        <Container className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="eyebrow">Official channels</p>
+            <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">Follow the fellowship.</h2>
+            <a href={`mailto:${SITE.email}`} className="mt-4 inline-flex text-sm font-bold text-[#c2186f] hover:text-[#111016]">
+              {SITE.email}
+            </a>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+              {SOCIALS.map((social) => (
+                <a key={social.key} href={social.href} target="_blank" rel="noreferrer noopener" className="text-sm font-bold text-[#111016] hover:text-[#c2186f]">
+                  {social.label} ↗
+                </a>
+              ))}
+            </div>
+          </div>
+          <SocialLinks tone="dark" />
+        </Container>
+      </section>
+
+      <section className="py-16 sm:py-24">
+        <Container className="grid gap-8 rounded-[1.5rem] bg-[#111016] p-7 text-white sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">External organisations</p>
+            <h2 className="display-tight mt-3 text-3xl sm:text-4xl">Request a unit service.</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">
+              Media coverage, technical support or another approved unit service. No account required.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/services/request" className="public-btn public-btn-light">Start a request</Link>
+            <Link href="/services" className="public-btn public-btn-ghost">See services</Link>
+          </div>
+        </Container>
+      </section>
     </>
   );
 }

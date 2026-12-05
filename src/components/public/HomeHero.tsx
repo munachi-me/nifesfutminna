@@ -1,66 +1,72 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Container } from "./Container";
-import { CrossPattern } from "./CrossPattern";
-import { HeroArt } from "./HeroArt";
-import { LOCAL_THEMES } from "@/content/site";
+import { PhotoCredit } from "./FellowshipMedia";
+import { HERO_PHOTO } from "@/content/media";
 
 export function HomeHero() {
   return (
-    <>
-      <section className="relative overflow-hidden bg-[#17162e] text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_5%,rgba(233,30,140,0.24),transparent_30rem),radial-gradient(circle_at_5%_90%,rgba(59,59,152,0.55),transparent_38rem)]" />
-        <CrossPattern className="absolute -left-16 bottom-0 h-80 w-80 text-white/[0.05]" />
-        <Container className="relative grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:py-24">
-          <div className="public-rise">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/80">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ff8fc4]" />
-              NIFES FUTMinna · Gidan Kwano &amp; Bosso
+    <section className="relative overflow-hidden bg-[#f3efe6]">
+      <Container className="grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[1.04fr_0.96fr] lg:items-stretch lg:gap-12 lg:pb-14 lg:pt-14">
+        <div className="public-rise flex flex-col justify-between">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#111016]/20 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#3d3942]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e91e8c]" />
+              NIFES FUTMinna · GK + Bosso
             </p>
-            <h1 className="mt-7 max-w-3xl font-display text-[2.9rem] leading-[0.98] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
-              Students reaching students <span className="text-[#ff8fc4]">for Christ.</span>
+            <h1 className="display mt-7 max-w-[13ch] text-[3.45rem] text-[#111016] sm:text-7xl lg:text-[6.2rem]">
+              Students reaching students <span className="text-[#c2186f]">for Christ.</span>
             </h1>
-            <p className="mt-7 max-w-2xl text-base leading-8 text-indigo-100/85 sm:text-lg">
-              We are a Christ-centred campus fellowship at the Federal University of Technology, Minna. Our work is
-              simple and serious: help students meet Jesus, grow deeply in Scripture, serve faithfully and carry the
-              gospel into their professions and communities.
+          </div>
+
+          <div className="mt-9 max-w-xl">
+            <p className="text-base leading-7 text-[#4d4852] sm:text-lg sm:leading-8">
+              One fellowship. Two campuses. A generation learning to follow Jesus with their whole lives.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href="/register" className="rounded-full bg-white px-6 py-3 text-sm font-bold text-[#17162e] transition hover:bg-[#ff8fc4]">
-                Join the fellowship
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/register" className="public-btn public-btn-dark">
+                Join us <span aria-hidden>↗</span>
               </Link>
-              <Link href="#what-we-do" className="rounded-full border border-white/25 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">
-                Explore our activities
+              <Link href="/fellowship" className="public-btn public-btn-outline">
+                Explore our fellowship
               </Link>
             </div>
-            <p className="mt-7 text-xs font-semibold uppercase tracking-[0.18em] text-white/45">
-              A campus expression of the Nigeria Fellowship of Evangelical Students
-            </p>
           </div>
-          <div className="public-rise public-rise-delay-1">
-            <HeroArt />
-          </div>
-        </Container>
-      </section>
+        </div>
 
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef]">
-        <Container className="grid gap-8 py-12 md:grid-cols-[0.8fr_1.2fr] md:py-16">
-          <div>
-            <p className="eyebrow">Who we are</p>
-            <h2 className="mt-3 font-display text-3xl leading-tight tracking-[-0.02em] text-[#17162e] sm:text-4xl">
-              A fellowship with a campus address and a kingdom horizon.
-            </h2>
+        <div className="public-rise public-rise-delay-1 relative min-h-[30rem] overflow-hidden rounded-[1.8rem] bg-[#111016] sm:min-h-[38rem] lg:min-h-[42rem]">
+          <Image
+            src={HERO_PHOTO.src}
+            alt={HERO_PHOTO.alt}
+            fill
+            priority
+            sizes="(min-width: 1024px) 48vw, 100vw"
+            className="object-cover object-[center_30%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/5" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#ff9bce]">In worship</p>
+              <p className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em] text-white">
+                The Lord&apos;s Habitation
+              </p>
+            </div>
+            <PhotoCredit photo={HERO_PHOTO} light />
           </div>
-          <div className="grid gap-8 sm:grid-cols-3">
-            {LOCAL_THEMES.map((theme) => (
-              <div key={theme.label}>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#c2186f]">{theme.label}</p>
-                <h3 className="mt-2 font-display text-xl text-[#17162e]">{theme.title}</h3>
-                <p className="mt-2 text-sm leading-7 text-[#625b6d]">{theme.body}</p>
-              </div>
-            ))}
-          </div>
+        </div>
+      </Container>
+
+      <div className="border-t border-[#111016]/15">
+        <Container className="flex items-center justify-between gap-2 py-3 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#5c5661] sm:justify-start sm:gap-x-7 sm:text-[10px] sm:tracking-[0.2em]">
+          <span>Worship</span>
+          <span aria-hidden className="hidden text-[#c2186f] sm:inline">✦</span>
+          <span>Word</span>
+          <span aria-hidden className="hidden text-[#c2186f] sm:inline">✦</span>
+          <span>Community</span>
+          <span aria-hidden className="hidden text-[#c2186f] sm:inline">✦</span>
+          <span>Mission</span>
         </Container>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
