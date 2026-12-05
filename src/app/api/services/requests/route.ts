@@ -13,6 +13,8 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as Record<string, unknown>;
     input = {
       serviceTypeId: typeof body.serviceTypeId === "string" ? body.serviceTypeId : undefined,
+      serviceName: typeof body.serviceName === "string" ? body.serviceName : undefined,
+      campusId: typeof body.campusId === "string" ? body.campusId : undefined,
       requesterName: String(body.requesterName ?? ""),
       requesterEmail: String(body.requesterEmail ?? ""),
       requesterPhone: typeof body.requesterPhone === "string" ? body.requesterPhone : undefined,

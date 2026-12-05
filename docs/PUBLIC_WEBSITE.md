@@ -17,7 +17,7 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/fellowship/dcg` | Discipleship Cell Groups, currently GK only |
 | `/gallery` | Approved-media collection, YouTube videos and official channels |
 | `/announcements` | Public announcements only |
-| `/services` | Available service types |
+| `/services` | Available service types, grouped by name with campus coverage |
 | `/services/request` | No-account service request form |
 | `/contact` | GK and Bosso locations, directions, weekly schedule, campus President phones, email and social links |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | Member authentication screens with the shared public-facing auth shell |
@@ -32,7 +32,7 @@ The former national About pages (`/about/vision-mission`, `/about/core-values`, 
 - Vision, mission and core values follow the published wording of the Nigeria Fellowship of Evangelical Students. The local chapter does not invent alternative statements.
 - The confirmed weekly rhythm is Sunday Service at 2:30 PM, Tuesday Prayer Meeting at 7:00 PM and Thursday Bible Study at 7:00 PM at both GK and Bosso. DCG activities may occasionally affect the Tuesday meeting; any change is published as a dated update.
 - Do not invent local dates, leaders, meeting times, addresses, phone numbers or photographs. Where the chapter has not supplied a verified detail, the page says so and invites the content owner to supply it.
-- The gallery uses optimised local copies of approved images and stills from official NIFES FUTMinna channels. Each item records its source URL, platform, media type and publication date. The site does not scrape those platforms at runtime. The chapter should confirm long-term reuse permission before treating the collection as an archive.
+- The gallery uses optimised local copies of approved images and stills from official NIFES FUTMinna channels. The current set was refreshed with 2026 images and locally enhanced for display; each source date is shown in the gallery. Each item records its source URL, platform, media type and publication date. The site does not scrape those platforms at runtime. The chapter should confirm long-term reuse permission before treating the collection as an archive.
 - Programme titles remain free text in the application. The Cardinal Programs list is reference content, not a restrictive enum.
 - Official public links are Facebook, Instagram, TikTok, Audiomack, Spotify, YouTube and `nifesfutminna25@gmail.com`. The links are maintained once in `src/content/site.ts`.
 
@@ -58,4 +58,4 @@ Passwords use an accessible show/hide control. Submit buttons report pending sta
 
 ## Tests
 
-`tests/unit/public-content.test.ts` verifies local content, the exact official social links, the confirmed weekly schedule, official vision/mission/core values and media source metadata; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, schedule and identity content, auth screens, campus directions and mobile navigation.
+`tests/unit/public-content.test.ts` verifies local content, the exact official social links, the confirmed weekly schedule, official vision/mission/core values and media source metadata; `tests/unit/service-catalog.test.ts` verifies that services provided by both campuses appear once; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, schedule and identity content, auth screens, campus directions and mobile navigation.
