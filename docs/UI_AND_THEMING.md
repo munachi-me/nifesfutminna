@@ -37,6 +37,10 @@ The `.app-theme` block also maps the legacy Tailwind palette (`slate`, `emerald`
 
 `src/components/ui.tsx` provides `Card`, `PageHeader`, `Stat`, `StatusBadge`, `Notice` and `EmptyState` using the semantic tokens. Authenticated pages use these components for consistent spacing, headings, feedback and empty states. Global `.surface-card`, `.field`, `.field-label`, `.btn-primary`, `.btn-secondary`, `.app-icon-button`, `.app-nav-link` and `.app-popover` classes provide the matching form, table and navigation styles.
 
+## Scrollbars
+
+Scrollbar tracks and corners use a transparent background so the parent surface shows through. The thumb is a low-contrast translucent token colour that adapts to light and dark themes, with a slightly stronger hover state. The same styling is applied globally to page, table, sidebar and popover scrolling.
+
 ## Responsive behaviour
 
 - The sidebar is fixed at `lg` and above. Below `lg` it becomes an off-canvas drawer opened from the top bar.

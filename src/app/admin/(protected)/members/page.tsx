@@ -10,14 +10,15 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; error?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, error } = await searchParams;
+  const { q, campus, level, unit, family, deleted, error } = await searchParams;
+  const canDelete = can(actor, "system:manage", {});
   const visibility = memberVisibility(actor);
   const campuses = await prisma.campus.findMany({
     where: visibility.allCampuses ? {} : { id: { in: visibility.campusIds.length ? visibility.campusIds : ["none"] } },
@@ -71,6 +72,7 @@ export default async function MembersPage({
         }
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+      {deleted ? <Notice tone="success">Member account permanently deleted. Personal file cleanup runs in the background.</Notice> : null}
 
       <form className="surface-card rounded-2xl p-4" action="/admin/members">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
@@ -157,6 +159,11 @@ export default async function MembersPage({
                             {canManageAssignments ? "View / manage positions" : "View member"}
                           </Link>
                           {canManage ? statusForm(member) : <span className="text-xs text-[var(--app-text-subtle)]">—</span>}
+                          {canDelete ? (
+                            <Link href={`/admin/members/${member.id}#delete-member`} className="mt-2 block text-[11px] font-semibold text-red-600 hover:underline">
+                              Delete member
+                            </Link>
+                          ) : null}
                         </td>
                       </tr>
                     );
@@ -196,6 +203,11 @@ export default async function MembersPage({
                     {canManageAssignments ? "View / manage positions →" : "View member →"}
                   </Link>
                   {canManage ? statusForm(member, true) : null}
+                  {canDelete ? (
+                    <Link href={`/admin/members/${member.id}#delete-member`} className="mt-3 block text-xs font-semibold text-red-600 hover:underline">
+                      Delete member
+                    </Link>
+                  ) : null}
                 </article>
               );
             })}

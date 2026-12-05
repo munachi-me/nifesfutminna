@@ -4,7 +4,7 @@ import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { approveProgramAction, cancelProgramAction, createProgramAction, updateProgramAction } from "@/app/admin/actions";
+import { approveProgramAction, cancelProgramAction, createProgramAction, deleteProgramAction, updateProgramAction } from "@/app/admin/actions";
 import { ProgramComposer } from "@/components/content/ProgramComposer";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import Link from "next/link";
@@ -16,16 +16,17 @@ function inputDate(date: Date): string {
 export default async function AdminPrograms({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
-  const { error } = await searchParams;
+  const { error, deleted } = await searchParams;
 
   const system = can(actor, "programs:manage", {});
+  const canDelete = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, ["programs:manage"]);
   const unitIds = unitIdsFor(actor, ["programs:manage"]);
   const familyIds = familyIdsFor(actor, ["programs:manage"]);
@@ -75,6 +76,7 @@ export default async function AdminPrograms({
         }
       />
       {error ? <Notice tone="error">That program change could not be saved ({error}).</Notice> : null}
+      {deleted ? <Notice tone="success">Program deleted with its dependent registrations and attendance records. Attachment cleanup runs in the background.</Notice> : null}
 
       {canCreate ? (
         <ProgramComposer
@@ -171,6 +173,22 @@ export default async function AdminPrograms({
                       </div>
                     </form>
                   </details>
+                ) : null}
+                {canDelete ? (
+                  <form action={deleteProgramAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
+                    <input type="hidden" name="programId" value={program.id} />
+                    <label className="field-label min-w-48 flex-1 text-xs">
+                      Deletion reason
+                      <input name="reason" required className="field mt-1 text-xs" />
+                    </label>
+                    <ConfirmSubmit
+                      label="Delete program"
+                      confirmLabel="Delete permanently"
+                      title="Delete this program permanently?"
+                      description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
+                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    />
+                  </form>
                 ) : null}
               </li>
             ))}

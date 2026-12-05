@@ -26,6 +26,45 @@ export async function findAssetsForMemberCleanup(userId: string) {
   return files.filter(isPersonalAsset);
 }
 
+type DeletableAsset = Pick<
+  StoredFile,
+  | "id"
+  | "storageKey"
+  | "resourceType"
+  | "visibility"
+  | "originalName"
+  | "category"
+  | "ownerId"
+>;
+
+export async function queueAssetDeletionJobs(
+  tx: Prisma.TransactionClient,
+  files: readonly DeletableAsset[],
+  params: { reason: string; requestedById: string | null; requestId?: string | null },
+): Promise<string[]> {
+  const jobIds: string[] = [];
+  for (const file of files) {
+    const job = await tx.assetDeletionJob.upsert({
+      where: { storedFileId: file.id },
+      update: { requestId: params.requestId ?? null, reason: params.reason },
+      create: {
+        storedFileId: file.id,
+        storageKey: file.storageKey,
+        resourceType: file.resourceType,
+        visibility: file.visibility,
+        originalName: file.originalName,
+        category: file.category,
+        ownerId: file.ownerId,
+        requestId: params.requestId ?? null,
+        reason: params.reason,
+        requestedById: params.requestedById,
+      },
+    });
+    if (job.status !== "SUCCEEDED" && job.status !== "SKIPPED") jobIds.push(job.id);
+  }
+  return jobIds;
+}
+
 export async function queueAccountCleanup(
   tx: Prisma.TransactionClient,
   params: { userId: string; requestId: string; reason: string; requestedById: string | null },
@@ -35,28 +74,7 @@ export async function queueAccountCleanup(
       OR: [{ ownerId: params.userId }, { uploadedById: params.userId }, { photoOf: { id: params.userId } }],
     },
   });
-  const personal = files.filter(isPersonalAsset);
-  const jobIds: string[] = [];
-  for (const file of personal) {
-    const job = await tx.assetDeletionJob.upsert({
-      where: { storedFileId: file.id },
-      update: { requestId: params.requestId, reason: params.reason },
-      create: {
-        storedFileId: file.id,
-        storageKey: file.storageKey,
-        resourceType: file.resourceType,
-        visibility: file.visibility,
-        originalName: file.originalName,
-        category: file.category,
-        ownerId: file.ownerId,
-        requestId: params.requestId,
-        reason: params.reason,
-        requestedById: params.requestedById,
-      },
-    });
-    if (job.status !== "SUCCEEDED" && job.status !== "SKIPPED") jobIds.push(job.id);
-  }
-  return jobIds;
+  return queueAssetDeletionJobs(tx, files.filter(isPersonalAsset), params);
 }
 
 export interface CleanupResult {

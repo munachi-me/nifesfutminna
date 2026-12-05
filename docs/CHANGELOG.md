@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-05 (deletion controls and scrollbars)
+
+- Styled all scrollbars with transparent tracks and translucent theme-aware thumbs.
+- Added Super Administrator permanent deletion for DCG cells, units, campus families, announcements, programs and member accounts, with audit logging, confirmation dialogs and dependency guards.
+- Added negative authorization tests proving scoped administrators cannot purge records.
+- Added smoke coverage for deletion cascades and Cloudinary cleanup queuing.
+
 ## 0.3.1 — 2026-12-05 (reference data update)
 
 - Renamed the 100L family from its temporary placeholder to **Fresher** across seed data, public content and documentation.

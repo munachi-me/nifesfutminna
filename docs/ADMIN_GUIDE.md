@@ -80,6 +80,10 @@ Open a session, share the single static QR code for the whole event, and close t
 
 Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF exports apply the same campus, unit, family and gender scope as the page. Contact columns require the separate contact permission. Every export is audited.
 
+## Permanent deletion
+
+Only the Super Administrator sees permanent delete controls. They are available for DCG cells, units, campus families, announcements, programs and individual member accounts. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Member and program deletion is irreversible; audit history is preserved.
+
 ## System administration
 
 `/admin/system` is reserved for the Super Administrator. It covers role and access review, files, email delivery, notifications, cleanup and health, deleted accounts, reports, alerts and maintenance. Campus administrators do not receive system administration through a Main House position.
