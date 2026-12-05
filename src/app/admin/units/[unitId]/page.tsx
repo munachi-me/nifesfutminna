@@ -37,8 +37,11 @@ export default async function UnitAdmin({
   const allowed = can(actor, "units:manage", { unitId: unit.id }) || can(actor, "units:manage", { campusId: unit.campusId }) || can(actor, "system:manage");
   if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have access to this unit.</p>;
 
+  const canManageCampusUnits = can(actor, "units:manage", { campusId: unit.campusId });
   const candidates = await prisma.user.findMany({
-    where: { campusId: unit.campusId, status: "ACTIVE" },
+    where: canManageCampusUnits
+      ? { campusId: unit.campusId, status: "ACTIVE" }
+      : { status: "ACTIVE", unitMemberships: { some: { unitId: unit.id, status: "ACTIVE" } } },
     select: { id: true, name: true, academicLevel: true },
     orderBy: { name: "asc" },
     take: 500,

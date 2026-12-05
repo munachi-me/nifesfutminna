@@ -1,7 +1,14 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
 import { changePasswordAction } from "../../actions";
+
+function formatDate(date: Date): string {
+  return date.toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
 
 export default async function SecuritySettings({
   searchParams,
@@ -9,7 +16,7 @@ export default async function SecuritySettings({
   searchParams: Promise<{ changed?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
-  if (!actor) return null;
+  if (!actor) redirect("/login");
   const { changed, error } = await searchParams;
 
   const [sessions, events, statusHistory] = await Promise.all([
@@ -19,66 +26,83 @@ export default async function SecuritySettings({
   ]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Security settings</h1>
-      {changed ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Password changed. Other sessions were revoked.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Password change failed ({error}).</p> : null}
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Account"
+        title="Security"
+        description="Manage your password and review recent account activity."
+        actions={<Link href="/settings" className="btn-secondary">Back to settings</Link>}
+      />
+      <SettingsTabs
+        tabs={[
+          { label: "Account", href: "/settings" },
+          { label: "Security", href: "/settings/security" },
+          { label: "Public profile", href: "/profile" },
+        ]}
+      />
+      {changed ? <Notice tone="success">Password changed. Other sessions were signed out.</Notice> : null}
+      {error ? (
+        <Notice tone="error">
+          {error === "PASSWORD_TOO_SHORT" ? "Choose a password with at least 10 characters." : "Your password could not be changed. Check your current password and try again."}
+        </Notice>
+      ) : null}
 
-      <Card title="Change password">
-        <form action={changePasswordAction} className="grid gap-3 sm:max-w-md">
-          <label className="block text-sm">
-            Current password
-            <input name="currentPassword" type="password" required autoComplete="current-password" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <label className="block text-sm">
-            New password (min 10 characters)
-            <input name="newPassword" type="password" required minLength={10} autoComplete="new-password" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <button className="w-fit rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white">Update password</button>
-        </form>
-      </Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Change password" description="Use at least 10 characters. Other active sessions will be signed out.">
+          <form action={changePasswordAction} className="grid gap-4">
+            <label className="field-label">
+              Current password
+              <input name="currentPassword" type="password" required autoComplete="current-password" className="field" />
+            </label>
+            <label className="field-label">
+              New password
+              <input name="newPassword" type="password" required minLength={10} autoComplete="new-password" className="field" />
+            </label>
+            <button type="submit" className="btn-primary w-fit">Update password</button>
+          </form>
+        </Card>
 
-      <Card title="Active sessions">
-        {sessions.length === 0 ? <EmptyState message="No sessions." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {sessions.map((session) => (
-              <li key={session.id} className="py-2">
-                <p className="font-mono text-xs">{session.ipAddress ?? "unknown IP"}</p>
-                <p className="text-xs text-slate-500">
-                  Created {session.createdAt.toISOString().slice(0, 16).replace("T", " ")} · expires{" "}
-                  {session.expiresAt.toISOString().slice(0, 10)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        <Card title="Active sessions" description="Devices currently signed in to your account.">
+          {sessions.length === 0 ? <EmptyState message="No active sessions." /> : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {sessions.map((session) => (
+                <li key={session.id} className="py-3 first:pt-0 last:pb-0">
+                  <p className="font-medium text-slate-800">{session.userAgent ? "Signed-in device" : "Unknown device"}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Started {formatDate(session.createdAt)} · expires {session.expiresAt.toLocaleDateString("en-NG")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <Card title="Recent security events">
-        {events.length === 0 ? <EmptyState message="No security events recorded." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {events.map((event) => (
-              <li key={event.id} className="flex justify-between gap-2 py-2">
-                <span>{event.eventType.toLowerCase().replaceAll("_", " ")}</span>
-                <span className="text-xs text-slate-500">{event.createdAt.toISOString().slice(0, 16).replace("T", " ")}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        <Card title="Recent account activity">
+          {events.length === 0 ? <EmptyState message="No recent security activity." /> : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {events.map((event) => (
+                <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                  <span className="capitalize text-slate-700">{event.eventType.toLowerCase().replaceAll("_", " ")}</span>
+                  <span className="text-xs text-slate-500">{formatDate(event.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <Card title="Account status history">
-        {statusHistory.length === 0 ? <EmptyState message="No status changes." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {statusHistory.map((entry) => (
-              <li key={entry.id} className="flex justify-between gap-2 py-2">
-                <span>{entry.fromStatus} → {entry.toStatus}</span>
-                <span className="text-xs text-slate-500">{entry.createdAt.toISOString().slice(0, 10)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        <Card title="Account status history">
+          {statusHistory.length === 0 ? <EmptyState message="No status changes." /> : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {statusHistory.map((entry) => (
+                <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                  <span className="text-slate-700">{entry.fromStatus.toLowerCase()} → {entry.toStatus.toLowerCase()}</span>
+                  <span className="text-xs text-slate-500">{entry.createdAt.toLocaleDateString("en-NG")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

@@ -85,7 +85,7 @@ export function memberListWhere(actor: Actor): Prisma.UserWhereInput {
 
 export async function listMembers(
   actor: Actor,
-  filters: { campusId?: string; unitId?: string; familyId?: string; search?: string; take?: number } = {},
+  filters: { campusId?: string; unitId?: string; familyId?: string; academicLevel?: string; search?: string; take?: number } = {},
 ) {
   const where: Prisma.UserWhereInput = {
     AND: [
@@ -101,6 +101,7 @@ export async function listMembers(
         : []),
       ...(filters.unitId ? [{ unitMemberships: { some: { unitId: filters.unitId, status: "ACTIVE" as const } } }] : []),
       ...(filters.familyId ? [{ familyMemberships: { some: { familyId: filters.familyId, status: "ACTIVE" as const } } }] : []),
+      ...(filters.academicLevel ? [{ academicLevel: filters.academicLevel }] : []),
     ],
   };
   return prisma.user.findMany({
@@ -137,6 +138,7 @@ export async function getMemberForAdmin(actor: Actor, userId: string) {
 export async function updateOwnProfile(
   actor: Actor,
   data: {
+    name?: string | null;
     phone?: string | null;
     location?: string | null;
     department?: string | null;
@@ -147,6 +149,11 @@ export async function updateOwnProfile(
   const user = await prisma.user.findUnique({ where: { id: actor.id } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
   if (actor.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_ACCOUNT" };
+
+  const name = data.name === undefined ? undefined : data.name?.trim();
+  if (data.name !== undefined && (!name || name.length < 2 || name.length > 120)) {
+    return { ok: false as const, reason: "INVALID_NAME" };
+  }
 
   const academicLevel =
     data.academicLevel === undefined ? undefined : normalizeAcademicLevel(data.academicLevel);
@@ -160,6 +167,7 @@ export async function updateOwnProfile(
       changes.push({ field, oldValue: oldValue ?? null, newValue: newValue ?? null });
     }
   };
+  record("name", user.name, name);
   record("phone", user.phone, data.phone);
   record("location", user.location, data.location);
   record("department", user.department, data.department);
@@ -169,6 +177,7 @@ export async function updateOwnProfile(
   await prisma.user.update({
     where: { id: actor.id },
     data: {
+      name: name ?? undefined,
       phone: data.phone ?? undefined,
       location: data.location ?? undefined,
       department: data.department ?? undefined,

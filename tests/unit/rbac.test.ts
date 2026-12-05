@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { can, canReadMember, canManageMember, type Actor } from "@/lib/rbac/authorize";
+import {
+  can,
+  canReadMember,
+  canManageMember,
+  campusIdsFor,
+  familyIdsFor,
+  hasAdminAccess,
+  unitIdsFor,
+  type Actor,
+} from "@/lib/rbac/authorize";
 import type { RoleAssignmentLike } from "@/lib/rbac/permissions";
 import { designationsForFamilyHead, designationsForPosition } from "@/lib/rbac/designations";
 
@@ -145,5 +154,31 @@ describe("dual designations", () => {
     const designations = designationsForPosition("SISTERS_WELFARE_CORD");
     expect(designations).toContain("SISTERS_CORD");
     expect(designations).toContain("WELFARE_CORD");
+  });
+});
+
+describe("administrative navigation scope", () => {
+  it("general member does not get admin access from the MEMBER assignment", () => {
+    const member: RoleAssignmentLike = {
+      roleId: "r-member",
+      roleKey: "MEMBER",
+      scopeType: "CAMPUS",
+      campusId: "gk",
+      permissions: [],
+    };
+    expect(hasAdminAccess(actorWith([member]))).toBe(false);
+    expect(campusIdsFor(actorWith([member]), ["members:read"])).toEqual([]);
+  });
+
+  it("unit and family heads get admin access without campus-wide scope", () => {
+    expect(hasAdminAccess(actorWith([unitHeadA]))).toBe(true);
+    expect(campusIdsFor(actorWith([unitHeadA]), ["members:read"])).toEqual([]);
+    expect(unitIdsFor(actorWith([unitHeadA]), ["units:manage"])).toEqual(["unit-a"]);
+    expect(familyIdsFor(actorWith([familyHeadA]), ["families:manage"])).toEqual(["family-a"]);
+  });
+
+  it("campus administrators only receive campus ids for permissions they hold", () => {
+    expect(campusIdsFor(actorWith([gkPresident]), ["members:read"])).toEqual(["gk"]);
+    expect(campusIdsFor(actorWith([gkPresident]), ["attendance:manage"])).toEqual([]);
   });
 });

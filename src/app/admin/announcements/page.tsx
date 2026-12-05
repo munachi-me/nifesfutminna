@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { announcementStatusAction, createAnnouncementAction } from "../actions";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
+import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 
 export default async function AdminAnnouncements({
   searchParams,
@@ -11,14 +12,46 @@ export default async function AdminAnnouncements({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have announcement management access.</p>;
+  }
   const { created, updated, error } = await searchParams;
 
+  const system = can(actor, "announcements:manage", {});
+  const campusIds = campusIdsFor(actor, ["announcements:manage"]);
+  const unitIds = unitIdsFor(actor, ["announcements:manage"]);
+  const familyIds = familyIdsFor(actor, ["announcements:manage"]);
   const [announcements, campuses, units, families, dcgGroups] = await Promise.all([
     listAnnouncementsForAdmin(actor),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
-    prisma.unit.findMany({ where: { isActive: true }, include: { campus: true }, orderBy: { name: "asc" } }),
-    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: true }, orderBy: { identity: { level: "asc" } } }),
-    prisma.dcgGroup.findMany({ where: { isActive: true }, include: { campus: true }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({
+      where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.unit.findMany({
+      where: system
+        ? { isActive: true }
+        : { isActive: true, OR: [
+            ...(unitIds.length ? [{ id: { in: unitIds } }] : []),
+            ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ] },
+      include: { campus: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: system
+        ? { isActive: true }
+        : { isActive: true, OR: [
+            ...(familyIds.length ? [{ id: { in: familyIds } }] : []),
+            ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ] },
+      include: { identity: true, campus: true },
+      orderBy: { identity: { level: "asc" } },
+    }),
+    prisma.dcgGroup.findMany({
+      where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } },
+      include: { campus: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   return (

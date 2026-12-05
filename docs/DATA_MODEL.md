@@ -10,6 +10,7 @@
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
 - `Tag`, `UserTag` — designations such as President or FYB Cord. Identification only.
 - `SecurityEvent`, `AccountStatusHistory`, `ProfileChangeHistory`.
+- `AccountDeletionRequest` — member request, decision status (`PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`), reviewer and decision note.
 
 ## Organization
 

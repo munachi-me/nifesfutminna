@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { EmptyState, StatusBadge } from "@/components/ui";
-import { can, canReadMember } from "@/lib/rbac/authorize";
+import { can, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listMembers, memberVisibility } from "@/modules/members/member.service";
 import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "../actions";
@@ -8,17 +8,28 @@ import { setAccountStatusAction } from "../actions";
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; updated?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { q, campus, updated, error } = await searchParams;
+  if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have member directory access.</p>;
+  }
+  const { q, campus, level, unit, family, updated, error } = await searchParams;
   const visibility = memberVisibility(actor);
   const campuses = await prisma.campus.findMany({
     where: visibility.allCampuses ? {} : { id: { in: visibility.campusIds.length ? visibility.campusIds : ["none"] } },
     orderBy: { name: "asc" },
   });
-  const members = await listMembers(actor, { search: q, campusId: campus, take: 200 });
+  const [members, filterUnits, filterFamilies] = await Promise.all([
+    listMembers(actor, { search: q, campusId: campus, unitId: unit, familyId: family, academicLevel: level, take: 200 }),
+    unitIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]).length
+      ? prisma.unit.findMany({ where: { id: { in: unitIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) } }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+      : Promise.resolve([]),
+    familyIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]).length
+      ? prisma.campusFamily.findMany({ where: { id: { in: familyIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) } }, select: { id: true, identity: { select: { name: true, level: true } } }, orderBy: { identity: { level: "asc" } } })
+      : Promise.resolve([]),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -43,6 +54,31 @@ export default async function MembersPage({
             {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
+        <label className="text-sm">
+          Level
+          <select name="level" defaultValue={level ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
+            <option value="">All levels</option>
+            {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
+          </select>
+        </label>
+        {filterUnits.length > 0 ? (
+          <label className="text-sm">
+            Unit
+            <select name="unit" defaultValue={unit ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
+              <option value="">All permitted units</option>
+              {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        ) : null}
+        {filterFamilies.length > 0 ? (
+          <label className="text-sm">
+            Family
+            <select name="family" defaultValue={family ?? ""} className="mt-1 rounded-md border border-slate-300 p-2 text-sm">
+              <option value="">All permitted families</option>
+              {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.identity.level}L)</option>)}
+            </select>
+          </label>
+        ) : null}
         <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm text-white">Filter</button>
       </form>
 

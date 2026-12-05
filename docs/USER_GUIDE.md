@@ -14,9 +14,15 @@ Provide your name, email, password, phone, gender, campus (GK or Bosso), departm
 - Family: `/families`. Your family follows your cohort. Family membership requires the Family Head's approval. Family reassignment is handled by an authorized administrator, not self-service.
 - Attendance: scan the event's static QR code during the active window, or ask an authorized officer to mark you. Duplicate check-ins are rejected. Your attendance is private.
 
-## Profile and security
+## Profile, settings and security
 
-Update your academic level from your profile. Change your password and review active sessions under Settings → Security. Forgot-password sends a single-use, time-limited link.
+Update your name, phone, department, academic level, location and profile photo under `/settings`. Your email and campus are managed separately. Changing your academic level does not move you to another family automatically; family reassignment requires an authorized administrator.
+
+Choose in-app and email notification preferences under Settings. Essential account and security notices are always delivered. Change your password and review active sessions under Settings → Security. Forgot-password sends a single-use, time-limited link.
+
+## Account deletion
+
+Request account deletion from `/settings`. A request is reviewed by an authorized administrator and is never immediate. You can withdraw a pending request. If approved, your personal details are anonymised, your sessions and memberships end, and required historical records are preserved. You will be signed out.
 
 ## Graduation
 

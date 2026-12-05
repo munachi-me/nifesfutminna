@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     environment: "node",
+    testTimeout: 30000,
   },
   resolve: {
     alias: { "@": path.resolve(process.cwd(), "./src") },

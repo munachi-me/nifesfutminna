@@ -26,10 +26,12 @@ export interface NotifyParams {
  */
 export async function notify(params: NotifyParams): Promise<void> {
   const preference = await prisma.notificationPreference.findUnique({ where: { userId: params.userId } });
-  const inAppEnabled = preference?.inAppEnabled ?? true;
-  const emailEnabled = preference?.emailEnabled ?? true;
+  const essential = params.category === "SECURITY" || params.category === "SYSTEM";
+  const inAppEnabled = (preference?.inAppEnabled ?? true) || essential;
+  const emailEnabled = (preference?.emailEnabled ?? true) || essential;
+  const categoryEnabled = isCategoryEnabled(preference, params.category);
 
-  if (inAppEnabled) {
+  if (inAppEnabled && categoryEnabled) {
     await prisma.notification.create({
       data: {
         userId: params.userId,
@@ -41,7 +43,7 @@ export async function notify(params: NotifyParams): Promise<void> {
     });
   }
 
-  if (params.email && emailEnabled) {
+  if (params.email && emailEnabled && categoryEnabled) {
     const user = await prisma.user.findUnique({
       where: { id: params.userId },
       select: { email: true, name: true },
@@ -59,8 +61,55 @@ export async function notify(params: NotifyParams): Promise<void> {
   }
 }
 
+function isCategoryEnabled(
+  preference: {
+    applicationUpdates: boolean;
+    announcementUpdates: boolean;
+    programUpdates: boolean;
+    attendanceUpdates: boolean;
+    serviceUpdates: boolean;
+  } | null,
+  category: NotificationCategory,
+): boolean {
+  if (!preference) return true;
+  switch (category) {
+    case "MEMBERSHIP":
+      return preference.applicationUpdates;
+    case "ANNOUNCEMENT":
+      return preference.announcementUpdates;
+    case "PROGRAM":
+      return preference.programUpdates;
+    case "SERVICE":
+      return preference.serviceUpdates;
+    case "SECURITY":
+    case "SYSTEM":
+      return true;
+    default:
+      return true;
+  }
+}
+
 export async function notifyMany(params: Omit<NotifyParams, "userId"> & { userIds: string[] }): Promise<void> {
   await Promise.all(params.userIds.map((userId) => notify({ ...params, userId })));
+}
+
+export async function updateNotificationPreferences(
+  userId: string,
+  data: {
+    emailEnabled: boolean;
+    inAppEnabled: boolean;
+    applicationUpdates: boolean;
+    announcementUpdates: boolean;
+    programUpdates: boolean;
+    attendanceUpdates: boolean;
+    serviceUpdates: boolean;
+  },
+): Promise<void> {
+  await prisma.notificationPreference.upsert({
+    where: { userId },
+    update: data,
+    create: { userId, ...data },
+  });
 }
 
 export async function notifyWelcome(params: { userId: string; name: string; email: string }): Promise<void> {

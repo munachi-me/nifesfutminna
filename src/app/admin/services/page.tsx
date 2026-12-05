@@ -1,5 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { Card, EmptyState } from "@/components/ui";
+import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
 import { reviewServiceRequestAction } from "../actions";
 
@@ -12,6 +13,9 @@ export default async function AdminServices({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["services:manage", "services:review"])) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;
+  }
   const { updated, error } = await searchParams;
   const requests = await listServiceRequestsForActor(actor);
 

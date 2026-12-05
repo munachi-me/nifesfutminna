@@ -1,7 +1,7 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { can } from "@/lib/rbac/authorize";
+import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "../actions";
 
@@ -12,6 +12,9 @@ export default async function LeadershipPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["leadership:manage"]) && !can(actor, "system:manage", {})) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have leadership management access.</p>;
+  }
   const { assigned, updated, reconciled, error } = await searchParams;
 
   const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
@@ -31,7 +34,11 @@ export default async function LeadershipPage({
     })),
   );
   const fybTags = await prisma.userTag.findMany({
-    where: { tag: { key: "FYB_CORD" }, effectiveUntil: null },
+    where: {
+      tag: { key: "FYB_CORD" },
+      effectiveUntil: null,
+      ...(can(actor, "system:manage", {}) ? {} : { campusId: { in: visibleCampuses.map((campus) => campus.id) } }),
+    },
     include: { user: { select: { name: true } }, family: { include: { identity: true, campus: true } } },
   });
 

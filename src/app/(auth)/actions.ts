@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db/client";
 import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
 import { uploadFile } from "@/modules/files/files.service";
 
+
 function value(form: FormData, key: string): string {
   return String(form.get(key) ?? "").trim();
 }
@@ -101,12 +102,26 @@ export async function registerAction(form: FormData) {
 export async function loginAction(form: FormData) {
   const email = value(form, "email").toLowerCase();
   const password = value(form, "password");
+  let userId: string | null = null;
   try {
-    await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
+    const result = await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
+    userId = result.user?.id ?? null;
   } catch {
     redirect("/login?error=INVALID_CREDENTIALS");
   }
-  redirect("/dashboard");
+  const now = new Date();
+  const adminAssignment = userId
+    ? await prisma.roleAssignment.findFirst({
+        where: {
+          userId,
+          effectiveFrom: { lte: now },
+          OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+          role: { rolePerms: { some: {} } },
+        },
+        select: { id: true },
+      })
+    : null;
+  redirect(adminAssignment ? "/admin" : "/dashboard");
 }
 
 export async function logoutAction() {

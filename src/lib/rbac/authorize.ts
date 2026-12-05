@@ -92,6 +92,115 @@ export function hasAnyAssignment(actor: Actor | null | undefined, now: Date = ne
   return actor.assignments.some((a) => isEffective(a, now));
 }
 
+/**
+ * True when the actor can enter the administration area. A general MEMBER
+ * assignment carries no permissions and must not reveal admin navigation.
+ */
+export function hasAdminAccess(actor: Actor | null | undefined, now: Date = new Date()): boolean {
+  if (!actor || actor.status !== "ACTIVE") return false;
+  return actor.assignments.some((a) => isEffective(a, now) && a.permissions.length > 0);
+}
+
+/** True when a live assignment carries one of the supplied permissions. */
+export function hasPermissionAssignment(
+  actor: Actor | null | undefined,
+  permissions: readonly PermissionKey[],
+  now: Date = new Date(),
+): boolean {
+  if (!actor || actor.status !== "ACTIVE") return false;
+  return actor.assignments.some(
+    (a) => isEffective(a, now) && a.permissions.some((permission) => permissions.includes(permission)),
+  );
+}
+
+/** Campus IDs explicitly granted for a campus-scoped permission. */
+export function campusIdsFor(
+  actor: Actor | null | undefined,
+  permissions: readonly PermissionKey[],
+  now: Date = new Date(),
+): string[] {
+  if (!actor) return [];
+  return [
+    ...new Set(
+      actor.assignments
+        .filter(
+          (a) =>
+            a.scopeType === "CAMPUS" &&
+            a.campusId &&
+            isEffective(a, now) &&
+            a.permissions.some((permission) => permissions.includes(permission)),
+        )
+        .map((a) => a.campusId as string),
+    ),
+  ];
+}
+
+/** Unit IDs explicitly granted for a unit-scoped permission. */
+export function unitIdsFor(
+  actor: Actor | null | undefined,
+  permissions: readonly PermissionKey[],
+  now: Date = new Date(),
+): string[] {
+  if (!actor) return [];
+  return [
+    ...new Set(
+      actor.assignments
+        .filter(
+          (a) =>
+            a.scopeType === "UNIT" &&
+            a.unitId &&
+            isEffective(a, now) &&
+            a.permissions.some((permission) => permissions.includes(permission)),
+        )
+        .map((a) => a.unitId as string),
+    ),
+  ];
+}
+
+/** Family IDs explicitly granted for a family-scoped permission. */
+export function familyIdsFor(
+  actor: Actor | null | undefined,
+  permissions: readonly PermissionKey[],
+  now: Date = new Date(),
+): string[] {
+  if (!actor) return [];
+  return [
+    ...new Set(
+      actor.assignments
+        .filter(
+          (a) =>
+            a.scopeType === "FAMILY" &&
+            a.familyId &&
+            isEffective(a, now) &&
+            a.permissions.some((permission) => permissions.includes(permission)),
+        )
+        .map((a) => a.familyId as string),
+    ),
+  ];
+}
+
+/** DCG group IDs explicitly granted for a DCG-scoped permission. */
+export function dcgGroupIdsFor(
+  actor: Actor | null | undefined,
+  permissions: readonly PermissionKey[],
+  now: Date = new Date(),
+): string[] {
+  if (!actor) return [];
+  return [
+    ...new Set(
+      actor.assignments
+        .filter(
+          (a) =>
+            a.scopeType === "DCG" &&
+            a.dcgGroupId &&
+            isEffective(a, now) &&
+            a.permissions.some((permission) => permissions.includes(permission)),
+        )
+        .map((a) => a.dcgGroupId as string),
+    ),
+  ];
+}
+
 /** Permission helper for a member record: resolves campus and gender together. */
 export function canReadMember(
   actor: Actor | null | undefined,
