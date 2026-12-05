@@ -5,6 +5,7 @@ import { listMembers, memberVisibility } from "@/modules/members/member.service"
 import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "@/app/admin/actions";
 import Link from "next/link";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function MembersPage({
   searchParams,
@@ -62,7 +63,12 @@ export default async function MembersPage({
         eyebrow="People"
         title="Members"
         description="Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records."
-        actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ExportLinks type="members" params={{ q, campus, unit, family, level }} />
+            <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>
+          </div>
+        }
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 

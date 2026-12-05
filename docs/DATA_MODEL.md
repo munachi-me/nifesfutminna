@@ -10,7 +10,7 @@
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
 - `Tag`, `UserTag` — designations such as President or FYB Cord. Identification only.
 - `SecurityEvent`, `AccountStatusHistory`, `ProfileChangeHistory`.
-- `AccountDeletionRequest` — member request, decision status (`PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`), reviewer and decision note.
+- `AccountDeletionRequest` — member request, decision status (`PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`), reviewer, decision note and `cleanupCompletedAt`. `User.anonymizedAt` marks irreversible anonymisation.
 
 ## Organization
 
@@ -28,8 +28,18 @@
 
 - `Program` — campus/unit/family/DCG scope, free-text title, status, schedule, capacity.
 - `ProgramRegistration`.
-- `Announcement` — audience (`PUBLIC`, `ALL_MEMBERS`, `BOTH_CAMPUSES`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), free-text title/content, pinned, expiry, publication status, attachments.
+- `Announcement` — audience (`PUBLIC`, `ALL_MEMBERS`, `BOTH_CAMPUSES`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), free-text title/content, pinned, expiry, publication status, attachments and an optional one-to-one `programId`. Rich text is stored sanitized; rendering sanitizes legacy rows again.
+- `StoredFile` — provider key, resource type, format, MIME type, size, checksum, owner/uploader, campus/unit/family scope, linked program/announcement, public/private visibility and category. Audio and video are not accepted.
 - Cardinal Programs are stored as a `SystemSetting` reference list, not an enum.
+
+## Storage, cleanup and notifications
+
+- `FileAccessAudit` — file, actor, granted/denied and reason.
+- `AssetDeletionJob` — durable provider deletion job with resource type, visibility, attempts, status (`PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`, `SKIPPED`), retry time and error.
+- `StorageUsageSnapshot` — provider usage, bandwidth, transformations and credits.
+- `EmailDeliveryRecord` — recipient, template, category, related user/entity, dedupe key, provider acceptance, attempts, status, retry time, error and scrubbed body fields.
+- `Notification` — in-app recipient, title, body, category, link and read state.
+- `AdminAlert` — category, severity, message and acknowledgement.
 
 ## Attendance
 

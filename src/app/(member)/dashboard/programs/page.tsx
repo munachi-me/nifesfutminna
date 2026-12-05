@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -62,7 +63,7 @@ export default async function MemberPrograms({
               {program.startsAt.toISOString().slice(0, 16).replace("T", " ")}
               {program.venue ? ` · ${program.venue}` : ""}
             </p>
-            {program.description ? <p className="mt-1 text-sm text-slate-700">{program.description}</p> : null}
+            {program.description ? <p className="mt-1 line-clamp-3 text-sm text-slate-700">{richTextToPlainText(program.description, 320)}</p> : null}
             <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
               <span>{program.visibility === "PUBLIC" ? "Public" : "Members"}</span>
               {program.capacity != null ? <span>{program._count.registrations}/{program.capacity} registered</span> : null}

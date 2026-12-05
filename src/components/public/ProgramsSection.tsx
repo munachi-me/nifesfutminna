@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { Container } from "./Container";
 import { CARDINAL_PROGRAMS } from "@/content/site";
@@ -24,7 +25,7 @@ export function ProgramsSection() {
           {CARDINAL_PROGRAMS.slice(0, 6).map((program) => (
             <article key={program.title} className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(23,22,46,0.04)]">
               <h3 className="font-display text-xl text-[#17162e]">{program.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#625b6d]">{program.body}</p>
+              <p className="mt-2 text-sm leading-6 text-[#625b6d]">{richTextToPlainText(program.body, 260)}</p>
             </article>
           ))}
         </div>

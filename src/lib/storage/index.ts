@@ -42,6 +42,30 @@ export function validateUpload(mimeType: string, sizeBytes: number): UploadValid
   return { ok: true, kind };
 }
 
+/** Magic-byte check: a client-supplied MIME type alone is not trustworthy. */
+export function hasValidFileSignature(mimeType: string, content: Uint8Array): boolean {
+  const startsWith = (...bytes: number[]) => bytes.every((byte, index) => content[index] === byte);
+  const ascii = (offset: number, text: string) =>
+    [...text].every((character, index) => content[offset + index] === character.charCodeAt(0));
+
+  switch (mimeType) {
+    case "image/jpeg":
+      return startsWith(0xff, 0xd8, 0xff);
+    case "image/png":
+      return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/webp":
+      return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "application/pdf":
+      return ascii(0, "%PDF-");
+    case "application/msword":
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      // OLE compound document or ZIP container (DOCX).
+      return startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1) || startsWith(0x50, 0x4b, 0x03, 0x04);
+    default:
+      return false;
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
   // Single provider today. Add a new implementation and select it here.
   return cloudinaryProvider;

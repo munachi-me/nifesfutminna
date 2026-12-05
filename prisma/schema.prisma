@@ -49,6 +49,7 @@ model User {
   status        UserStatus @default(ACTIVE)
   isGraduate    Boolean    @default(false)
   photoFileId   String?    @unique
+  anonymizedAt  DateTime?
 
   campus                   Campus?                       @relation(fields: [campusId], references: [id])
   photoFile                StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
@@ -181,21 +182,62 @@ enum AccountDeletionStatus {
 // Member-initiated, administrator-approved account deletion. The User row is
 // anonymised on approval so attendance and operational history keep integrity.
 model AccountDeletionRequest {
-  id           String                @id @default(cuid())
-  userId       String
-  reason       String?
-  status       AccountDeletionStatus @default(PENDING)
-  requestedAt  DateTime              @default(now())
-  decidedById  String?
-  decidedAt    DateTime?
-  decisionNote String?
-  updatedAt    DateTime              @updatedAt
+  id                 String                @id @default(cuid())
+  userId             String
+  reason             String?
+  status             AccountDeletionStatus @default(PENDING)
+  requestedAt        DateTime              @default(now())
+  decidedById        String?
+  decidedAt          DateTime?
+  decisionNote       String?
+  cleanupCompletedAt DateTime?
+  updatedAt          DateTime              @updatedAt
 
-  user      User  @relation("AccountDeletionRequester", fields: [userId], references: [id], onDelete: Cascade)
-  decidedBy User? @relation("AccountDeletionReviewer", fields: [decidedById], references: [id])
+  user              User               @relation("AccountDeletionRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy         User?              @relation("AccountDeletionReviewer", fields: [decidedById], references: [id])
+  assetDeletionJobs AssetDeletionJob[]
 
   @@index([userId, status])
   @@index([status, requestedAt])
+}
+
+enum AssetDeletionStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+// Durable, retry-safe Cloudinary cleanup. A StoredFile row is only removed
+// after the provider confirms deletion, so a database delete cannot silently
+// orphan a remote asset.
+model AssetDeletionJob {
+  id            String               @id @default(cuid())
+  storedFileId  String?              @unique
+  storageKey    String
+  resourceType  String               @default("image")
+  visibility    StoredFileVisibility @default(PRIVATE)
+  originalName  String
+  category      String
+  ownerId       String?
+  requestId     String?
+  reason        String
+  status        AssetDeletionStatus  @default(PENDING)
+  attempts      Int                  @default(0)
+  lastError     String?
+  requestedById String?
+  requestedAt   DateTime             @default(now())
+  lastAttemptAt DateTime?
+  nextRetryAt   DateTime?
+  completedAt   DateTime?
+
+  storedFile StoredFile?             @relation(fields: [storedFileId], references: [id], onDelete: SetNull)
+  request    AccountDeletionRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextRetryAt])
+  @@index([ownerId])
+  @@index([requestId])
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +652,7 @@ model Program {
   registrations      ProgramRegistration[]
   attendanceSessions AttendanceSession[]
   files              StoredFile[]
+  announcement       Announcement?
 
   @@index([campusId, startsAt])
   @@index([scope, status])
@@ -651,6 +694,7 @@ model Announcement {
   unitId      String?
   familyId    String?
   dcgGroupId  String?
+  programId   String?              @unique
   isPinned    Boolean              @default(false)
   expiresAt   DateTime?
   status      PublicationStatus    @default(DRAFT)
@@ -662,10 +706,12 @@ model Announcement {
   unit     Unit?         @relation(fields: [unitId], references: [id])
   family   CampusFamily? @relation(fields: [familyId], references: [id])
   dcgGroup DcgGroup?     @relation(fields: [dcgGroupId], references: [id])
+  program  Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
   files    StoredFile[]
 
   @@index([audience, status])
   @@index([campusId])
+  @@index([programId])
 }
 
 // ---------------------------------------------------------------------------
@@ -863,14 +909,15 @@ model StoredFile {
   uploadStatus    String               @default("COMPLETED")
   createdAt       DateTime             @default(now())
 
-  owner        User?             @relation("OwnedFiles", fields: [ownerId], references: [id])
-  uploadedBy   User?             @relation("UploadedFiles", fields: [uploadedById], references: [id])
-  campus       Campus?           @relation(fields: [scopeCampusId], references: [id])
-  unit         Unit?             @relation(fields: [scopeUnitId], references: [id])
-  program      Program?          @relation(fields: [programId], references: [id])
-  announcement Announcement?     @relation(fields: [announcementId], references: [id])
+  owner        User?              @relation("OwnedFiles", fields: [ownerId], references: [id])
+  uploadedBy   User?              @relation("UploadedFiles", fields: [uploadedById], references: [id])
+  campus       Campus?            @relation(fields: [scopeCampusId], references: [id])
+  unit         Unit?              @relation(fields: [scopeUnitId], references: [id])
+  program      Program?           @relation(fields: [programId], references: [id])
+  announcement Announcement?      @relation(fields: [announcementId], references: [id])
   accessAudits FileAccessAudit[]
-  photoOf      User?             @relation("UserPhoto")
+  photoOf      User?              @relation("UserPhoto")
+  deletionJobs AssetDeletionJob[]
 
   @@index([category])
   @@index([scopeCampusId])
@@ -934,18 +981,33 @@ model NotificationPreference {
 }
 
 model EmailDeliveryRecord {
-  id         String   @id @default(cuid())
-  toEmail    String
-  template   String
-  provider   String   @default("gmail-smtp")
-  providerId String?
-  attempts   Int      @default(1)
-  status     String // SENT | FAILED | SKIPPED
-  error      String?
-  createdAt  DateTime @default(now())
+  id            String    @id @default(cuid())
+  toEmail       String
+  subject       String?
+  template      String
+  category      String?
+  relatedUserId String?
+  entityType    String?
+  entityId      String?
+  dedupeKey     String?   @unique
+  provider      String    @default("gmail-smtp")
+  providerId    String?
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(5)
+  status        String    @default("QUEUED") // QUEUED | SENDING | SENT | FAILED | RETRYING | SKIPPED
+  acceptedAt    DateTime?
+  lastAttemptAt DateTime?
+  nextRetryAt   DateTime?
+  error         String?
+  textBody      String?
+  htmlBody      String?
+  queuedAt      DateTime  @default(now())
+  createdAt     DateTime  @default(now())
 
   @@index([status])
   @@index([createdAt])
+  @@index([toEmail])
+  @@index([template])
 }
 
 // ---------------------------------------------------------------------------

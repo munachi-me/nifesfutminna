@@ -2,6 +2,13 @@ import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
+import { hasMeaningfulContent, sanitizeRichText } from "@/lib/content/rich-text";
+import { notifyAudience } from "@/modules/announcements/announcement.service";
+import {
+  canPublishAnnouncement,
+  validateAnnouncementScope,
+  type AnnouncementAudience,
+} from "@/modules/announcements/announcement.rules";
 
 export type ProgramScope = "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
 
@@ -21,6 +28,11 @@ export interface CreateProgramInput {
   capacity?: number;
   requiresRegistration?: boolean;
   visibility?: "PUBLIC" | "MEMBERS";
+  createLinkedAnnouncement?: boolean;
+  publishLinkedAnnouncement?: boolean;
+  announcementAudience?: AnnouncementAudience;
+  announcementTitle?: string;
+  announcementBody?: string;
 }
 
 async function resolveScope(data: CreateProgramInput): Promise<
@@ -76,35 +88,94 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
   if (!resolved.ok) return { ok: false as const, reason: resolved.reason };
   if (!canManageScope(actor, resolved.scope, data.scope)) return { ok: false as const, reason: "FORBIDDEN" };
 
-  const program = await prisma.program.create({
-    data: {
-      title: data.title.trim(),
-      description: data.description,
-      scope: data.scope,
+  const linkedAudience = data.announcementAudience ?? defaultAnnouncementAudience(data.scope);
+  const announcementBody = sanitizeRichText(
+    data.announcementBody?.trim() || data.description?.trim() || data.title.trim(),
+  );
+  if (data.createLinkedAnnouncement) {
+    if (!hasMeaningfulContent(announcementBody)) return { ok: false as const, reason: "ANNOUNCEMENT_BODY_REQUIRED" };
+    const announcementScope = {
+      audience: linkedAudience,
       campusId: resolved.campusId,
-      unitId: data.unitId,
-      familyId: data.familyId,
-      dcgGroupId: data.dcgGroupId,
-      startsAt: data.startsAt,
-      endsAt: data.endsAt,
-      venue: data.venue,
-      isRecurring: data.isRecurring ?? false,
-      recurrenceRule: data.recurrenceRule,
-      capacity: data.capacity,
-      requiresRegistration: data.requiresRegistration ?? false,
-      visibility: data.visibility ?? "MEMBERS",
-      status: "SCHEDULED",
-      createdById: actorUserId(actor),
-    },
+      unitId: data.scope === "UNIT" ? (data.unitId ?? null) : null,
+      familyId: data.scope === "FAMILY" ? (data.familyId ?? null) : null,
+      dcgGroupId: data.scope === "DCG" ? (data.dcgGroupId ?? null) : null,
+      status: data.publishLinkedAnnouncement ? ("PUBLISHED" as const) : ("DRAFT" as const),
+      expiresAt: data.endsAt ?? null,
+    };
+    const scopeError = validateAnnouncementScope(announcementScope);
+    if (scopeError) return { ok: false as const, reason: scopeError };
+    if (!canPublishAnnouncement(actor, announcementScope)) return { ok: false as const, reason: "ANNOUNCEMENT_FORBIDDEN" };
+  }
+
+  const { program, announcementId } = await prisma.$transaction(async (tx) => {
+    const created = await tx.program.create({
+      data: {
+        title: data.title.trim(),
+        description: data.description ? sanitizeRichText(data.description) : null,
+        scope: data.scope,
+        campusId: resolved.campusId,
+        unitId: data.scope === "UNIT" ? data.unitId : null,
+        familyId: data.scope === "FAMILY" ? data.familyId : null,
+        dcgGroupId: data.scope === "DCG" ? data.dcgGroupId : null,
+        startsAt: data.startsAt,
+        endsAt: data.endsAt,
+        venue: data.venue,
+        isRecurring: data.isRecurring ?? false,
+        recurrenceRule: data.recurrenceRule,
+        capacity: data.capacity,
+        requiresRegistration: data.requiresRegistration ?? false,
+        visibility: data.visibility ?? "MEMBERS",
+        status: "SCHEDULED",
+        createdById: actorUserId(actor),
+      },
+    });
+    let linkedAnnouncementId: string | null = null;
+    if (data.createLinkedAnnouncement) {
+      const announcement = await tx.announcement.create({
+        data: {
+          title: data.announcementTitle?.trim() || created.title,
+          body: announcementBody,
+          audience: linkedAudience,
+          campusId: resolved.campusId,
+          unitId: data.scope === "UNIT" ? (data.unitId ?? null) : null,
+          familyId: data.scope === "FAMILY" ? (data.familyId ?? null) : null,
+          dcgGroupId: data.scope === "DCG" ? (data.dcgGroupId ?? null) : null,
+          programId: created.id,
+          expiresAt: data.endsAt ?? null,
+          status: data.publishLinkedAnnouncement ? "PUBLISHED" : "DRAFT",
+          createdById: actorUserId(actor),
+        },
+      });
+      linkedAnnouncementId = announcement.id;
+    }
+    return { program: created, announcementId: linkedAnnouncementId };
   });
+
   await recordAudit({
     ...actorAuditFields(actor),
     action: "program.create",
     entityType: "Program",
     entityId: program.id,
-    after: { title: program.title, scope: program.scope },
+    after: { title: program.title, scope: program.scope, announcementId },
   });
-  return { ok: true as const, programId: program.id };
+  if (announcementId && data.publishLinkedAnnouncement) {
+    await notifyAudience(announcementId).catch(() => undefined);
+  }
+  return { ok: true as const, programId: program.id, announcementId };
+}
+
+function defaultAnnouncementAudience(scope: ProgramScope): AnnouncementAudience {
+  switch (scope) {
+    case "UNIT":
+      return "UNIT";
+    case "FAMILY":
+      return "FAMILY";
+    case "DCG":
+      return "DCG";
+    default:
+      return "CAMPUS";
+  }
 }
 
 
@@ -127,24 +198,37 @@ export async function updateProgram(actor: Actor, programId: string, data: Updat
   }
   const program = await prisma.program.findUnique({
     where: { id: programId },
-    include: { unit: true, family: true, dcgGroup: true },
+    include: { unit: true, family: true, dcgGroup: true, announcement: true },
   });
   if (!program) return { ok: false as const, reason: "NOT_FOUND" };
   const scope = programScope(program);
   if (!canManageScope(actor, scope, program.scope as ProgramScope)) return { ok: false as const, reason: "FORBIDDEN" };
 
-  const updated = await prisma.program.update({
-    where: { id: programId },
-    data: {
-      title: data.title.trim(),
-      description: data.description ?? null,
-      startsAt: data.startsAt,
-      endsAt: data.endsAt ?? null,
-      venue: data.venue ?? null,
-      capacity: data.capacity ?? null,
-      requiresRegistration: data.requiresRegistration ?? false,
-      visibility: data.visibility ?? "MEMBERS",
-    },
+  const description = data.description ? sanitizeRichText(data.description) : null;
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.program.update({
+      where: { id: programId },
+      data: {
+        title: data.title.trim(),
+        description,
+        startsAt: data.startsAt,
+        endsAt: data.endsAt ?? null,
+        venue: data.venue ?? null,
+        capacity: data.capacity ?? null,
+        requiresRegistration: data.requiresRegistration ?? false,
+        visibility: data.visibility ?? "MEMBERS",
+      },
+    });
+    if (program.announcement) {
+      await tx.announcement.update({
+        where: { id: program.announcement.id },
+        data: {
+          title: row.title,
+          ...(description ? { body: description } : {}),
+        },
+      });
+    }
+    return row;
   });
   await recordAudit({
     ...actorAuditFields(actor),

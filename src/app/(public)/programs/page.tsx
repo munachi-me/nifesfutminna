@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -73,7 +74,7 @@ export default async function PublicPrograms() {
                   </div>
                   <div>
                     <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
-                    {program.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5661]">{program.description}</p> : null}
+                    {program.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5661]">{richTextToPlainText(program.description, 500)}</p> : null}
                     <p className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6c6570]">
                       {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES"} · {program.scope.toLowerCase()}
                     </p>
@@ -105,7 +106,7 @@ export default async function PublicPrograms() {
                   <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</span>
                   <span className="ml-auto text-[#c2186f] transition group-open:rotate-45" aria-hidden>+</span>
                 </summary>
-                <p className="mt-3 pl-8 text-sm leading-6 text-[#5c5661]">{program.body}</p>
+                <p className="mt-3 pl-8 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(program.body, 600)}</p>
               </details>
             ))}
           </div>

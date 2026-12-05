@@ -6,11 +6,14 @@ import { can, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
   getStorageProvider,
+  hasValidFileSignature,
   isStorageConfigured,
   sanitizeFileName,
   validateUpload,
   type StorageProvider,
 } from "@/lib/storage";
+import { processAssetDeletionJobs } from "./asset-cleanup.service";
+import { canViewAnnouncement, type AnnouncementAudience, type ViewerContext } from "@/modules/announcements/announcement.rules";
 
 export { validateUpload, configuredLimits, formatBytes } from "@/lib/storage";
 
@@ -31,6 +34,7 @@ export interface UploadFileParams {
 export async function uploadFile(params: UploadFileParams): Promise<{ id: string }> {
   const validation = validateUpload(params.mimeType, params.content.byteLength);
   if (!validation.ok) throw new Error(validation.reason);
+  if (!hasValidFileSignature(params.mimeType, params.content)) throw new Error("FILE_SIGNATURE_MISMATCH");
   if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
 
   const scope = params.scope ?? {};
@@ -81,18 +85,90 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
   return { id: file.id };
 }
 
+async function memberViewer(userId: string): Promise<ViewerContext | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      unitMemberships: { where: { status: "ACTIVE" } },
+      familyMemberships: { where: { status: "ACTIVE" } },
+      dcgMemberships: true,
+    },
+  });
+  if (!user) return null;
+  return {
+    userId: user.id,
+    status: user.status,
+    campusId: user.campusId,
+    unitIds: user.unitMemberships.map((membership) => membership.unitId),
+    familyIds: user.familyMemberships.map((membership) => membership.familyId),
+    dcgGroupIds: user.dcgMemberships.map((membership) => membership.dcgGroupId),
+  };
+}
+
+/**
+ * Audience-scoped content can be read by the members who can see it, even
+ * without an administrative permission. Draft and archived content stays
+ * restricted to administrators.
+ */
+async function canMemberReadContentFile(
+  actor: Actor,
+  file: { announcementId: string | null; programId: string | null },
+): Promise<boolean> {
+  if (file.announcementId) {
+    const [announcement, viewer] = await Promise.all([
+      prisma.announcement.findUnique({ where: { id: file.announcementId } }),
+      memberViewer(actor.id),
+    ]);
+    return Boolean(announcement && canViewAnnouncement(viewer, {
+      audience: announcement.audience as AnnouncementAudience,
+      campusId: announcement.campusId,
+      unitId: announcement.unitId,
+      familyId: announcement.familyId,
+      dcgGroupId: announcement.dcgGroupId,
+      status: announcement.status,
+      expiresAt: announcement.expiresAt,
+    }));
+  }
+
+  if (file.programId) {
+    const [program, viewer] = await Promise.all([
+      prisma.program.findUnique({ where: { id: file.programId } }),
+      memberViewer(actor.id),
+    ]);
+    if (!program || program.status === "DRAFT" || viewer?.status !== "ACTIVE") return false;
+    switch (program.scope) {
+      case "CAMPUS":
+        return Boolean(viewer.campusId && viewer.campusId === program.campusId);
+      case "UNIT":
+        return Boolean(program.unitId && viewer.unitIds?.includes(program.unitId));
+      case "FAMILY":
+        return Boolean(program.familyId && viewer.familyIds?.includes(program.familyId));
+      case "DCG":
+        return Boolean(program.dcgGroupId && viewer.dcgGroupIds?.includes(program.dcgGroupId));
+      default:
+        return false;
+    }
+  }
+
+  return false;
+}
+
 /** Authorization-gated retrieval. Private content is streamed by the server. */
 export async function retrieveFile(fileId: string, actor: Actor | null): Promise<Response> {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
   if (!file) return new Response("Not found", { status: 404 });
 
-  const decision = canAccessFile(actor, {
+  let decision = canAccessFile(actor, {
     visibility: file.visibility,
     ownerId: file.ownerId,
     scopeCampusId: file.scopeCampusId,
     scopeUnitId: file.scopeUnitId,
     scopeFamilyId: file.scopeFamilyId,
   });
+  if (!decision.granted && actor && (file.announcementId || file.programId)) {
+    const audienceGranted = await canMemberReadContentFile(actor, file);
+    if (audienceGranted) decision = { granted: true };
+  }
 
   await prisma.fileAccessAudit
     .create({
@@ -128,7 +204,7 @@ export async function retrieveFile(fileId: string, actor: Actor | null): Promise
   });
 }
 
-export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string }> {
+export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string; jobId?: string }> {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
   if (!file) return { ok: false, reason: "NOT_FOUND" };
   const isOwner = file.ownerId === actor.id;
@@ -138,21 +214,45 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: bo
     familyId: file.scopeFamilyId,
   });
   if (!isOwner && !scoped) return { ok: false, reason: "FORBIDDEN" };
+  if (!isStorageConfigured()) return { ok: false, reason: "STORAGE_NOT_CONFIGURED" };
 
-  if (isStorageConfigured()) {
-    await getStorageProvider()
-      .delete(file.storageKey, file.resourceType as "image" | "raw", file.visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE")
-      .catch(() => undefined);
+  const job = await prisma.assetDeletionJob.upsert({
+    where: { storedFileId: file.id },
+    update: {
+      status: "PENDING",
+      reason: "manual-delete",
+      lastError: null,
+      nextRetryAt: null,
+      requestedById: actorUserId(actor),
+    },
+    create: {
+      storedFileId: file.id,
+      storageKey: file.storageKey,
+      resourceType: file.resourceType,
+      visibility: file.visibility,
+      originalName: file.originalName,
+      category: file.category,
+      ownerId: file.ownerId,
+      reason: "manual-delete",
+      requestedById: actorUserId(actor),
+    },
+  });
+
+  const result = await processAssetDeletionJobs(actor, [job.id]);
+  if (result.succeeded === 0) {
+    const failed = await prisma.assetDeletionJob.findUnique({ where: { id: job.id } });
+    return { ok: false, reason: failed?.lastError ?? "STORAGE_DELETE_FAILED", jobId: job.id };
   }
-  await prisma.storedFile.delete({ where: { id: file.id } });
+
   await recordAudit({
     ...actorAuditFields(actor),
     action: "file.delete",
     entityType: "StoredFile",
     entityId: file.id,
     before: { key: file.storageKey, category: file.category },
+    after: { deletionJobId: job.id },
   });
-  return { ok: true };
+  return { ok: true, jobId: job.id };
 }
 
 export async function recordStorageUsage(): Promise<void> {

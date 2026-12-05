@@ -38,12 +38,26 @@ The seed is idempotent and never creates fake members.
 - `src/app/(auth)` — login, registration, password reset.
 - `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
 - `src/components/dashboard` — shared member/admin shell, theme toggle and icon set. The authenticated UI supports light/dark themes; see `docs/UI_AND_THEMING.md`.
-- `src/app/admin` — administrator login plus the protected unified administration area, scoped by permissions rather than route hiding: campus, members, applications, units, families, leadership, DCG, programs, announcements, attendance, services, deletion requests, audit, settings and system.
+- `src/app/admin` — administrator login plus the protected unified administration area, scoped by permissions rather than route hiding: campus, members, deleted accounts, applications, units, families, leadership, DCG, programs, announcements, attendance, services, reports, audit, settings and system.
+- `src/modules/reports` — server-side dataset builders and real CSV, Excel and PDF renderers. Every export reuses the same scope checks as the corresponding admin page and writes an audit event.
+- `src/modules/files/asset-cleanup.service.ts` — durable Cloudinary deletion jobs, retry backoff, account-deletion asset selection and orphan detection.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
-- `src/modules` — membership, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications and audit services.
+- `src/modules` — membership, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
+- `src/lib/content` + `src/components/content` — sanitized rich-text storage, rendering and the announcement/program composer.
 - `prisma/schema.prisma` — data model; `prisma/migrations` — committed migration history.
+
+## Platform management, publishing and reporting
+
+- `/admin/system` is the Super Administrator control centre. It links to scoped role and access review, files, email delivery, notification history, cleanup and health, deleted accounts, reports and maintenance.
+- Programs are operational records. A program can optionally create one linked announcement; the announcement keeps its own publication status while the program keeps its schedule and attendance.
+- Announcements and programs accept free-text titles and sanitized rich text. `sanitize-html` uses an explicit allow-list; untrusted legacy rows are sanitized again at render time.
+- Attachments are validated by MIME type and size, compressed by Cloudinary delivery transformations and stored as `StoredFile` metadata. Audio and video are rejected.
+- Attendance sessions can be closed or reopened by an authorised administrator. Reopening and closing are audited. The QR token remains static for the whole session.
+- Account deletion approves in three steps: queue personal assets, anonymise the account, then process Cloudinary deletion jobs. Organisational attachments and scoped documents are retained. Email delivery payloads and audit samples are scrubbed of personal identifiers.
+- Reports export CSV, XLSX and PDF with real generated files, formula-injection neutralisation, masked or permission-gated contact data and a maximum row guard.
+- See `docs/REPORTING_AND_EXPORTS.md` and `docs/PLATFORM_MANAGEMENT.md` for operational details.
 
 ## Product rules that must not regress
 

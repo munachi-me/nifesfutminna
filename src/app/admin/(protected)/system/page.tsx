@@ -23,6 +23,8 @@ export default async function SystemOverviewPage() {
     failedEmail,
     alerts,
     recentAudit,
+    failedCleanup,
+    anonymisedAccounts,
   ] = await Promise.all([
     prisma.user.count({ where: { status: "ACTIVE" } }),
     prisma.campus.findMany({ include: { _count: { select: { members: true, units: true, campusFamilies: true } } }, orderBy: { name: "asc" } }),
@@ -37,6 +39,8 @@ export default async function SystemOverviewPage() {
     prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
     prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
+    prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
+    prisma.user.count({ where: { anonymizedAt: { not: null } } }),
   ]);
 
   return (
@@ -53,6 +57,8 @@ export default async function SystemOverviewPage() {
         <Stat label="Active assignments" value={activeAssignments} hint="Live administrative roles" />
         <Stat label="Pending applications" value={pendingApplications} hint="Unit and family requests" />
         <Stat label="Pending deletions" value={pendingDeletion} hint="Awaiting review" />
+        <Stat label="Cleanup failures" value={failedCleanup} hint="Cloudinary deletions requiring retry" />
+        <Stat label="Anonymised accounts" value={anonymisedAccounts} hint="Retained only for historical references" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -98,6 +104,7 @@ export default async function SystemOverviewPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link href="/admin/system/storage" className="btn-secondary">Storage</Link>
                 <Link href="/admin/system/email" className="btn-secondary">Email</Link>
+                <Link href="/admin/system/cleanup" className="btn-secondary">Cleanup</Link>
                 <Link href="/admin/system/alerts" className="btn-secondary">Alerts</Link>
               </div>
             </Card>
@@ -128,7 +135,10 @@ export default async function SystemOverviewPage() {
                 ["Access review", "/admin/system/access", "Review active assignments"],
                 ["Storage", "/admin/system/storage", "Usage and recent files"],
                 ["Email delivery", "/admin/system/email", "Provider and delivery records"],
-                ["Maintenance", "/admin/system/maintenance", "Reconciliation and snapshots"],
+                ["Cleanup & health", "/admin/system/cleanup", "Deletion jobs and reconciliation"],
+                ["Reports & exports", "/admin/reports", "Scoped CSV, Excel and PDF reports"],
+                ["Deleted accounts", "/admin/deleted-accounts", "Anonymised historical records"],
+                ["Maintenance", "/admin/system/maintenance", "Snapshots and scheduled tasks"],
               ] as const).map(([label, href, hint]) => (
                 <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>

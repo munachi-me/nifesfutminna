@@ -26,13 +26,16 @@ import {
   correctRecord,
   markManually,
   openSession,
+  reopenSession,
 } from "@/modules/attendance/attendance.service";
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
 import { createDcgGroup, updateDcgGroup } from "@/modules/dcg/dcg.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
-import { recordStorageUsage } from "@/modules/files/files.service";
+import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
+import { retryAssetDeletionJobs } from "@/modules/files/asset-cleanup.service";
+import { retryEmailDelivery } from "@/modules/notifications/services/email.service";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { actorAuditFields } from "@/lib/rbac/actor";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
@@ -204,6 +207,7 @@ export async function createProgramAction(form: FormData) {
   const startsAt = new Date(value(form, "startsAt"));
   const endsAtRaw = optional(form, "endsAt");
   const scope = value(form, "scope") as "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+  const visibility = value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS";
   const result = await createProgram(actor, {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
@@ -217,10 +221,58 @@ export async function createProgramAction(form: FormData) {
     venue: optional(form, "venue") ?? undefined,
     requiresRegistration: value(form, "requiresRegistration") === "on",
     capacity: optional(form, "capacity") ? Number(value(form, "capacity")) : undefined,
-    visibility: value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS",
+    visibility,
+    createLinkedAnnouncement: value(form, "createLinkedAnnouncement") === "on",
+    publishLinkedAnnouncement: value(form, "publishLinkedAnnouncement") === "on",
+    announcementTitle: optional(form, "announcementTitle") ?? undefined,
+    announcementBody: optional(form, "announcementBody") ?? undefined,
+    announcementAudience: (optional(form, "announcementAudience") as AnnouncementAudience | null) ?? undefined,
   });
+  let attachmentFailures = 0;
+  if (result.ok) {
+    attachmentFailures = await uploadAttachments(form, actor, "PROGRAM_ATTACHMENT", {
+      programId: result.programId,
+      visibility: visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE",
+    });
+  }
   revalidatePath("/admin/programs");
-  redirect(`/admin/programs?${result.ok ? "created=1" : `error=${result.reason}`}`);
+  redirect(
+    result.ok
+      ? `/admin/programs/${result.programId}?created=1${result.announcementId ? "&announcement=1" : ""}${attachmentFailures ? `&attachmentFailures=${attachmentFailures}` : ""}`
+      : `/admin/programs?error=${result.reason}`,
+  );
+}
+
+async function uploadAttachments(
+  form: FormData,
+  actor: NonNullable<Awaited<ReturnType<typeof getAdminActor>>>,
+  category: "ANNOUNCEMENT_ATTACHMENT" | "PROGRAM_ATTACHMENT",
+  target: { announcementId?: string; programId?: string; visibility: "PUBLIC" | "PRIVATE" },
+): Promise<number> {
+  const files = form.getAll("attachments").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  let failures = 0;
+  for (const file of files) {
+    try {
+      await uploadFile({
+        actor,
+        name: file.name,
+        mimeType: file.type,
+        content: Buffer.from(await file.arrayBuffer()),
+        category,
+        visibility: target.visibility,
+        announcementId: target.announcementId,
+        programId: target.programId,
+        scope: {
+          campusId: optional(form, "campusId"),
+          unitId: optional(form, "unitId"),
+          familyId: optional(form, "familyId"),
+        },
+      });
+    } catch {
+      failures++;
+    }
+  }
+  return failures;
 }
 
 export async function updateProgramAction(form: FormData) {
@@ -262,20 +314,33 @@ export async function cancelProgramAction(form: FormData) {
 export async function createAnnouncementAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
+  const audience = value(form, "audience") as AnnouncementAudience;
   const result = await createAnnouncement(actor, {
     title: value(form, "title"),
     body: value(form, "body"),
-    audience: value(form, "audience") as AnnouncementAudience,
+    audience,
     campusId: optional(form, "campusId"),
     unitId: optional(form, "unitId"),
     familyId: optional(form, "familyId"),
     dcgGroupId: optional(form, "dcgGroupId"),
+    programId: optional(form, "programId"),
     isPinned: value(form, "isPinned") === "on",
     expiresAt: optional(form, "expiresAt") ? new Date(value(form, "expiresAt")) : null,
     publish: value(form, "publish") === "on",
   });
+  let attachmentFailures = 0;
+  if (result.ok) {
+    attachmentFailures = await uploadAttachments(form, actor, "ANNOUNCEMENT_ATTACHMENT", {
+      announcementId: result.announcementId,
+      visibility: audience === "PUBLIC" ? "PUBLIC" : "PRIVATE",
+    });
+  }
   revalidatePath("/admin/announcements");
-  redirect(`/admin/announcements?${result.ok ? "created=1" : `error=${result.reason}`}`);
+  redirect(
+    result.ok
+      ? `/admin/announcements?created=1${attachmentFailures ? `&attachmentFailures=${attachmentFailures}` : ""}`
+      : `/admin/announcements?error=${result.reason}`,
+  );
 }
 
 export async function updateAnnouncementAction(form: FormData) {
@@ -307,24 +372,31 @@ export async function openSessionAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const windowStart = new Date(value(form, "windowStart"));
   const windowEnd = new Date(value(form, "windowEnd"));
+  const programId = value(form, "programId");
   const result = await openSession({
     actor,
-    programId: value(form, "programId"),
+    programId,
     windowStart,
     windowEnd,
     title: optional(form, "title") ?? undefined,
   });
   revalidatePath("/admin/attendance");
-  if (!result.ok) redirect(`/admin/attendance?error=${result.reason}`);
+  revalidatePath(`/admin/programs/${programId}`);
+  if (!result.ok) {
+    redirect(`${value(form, "returnTo") === "program" ? `/admin/programs/${programId}` : "/admin/attendance"}?error=${result.reason}`);
+  }
+  if (value(form, "returnTo") === "program") redirect(`/admin/programs/${programId}?session=${result.sessionId}`);
   redirect(`/admin/attendance/${result.sessionId}`);
 }
 
 export async function closeSessionAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
-  const result = await closeSession(actor, value(form, "sessionId"));
+  const sessionId = value(form, "sessionId");
+  const result = await closeSession(actor, sessionId);
   revalidatePath("/admin/attendance");
-  redirect(`/admin/attendance/${value(form, "sessionId")}?${result.ok ? "closed=1" : `error=${result.reason}`}`);
+  revalidatePath(`/admin/programs/${value(form, "programId")}`);
+  redirect(`${returnTo(form, `/admin/attendance/${sessionId}`)}?${result.ok ? "closed=1" : `error=${result.reason}`}`);
 }
 
 export async function markAttendanceAction(form: FormData) {
@@ -350,6 +422,54 @@ export async function correctAttendanceAction(form: FormData) {
   });
   revalidatePath(`/admin/attendance/${value(form, "sessionId")}`);
   redirect(`/admin/attendance/${value(form, "sessionId")}?${result.ok ? "corrected=1" : `error=${result.reason}`}`);
+}
+
+export async function reopenSessionAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const sessionId = value(form, "sessionId");
+  const result = await reopenSession(actor, sessionId);
+  revalidatePath(`/admin/attendance/${sessionId}`);
+  revalidatePath(`/admin/programs/${value(form, "programId")}`);
+  const target = returnTo(form, `/admin/attendance/${sessionId}`);
+  redirect(`${target}${target.includes("?") ? "&" : "?"}${result.ok ? "reopened=1" : `error=${result.reason}`}`);
+}
+
+export async function retryCleanupAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const ids = form.getAll("jobId").map(String).filter(Boolean);
+  const result = await retryAssetDeletionJobs(actor, ids.length ? ids : undefined);
+  revalidatePath("/admin/system/cleanup");
+  revalidatePath("/admin/system/storage");
+  redirect(
+    `/admin/system/cleanup?${result.ok ? `retried=${result.result.succeeded}&failed=${result.result.failed}` : `error=${result.reason}`}`,
+  );
+}
+
+export async function retryEmailAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await retryEmailDelivery(actor, value(form, "recordId"));
+  if (result.ok) {
+    await recordAudit({
+      ...actorAuditFields(actor),
+      action: "email.retry",
+      entityType: "EmailDeliveryRecord",
+      entityId: value(form, "recordId"),
+      after: { status: result.status },
+    });
+  }
+  revalidatePath("/admin/system/email");
+  redirect(`/admin/system/email?${result.ok ? "retried=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteStoredFileAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await deleteFile(actor, value(form, "fileId"));
+  revalidatePath("/admin/system/storage");
+  redirect(`/admin/system/storage?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
 }
 
 export async function reviewServiceRequestAction(form: FormData) {
@@ -406,6 +526,7 @@ export async function setAccountStatusAction(form: FormData) {
 export async function storageUsageAction() {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
+  if (!can(actor, "system:manage")) redirect("/admin/system?storage=FORBIDDEN");
   let message = "recorded";
   try {
     await recordStorageUsage();

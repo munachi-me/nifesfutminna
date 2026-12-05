@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, EmptyState, Notice, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
@@ -195,7 +196,7 @@ export default async function Dashboard({
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{announcement.body}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{richTextToPlainText(announcement.body, 180)}</p>
                     <p className="mt-1 text-[11px] text-[var(--app-text-subtle)]">{formatDate(announcement.createdAt)}</p>
                   </li>
                 ))}

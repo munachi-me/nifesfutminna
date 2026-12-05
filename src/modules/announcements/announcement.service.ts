@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notifyMany } from "@/modules/notifications/services/notification.service";
-import { can, type Actor } from "@/lib/rbac/authorize";
+import { can, programScope, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
+import { hasMeaningfulContent, sanitizeRichText } from "@/lib/content/rich-text";
 import {
   canPublishAnnouncement,
   canViewAnnouncement,
@@ -20,6 +21,7 @@ export interface CreateAnnouncementInput {
   unitId?: string | null;
   familyId?: string | null;
   dcgGroupId?: string | null;
+  programId?: string | null;
   isPinned?: boolean;
   expiresAt?: Date | null;
   publish?: boolean;
@@ -44,7 +46,7 @@ async function resolveCampus(data: CreateAnnouncementInput): Promise<string | nu
 
 export async function createAnnouncement(actor: Actor, data: CreateAnnouncementInput) {
   if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
-  if (!data.body.trim()) return { ok: false as const, reason: "BODY_REQUIRED" };
+  if (!hasMeaningfulContent(data.body)) return { ok: false as const, reason: "BODY_REQUIRED" };
   if (data.expiresAt && Number.isNaN(data.expiresAt.getTime())) return { ok: false as const, reason: "INVALID_EXPIRY" };
   if (data.expiresAt && data.expiresAt <= new Date()) return { ok: false as const, reason: "EXPIRY_IN_PAST" };
 
@@ -62,15 +64,29 @@ export async function createAnnouncement(actor: Actor, data: CreateAnnouncementI
   if (scopeError) return { ok: false as const, reason: scopeError };
   if (!canPublishAnnouncement(actor, scope)) return { ok: false as const, reason: "FORBIDDEN" };
 
+  if (data.programId) {
+    const program = await prisma.program.findUnique({
+      where: { id: data.programId },
+      include: { unit: true, family: true, dcgGroup: true, announcement: true },
+    });
+    if (!program) return { ok: false as const, reason: "PROGRAM_NOT_FOUND" };
+    if (program.announcement) return { ok: false as const, reason: "PROGRAM_ALREADY_LINKED" };
+    const programResource = programScope(program);
+    if (!can(actor, "announcements:manage", programResource) && !can(actor, "programs:manage", programResource)) {
+      return { ok: false as const, reason: "PROGRAM_FORBIDDEN" };
+    }
+  }
+
   const announcement = await prisma.announcement.create({
     data: {
       title: data.title.trim(),
-      body: data.body.trim(),
+      body: sanitizeRichText(data.body),
       audience: data.audience,
       campusId,
       unitId: data.unitId ?? null,
       familyId: data.familyId ?? null,
       dcgGroupId: data.dcgGroupId ?? null,
+      programId: data.programId ?? null,
       isPinned: data.isPinned ?? false,
       expiresAt: data.expiresAt ?? null,
       status: data.publish === false ? "DRAFT" : "PUBLISHED",
@@ -154,7 +170,7 @@ export interface UpdateAnnouncementInput {
 
 export async function updateAnnouncement(actor: Actor, announcementId: string, data: UpdateAnnouncementInput) {
   if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
-  if (!data.body.trim()) return { ok: false as const, reason: "BODY_REQUIRED" };
+  if (!hasMeaningfulContent(data.body)) return { ok: false as const, reason: "BODY_REQUIRED" };
   if (data.expiresAt && Number.isNaN(data.expiresAt.getTime())) return { ok: false as const, reason: "INVALID_EXPIRY" };
   if (data.expiresAt && data.expiresAt <= new Date()) return { ok: false as const, reason: "EXPIRY_IN_PAST" };
 
@@ -177,7 +193,7 @@ export async function updateAnnouncement(actor: Actor, announcementId: string, d
     where: { id: announcementId },
     data: {
       title: data.title.trim(),
-      body: data.body.trim(),
+      body: sanitizeRichText(data.body),
       isPinned: data.isPinned ?? false,
       expiresAt: data.expiresAt ?? null,
     },
@@ -254,6 +270,7 @@ export async function listAnnouncementsForMember(userId: string) {
       OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       AND: [memberAudienceWhere(viewer)],
     },
+    include: { files: true },
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     take: 100,
   });
@@ -277,6 +294,7 @@ export async function listPublicAnnouncements() {
       audience: "PUBLIC",
       OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
     },
+    include: { files: { where: { visibility: "PUBLIC" } } },
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     take: 50,
   });
@@ -285,7 +303,17 @@ export async function listPublicAnnouncements() {
 /** Admin list limited to the actor's scopes. */
 export async function listAnnouncementsForAdmin(actor: Actor) {
   if (can(actor, "announcements:manage", {})) {
-    return prisma.announcement.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+    return prisma.announcement.findMany({
+      include: {
+        files: true,
+        campus: { select: { name: true } },
+        unit: { select: { name: true } },
+        family: { select: { identity: { select: { name: true } } } },
+        dcgGroup: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
   }
   const campusIds = actor.assignments
     .filter((a) => a.scopeType === "CAMPUS" && a.campusId && a.permissions.includes("announcements:manage"))
@@ -307,6 +335,13 @@ export async function listAnnouncementsForAdmin(actor: Actor) {
         { family: { campusId: { in: campusIds } } },
         { campusId: null, audience: "PUBLIC" },
       ],
+    },
+    include: {
+      files: true,
+      campus: { select: { name: true } },
+      unit: { select: { name: true } },
+      family: { select: { identity: { select: { name: true } } } },
+      dcgGroup: { select: { name: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 100,

@@ -5,6 +5,9 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { approveProgramAction, cancelProgramAction, createProgramAction, updateProgramAction } from "@/app/admin/actions";
+import { ProgramComposer } from "@/components/content/ProgramComposer";
+import { ExportLinks } from "@/components/reports/ExportLinks";
+import Link from "next/link";
 
 function inputDate(date: Date): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -64,89 +67,23 @@ export default async function AdminPrograms({
         eyebrow="Operations"
         title="Programs"
         description="Titles are free text. The Cardinal Programs list is reference material, not a required dropdown. Every create and update is scope-checked on the server."
-        actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{programs.length} in scope</span>}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ExportLinks type="programs" />
+            <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{programs.length} in scope</span>
+          </div>
+        }
       />
       {error ? <Notice tone="error">That program change could not be saved ({error}).</Notice> : null}
 
       {canCreate ? (
-        <Card title="Create program" description="Programs can be campus, unit, family or DCG scoped.">
-          <form action={createProgramAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <label className="field-label sm:col-span-2">
-              Title
-              <input name="title" required className="field" />
-            </label>
-            <label className="field-label">
-              Visibility
-              <select name="visibility" className="field">
-                <option value="MEMBERS">Members</option>
-                <option value="PUBLIC">Public</option>
-              </select>
-            </label>
-            <label className="field-label sm:col-span-2 xl:col-span-3">
-              Description
-              <textarea name="description" rows={2} className="field" />
-            </label>
-            <label className="field-label">
-              Scope
-              <select name="scope" required className="field">
-                <option value="CAMPUS">Campus</option>
-                <option value="UNIT">Unit</option>
-                <option value="FAMILY">Family</option>
-                <option value="DCG">DCG</option>
-              </select>
-            </label>
-            <label className="field-label">
-              Campus
-              <select name="campusId" className="field">
-                <option value="">Not applicable</option>
-                {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
-              </select>
-            </label>
-            <label className="field-label">
-              Unit
-              <select name="unitId" className="field">
-                <option value="">Not applicable</option>
-                {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.campus.key})</option>)}
-              </select>
-            </label>
-            <label className="field-label">
-              Family
-              <select name="familyId" className="field">
-                <option value="">Not applicable</option>
-                {families.map((family) => <option key={family.id} value={family.id}>{family.identity.name} ({family.campus.key})</option>)}
-              </select>
-            </label>
-            <label className="field-label">
-              DCG group (GK only)
-              <select name="dcgGroupId" className="field">
-                <option value="">Not applicable</option>
-                {dcgGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-              </select>
-            </label>
-            <label className="field-label">
-              Starts at
-              <input name="startsAt" type="datetime-local" required className="field" />
-            </label>
-            <label className="field-label">
-              Ends at (optional)
-              <input name="endsAt" type="datetime-local" className="field" />
-            </label>
-            <label className="field-label">
-              Venue
-              <input name="venue" className="field" />
-            </label>
-            <label className="field-label">
-              Capacity (optional)
-              <input name="capacity" type="number" min={1} className="field" />
-            </label>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
-              <input name="requiresRegistration" type="checkbox" /> Requires registration
-            </label>
-            <div className="flex items-end">
-              <PendingButton label="Create program" pendingLabel="Creating…" className="btn-primary w-full" />
-            </div>
-          </form>
-        </Card>
+        <ProgramComposer
+          action={createProgramAction}
+          campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
+          units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
+          families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
+          dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
+        />
       ) : null}
 
       <Card title="Programs in your scope" description="Edit details without changing the program's organizational scope.">
@@ -185,7 +122,8 @@ export default async function AdminPrograms({
                         className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                       />
                     </form>
-                    <a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/attendance?program=${program.id}`}>Attendance</a>
+                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/programs/${program.id}`}>Open program</Link>
+                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/attendance?program=${program.id}`}>Attendance</Link>
                   </div>
                 </div>
 

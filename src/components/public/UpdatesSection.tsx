@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { Container } from "./Container";
 
@@ -75,7 +76,7 @@ export function UpdatesSection({
                       <time dateTime={announcement.createdAt.toISOString()}>{formatDate(announcement.createdAt)}</time>
                     </div>
                     <h3 className="mt-2 font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#5c5661]">{announcement.body}</p>
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
                   </article>
                 ))}
               </div>

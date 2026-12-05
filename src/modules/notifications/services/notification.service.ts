@@ -31,8 +31,9 @@ export async function notify(params: NotifyParams): Promise<void> {
   const emailEnabled = (preference?.emailEnabled ?? true) || essential;
   const categoryEnabled = isCategoryEnabled(preference, params.category);
 
+  let notificationId: string | undefined;
   if (inAppEnabled && categoryEnabled) {
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: params.userId,
         title: params.title,
@@ -41,6 +42,7 @@ export async function notify(params: NotifyParams): Promise<void> {
         link: params.link,
       },
     });
+    notificationId = notification.id;
   }
 
   if (params.email && emailEnabled && categoryEnabled) {
@@ -56,6 +58,13 @@ export async function notify(params: NotifyParams): Promise<void> {
         subject: params.title,
         text: `${params.body}\n\nNIFES FUTMinna`,
         html: `<p>${params.body.replace(/[<>&]/g, "")}</p>`,
+      },
+      options: {
+        category: params.category,
+        relatedUserId: params.userId,
+        entityType: "Notification",
+        entityId: notificationId,
+        dedupeKey: notificationId ? `notification:${notificationId}` : undefined,
       },
     });
   }
@@ -125,5 +134,10 @@ export async function notifyWelcome(params: { userId: string; name: string; emai
     to: params.email,
     template: "welcome",
     rendered: emailTemplates.welcome(params.name),
+    options: {
+      category: "SYSTEM",
+      relatedUserId: params.userId,
+      dedupeKey: `welcome:${params.userId}`,
+    },
   });
 }

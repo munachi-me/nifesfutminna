@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05 (platform management, publishing, cleanup and reporting)
+
+- Added a Super Administrator control centre with grouped navigation for people, operations, communications, security, reports and infrastructure.
+- Added a rich-text composer for announcements and programs, with server-side `sanitize-html` allow-listing, previews, multiple image/PDF attachments, ordering, expiry, pinning and publish/draft states.
+- Linked programs to one optional announcement. Program details now show schedule, linked announcement, attachments, attendance sessions, activity history and exports.
+- Added real report exports: scoped datasets rendered as CSV, XLSX (ExcelJS) and PDF (pdf-lib). Formula injection is neutralised; contact and gender restrictions carry into exports; every generation is audited.
+- Added durable `AssetDeletionJob` cleanup for Cloudinary, retry backoff, account-deletion asset selection, orphan candidate detection and a cleanup/health reconciliation page.
+- Added `EmailDeliveryRecord` tracking with provider acceptance, bounded retries, deduplication, failure display and Super Administrator retry.
+- Added deleted-account inspection and anonymisation safeguards: active directories exclude `DEACTIVATED` users, PII is removed from audit samples and email payloads, and organisational files survive account deletion.
+- Added notification history and expanded storage monitoring with live Cloudinary usage separated from indexed metadata and snapshots.
+- Added tests for rich-text sanitization, CSV/XLSX/PDF rendering, spreadsheet formula injection, report authorization and account-deletion asset selection.
+
 ## 0.2.6 — 2026-12-05 (authenticated UI and light/dark themes)
 
 - Redesigned the shared member and admin shell: fixed desktop sidebar, collapsible icon rail, mobile drawer, sticky top bar, breadcrumb, page title, notifications and profile menu.

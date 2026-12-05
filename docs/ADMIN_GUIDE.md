@@ -62,7 +62,27 @@ External requests arrive from the public service form. The relevant unit reviews
 
 ## Account deletion requests
 
-Open `/admin/account-deletion-requests`. Review pending member requests within your campus. You cannot review your own request. Approval anonymises the member, ends live access and preserves the audit trail; rejection leaves the account active and records the decision note. This action requires `accounts:deletion.review` or `system:manage`.
+Open `/admin/deleted-accounts`. Review pending member requests within your campus. You cannot review your own request. Approval queues personal Cloudinary deletions, anonymises the member, ends live access, scrubs email payloads and preserves a non-identifying audit trail; rejection leaves the account active and records the decision note. This action requires `accounts:deletion.review` or `system:manage`.
+
+Anonymised accounts appear in the deleted-accounts history and never in active directories. Personal files are removed after Cloudinary confirms deletion; organisational attachments and scoped documents remain.
+
+## Announcements and programs
+
+Use the composer to enter your own title and rich-text content. Choose an audience that matches your permission. Attachments accept images, PDFs and documents within configured limits; audio and video are rejected. Program records create one linked announcement automatically; you can also link an existing unlinked program from the announcement composer.
+
+Publish when ready. Draft and archived announcements are not visible to their audience. Pinned announcements appear first until their expiry date.
+
+## Attendance sessions
+
+Open a session, share the single static QR code for the whole event, and close the session when it ends. Reopen a session only when you need to accept late check-ins; reopening is audited. Duplicate check-ins are rejected by the database. Corrections require a reason.
+
+## Reports
+
+Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF exports apply the same campus, unit, family and gender scope as the page. Contact columns require the separate contact permission. Every export is audited.
+
+## System administration
+
+`/admin/system` is reserved for the Super Administrator. It covers role and access review, files, email delivery, notifications, cleanup and health, deleted accounts, reports, alerts and maintenance. Campus administrators do not receive system administration through a Main House position.
 
 ## Council and tags
 

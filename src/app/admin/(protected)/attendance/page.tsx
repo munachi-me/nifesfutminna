@@ -4,6 +4,7 @@ import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { openSessionAction } from "@/app/admin/actions";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function AdminAttendance({
   searchParams,
@@ -35,7 +36,12 @@ export default async function AdminAttendance({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Operations" title="Attendance" description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited." />
+      <PageHeader
+        eyebrow="Operations"
+        title="Attendance"
+        description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited."
+        actions={<ExportLinks type="attendance" params={{ program }} />}
+      />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       <Card title="Open an attendance session">

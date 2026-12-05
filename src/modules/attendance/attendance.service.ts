@@ -83,6 +83,29 @@ export async function closeSession(actor: Actor, sessionId: string) {
   return { ok: true as const };
 }
 
+export async function reopenSession(actor: Actor, sessionId: string) {
+  const session = await sessionProgram(sessionId);
+  if (!session) return { ok: false as const, reason: "NOT_FOUND" };
+  const scope = programScope(session.program);
+  if (!canManageAttendance(actor, scope, session.program.scope)) return { ok: false as const, reason: "FORBIDDEN" };
+  if (session.status === "OPEN") return { ok: false as const, reason: "ALREADY_OPEN" };
+  const minimumWindowEnd = new Date(Date.now() + 60 * 60_000);
+  const windowEnd = session.windowEnd > minimumWindowEnd ? session.windowEnd : minimumWindowEnd;
+  await prisma.attendanceSession.update({
+    where: { id: sessionId },
+    data: { status: "OPEN", closedById: null, closedAt: null, windowEnd },
+  });
+  await recordAudit({
+    ...actorAuditFields(actor),
+    action: "attendance.session.reopen",
+    entityType: "AttendanceSession",
+    entityId: sessionId,
+    before: { status: session.status, windowEnd: session.windowEnd.toISOString() },
+    after: { status: "OPEN", windowEnd: windowEnd.toISOString() },
+  });
+  return { ok: true as const };
+}
+
 export async function checkInByToken(params: {
   actor: Actor;
   token: string;

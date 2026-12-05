@@ -105,6 +105,8 @@ export const cloudinaryProvider: StorageProvider = {
       { method: "POST", body: form },
     );
     if (!response.ok) throw new Error(`STORAGE_DELETE_FAILED:${response.status}`);
+    const json = (await response.json().catch(() => ({}))) as { result?: string };
+    if (json.result === "error") throw new Error("STORAGE_DELETE_FAILED");
   },
 
   publicUrl(key: string, resourceType: StorageResourceType, format?: string | null): string {

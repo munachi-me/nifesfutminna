@@ -4,6 +4,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function LeadershipPage({
   searchParams,
@@ -44,7 +45,12 @@ export default async function LeadershipPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Governance" title="Main House Executive Council" description="Positions are configurable per campus. Designations are identification; only the approved role permissions grant access." />
+      <PageHeader
+        eyebrow="Governance"
+        title="Main House Executive Council"
+        description="Positions are configurable per campus. Designations are identification; only the approved role permissions grant access."
+        actions={<ExportLinks type="leadership" />}
+      />
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
 
       <Card title="FYB Cord reconciliation">

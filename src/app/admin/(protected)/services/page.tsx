@@ -3,6 +3,7 @@ import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
 import { reviewServiceRequestAction } from "@/app/admin/actions";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 const STATUSES = ["UNDER_REVIEW", "APPROVED", "DECLINED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] as const;
 
@@ -21,7 +22,12 @@ export default async function AdminServices({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Operations" title="Service requests" description="External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership." />
+      <PageHeader
+        eyebrow="Operations"
+        title="Service requests"
+        description="External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership."
+        actions={<ExportLinks type="services" />}
+      />
             {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       {requests.length === 0 ? <EmptyState message="No service requests in your scope." /> : (

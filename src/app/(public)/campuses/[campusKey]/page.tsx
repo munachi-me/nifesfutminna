@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/public/Container";
@@ -210,7 +211,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                   {announcements.map((announcement) => (
                     <div key={announcement.id} className="border-b border-[#111016]/15 py-4">
                       <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#5c5661]">{announcement.body}</p>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
                     </div>
                   ))}
                 </div>

@@ -24,6 +24,10 @@ npm run build
 | Rate limiting | `tests/unit/rate-limit.test.ts` |
 | Super Administrator credentials, signed sessions and admin-context tokens | `tests/unit/admin-authentication.test.ts` |
 | Administrative assignment authority, self-assignment denial and FYB labels | `tests/unit/admin-authorization.test.ts` |
+| Rich-text allow-list, XSS removal, legacy rendering, plain-text conversion | `tests/unit/rich-text.test.ts` |
+| CSV/XLSX/PDF rendering, quoting and spreadsheet formula injection | `tests/unit/exports.test.ts` |
+| Report export authorization and system-only datasets | `tests/unit/report-permissions.test.ts` |
+| Account-deletion asset selection and organisational file retention | `tests/unit/asset-cleanup.test.ts` |
 
 ## Integration verification
 
@@ -56,3 +60,5 @@ Every access rule has a negative case: cross-campus reads, unit head on another 
 - Playwright journeys need a live deployment and seeded accounts.
 - Email delivery failure/retry is covered at the provider boundary, not with a real Gmail send in CI.
 - Cloudinary upload is validated by unit tests; a live upload should be checked once credentials are configured.
+- Report rendering and authorization are covered in unit tests; the database query smoke check is manual with `generateExport` against the configured PostgreSQL database.
+- Gmail delivery retries are bounded and recorded in `EmailDeliveryRecord`; a real Gmail App Password is required for end-to-end delivery.

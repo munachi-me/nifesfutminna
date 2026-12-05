@@ -1,0 +1,80 @@
+import { getAdminActor } from "@/lib/auth/admin-server";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
+import { can } from "@/lib/rbac/authorize";
+
+export default async function NotificationHistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string }>;
+}) {
+  const actor = await getAdminActor();
+  if (!actor) return null;
+  if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can inspect notification history.</Notice>;
+  const { q, category } = await searchParams;
+
+  const where = {
+    ...(category ? { category } : {}),
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" as const } },
+            { user: { name: { contains: q, mode: "insensitive" as const } } },
+          ],
+        }
+      : {}),
+  };
+  const [notifications, unread, categories] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      include: { user: { select: { name: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
+    prisma.notification.count({ where: { readAt: null } }),
+    prisma.notification.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+  ]);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Communications"
+        title="Notification history"
+        description="In-app notifications are independent of email delivery. This view shows what the platform recorded for members; it does not expose private message bodies beyond the notification text."
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Records shown" value={notifications.length} hint="Latest 200 matching notifications" />
+        <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
+      </div>
+      <form action="/admin/system/notifications" className="surface-card rounded-2xl p-4">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+          <label className="field-label">Search title or member<input name="q" defaultValue={q ?? ""} className="field" /></label>
+          <label className="field-label">Category<select name="category" defaultValue={category ?? ""} className="field"><option value="">All categories</option>{categories.map((row) => <option key={row.category} value={row.category}>{row.category}</option>)}</select></label>
+          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
+        </div>
+      </form>
+      <Card title="Notification records" description="Read timestamps are shown only to the system administrator.">
+        {notifications.length === 0 ? <EmptyState message="No notifications match this filter." /> : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
+                <tr><th className="px-3 py-3">Member</th><th className="px-3 py-3">Title</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Created</th><th className="px-3 py-3">Read</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--app-border)]">
+                {notifications.map((notification) => (
+                  <tr key={notification.id}>
+                    <td className="px-3 py-3 text-[var(--app-text-secondary)]">{notification.user.name}</td>
+                    <td className="max-w-80 px-3 py-3"><p className="truncate font-medium text-[var(--app-text-secondary)]">{notification.title}</p><p className="truncate text-xs text-[var(--app-text-muted)]">{notification.body}</p></td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.category}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.readAt ? notification.readAt.toLocaleDateString("en-NG") : "Unread"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

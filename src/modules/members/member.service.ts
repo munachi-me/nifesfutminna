@@ -64,23 +64,29 @@ export function memberVisibility(actor: Actor): MemberVisibility {
   };
 }
 
-export function memberListWhere(actor: Actor): Prisma.UserWhereInput {
+export function memberListWhere(actor: Actor, options: { includeDeactivated?: boolean } = {}): Prisma.UserWhereInput {
   const visibility = memberVisibility(actor);
-  if (visibility.allCampuses) return {};
+  const activeOnly: Prisma.UserWhereInput = options.includeDeactivated ? {} : { status: { not: "DEACTIVATED" } };
+  if (visibility.allCampuses) return activeOnly;
   if (visibility.campusIds.length === 0 && visibility.unitIds.length === 0 && visibility.familyIds.length === 0) {
     return { id: "none" };
   }
   return {
-    OR: [
-      ...(visibility.campusIds.length > 0 ? [{ campusId: { in: visibility.campusIds } }] : []),
-      ...(visibility.unitIds.length > 0
-        ? [{ unitMemberships: { some: { unitId: { in: visibility.unitIds }, status: "ACTIVE" as const } } }]
-        : []),
-      ...(visibility.familyIds.length > 0
-        ? [{ familyMemberships: { some: { familyId: { in: visibility.familyIds }, status: "ACTIVE" as const } } }]
-        : []),
+    AND: [
+      activeOnly,
+      {
+        OR: [
+          ...(visibility.campusIds.length > 0 ? [{ campusId: { in: visibility.campusIds } }] : []),
+          ...(visibility.unitIds.length > 0
+            ? [{ unitMemberships: { some: { unitId: { in: visibility.unitIds }, status: "ACTIVE" as const } } }]
+            : []),
+          ...(visibility.familyIds.length > 0
+            ? [{ familyMemberships: { some: { familyId: { in: visibility.familyIds }, status: "ACTIVE" as const } } }]
+            : []),
+        ],
+        ...(visibility.genders.length > 0 ? { gender: { in: visibility.genders } } : {}),
+      },
     ],
-    ...(visibility.genders.length > 0 ? { gender: { in: visibility.genders } } : {}),
   };
 }
 

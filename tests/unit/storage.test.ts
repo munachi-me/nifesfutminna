@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { configuredLimits, validateUpload } from "@/lib/storage";
+import { configuredLimits, hasValidFileSignature, validateUpload } from "@/lib/storage";
 
 const original = { ...process.env };
 
@@ -27,5 +27,11 @@ describe("upload validation", () => {
   it("enforces configurable limits", () => {
     process.env.MAX_IMAGE_MB = "1";
     expect(validateUpload("image/png", configuredLimits().IMAGE + 1)).toEqual({ ok: false, reason: "FILE_TOO_LARGE" });
+  });
+  it("checks magic bytes instead of trusting the MIME header", () => {
+    expect(hasValidFileSignature("image/png", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]))).toBe(false);
+    expect(hasValidFileSignature("application/pdf", new TextEncoder().encode("%PDF-1.7"))).toBe(true);
+    expect(hasValidFileSignature("image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
+    expect(hasValidFileSignature("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
   });
 });

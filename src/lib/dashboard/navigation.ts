@@ -64,22 +64,24 @@ export function memberNavigation(): DashboardNavGroup[] {
 
 export async function buildAdminNavigation(actor: Actor) {
   if (actor.isSuperAdmin) {
-    const [campuses, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
+    const [campuses, unitPending, familyPending, servicePending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
       prisma.campus.findMany({ orderBy: { name: "asc" } }),
       prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }),
       prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }),
       prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
       prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
+      prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+      prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
     ]);
 
     return {
       nav: [
         {
           label: "Overview",
-          items: [{ label: "Dashboard", href: "/admin", icon: "overview" as const }],
+          items: [{ label: "Control centre", href: "/admin/system", icon: "overview" as const }],
         },
         {
-          label: "Organization",
+          label: "People & organization",
           items: [
             ...campuses.map((campus) => ({
               label: `${campus.name} campus`,
@@ -87,6 +89,8 @@ export async function buildAdminNavigation(actor: Actor) {
               icon: "overview" as const,
             })),
             { label: "Members", href: "/admin/members", icon: "members" as const },
+            { label: "Deleted accounts", href: "/admin/deleted-accounts", icon: "trash" as const },
+            { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
             { label: "Units", href: "/admin/units", icon: "units" as const },
             { label: "Families", href: "/admin/families", icon: "families" as const },
@@ -94,34 +98,37 @@ export async function buildAdminNavigation(actor: Actor) {
           ],
         },
         {
-          label: "Operations",
+          label: "Programs & operations",
           items: [
-            { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
             { label: "Programs", href: "/admin/programs", icon: "programs" as const },
             { label: "Announcements", href: "/admin/announcements", icon: "announcements" as const },
             { label: "Attendance", href: "/admin/attendance", icon: "attendance" as const },
-            { label: "Services", href: "/admin/services", icon: "services" as const, badge: servicePending },
+            { label: "Service requests", href: "/admin/services", icon: "services" as const, badge: servicePending },
+            { label: "Files & media", href: "/admin/system/storage", icon: "files" as const },
+          ],
+        },
+        {
+          label: "Communications",
+          items: [
+            { label: "Email delivery", href: "/admin/system/email", icon: "mail" as const, badge: failedEmail },
+            { label: "Notifications", href: "/admin/system/notifications", icon: "bell" as const },
           ],
         },
         {
           label: "Security & governance",
           items: [
             { label: "Deletion requests", href: "/admin/account-deletion-requests", icon: "trash" as const, badge: deletionPending },
+            { label: "Cleanup & health", href: "/admin/system/cleanup", icon: "shield" as const, badge: failedCleanup },
+            { label: "Role assignments", href: "/admin/system/roles", icon: "roles" as const },
+            { label: "Access review", href: "/admin/system/access", icon: "members" as const },
             { label: "Audit log", href: "/admin/audit", icon: "audit" as const },
             { label: "Security alerts", href: "/admin/system/alerts", icon: "bell" as const },
+            { label: "System settings", href: "/admin/system/settings", icon: "settings" as const },
           ],
         },
         {
-          label: "System",
-          items: [
-            { label: "System overview", href: "/admin/system", icon: "shield" as const },
-            { label: "Role assignments", href: "/admin/system/roles", icon: "roles" as const },
-            { label: "Access review", href: "/admin/system/access", icon: "members" as const },
-            { label: "Storage", href: "/admin/system/storage", icon: "files" as const },
-            { label: "Email delivery", href: "/admin/system/email", icon: "mail" as const },
-            { label: "Maintenance", href: "/admin/system/maintenance", icon: "settings" as const },
-            { label: "System settings", href: "/admin/system/settings", icon: "settings" as const },
-          ],
+          label: "Reports",
+          items: [{ label: "Reports & exports", href: "/admin/reports", icon: "audit" as const }],
         },
       ],
       roleLabel: "Super Administrator",

@@ -2,6 +2,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function AuditPage() {
   const actor = await getAdminActor();
@@ -23,7 +24,12 @@ export default async function AuditPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Governance" title="Audit log" description="Sensitive administrative actions are recorded with actor, scope and before/after data." />
+      <PageHeader
+        eyebrow="Governance"
+        title="Audit log"
+        description="Sensitive administrative actions are recorded with actor, scope and before/after data."
+        actions={<ExportLinks type="audit" />}
+      />
       {logs.length === 0 ? <EmptyState message="No audit entries in your scope." /> : (
         <Card title={`Recent entries (${logs.length})`}>
           <div className="overflow-x-auto">

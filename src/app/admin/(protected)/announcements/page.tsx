@@ -6,6 +6,10 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { announcementStatusAction, createAnnouncementAction, updateAnnouncementAction } from "@/app/admin/actions";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
+import { AnnouncementComposer } from "@/components/content/AnnouncementComposer";
+import { RichTextEditor } from "@/components/content/RichTextEditor";
+import { ExportLinks } from "@/components/reports/ExportLinks";
+import { richTextToPlainText } from "@/lib/content/rich-text";
 
 function inputDate(date: Date | null): string {
   if (!date) return "";
@@ -15,20 +19,20 @@ function inputDate(date: Date | null): string {
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; updated?: string; attachmentFailures?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { error } = await searchParams;
+  const { error, created, updated, attachmentFailures } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const campusIds = campusIdsFor(actor, ["announcements:manage"]);
   const unitIds = unitIdsFor(actor, ["announcements:manage"]);
   const familyIds = familyIdsFor(actor, ["announcements:manage"]);
-  const [announcements, campuses, units, families, dcgGroups] = await Promise.all([
+  const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([
     listAnnouncementsForAdmin(actor),
     prisma.campus.findMany({ where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
     prisma.unit.findMany({
@@ -42,6 +46,23 @@ export default async function AdminAnnouncements({
       orderBy: { identity: { level: "asc" } },
     }),
     prisma.dcgGroup.findMany({ where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } }, include: { campus: true }, orderBy: { name: "asc" } }),
+    prisma.program.findMany({
+      where: {
+        announcement: null,
+        ...(system
+          ? {}
+          : {
+              OR: [
+                ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+                ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
+                ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
+              ],
+            }),
+      },
+      select: { id: true, title: true, startsAt: true },
+      orderBy: { startsAt: "desc" },
+      take: 100,
+    }),
   ]);
 
   return (
@@ -50,78 +71,26 @@ export default async function AdminAnnouncements({
         eyebrow="Operations"
         title="Announcements"
         description="Titles and content are free text. Audience restrictions are enforced on the server, including campus, unit, family and DCG scope."
-        actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{announcements.length} in scope</span>}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ExportLinks type="announcements" />
+            <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{announcements.length} in scope</span>
+          </div>
+        }
       />
       {error ? <Notice tone="error">That announcement change could not be saved ({error}).</Notice> : null}
+      {created ? <Notice tone="success">Announcement created.</Notice> : null}
+      {attachmentFailures ? <Notice tone="info">{attachmentFailures} attachment(s) could not be uploaded. The announcement was saved; retry the attachment upload from the post.</Notice> : null}
+      {updated ? <Notice tone="success">Announcement updated.</Notice> : null}
 
-      <Card title="Create announcement" description="Publish immediately or save as a draft for later review.">
-        <form action={createAnnouncementAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="field-label sm:col-span-2">
-            Title
-            <input name="title" required className="field" />
-          </label>
-          <label className="field-label">
-            Audience
-            <select name="audience" required className="field">
-              <option value="CAMPUS">Campus</option>
-              <option value="UNIT">Unit</option>
-              <option value="FAMILY">Family</option>
-              <option value="DCG">DCG</option>
-              <option value="PUBLIC">Public visitors</option>
-              <option value="ALL_MEMBERS">All NIFES members</option>
-              <option value="BOTH_CAMPUSES">Both campuses</option>
-            </select>
-          </label>
-          <label className="field-label sm:col-span-2 xl:col-span-3">
-            Content
-            <textarea name="body" rows={4} required className="field" />
-          </label>
-          <label className="field-label">
-            Campus
-            <select name="campusId" className="field">
-              <option value="">Not applicable</option>
-              {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Unit
-            <select name="unitId" className="field">
-              <option value="">Not applicable</option>
-              {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Family
-            <select name="familyId" className="field">
-              <option value="">Not applicable</option>
-              {families.map((family) => <option key={family.id} value={family.id}>{family.identity.name} ({family.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            DCG group
-            <select name="dcgGroupId" className="field">
-              <option value="">Not applicable</option>
-              {dcgGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Expires at (optional)
-            <input name="expiresAt" type="datetime-local" className="field" />
-          </label>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
-            <input name="isPinned" type="checkbox" /> Pin announcement
-          </label>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
-            <input name="publish" type="checkbox" defaultChecked /> Publish immediately
-          </label>
-          <div className="flex items-end">
-            <PendingButton label="Create announcement" pendingLabel="Creating…" className="btn-primary w-full" />
-          </div>
-        </form>
-        <p className="mt-3 text-xs leading-5 text-[var(--app-text-muted)]">
-          Cross-campus audiences (all members, both campuses, or public without a campus) require a system-level administrator.
-        </p>
-      </Card>
+      <AnnouncementComposer
+        action={createAnnouncementAction}
+        campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
+        units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
+        families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
+        dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
+        programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
+      />
 
       <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive instead of deleting so history remains intact.">
         {announcements.length === 0 ? <EmptyState message="No announcements in your scope." /> : (
@@ -135,11 +104,17 @@ export default async function AdminAnnouncements({
                       {announcement.isPinned ? <span className="rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
                       <StatusBadge status={announcement.status} />
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{announcement.body}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{richTextToPlainText(announcement.body, 220)}</p>
                     <p className="mt-1 text-xs text-[var(--app-text-subtle)]">
                       {announcement.audience.toLowerCase().replaceAll("_", " ")} · {announcement.createdAt.toLocaleDateString("en-NG")}
                       {announcement.expiresAt ? ` · expires ${announcement.expiresAt.toLocaleDateString("en-NG")}` : ""}
+                      {announcement.programId ? " · linked to a program" : ""}
                     </p>
+                    {announcement.files.length ? (
+                      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {announcement.files.map((file) => <li key={file.id}><a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-[var(--app-link)] hover:underline">{file.originalName}</a></li>)}
+                      </ul>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {announcement.status !== "PUBLISHED" ? (
@@ -173,10 +148,9 @@ export default async function AdminAnnouncements({
                       Title
                       <input name="title" required defaultValue={announcement.title} className="field" />
                     </label>
-                    <label className="field-label sm:col-span-2">
-                      Content
-                      <textarea name="body" rows={4} required defaultValue={announcement.body} className="field" />
-                    </label>
+                    <div className="sm:col-span-2">
+                      <RichTextEditor name="body" initialValue={announcement.body} label="Content" />
+                    </div>
                     <label className="field-label">
                       Expires at
                       <input name="expiresAt" type="datetime-local" defaultValue={inputDate(announcement.expiresAt)} className="field" />

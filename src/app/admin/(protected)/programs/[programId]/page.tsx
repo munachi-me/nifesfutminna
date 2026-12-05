@@ -1,0 +1,218 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getAdminActor } from "@/lib/auth/admin-server";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { RichText } from "@/components/content/RichText";
+import { ExportLinks } from "@/components/reports/ExportLinks";
+import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { can, programScope } from "@/lib/rbac/authorize";
+import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction } from "@/app/admin/actions";
+import { formatBytes } from "@/lib/storage";
+
+function inputDate(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+export default async function ProgramDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ programId: string }>;
+  searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string }>;
+}) {
+  const actor = await getAdminActor();
+  if (!actor) return null;
+  const { programId } = await params;
+  const query = await searchParams;
+
+  const program = await prisma.program.findUnique({
+    where: { id: programId },
+    include: {
+      campus: true,
+      unit: true,
+      family: { include: { identity: true } },
+      dcgGroup: true,
+      announcement: { include: { files: true } },
+      files: true,
+      attendanceSessions: {
+        include: { qrToken: true, _count: { select: { records: true, corrections: true } } },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+  if (!program) notFound();
+
+  const scope = programScope(program);
+  const allowed =
+    can(actor, "programs:manage", scope) ||
+    can(actor, "programs:approve", scope) ||
+    can(actor, "attendance:manage", scope) ||
+    can(actor, "dcg:manage", { campusId: program.campusId ?? undefined }) ||
+    can(actor, "system:manage", {});
+  if (!allowed) return <Notice tone="error">You do not have access to this program.</Notice>;
+
+  const canAnnounce = program.announcement && can(actor, "announcements:manage", scope);
+  const canAttendance = can(actor, "attendance:manage", scope) || can(actor, "system:manage", {});
+  const activity = await prisma.auditLog.findMany({
+    where: { entityId: { in: [program.id, ...program.attendanceSessions.map((session) => session.id)] } },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    include: { actor: { select: { name: true } } },
+  });
+  const rosterCount = program.attendanceSessions.reduce((sum, session) => sum + session._count.records, 0);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Program operations"
+        title={program.title}
+        description={`${program.scope.toLowerCase()} · ${program.campus?.name ?? "Campus not set"} · ${program.venue ?? "Venue not set"}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance report" />
+            <Link href="/admin/programs" className="btn-secondary">All programs</Link>
+          </div>
+        }
+      />
+
+      {query.error ? <Notice tone="error">Action failed ({query.error}).</Notice> : null}
+      {query.session ? <Notice tone="success">Attendance session opened.</Notice> : null}
+      {query.reopened ? <Notice tone="success">Attendance session reopened.</Notice> : null}
+      {query.closed ? <Notice tone="success">Attendance session closed.</Notice> : null}
+      {query.deleted ? <Notice tone="success">File deleted from Cloudinary and the database.</Notice> : null}
+      {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-5">
+          <Card title="Overview" description="Operational program details and current status.">
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Starts</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.startsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Ends</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.endsAt ? program.endsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "Not set"}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Unit / family</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide"}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Status</p><p className="mt-1"><StatusBadge status={program.status} /></p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Attendance</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.attendanceSessions.length} session(s) · {rosterCount} record(s)</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Registrations</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.requiresRegistration ? "Required" : "Not required"}</p></div>
+            </div>
+            {program.description ? <div className="mt-4 border-t border-[var(--app-border)] pt-4"><RichText value={program.description} /></div> : null}
+          </Card>
+
+          <Card title="Linked announcement" description="The announcement is the communication layer; the program remains the operational record.">
+            {program.announcement ? (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-[var(--app-text)]">{program.announcement.title}</p>
+                  <StatusBadge status={program.announcement.status} />
+                </div>
+                <p className="mt-1 text-xs text-[var(--app-text-muted)]">{program.announcement.audience.replaceAll("_", " ").toLowerCase()} · linked automatically</p>
+                <div className="mt-3"><RichText value={program.announcement.body} /></div>
+                {program.announcement.files.length > 0 ? (
+                  <ul className="mt-3 space-y-1 text-xs">
+                    {program.announcement.files.map((file) => (
+                      <li key={file.id}><a href={`/api/files/${file.id}`} className="text-[var(--app-link)] hover:underline" target="_blank" rel="noreferrer">{file.originalName}</a> <span className="text-[var(--app-text-muted)]">({formatBytes(file.sizeBytes)})</span></li>
+                    ))}
+                  </ul>
+                ) : null}
+                {canAnnounce ? <Link href="/admin/announcements" className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage announcement</Link> : null}
+              </div>
+            ) : (
+              <div>
+                <EmptyState message="This program has no linked announcement." />
+                {can(actor, "announcements:manage", scope) ? <p className="mt-2 text-xs text-[var(--app-text-muted)]">Create one from the announcements composer and select this program, or edit the program to add a linked announcement.</p> : null}
+              </div>
+            )}
+          </Card>
+
+          <Card title="Attachments" description="Images and documents uploaded through the shared storage module.">
+            {program.files.length === 0 ? <EmptyState message="No program attachments." /> : (
+              <ul className="divide-y divide-[var(--app-border)] text-sm">
+                {program.files.map((file) => (
+                  <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="break-all font-medium text-[var(--app-link)] hover:underline">{file.originalName}</a>
+                      <p className="text-xs text-[var(--app-text-muted)]">{file.mimeType} · {formatBytes(file.sizeBytes)} · {file.visibility.toLowerCase()}</p>
+                    </div>
+                    {can(actor, "files:manage", scope) || can(actor, "system:manage", {}) ? (
+                      <form action={deleteStoredFileAction}>
+                        <input type="hidden" name="fileId" value={file.id} />
+                        <ConfirmSubmit label="Delete" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="rounded-lg border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50" />
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title="Attendance sessions" description="Each session has one static QR token for its whole window. Sessions reference the program directly.">
+            {canAttendance ? (
+              <form action={openSessionAction} className="mb-4 grid gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="hidden" name="programId" value={program.id} />
+                <input type="hidden" name="returnTo" value="program" />
+                <label className="field-label">Window starts<input name="windowStart" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
+                <label className="field-label">Window ends<input name="windowEnd" type="datetime-local" required defaultValue={inputDate(program.endsAt ?? program.startsAt)} className="field" /></label>
+                <label className="field-label">Session title<input name="title" placeholder="Day 1" className="field" /></label>
+                <div className="flex items-end"><PendingButton label="Open session" pendingLabel="Opening…" className="btn-primary w-full" /></div>
+              </form>
+            ) : null}
+            {program.attendanceSessions.length === 0 ? <EmptyState message="No attendance sessions yet." /> : (
+              <ul className="space-y-2">
+                {program.attendanceSessions.map((session) => (
+                  <li key={session.id} className="rounded-xl border border-[var(--app-border)] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[var(--app-text-secondary)]">{session.title ?? "Attendance session"}</p>
+                        <p className="text-xs text-[var(--app-text-muted)]">{session.status.toLowerCase()} · {session.windowStart.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} → {session.windowEnd.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
+                        <p className="text-xs text-[var(--app-text-subtle)]">{session._count.records} record(s) · {session._count.corrections} correction(s) · static QR</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/admin/attendance/${session.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open register</Link>
+                        <ExportLinks type="attendance" params={{ session: session.id }} label="Export" />
+                        {session.status === "OPEN" ? (
+                          <form action={closeSessionAction}>
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
+                            <button className="rounded-lg border border-[var(--app-border)] px-2 py-1 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">Close</button>
+                          </form>
+                        ) : session.status === "CLOSED" ? (
+                          <form action={reopenSessionAction}>
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <input type="hidden" name="programId" value={program.id} />
+                            <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
+                            <button className="rounded-lg border border-[var(--app-border)] px-2 py-1 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">Reopen</button>
+                          </form>
+                        ) : null}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <aside className="space-y-5">
+          <Card title="Activity history" description="Recent audited changes for this program and its sessions.">
+            {activity.length === 0 ? <EmptyState message="No recorded activity." /> : (
+              <ul className="space-y-3 text-sm">
+                {activity.map((entry) => (
+                  <li key={entry.id}>
+                    <p className="font-medium text-[var(--app-text-secondary)]">{entry.action}</p>
+                    <p className="text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Reports" description="Downloads obey the same scope checks as this page.">
+            <div className="grid gap-2">
+              <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance" />
+              <ExportLinks type="programs" params={{ program: program.id }} label="Program log" />
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

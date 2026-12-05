@@ -3,6 +3,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function AdminFamiliesPage() {
   const actor = await getAdminActor();
@@ -39,6 +40,7 @@ export default async function AdminFamiliesPage() {
         eyebrow="People"
         title="Families"
         description="Families you are authorized to administer. Family Heads only see their own family."
+        actions={<ExportLinks type="families" />}
       />
       {families.length === 0 ? (
         <EmptyState message="No families in your administrative scope." />

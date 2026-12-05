@@ -3,6 +3,12 @@ import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
+import {
+  completeCleanupRequest,
+  processAssetDeletionJobs,
+  queueAccountCleanup,
+  type CleanupResult,
+} from "@/modules/files/asset-cleanup.service";
 
 export const ACCOUNT_DELETION_REVIEW_PERMISSION = "accounts:deletion.review" as const;
 
@@ -205,11 +211,17 @@ export async function reviewAccountDeletionRequest(params: {
     return { ok: true as const };
   }
 
-  await prisma.$transaction(async (tx) => {
+  const jobIds = await prisma.$transaction(async (tx) => {
+    const queuedJobIds = await queueAccountCleanup(tx, {
+      userId: request.userId,
+      requestId: request.id,
+      reason: "account-deletion",
+      requestedById: reviewerId,
+    });
     await tx.user.update({
       where: { id: request.userId },
       data: {
-        name: "Deleted member",
+        name: "Former member",
         email: `deleted-${request.userId}@deleted.nifes.local`,
         emailVerified: false,
         image: null,
@@ -221,6 +233,7 @@ export async function reviewAccountDeletionRequest(params: {
         matricNumber: null,
         photoFileId: null,
         status: "DEACTIVATED",
+        anonymizedAt: now,
       },
     });
     await tx.session.deleteMany({ where: { userId: request.userId } });
@@ -250,8 +263,19 @@ export async function reviewAccountDeletionRequest(params: {
       data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: reviewerId },
     });
     await tx.notification.deleteMany({ where: { userId: request.userId } });
-    await tx.storedFile.updateMany({ where: { ownerId: request.userId }, data: { ownerId: null } });
-    await tx.storedFile.updateMany({ where: { uploadedById: request.userId }, data: { uploadedById: null } });
+    await tx.emailDeliveryRecord.updateMany({
+      where: { OR: [{ relatedUserId: request.userId }, { toEmail: request.user.email }] },
+      data: {
+        toEmail: `deleted-${request.userId}@deleted.nifes.local`,
+        subject: null,
+        textBody: null,
+        htmlBody: null,
+        relatedUserId: null,
+        dedupeKey: null,
+        error: null,
+      },
+    });
+    await tx.fileAccessAudit.updateMany({ where: { actorId: request.userId }, data: { actorId: null } });
     await tx.accountDeletionRequest.update({
       where: { id: request.id },
       data: {
@@ -269,12 +293,22 @@ export async function reviewAccountDeletionRequest(params: {
         action: "account.deletion.approve",
         entityType: "User",
         entityId: request.userId,
-        before: { status: request.user.status, email: request.user.email, name: request.user.name },
+        before: { status: request.user.status, hadEmail: Boolean(request.user.email), hadName: Boolean(request.user.name) },
         after: { status: "DEACTIVATED", anonymized: true, requestId: request.id },
         reason: note ?? undefined,
       },
     });
+    return queuedJobIds;
   }, { timeout: 20_000, maxWait: 10_000 });
 
-  return { ok: true as const };
+  const cleanup: CleanupResult = await processAssetDeletionJobs(params.actor, jobIds);
+  await completeCleanupRequest(request.id);
+  await recordAudit({
+    ...actorAuditFields(params.actor),
+    action: "account.deletion.cleanup",
+    entityType: "AccountDeletionRequest",
+    entityId: request.id,
+    after: { ...cleanup, jobIds },
+  });
+  return { ok: true as const, cleanup };
 }

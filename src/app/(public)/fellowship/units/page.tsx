@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { PageHero } from "@/components/public/PageHero";
 import { Section } from "@/components/public/Section";
@@ -27,7 +28,7 @@ export default function UnitsPage() {
               <span className="font-display text-xl text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
               <div>
                 <h3 className="font-display text-2xl text-[#17162e]">{unit.name}</h3>
-                <p className="mt-1 text-sm leading-7 text-[#625b6d]">{unit.body}</p>
+                <p className="mt-1 text-sm leading-7 text-[#625b6d]">{richTextToPlainText(unit.body, 360)}</p>
               </div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175] sm:text-right">{unit.designation}</p>
             </article>

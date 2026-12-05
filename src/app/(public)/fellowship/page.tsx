@@ -1,3 +1,4 @@
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
@@ -105,7 +106,7 @@ export default function Fellowship() {
                   </div>
                   <div className="p-6">
                     <h3 className="font-display text-2xl font-extrabold tracking-[-0.04em] text-[#111016]">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-[#5c5661]">{item.body}</p>
+                    <p className="mt-2 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(item.body, 260)}</p>
                     <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c2186f]">
                       Explore <span aria-hidden className="inline-block transition group-hover:translate-x-1">→</span>
                     </p>

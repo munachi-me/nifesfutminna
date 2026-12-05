@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { getAdminActor } from "@/lib/auth/admin-server";
@@ -7,6 +8,7 @@ import { Card, EmptyState } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
 import { checkInUrl } from "@/modules/attendance/attendance.service";
 import { closeSessionAction, correctAttendanceAction, markAttendanceAction } from "@/app/admin/actions";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function SessionDetail({
   params,
@@ -59,13 +61,19 @@ export default async function SessionDetail({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{session.title ?? session.program.title}</h1>
-        <p className="text-sm text-slate-600">
-          {session.program.scope.toLowerCase()} · {session.status.toLowerCase()} ·{" "}
-          {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
-          {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{session.title ?? session.program.title}</h1>
+          <p className="text-sm text-slate-600">
+            {session.program.scope.toLowerCase()} · {session.status.toLowerCase()} ·{" "}
+            {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
+            {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportLinks type="attendance" params={{ session: session.id }} />
+          <Link href={`/admin/programs/${session.programId}`} className="btn-secondary text-xs">Open program</Link>
+        </div>
       </div>
       {closed ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Session closed.</p> : null}
       {marked ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Attendance marked.</p> : null}

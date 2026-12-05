@@ -1,3 +1,4 @@
+import { RichText } from "@/components/content/RichText";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -31,7 +32,7 @@ export default async function PublicAnnouncements() {
       status: "PUBLISHED",
       OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     },
-    include: { campus: true },
+    include: { campus: true, files: { where: { visibility: "PUBLIC" } } },
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     take: 50,
   });
@@ -69,7 +70,12 @@ export default async function PublicAnnouncements() {
                   </div>
                   <div>
                     <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016] sm:text-3xl">{announcement.title}</h2>
-                    <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[#5c5661] sm:text-base sm:leading-8">{announcement.body}</p>
+                    <div className="mt-3 text-[#5c5661]"><RichText value={announcement.body} className="rich-text text-sm leading-7 sm:text-base sm:leading-8" /></div>
+                    {announcement.files.length ? (
+                      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                        {announcement.files.map((file) => <li key={file.id}><a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="public-link">{file.originalName}</a></li>)}
+                      </ul>
+                    ) : null}
                   </div>
                 </article>
               ))}

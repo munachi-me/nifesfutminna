@@ -3,6 +3,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
+import { ExportLinks } from "@/components/reports/ExportLinks";
 
 export default async function AdminUnitsPage() {
   const actor = await getAdminActor();
@@ -38,6 +39,7 @@ export default async function AdminUnitsPage() {
         eyebrow="People"
         title="Units"
         description="Units you are authorized to administer. Unit Heads only see their own unit."
+        actions={<ExportLinks type="units" />}
       />
       {units.length === 0 ? (
         <EmptyState message="No units in your administrative scope." />
