@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
-import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
+import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 
@@ -38,7 +38,7 @@ export async function requestAccountDeletion(actor: Actor, reason?: string) {
   });
 
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "account.deletion.request",
     entityType: "AccountDeletionRequest",
     entityId: request.id,
@@ -101,7 +101,7 @@ export async function withdrawAccountDeletionRequest(actor: Actor) {
     },
   });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "account.deletion.withdraw",
     entityType: "AccountDeletionRequest",
     entityId: request.id,
@@ -274,7 +274,7 @@ export async function reviewAccountDeletionRequest(params: {
         reason: note ?? undefined,
       },
     });
-  });
+  }, { timeout: 20_000, maxWait: 10_000 });
 
   return { ok: true as const };
 }

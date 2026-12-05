@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
+import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 
 export type ProgramScope = "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
 
@@ -93,11 +94,11 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
       requiresRegistration: data.requiresRegistration ?? false,
       visibility: data.visibility ?? "MEMBERS",
       status: "SCHEDULED",
-      createdById: actor.id,
+      createdById: actorUserId(actor),
     },
   });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "program.create",
     entityType: "Program",
     entityId: program.id,
@@ -118,13 +119,13 @@ export async function approveProgram(actor: Actor, programId: string, approve: b
   await prisma.program.update({
     where: { id: programId },
     data: {
-      approvedById: actor.id,
+      approvedById: actorUserId(actor),
       approvedAt: new Date(),
       status: approve ? "SCHEDULED" : "CANCELLED",
     },
   });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "program.approve",
     entityType: "Program",
     entityId: programId,
@@ -143,7 +144,7 @@ export async function cancelOrPostpone(actor: Actor, programId: string, status: 
   if (!can(actor, "programs:manage", scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.program.update({ where: { id: programId }, data: { status } });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: `program.${status.toLowerCase()}`,
     entityType: "Program",
     entityId: programId,

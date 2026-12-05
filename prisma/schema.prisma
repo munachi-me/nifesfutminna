@@ -597,7 +597,7 @@ model Program {
   capacity             Int?
   requiresRegistration Boolean       @default(false)
   visibility           String        @default("MEMBERS") // PUBLIC | MEMBERS
-  createdById          String
+  createdById          String?
   approvedById         String?
   approvedAt           DateTime?
   createdAt            DateTime      @default(now())
@@ -654,7 +654,7 @@ model Announcement {
   isPinned    Boolean              @default(false)
   expiresAt   DateTime?
   status      PublicationStatus    @default(DRAFT)
-  createdById String
+  createdById String?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
@@ -685,7 +685,7 @@ model AttendanceSession {
   status      AttendanceSessionStatus @default(OPEN)
   windowStart DateTime
   windowEnd   DateTime
-  openedById  String
+  openedById  String?
   closedById  String?
   closedAt    DateTime?
   createdAt   DateTime                @default(now())
@@ -750,12 +750,12 @@ model AttendanceCorrection {
   beforeStatus String
   afterStatus  String
   reason       String
-  actorId      String
+  actorId      String?
   createdAt    DateTime @default(now())
 
   record  AttendanceRecord  @relation(fields: [recordId], references: [id], onDelete: Cascade)
   session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  actor   User              @relation("CorrectionActor", fields: [actorId], references: [id])
+  actor   User?             @relation("CorrectionActor", fields: [actorId], references: [id])
 
   @@index([recordId])
 }

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { canAccessFile } from "@/lib/files/file-access.rules";
 import { can, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
+import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
   getStorageProvider,
   isStorageConfigured,
@@ -54,8 +55,8 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
       resourceType: uploaded.resourceType,
       format: uploaded.format,
       secureUrl: uploaded.secureUrl,
-      ownerId: params.actor.id,
-      uploadedById: params.actor.id,
+      ownerId: actorUserId(params.actor),
+      uploadedById: actorUserId(params.actor),
       category: params.category,
       scopeCampusId: scope.campusId ?? params.actor.campusId ?? null,
       scopeUnitId: scope.unitId ?? null,
@@ -71,7 +72,7 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
   });
 
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "file.upload",
     entityType: "StoredFile",
     entityId: file.id,
@@ -97,7 +98,7 @@ export async function retrieveFile(fileId: string, actor: Actor | null): Promise
     .create({
       data: {
         fileId: file.id,
-        actorId: actor?.id,
+        actorId: actor ? actorUserId(actor) : null,
         granted: decision.granted,
         detail: decision.granted ? undefined : decision.reason,
       },
@@ -145,7 +146,7 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: bo
   }
   await prisma.storedFile.delete({ where: { id: file.id } });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "file.delete",
     entityType: "StoredFile",
     entityId: file.id,

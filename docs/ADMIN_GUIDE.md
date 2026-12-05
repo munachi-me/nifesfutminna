@@ -23,6 +23,8 @@ The Super Administrator is an environment credential, not a member account. Sign
 
 `/admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
 
+Records the Super Administrator creates (for example a DCG group, program, announcement or attendance session) are attributed to the system actor. Their creator/opener foreign key is null, and the audit log records `actorType: SYSTEM` with the `super_admin` label. Attendance corrections made by this identity display as "System administrator".
+
 ## General campus administrators
 
 President, Vice-President, General Secretary and AGS can manage their own campus:

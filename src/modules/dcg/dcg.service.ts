@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditFields } from "@/lib/rbac/actor";
 
 /** DCG is campus-based and currently operates at GK campus only. */
 export async function createDcgGroup(actor: Actor, data: { campusId: string; name: string; location?: string }) {
@@ -14,7 +15,7 @@ export async function createDcgGroup(actor: Actor, data: { campusId: string; nam
     update: { location: data.location, isActive: true },
     create: { campusId: data.campusId, name: data.name.trim(), location: data.location },
   });
-  await recordAudit({ actorId: actor.id, action: "dcg.group.create", entityType: "DcgGroup", entityId: group.id });
+  await recordAudit({ ...actorAuditFields(actor), action: "dcg.group.create", entityType: "DcgGroup", entityId: group.id });
   return { ok: true as const, groupId: group.id };
 }
 

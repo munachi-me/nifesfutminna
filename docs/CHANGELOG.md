@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5 — 2026-12-05 (system actor attribution)
+
+- Fixed `AuditLog_actorId_fkey` failures when the environment Super Administrator performed audited actions. Audit entries now use `actorId: null`, `actorType: "SYSTEM"` and `actorLabel: "super_admin"`.
+- Routed every administrative write through `actorAuditFields()` / `actorUserId()` so the environment identity is never written into a `User` foreign key.
+- Made `Program.createdById`, `Announcement.createdById`, `AttendanceSession.openedById` and `AttendanceCorrection.actorId` nullable for system-attributed records; member and campus-created records are unchanged.
+- Raised the account-deletion transaction timeout so remote PostgreSQL latency cannot expire the anonymisation transaction.
+- Added an integration regression test covering Super Administrator DCG and program creation.
+
 ## 0.2.4 — 2026-12-05 (Prisma client generation in builds)
 
 - `npm run build` now runs `prisma generate` before `next build`.

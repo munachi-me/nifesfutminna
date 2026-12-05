@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/client";
+import { SUPER_ADMIN_ACTOR_ID } from "@/lib/rbac/actor";
 
 export interface AuditEntry {
   actorId?: string | null;
@@ -19,11 +20,14 @@ export interface AuditEntry {
  * audit:read only).
  */
 export async function recordAudit(entry: AuditEntry): Promise<void> {
+  // Defensive guard: the environment Super Administrator is not a User row.
+  // Any caller that still passes the actor id directly must not break the FK.
+  const environmentActor = entry.actorId === SUPER_ADMIN_ACTOR_ID;
   await prisma.auditLog.create({
     data: {
-      actorId: entry.actorId ?? null,
-      actorType: entry.actorType ?? "USER",
-      actorLabel: entry.actorLabel ?? null,
+      actorId: environmentActor ? null : entry.actorId ?? null,
+      actorType: environmentActor ? "SYSTEM" : entry.actorType ?? "USER",
+      actorLabel: environmentActor ? entry.actorLabel ?? SUPER_ADMIN_ACTOR_ID : entry.actorLabel ?? null,
       action: entry.action,
       entityType: entry.entityType,
       entityId: entry.entityId,

@@ -2,8 +2,8 @@ import { prisma } from "@/lib/db/client";
 import type { Prisma } from "@prisma/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, canReadMember, type Actor } from "@/lib/rbac/authorize";
-import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { normalizeAcademicLevel } from "@/modules/registration/registration.service";
+import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
 export interface MemberVisibility {
   allCampuses: boolean;
@@ -194,11 +194,11 @@ export async function updateOwnProfile(
         field: change.field,
         oldValue: change.oldValue,
         newValue: change.newValue,
-        actorId: actor.id,
+        actorId: actorUserId(actor),
       })),
     });
     await recordAudit({
-      actorId: actor.id,
+      ...actorAuditFields(actor),
       action: "profile.update",
       entityType: "User",
       entityId: actor.id,

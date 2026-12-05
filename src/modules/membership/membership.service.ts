@@ -2,9 +2,9 @@ import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
-import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { canTransitionApplication, familyMatchesCohort } from "./membership.rules";
 import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
+import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
 async function unitWithCampus(unitId: string) {
   return prisma.unit.findUnique({ where: { id: unitId }, include: { campus: true } });
@@ -61,7 +61,7 @@ export async function applyToUnit(actor: Actor, unitId: string, note?: string) {
       }),
     ),
   );
-  await recordAudit({ actorId: actor.id, action: "membership.unit.apply", entityType: "UnitMembershipApplication", entityId: application.id });
+  await recordAudit({ ...actorAuditFields(actor), action: "membership.unit.apply", entityType: "UnitMembershipApplication", entityId: application.id });
   return { ok: true as const, applicationId: application.id };
 }
 
@@ -73,7 +73,7 @@ export async function withdrawUnitApplication(actor: Actor, applicationId: strin
     where: { id: application.id },
     data: { status: "WITHDRAWN", decidedAt: new Date(), decidedById: actor.id },
   });
-  await recordAudit({ actorId: actor.id, action: "membership.unit.withdraw", entityType: "UnitMembershipApplication", entityId: application.id });
+  await recordAudit({ ...actorAuditFields(actor), action: "membership.unit.withdraw", entityType: "UnitMembershipApplication", entityId: application.id });
   return { ok: true as const };
 }
 
@@ -85,7 +85,7 @@ export async function leaveUnit(actor: Actor, unitId: string) {
     where: { id: membership.id },
     data: { status: "LEFT", suspendedAt: new Date(), suspendedById: actor.id },
   });
-  await recordAudit({ actorId: actor.id, action: "membership.unit.leave", entityType: "UnitMembership", entityId: membership.id });
+  await recordAudit({ ...actorAuditFields(actor), action: "membership.unit.leave", entityType: "UnitMembership", entityId: membership.id });
   return { ok: true as const };
 }
 
@@ -111,7 +111,7 @@ export async function decideUnitApplication(params: {
     data: {
       status: params.decision,
       decisionReason: params.reason,
-      decidedById: params.actor.id,
+      decidedById: actorUserId(params.actor),
       decidedAt: new Date(),
     },
   });
@@ -123,7 +123,7 @@ export async function decideUnitApplication(params: {
     });
   }
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "membership.unit.decide",
     entityType: "UnitMembershipApplication",
     entityId: application.id,
@@ -179,7 +179,7 @@ export async function applyToFamily(actor: Actor, familyId: string, note?: strin
       link: `/admin/families/${familyId}`,
     });
   }
-  await recordAudit({ actorId: actor.id, action: "membership.family.apply", entityType: "FamilyMembershipApplication", entityId: application.id });
+  await recordAudit({ ...actorAuditFields(actor), action: "membership.family.apply", entityType: "FamilyMembershipApplication", entityId: application.id });
   return { ok: true as const, applicationId: application.id };
 }
 
@@ -212,7 +212,7 @@ export async function decideFamilyApplication(params: {
     data: {
       status: params.decision,
       decisionReason: params.reason,
-      decidedById: params.actor.id,
+      decidedById: actorUserId(params.actor),
       decidedAt: new Date(),
     },
   });
@@ -224,7 +224,7 @@ export async function decideFamilyApplication(params: {
     });
   }
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "membership.family.decide",
     entityType: "FamilyMembershipApplication",
     entityId: application.id,
@@ -264,7 +264,7 @@ export async function reassignFamily(params: {
   await prisma.$transaction([
     prisma.familyMembership.updateMany({
       where: { userId: params.userId, status: "ACTIVE" },
-      data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: params.actor.id },
+      data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: actorUserId(params.actor) },
     }),
     prisma.familyMembership.upsert({
       where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
@@ -273,7 +273,7 @@ export async function reassignFamily(params: {
     }),
   ]);
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "membership.family.reassign",
     entityType: "User",
     entityId: params.userId,
@@ -508,11 +508,11 @@ export async function setMembershipStatus(params: {
       data: {
         status: params.status,
         suspendedAt: params.status === "ACTIVE" ? null : new Date(),
-        suspendedById: params.status === "ACTIVE" ? null : params.actor.id,
+        suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
       },
     });
     await recordAudit({
-      actorId: params.actor.id,
+      ...actorAuditFields(params.actor),
       action: "membership.unit.status",
       entityType: "UnitMembership",
       entityId: membership.id,
@@ -534,11 +534,11 @@ export async function setMembershipStatus(params: {
     data: {
       status: params.status,
       suspendedAt: params.status === "ACTIVE" ? null : new Date(),
-      suspendedById: params.status === "ACTIVE" ? null : params.actor.id,
+      suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
     },
   });
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "membership.family.status",
     entityType: "FamilyMembership",
     entityId: membership.id,

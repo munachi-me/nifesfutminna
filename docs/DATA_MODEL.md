@@ -51,6 +51,7 @@
 - `Notification`, `NotificationPreference`.
 - `EmailDeliveryRecord` — delivery status and retry history.
 - `AuditLog` — append-only sensitive action trail. `actorType` distinguishes member (`USER`) from environment Super Administrator (`SYSTEM`); `actorLabel` preserves the environment identity when `actorId` is null.
+- System-attributed operational records use nullable actor foreign keys: `Program.createdById`, `Announcement.createdById`, `AttendanceSession.openedById` and `AttendanceCorrection.actorId`. The environment Super Administrator is not a `User` row, so these fields stay null and the audit entry carries the identity.
 - `SystemSetting`, `BackupRun`, `BackupRestoreTest`, `SystemIncident`, `AdminAlert`.
 
 ## Constraints

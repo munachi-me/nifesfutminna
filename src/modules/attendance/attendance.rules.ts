@@ -67,7 +67,7 @@ export interface CorrectionAudit {
   beforeStatus: string;
   afterStatus: string;
   reason: string;
-  actorId: string;
+  actorId: string | null;
   timestamp: Date;
 }
 
@@ -77,7 +77,7 @@ export type CorrectionResult =
 
 export function buildCorrection(
   input: CorrectionInput,
-  actorId: string,
+  actorId: string | null,
   now: Date = new Date(),
 ): CorrectionResult {
   if (!input.actorHasPermission) return { ok: false, reason: "NO_PERMISSION" };

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
 import { isEligibleForProgram } from "@/modules/programs/programs.service";
+import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
   buildCorrection,
   checkInAllowed,
@@ -55,12 +56,12 @@ export async function openSession(params: {
       title: params.title,
       windowStart: params.windowStart,
       windowEnd: params.windowEnd,
-      openedById: params.actor.id,
+      openedById: actorUserId(params.actor),
       qrToken: { create: { token } },
     },
   });
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "attendance.session.open",
     entityType: "AttendanceSession",
     entityId: session.id,
@@ -76,9 +77,9 @@ export async function closeSession(actor: Actor, sessionId: string) {
   if (!canManageAttendance(actor, scope, session.program.scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.attendanceSession.update({
     where: { id: sessionId },
-    data: { status: "CLOSED", closedById: actor.id, closedAt: new Date() },
+    data: { status: "CLOSED", closedById: actorUserId(actor), closedAt: new Date() },
   });
-  await recordAudit({ actorId: actor.id, action: "attendance.session.close", entityType: "AttendanceSession", entityId: sessionId });
+  await recordAudit({ ...actorAuditFields(actor), action: "attendance.session.close", entityType: "AttendanceSession", entityId: sessionId });
   return { ok: true as const };
 }
 
@@ -239,10 +240,10 @@ export async function markManually(params: {
   );
   if (!result.allowed) return { ok: false, reason: result.reason };
   const record = await prisma.attendanceRecord.create({
-    data: { sessionId: session.id, userId: params.userId, markedVia: "MANUAL", markedById: params.actor.id },
+    data: { sessionId: session.id, userId: params.userId, markedVia: "MANUAL", markedById: actorUserId(params.actor) },
   });
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "attendance.mark",
     entityType: "AttendanceRecord",
     entityId: record.id,
@@ -268,7 +269,7 @@ export async function correctRecord(params: {
   const before = "PRESENT";
   const result = buildCorrection(
     { beforeStatus: before, afterStatus: params.newStatus, reason: params.reason, actorHasPermission: true },
-    params.actor.id,
+    actorUserId(params.actor),
   );
   if (!result.ok) return result;
 
@@ -279,11 +280,11 @@ export async function correctRecord(params: {
       beforeStatus: result.audit.beforeStatus,
       afterStatus: result.audit.afterStatus,
       reason: result.audit.reason,
-      actorId: params.actor.id,
+      actorId: actorUserId(params.actor),
     },
   });
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "attendance.correct",
     entityType: "AttendanceRecord",
     entityId: record.id,

@@ -137,7 +137,7 @@ export default async function SessionDetail({
           <ul className="divide-y divide-slate-100 text-sm">
             {session.corrections.map((correction) => (
               <li key={correction.id} className="py-2">
-                <p>{correction.beforeStatus} → {correction.afterStatus} by {correction.actor.name}</p>
+                <p>{correction.beforeStatus} → {correction.afterStatus} by {correction.actor?.name ?? "System administrator"}</p>
                 <p className="text-xs text-slate-500">{correction.reason}</p>
               </li>
             ))}

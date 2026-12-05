@@ -3,6 +3,7 @@ import { auth } from "./auth";
 import { getAdminContext } from "./admin-context";
 import { getSuperAdminSession } from "./super-admin";
 import { prisma } from "@/lib/db/client";
+import { SUPER_ADMIN_ACTOR_ID } from "@/lib/rbac/actor";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
@@ -28,7 +29,7 @@ export interface AdminSessionView {
 
 function superAdminActor(): AdminActor {
   return {
-    id: "super_admin",
+    id: SUPER_ADMIN_ACTOR_ID,
     status: "ACTIVE",
     gender: null,
     campusId: null,

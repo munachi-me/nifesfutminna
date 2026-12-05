@@ -37,6 +37,8 @@ The account deletion suite covers request, duplicate prevention, withdrawal, una
 
 The administrative assignment suite covers assigning a Unit Head position to an existing member account, tag and role creation, the position list, revocation that keeps the member but ends the role, membership head role and tag, self-assignment denial, General Secretary denial, cross-campus denial, environment Super Administrator audit labels, and rejection of `SUPER_ADMIN` as a member role.
 
+The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
+
 ## Negative tests
 
 Every access rule has a negative case: cross-campus reads, unit head on another unit, family head on another family, cord on the opposite gender, tag without role, financial secretary attempting management, graduated/suspended actors, and unauthenticated access.

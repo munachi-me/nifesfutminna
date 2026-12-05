@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notifyMany } from "@/modules/notifications/services/notification.service";
 import { can, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
   canPublishAnnouncement,
   canViewAnnouncement,
@@ -73,11 +74,11 @@ export async function createAnnouncement(actor: Actor, data: CreateAnnouncementI
       isPinned: data.isPinned ?? false,
       expiresAt: data.expiresAt ?? null,
       status: data.publish === false ? "DRAFT" : "PUBLISHED",
-      createdById: actor.id,
+      createdById: actorUserId(actor),
     },
   });
   await recordAudit({
-    actorId: actor.id,
+    ...actorAuditFields(actor),
     action: "announcement.create",
     entityType: "Announcement",
     entityId: announcement.id,
@@ -157,7 +158,7 @@ export async function publishAnnouncement(actor: Actor, announcementId: string) 
   };
   if (!canPublishAnnouncement(actor, scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.announcement.update({ where: { id: announcementId }, data: { status: "PUBLISHED" } });
-  await recordAudit({ actorId: actor.id, action: "announcement.publish", entityType: "Announcement", entityId: announcementId });
+  await recordAudit({ ...actorAuditFields(actor), action: "announcement.publish", entityType: "Announcement", entityId: announcementId });
   await notifyAudience(announcementId).catch(() => undefined);
   return { ok: true as const };
 }
@@ -176,7 +177,7 @@ export async function archiveAnnouncement(actor: Actor, announcementId: string) 
   };
   if (!canPublishAnnouncement(actor, scope)) return { ok: false as const, reason: "FORBIDDEN" };
   await prisma.announcement.update({ where: { id: announcementId }, data: { status: "ARCHIVED" } });
-  await recordAudit({ actorId: actor.id, action: "announcement.archive", entityType: "Announcement", entityId: announcementId });
+  await recordAudit({ ...actorAuditFields(actor), action: "announcement.archive", entityType: "Announcement", entityId: announcementId });
   return { ok: true as const };
 }
 

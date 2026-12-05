@@ -3,6 +3,7 @@ import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 import { can, type Actor } from "@/lib/rbac/authorize";
 import { canTransitionServiceStatus, type ServiceStatus } from "./service-requests.rules";
+import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 
 export interface ServiceRequestInput {
   serviceTypeId?: string;
@@ -112,13 +113,13 @@ export async function reviewServiceRequest(params: {
         requestId: request.id,
         fromStatus: request.status,
         toStatus: params.status,
-        actorId: params.actor.id,
+        actorId: actorUserId(params.actor),
         note: params.note,
       },
     }),
   ]);
   await recordAudit({
-    actorId: params.actor.id,
+    ...actorAuditFields(params.actor),
     action: "service.status",
     entityType: "ServiceRequest",
     entityId: request.id,
