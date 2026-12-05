@@ -10,7 +10,7 @@ export default async function MemberPrograms({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { registered, error } = await searchParams;
+  const { error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -53,7 +53,6 @@ export default async function MemberPrograms({
         title="Gather, grow and serve"
         description="Campus, unit, family and DCG programs available to you."
       />
-      {registered ? <Notice tone="success">Registration confirmed.</Notice> : null}
       {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}
       <div className="space-y-3">
         {programs.length === 0 ? <EmptyState message="No upcoming programs for you yet." /> : programs.map((program) => (

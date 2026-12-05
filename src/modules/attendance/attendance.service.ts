@@ -266,23 +266,29 @@ export async function correctRecord(params: {
   const scope = programScope(record.session.program);
   if (!can(params.actor, "attendance:correct", scope)) return { ok: false as const, reason: "NO_PERMISSION" };
 
-  const before = "PRESENT";
+  const before = record.status;
   const result = buildCorrection(
     { beforeStatus: before, afterStatus: params.newStatus, reason: params.reason, actorHasPermission: true },
     actorUserId(params.actor),
   );
   if (!result.ok) return result;
 
-  await prisma.attendanceCorrection.create({
-    data: {
-      recordId: record.id,
-      sessionId: record.sessionId,
-      beforeStatus: result.audit.beforeStatus,
-      afterStatus: result.audit.afterStatus,
-      reason: result.audit.reason,
-      actorId: actorUserId(params.actor),
-    },
-  });
+  await prisma.$transaction([
+    prisma.attendanceRecord.update({
+      where: { id: record.id },
+      data: { status: result.audit.afterStatus as "PRESENT" | "ABSENT" | "EXCUSED" },
+    }),
+    prisma.attendanceCorrection.create({
+      data: {
+        recordId: record.id,
+        sessionId: record.sessionId,
+        beforeStatus: result.audit.beforeStatus,
+        afterStatus: result.audit.afterStatus,
+        reason: result.audit.reason,
+        actorId: actorUserId(params.actor),
+      },
+    }),
+  ]);
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "attendance.correct",

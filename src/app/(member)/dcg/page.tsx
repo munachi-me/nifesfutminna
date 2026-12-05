@@ -10,7 +10,7 @@ export default async function DcgPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { joined, error } = await searchParams;
+  const { error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -32,7 +32,6 @@ export default async function DcgPage({
         title="Discipleship Care Group"
         description="DCG is campus-based and currently operates at GK campus only."
       />
-      {joined ? <Notice tone="success">You joined the DCG cell.</Notice> : null}
       {error ? <Notice tone="error">Could not join ({error}).</Notice> : null}
       {user?.campus?.key !== "GK" ? (
         <EmptyState message="DCG is not available on your campus." />

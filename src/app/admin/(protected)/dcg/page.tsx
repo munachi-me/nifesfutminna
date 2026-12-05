@@ -1,21 +1,22 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
-import { createDcgGroupAction } from "@/app/admin/actions";
+import { createDcgGroupAction, updateDcgGroupAction } from "@/app/admin/actions";
 
 export default async function AdminDcg({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string; error?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
-  const { created, error } = await searchParams;
+  const { error } = await searchParams;
   const gk = await prisma.campus.findUnique({ where: { key: "GK" } });
   if (!gk) return <EmptyState message="GK campus is not configured." />;
   const allowed = can(actor, "dcg:manage", { campusId: gk.id }) || can(actor, "system:manage");
-  if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have DCG management access.</p>;
+  if (!allowed) return <Notice tone="error">You do not have DCG management access.</Notice>;
 
   const groups = await prisma.dcgGroup.findMany({
     where: { campusId: gk.id },
@@ -25,32 +26,60 @@ export default async function AdminDcg({
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Community" title="DCG administration" description="DCG is campus-based and currently operates at GK campus only." />
-      {created ? <Notice tone="success">DCG group saved.</Notice> : null}
-      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+      <PageHeader
+        eyebrow="Organization"
+        title="DCG administration"
+        description="DCG is campus-based and currently operates at GK campus only. Groups can be renamed, relocated or deactivated without losing membership history."
+      />
+      {error ? <Notice tone="error">That DCG change could not be saved ({error}).</Notice> : null}
 
-      <Card title="Create or update a DCG cell">
-        <form action={createDcgGroupAction} className="flex flex-wrap items-end gap-2">
+      <Card title="Create a DCG cell" description="Use a clear cell name and location. Existing names are updated rather than duplicated.">
+        <form action={createDcgGroupAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="campusId" value={gk.id} />
-          <label className="text-sm">
+          <label className="field-label min-w-56 flex-1">
             Name
-            <input name="name" required className="mt-1 rounded-md border border-slate-300 p-2 text-sm" />
+            <input name="name" required className="field" />
           </label>
-          <label className="text-sm">
+          <label className="field-label min-w-56 flex-1">
             Location
-            <input name="location" className="mt-1 rounded-md border border-slate-300 p-2 text-sm" />
+            <input name="location" className="field" />
           </label>
-          <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Save</button>
+          <PendingButton label="Save cell" pendingLabel="Saving…" className="btn-primary" />
         </form>
       </Card>
 
-      <Card title="DCG cells">
+      <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
         {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="space-y-3">
             {groups.map((group) => (
-              <li key={group.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{group.name}{group.location ? ` — ${group.location}` : ""}</span>
-                <span className="text-xs text-slate-500">{group._count.memberships} members · {group.isActive ? "active" : "inactive"}</span>
+              <li key={group.id} className="rounded-xl border border-[var(--app-border)] p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-[var(--app-text)]">{group.name}</p>
+                      <StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} />
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--app-text-muted)]">{group.location ?? "Location not set"} · {group._count.memberships} members</p>
+                  </div>
+                </div>
+                <details className="mt-3 border-t border-[var(--app-border)] pt-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-[var(--app-link)]">Edit cell</summary>
+                  <form action={updateDcgGroupAction} className="mt-3 flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="groupId" value={group.id} />
+                    <label className="field-label min-w-56 flex-1">
+                      Name
+                      <input name="name" required defaultValue={group.name} className="field" />
+                    </label>
+                    <label className="field-label min-w-56 flex-1">
+                      Location
+                      <input name="location" defaultValue={group.location ?? ""} className="field" />
+                    </label>
+                    <label className="flex items-center gap-2 pb-2 text-sm text-[var(--app-text-secondary)]">
+                      <input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active
+                    </label>
+                    <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
+                  </form>
+                </details>
               </li>
             ))}
           </ul>

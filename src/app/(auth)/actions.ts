@@ -98,7 +98,7 @@ export async function registerAction(form: FormData) {
     }
   }
 
-  redirect("/dashboard");
+  redirect("/dashboard?welcome=1");
 }
 
 export async function loginAction(form: FormData) {
@@ -111,7 +111,7 @@ export async function loginAction(form: FormData) {
   }
   await clearAdminContext();
   await clearSuperAdminSession();
-  redirect("/dashboard");
+  redirect("/dashboard?welcome=1");
 }
 
 export async function logoutAction() {
@@ -122,7 +122,7 @@ export async function logoutAction() {
   } catch {
     // ignore
   }
-  redirect("/login");
+  redirect("/login?loggedout=1");
 }
 
 export async function forgotPasswordAction(form: FormData) {

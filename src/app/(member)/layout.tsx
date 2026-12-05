@@ -39,6 +39,7 @@ export default async function MemberLayout({ children }: { children: React.React
         name: user.name,
         email: user.email,
         roleLabel: showAdmin ? "Member · Administrator" : "Member",
+        contextLabel: user.campus?.name ? `${user.campus.name} campus` : "Member account",
         campus: user.campus?.name,
         imageUrl: user.photoFileId ? `/api/files/${user.photoFileId}` : null,
       }}

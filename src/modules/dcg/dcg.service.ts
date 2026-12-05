@@ -19,6 +19,20 @@ export async function createDcgGroup(actor: Actor, data: { campusId: string; nam
   return { ok: true as const, groupId: group.id };
 }
 
+export async function updateDcgGroup(actor: Actor, data: { groupId: string; name: string; location?: string; isActive: boolean }) {
+  if (!data.name.trim()) return { ok: false as const, reason: "NAME_REQUIRED" };
+  const group = await prisma.dcgGroup.findUnique({ where: { id: data.groupId }, include: { campus: true } });
+  if (!group) return { ok: false as const, reason: "GROUP_NOT_FOUND" };
+  if (group.campus.key !== "GK") return { ok: false as const, reason: "DCG_GK_ONLY" };
+  if (!can(actor, "dcg:manage", { campusId: group.campusId })) return { ok: false as const, reason: "FORBIDDEN" };
+  await prisma.dcgGroup.update({
+    where: { id: data.groupId },
+    data: { name: data.name.trim(), location: data.location ?? null, isActive: data.isActive },
+  });
+  await recordAudit({ ...actorAuditFields(actor), action: "dcg.group.update", entityType: "DcgGroup", entityId: data.groupId, before: { name: group.name, location: group.location }, after: { name: data.name.trim(), location: data.location ?? null, isActive: data.isActive } });
+  return { ok: true as const };
+}
+
 export async function joinDcgGroup(actor: Actor, groupId: string) {
   if (actor.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_ACCOUNT" };
   const group = await prisma.dcgGroup.findUnique({ where: { id: groupId }, include: { campus: true } });

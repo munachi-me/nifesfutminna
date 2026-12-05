@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/Brand";
 import { PhotoCredit } from "@/components/public/FellowshipMedia";
-import { AUTH_PHOTO } from "@/content/media";
+import { AUTH_PHOTO, type FellowshipPhoto } from "@/content/media";
+import { QueryToasts } from "@/components/ToastProvider";
 
 export function AuthShell({
   eyebrow,
@@ -12,6 +13,7 @@ export function AuthShell({
   children,
   footer,
   wide = false,
+  photo = AUTH_PHOTO,
 }: {
   eyebrow: string;
   title: string;
@@ -19,17 +21,21 @@ export function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  photo?: FellowshipPhoto;
 }) {
+  const image = photo?.src ? photo : AUTH_PHOTO;
   return (
     <main className="min-h-screen bg-[#f3efe6] lg:grid lg:grid-cols-[1.02fr_0.98fr]">
+      <QueryToasts />
       <section className="relative isolate flex min-h-[11rem] flex-col justify-center overflow-hidden bg-[#111016] p-6 text-white sm:min-h-[13rem] lg:min-h-screen lg:justify-between lg:p-10">
         <Image
-          src={AUTH_PHOTO.src}
+          src={image.src}
           alt=""
           fill
           priority
+          quality={88}
           sizes="(min-width: 1024px) 50vw, 100vw"
-          className="object-cover object-[center_35%] opacity-60"
+          className="object-cover object-[center_38%] opacity-75"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/35 to-black/90" />
 
@@ -55,7 +61,7 @@ export function AuthShell({
             Worship, friendship, study and service at FUT Minna. Your account connects you to the life of the fellowship.
           </p>
           <div className="mt-6">
-            <PhotoCredit photo={AUTH_PHOTO} light />
+            <PhotoCredit photo={image} light />
           </div>
         </div>
 

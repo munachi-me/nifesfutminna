@@ -108,7 +108,7 @@ export async function adminLoginAction(form: FormData) {
   await prisma.securityEvent.create({
     data: { userId: user.id, eventType: "ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "member-admin" },
   });
-  redirect(adminLandingPath(rechecked.option));
+  redirect(`${adminLandingPath(rechecked.option)}?welcome=1`);
 }
 
 export async function superAdminLoginAction(form: FormData) {
@@ -142,7 +142,7 @@ export async function superAdminLoginAction(form: FormData) {
   await prisma.securityEvent.create({
     data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
   });
-  redirect("/admin/members");
+  redirect("/admin/members?welcome=1");
 }
 
 export async function adminLogoutAction() {
@@ -153,5 +153,5 @@ export async function adminLogoutAction() {
   } catch {
     // The administrator may have signed in only with the environment credential.
   }
-  redirect("/admin/login");
+  redirect("/admin/login?loggedout=1");
 }

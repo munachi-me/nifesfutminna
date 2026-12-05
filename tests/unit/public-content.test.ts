@@ -69,7 +69,7 @@ describe("public website content", () => {
     for (const photo of PHOTOS) {
       expect(photo.sourceUrl).toMatch(/^https:\/\//);
       expect(photo.publishedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(photo.platform).toMatch(/Facebook|Instagram|YouTube/);
+      expect(photo.platform).toMatch(/Facebook|Instagram|YouTube|NIFES FUTMinna media/);
       expect(photo.credit).toBe("NIFES FUTMinna");
       expect(existsSync(path.join(process.cwd(), "public", photo.src.replace(/^\//, "")))).toBe(true);
     }

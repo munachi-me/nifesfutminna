@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 import { registerAction } from "../actions";
+import { AUTH_PHOTOS } from "@/content/media";
 
 const ERROR_MESSAGES: Record<string, string> = {
   REQUIRED_FIELDS: "Please complete every required field.",
@@ -28,6 +29,7 @@ export default async function Register({
 
   return (
     <AuthShell
+      photo={AUTH_PHOTOS.register}
       wide
       eyebrow="Join the fellowship"
       title="Create your account."

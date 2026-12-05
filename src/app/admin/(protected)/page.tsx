@@ -140,6 +140,15 @@ export default async function AdminOverview() {
 
   const pendingTotal = unitApplications + familyApplications + serviceRequests + deletionRequests;
 
+  const systemStats = system
+    ? await Promise.all([
+        prisma.user.count({ where: { status: "ACTIVE" } }),
+        prisma.roleAssignment.count({ where: { effectiveUntil: null } }),
+        prisma.adminAlert.count({ where: { acknowledgedAt: null } }),
+        prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+      ])
+    : null;
+
   return (
     <div className="space-y-6">
       <section className="surface-card relative overflow-hidden rounded-2xl p-5 sm:p-6">
@@ -185,6 +194,31 @@ export default async function AdminOverview() {
           </div>
         </div>
       </section>
+
+      {systemStats ? (
+        <section className="surface-card rounded-2xl p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">System-wide</p>
+              <h2 className="mt-1 text-lg font-semibold text-[var(--app-text)]">Platform health and access</h2>
+            </div>
+            <Link href="/admin/system" className="btn-primary">Open system workspace</Link>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Active members" value={systemStats[0]} hint="Across both campuses" />
+            <Stat label="Live assignments" value={systemStats[1]} hint="Administrative roles" />
+            <Stat label="Unresolved alerts" value={systemStats[2]} hint="Needs review" />
+            <Stat label="Failed emails" value={systemStats[3]} hint="Delivery records" />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/admin/system/roles" className="btn-secondary">Role assignments</Link>
+            <Link href="/admin/system/access" className="btn-secondary">Access review</Link>
+            <Link href="/admin/system/storage" className="btn-secondary">Storage</Link>
+            <Link href="/admin/system/email" className="btn-secondary">Email</Link>
+            <Link href="/admin/system/alerts" className="btn-secondary">Alerts</Link>
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Pending applications" value={unitApplications + familyApplications} hint="Unit and family requests" />

@@ -7,7 +7,8 @@ import {
 } from "@/app/admin/actions";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { can, canManageAdministrativeAssignments } from "@/lib/rbac/authorize";
+import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
+import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import {
   listAssignablePositions,
   listAssignmentHistory,
@@ -62,14 +63,18 @@ export default async function MemberAdministrationPage({
     },
   });
   if (!member || !member.campusId) notFound();
-  if (!canManageAdministrativeAssignments(actor, member.campusId)) notFound();
+  if (!canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) })) notFound();
 
-  const canReadContact = can(actor, "members:read.contact", { campusId: member.campusId });
-  const [assignable, assignments, history] = await Promise.all([
-    listAssignablePositions(actor, member.campusId),
-    listMemberAdministrativeAssignments(member.id),
-    listAssignmentHistory(member.id),
-  ]);
+  const canReadContact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, true) && can(actor, "members:read.contact", { campusId: member.campusId });
+  const canManage = canManageMember(actor, member);
+  const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
+  const [assignable, assignments, history] = canManageAssignments
+    ? await Promise.all([
+        listAssignablePositions(actor, member.campusId),
+        listMemberAdministrativeAssignments(member.id),
+        listAssignmentHistory(member.id),
+      ])
+    : [[], [], []];
 
   const now = new Date();
   const activeAssignments = assignments.filter(
@@ -82,40 +87,27 @@ export default async function MemberAdministrationPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/admin/members" className="text-xs font-semibold text-[var(--app-link)] hover:underline">
-            ← Back to member administration
-          </Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--app-text)]">{member.name}</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {member.campus?.name} Campus · {member.department ?? "No department"} · {member.academicLevel ?? "No level"} ·{" "}
-            {member.status}
-          </p>
-        </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-          {canReadContact ? member.email : "Contact restricted"}
-        </span>
+      <div>
+        <Link href="/admin/members" className="text-xs font-semibold text-[var(--app-link)] hover:underline">
+          ← Back to members
+        </Link>
       </div>
+      <PageHeader
+        eyebrow="Member record"
+        title={member.name}
+        description={`${member.campus?.name} Campus · ${member.department ?? "No department"} · ${member.academicLevel ? `${member.academicLevel}L` : "No level"} · ${canReadContact ? member.email : "Contact restricted"}`}
+        actions={<StatusBadge status={member.status} />}
+      />
 
       {query.error ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}
-        </p>
-      ) : null}
-      {query.assigned ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-          Administrative position assigned.
-        </p>
-      ) : null}
-      {query.revoked ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-          Administrative privileges removed. The member account remains active.
-        </p>
+        <Notice tone="error">{ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}</Notice>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-display text-lg font-bold">Member identity</h2>
+      <Card title="Member identity">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <StatusBadge status={member.status} />
+          <span className="text-xs text-[var(--app-text-muted)]">{canReadContact ? member.email : "Contact details restricted"}</span>
+        </div>
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Phone</dt>
@@ -151,11 +143,11 @@ export default async function MemberAdministrationPage({
             </span>
           ))}
         </div>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-display text-lg font-bold">Administrative positions</h2>
-        <p className="mt-1 text-sm text-slate-500">Only the positions listed here grant administrative access.</p>
+      {canManageAssignments ? (
+      <Card title="Administrative positions">
+        <p className="mt-1 text-sm text-[var(--app-text-muted)]">Only the positions listed here grant administrative access.</p>
         {isSelf ? (
           <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
             You cannot grant or remove your own administrative privileges. Another authorized administrator must do it.
@@ -195,11 +187,11 @@ export default async function MemberAdministrationPage({
             </div>
           ))}
         </div>
-      </section>
+      </Card>
+      ) : null}
 
-      {!isSelf ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="font-display text-lg font-bold">Assign an administrative position</h2>
+      {canManageAssignments && !isSelf ? (
+        <Card title="Assign an administrative position">
           <p className="mt-1 text-sm text-slate-500">
             This adds the position, its tag and its scoped permissions to the existing member account. It does not create a separate account.
           </p>
@@ -222,11 +214,11 @@ export default async function MemberAdministrationPage({
               Assign position
             </button>
           </form>
-        </section>
+        </Card>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-display text-lg font-bold">Account status</h2>
+      {canManage ? (
+      <Card title="Account status">
         <p className="mt-1 text-sm text-slate-500">
           Changing status does not delete the member. Graduated accounts keep their historical records.
         </p>
@@ -249,11 +241,11 @@ export default async function MemberAdministrationPage({
             Update status
           </button>
         </form>
-      </section>
+      </Card>
+      ) : null}
 
-      {pastAssignments.length > 0 ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="font-display text-lg font-bold">Previous positions</h2>
+      {canManageAssignments && pastAssignments.length > 0 ? (
+        <Card title="Previous positions">
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {pastAssignments.map((assignment) => (
               <li key={assignment.id} className="py-2">
@@ -262,11 +254,11 @@ export default async function MemberAdministrationPage({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-display text-lg font-bold">Assignment history</h2>
+      {canManageAssignments ? (
+      <Card title="Assignment history">
         {history.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No administrative assignment changes have been recorded for this member yet.</p>
         ) : (
@@ -284,7 +276,8 @@ export default async function MemberAdministrationPage({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { memberAttendanceWhere } from "@/modules/attendance/attendance.rules";
 import { checkInAction } from "../actions";
 
 export default async function AttendancePage({
@@ -10,10 +11,10 @@ export default async function AttendancePage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { token, checkedin, error } = await searchParams;
+  const { token, error } = await searchParams;
 
   const records = await prisma.attendanceRecord.findMany({
-    where: { userId: actor.id },
+    where: memberAttendanceWhere(actor.id),
     include: { session: { include: { program: true } } },
     orderBy: { createdAt: "desc" },
     take: 50,
@@ -26,7 +27,6 @@ export default async function AttendancePage({
         title="Your check-in history"
         description="Attendance records are private to you and authorized administrators."
       />
-      {checkedin ? <Notice tone="success">Check-in recorded.</Notice> : null}
       {error ? <Notice tone="error">Check-in failed ({error}).</Notice> : null}
 
       <Card title="Check in with event code">

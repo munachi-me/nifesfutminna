@@ -1,187 +1,157 @@
+import Link from "next/link";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
-import { can } from "@/lib/rbac/authorize";
-import { ROLE_KEYS } from "@/lib/rbac/permissions";
-import { isStorageConfigured } from "@/lib/storage";
+import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
-import { formatBytes } from "@/lib/storage";
-import {
-  grantRoleAction,
-  reconcileFybAction,
-  revokeRoleAction,
-  storageUsageAction,
-} from "@/app/admin/actions";
 
-export default async function SystemPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ granted?: string; revoked?: string; storage?: string; error?: string }>;
-}) {
+export default async function SystemOverviewPage() {
   const actor = await getAdminActor();
   if (!actor) return null;
-  const { granted, revoked, storage, error } = await searchParams;
-  if (!can(actor, "system:manage")) {
-    return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">Super Administrator access is required.</p>;
-  }
 
-  const [users, campuses, units, families, dcgGroups, assignments, usage, emailRecords, alerts] = await Promise.all([
-    prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { name: "asc" }, take: 500 }),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
-    prisma.unit.findMany({ where: { isActive: true }, include: { campus: true }, orderBy: { name: "asc" } }),
-    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: true }, orderBy: { identity: { level: "asc" } } }),
-    prisma.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
-    prisma.roleAssignment.findMany({
-      where: { effectiveUntil: null },
-      include: { user: { select: { name: true, email: true } }, role: true },
-      orderBy: { createdAt: "desc" },
-      take: 200,
-    }),
+  const [
+    activeMembers,
+    campuses,
+    activeAssignments,
+    pendingApplications,
+    pendingDeletion,
+    pendingServices,
+    upcomingPrograms,
+    publishedAnnouncements,
+    usage,
+    sentEmail,
+    failedEmail,
+    alerts,
+    recentAudit,
+  ] = await Promise.all([
+    prisma.user.count({ where: { status: "ACTIVE" } }),
+    prisma.campus.findMany({ include: { _count: { select: { members: true, units: true, campusFamilies: true } } }, orderBy: { name: "asc" } }),
+    prisma.roleAssignment.count({ where: { effectiveUntil: null } }),
+    prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (units) => units + (await prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }))),
+    prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
+    prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+    prisma.program.count({ where: { status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } } }),
+    prisma.announcement.count({ where: { status: "PUBLISHED" } }),
     prisma.storageUsageSnapshot.findFirst({ orderBy: { capturedAt: "desc" } }),
-    prisma.emailDeliveryRecord.count(),
-    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 20 }),
+    prisma.emailDeliveryRecord.count({ where: { status: "SENT" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+    prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
   ]);
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="System" title="System administration" description="Super Administrator is separate from ordinary campus leadership. Use it for configuration, permissions, security and maintenance." />
-      {granted ? <Notice tone="success">Role granted.</Notice> : null}
-      {revoked ? <Notice tone="success">Role revoked.</Notice> : null}
-      {storage ? <Notice tone="info">Storage usage: {storage}</Notice> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      <PageHeader
+        eyebrow="System administration"
+        title="System overview"
+        description="System-wide health, access, operations and governance. This workspace is separate from campus leadership and uses the environment-authenticated Super Administrator identity."
+        actions={<Link href="/admin/system/settings" className="btn-secondary">System settings</Link>}
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Cloudinary"><p className="text-sm">{isStorageConfigured() ? "Configured" : "Not configured"}</p></Card>
-        <Card title="Gmail SMTP"><p className="text-sm">{isEmailConfigured() ? "Configured" : "Not configured"}</p></Card>
-        <Card title="Storage used"><p className="text-sm">{usage ? formatBytes(usage.storageBytes) : "No snapshot"}</p></Card>
-        <Card title="Email delivery records"><p className="text-sm">{emailRecords}</p></Card>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Active members" value={activeMembers} hint="Accounts with active membership" />
+        <Stat label="Active assignments" value={activeAssignments} hint="Live administrative roles" />
+        <Stat label="Pending applications" value={pendingApplications} hint="Unit and family requests" />
+        <Stat label="Pending deletions" value={pendingDeletion} hint="Awaiting review" />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <form action={storageUsageAction}>
-          <button className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">Record storage usage</button>
-        </form>
-        <form action={reconcileFybAction}>
-          <button className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">Reconcile FYB Cord</button>
-        </form>
-        <a href="/admin/audit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm">Open audit log</a>
-      </div>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-5">
+          <Card title="Campus breakdown" description="Members, units and families across the fellowship.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {campuses.map((campus) => (
+                <Link key={campus.id} href={`/admin/campus/${campus.key.toLowerCase()}`} className="rounded-2xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
+                      <p className="mt-1 text-xs text-[var(--app-text-muted)]">{campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families</p>
+                    </div>
+                    <span className="text-[var(--app-text-subtle)]" aria-hidden>→</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </Card>
 
-      <Card title="Grant a role">
-        <form action={grantRoleAction} className="grid gap-2 sm:grid-cols-3">
-          <label className="text-sm">
-            Member
-            <select name="userId" required className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">Select member</option>
-              {users.map((user) => <option key={user.id} value={user.id}>{user.name} ({user.email})</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            Role
-            <select name="roleKey" required className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              {ROLE_KEYS.map((role) => <option key={role} value={role}>{role.toLowerCase().replaceAll("_", " ")}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            Scope
-            <select name="scopeType" required className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="SYSTEM">System</option>
-              <option value="CAMPUS">Campus</option>
-              <option value="UNIT">Unit</option>
-              <option value="FAMILY">Family</option>
-              <option value="DCG">DCG</option>
-            </select>
-          </label>
-          <label className="text-sm">
-            Campus
-            <select name="campusId" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">Not applicable</option>
-              {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            Unit
-            <select name="unitId" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">Not applicable</option>
-              {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            Family
-            <select name="familyId" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">Not applicable</option>
-              {families.map((family) => <option key={family.id} value={family.id}>{family.identity.name} ({family.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            DCG group
-            <select name="dcgGroupId" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">Not applicable</option>
-              {dcgGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">
-            Gender restriction
-            <select name="genderScope" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm">
-              <option value="">None</option>
-              <option value="MALE">Male records only</option>
-              <option value="FEMALE">Female records only</option>
-            </select>
-          </label>
-          <div className="flex items-end">
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Grant role</button>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card title="Operations" description="Programs, announcements and service requests.">
+              <dl className="space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Upcoming programs</dt><dd className="font-semibold text-[var(--app-text)]">{upcomingPrograms}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Published announcements</dt><dd className="font-semibold text-[var(--app-text)]">{publishedAnnouncements}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Open service requests</dt><dd className="font-semibold text-[var(--app-text)]">{pendingServices}</dd></div>
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href="/admin/programs" className="btn-secondary">Programs</Link>
+                <Link href="/admin/announcements" className="btn-secondary">Announcements</Link>
+                <Link href="/admin/services" className="btn-secondary">Services</Link>
+              </div>
+            </Card>
+
+            <Card title="System health" description="Integration status and operational signals.">
+              <dl className="space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Cloudinary</dt><dd><StatusBadge status={isStorageConfigured() ? "ACTIVE" : "DRAFT"} /></dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Gmail SMTP</dt><dd><StatusBadge status={isEmailConfigured() ? "ACTIVE" : "DRAFT"} /></dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Storage used</dt><dd className="font-semibold text-[var(--app-text)]">{usage ? formatBytes(usage.storageBytes) : "No snapshot"}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Email sent / failed</dt><dd className="font-semibold text-[var(--app-text)]">{sentEmail} / {failedEmail}</dd></div>
+                <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Unresolved alerts</dt><dd className="font-semibold text-[var(--app-text)]">{alerts.length}</dd></div>
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href="/admin/system/storage" className="btn-secondary">Storage</Link>
+                <Link href="/admin/system/email" className="btn-secondary">Email</Link>
+                <Link href="/admin/system/alerts" className="btn-secondary">Alerts</Link>
+              </div>
+            </Card>
           </div>
-        </form>
-      </Card>
 
-      <Card title="Active role assignments">
-        {assignments.length === 0 ? <EmptyState message="No active assignments." /> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="p-2">Member</th>
-                  <th className="p-2">Role</th>
-                  <th className="p-2">Scope</th>
-                  <th className="p-2">Gender</th>
-                  <th className="p-2">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {assignments.map((assignment) => (
-                  <tr key={assignment.id}>
-                    <td className="p-2">{assignment.user.name}</td>
-                    <td className="p-2 text-xs">{assignment.role.name}</td>
-                    <td className="p-2 text-xs">{assignment.scopeType.toLowerCase()}</td>
-                    <td className="p-2 text-xs">{assignment.genderScope ?? "—"}</td>
-                    <td className="p-2">
-                      <form action={revokeRoleAction} className="flex items-center gap-1">
-                        <input type="hidden" name="assignmentId" value={assignment.id} />
-                        <input name="reason" placeholder="Reason" required className="w-24 rounded-md border border-slate-300 p-1 text-xs" />
-                        <button className="text-xs text-red-600 hover:underline">Revoke</button>
-                      </form>
-                    </td>
-                  </tr>
+          <Card title="Recent audit activity" description="Latest sensitive administrative changes." action={<Link href="/admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Open audit log</Link>}>
+            {recentAudit.length === 0 ? <EmptyState message="No audit activity yet." /> : (
+              <ul className="divide-y divide-[var(--app-border)]">
+                {recentAudit.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
+                    <div>
+                      <p className="font-medium text-[var(--app-text-secondary)]">{entry.action}</p>
+                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.entityType}</p>
+                    </div>
+                    <time className="text-xs text-[var(--app-text-subtle)]">{entry.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</time>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              </ul>
+            )}
+          </Card>
+        </div>
 
-      <Card title="Security and anomaly alerts">
-        {alerts.length === 0 ? <EmptyState message="No unresolved alerts." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {alerts.map((alert) => (
-              <li key={alert.id} className="py-2">
-                <p className="font-mono text-xs">{alert.category}</p>
-                <p>{alert.message}</p>
-                <p className="text-xs text-slate-500">{alert.createdAt.toISOString().slice(0, 16).replace("T", " ")}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        <aside className="space-y-5">
+          <Card title="Administrative workspace">
+            <div className="grid gap-2">
+              {([
+                ["Role assignments", "/admin/system/roles", "Grant and revoke scoped roles"],
+                ["Access review", "/admin/system/access", "Review active assignments"],
+                ["Storage", "/admin/system/storage", "Usage and recent files"],
+                ["Email delivery", "/admin/system/email", "Provider and delivery records"],
+                ["Maintenance", "/admin/system/maintenance", "Reconciliation and snapshots"],
+              ] as const).map(([label, href, hint]) => (
+                <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+                  <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>
+                  <span className="mt-0.5 block text-xs text-[var(--app-text-muted)]">{hint}</span>
+                </Link>
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Unresolved alerts" description="Security and anomaly signals." action={<Link href="/admin/system/alerts" className="text-xs font-semibold text-[var(--app-link)] hover:underline">View all</Link>}>
+            {alerts.length === 0 ? <EmptyState message="No unresolved alerts." /> : (
+              <ul className="space-y-3">
+                {alerts.map((alert) => (
+                  <li key={alert.id} className="text-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.category}</p>
+                    <p className="mt-0.5 text-[var(--app-text-secondary)]">{alert.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -244,19 +244,28 @@ export function dcgGroupIdsFor(
 /** Permission helper for a member record: resolves campus and gender together. */
 export function canReadMember(
   actor: Actor | null | undefined,
-  member: { campusId?: string | null; gender?: "MALE" | "FEMALE" | null },
+  member: {
+    campusId?: string | null;
+    gender?: "MALE" | "FEMALE" | null;
+    unitIds?: readonly string[];
+    familyIds?: readonly string[];
+  },
   includeContact = false,
 ): boolean {
-  const scope: ResourceScope = { campusId: member.campusId, subjectGender: member.gender ?? null };
-  const general = can(actor, "members:read", scope);
+  const scopes: ResourceScope[] = [
+    { campusId: member.campusId, subjectGender: member.gender ?? null },
+    ...(member.unitIds ?? []).map((unitId) => ({ campusId: member.campusId, unitId, subjectGender: member.gender ?? null })),
+    ...(member.familyIds ?? []).map((familyId) => ({ campusId: member.campusId, familyId, subjectGender: member.gender ?? null })),
+  ];
+  const general = scopes.some((scope) => can(actor, "members:read", scope));
   const genderSpecific =
     member.gender === "MALE"
-      ? can(actor, "members:read.brothers", scope)
+      ? scopes.some((scope) => can(actor, "members:read.brothers", scope))
       : member.gender === "FEMALE"
-        ? can(actor, "members:read.sisters", scope)
+        ? scopes.some((scope) => can(actor, "members:read.sisters", scope))
         : false;
   if (!general && !genderSpecific) return false;
-  return includeContact ? can(actor, "members:read.contact", scope) : true;
+  return includeContact ? scopes.some((scope) => can(actor, "members:read.contact", scope)) : true;
 }
 
 export function canManageMember(

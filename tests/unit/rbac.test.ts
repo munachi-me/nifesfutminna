@@ -70,6 +70,11 @@ describe("unit scoping", () => {
     expect(can(head, "units:manage", { unitId: "unit-b" })).toBe(false);
     expect(can(head, "units:membership.decide", { unitId: "unit-b" })).toBe(false);
   });
+  it("unit head can read a member in their own unit but not another unit", () => {
+    const head = actorWith([unitHeadA]);
+    expect(canReadMember(head, { campusId: "gk", gender: "MALE", unitIds: ["unit-a"] })).toBe(true);
+    expect(canReadMember(head, { campusId: "gk", gender: "MALE", unitIds: ["unit-b"] })).toBe(false);
+  });
   it("unit head cannot manage family or campus records", () => {
     const head = actorWith([unitHeadA]);
     expect(can(head, "families:manage", { familyId: "family-a" })).toBe(false);
@@ -86,6 +91,11 @@ describe("family scoping", () => {
     const head = actorWith([familyHeadA]);
     expect(can(head, "families:manage", { familyId: "family-a" })).toBe(true);
     expect(can(head, "families:manage", { familyId: "family-b" })).toBe(false);
+  });
+  it("family head can read a member in their own family but not another family", () => {
+    const head = actorWith([familyHeadA]);
+    expect(canReadMember(head, { campusId: "gk", gender: "FEMALE", familyIds: ["family-a"] })).toBe(true);
+    expect(canReadMember(head, { campusId: "gk", gender: "FEMALE", familyIds: ["family-b"] })).toBe(false);
   });
   it("family head cannot manage unit records", () => {
     expect(can(actorWith([familyHeadA]), "units:manage", { unitId: "unit-a" })).toBe(false);

@@ -112,13 +112,13 @@ export default async function SessionDetail({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>{record.user.name}</span>
                   <span className="text-xs text-slate-500">
-                    {record.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {record.markedVia.toLowerCase()}
+                    {record.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {record.markedVia.toLowerCase()} · {record.status.toLowerCase()}
                   </span>
                 </div>
                 <form action={correctAttendanceAction} className="mt-1 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="recordId" value={record.id} />
                   <input type="hidden" name="sessionId" value={session.id} />
-                  <select name="newStatus" className="rounded-md border border-slate-300 p-1 text-xs">
+                  <select name="newStatus" defaultValue={record.status} className="rounded-md border border-slate-300 p-1 text-xs">
                     <option value="EXCUSED">Excused</option>
                     <option value="ABSENT">Absent</option>
                     <option value="PRESENT">Present</option>

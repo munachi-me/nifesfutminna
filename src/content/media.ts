@@ -4,7 +4,7 @@ export type FellowshipPhoto = {
   alt: string;
   caption: string;
   credit: string;
-  platform: "Facebook" | "Instagram" | "YouTube";
+  platform: "Facebook" | "Instagram" | "YouTube" | "NIFES FUTMinna media";
   publishedAt: string;
   mediaType: "Photo" | "Video still" | "Video thumbnail";
   sourceUrl: string;
@@ -21,6 +21,62 @@ export type FellowshipPhoto = {
  * before treating these as an archival media library.
  */
 export const PHOTOS: FellowshipPhoto[] = [
+  {
+    key: "hero-worship",
+    src: "/media/nifes/hero-worship.jpg",
+    alt: "NIFES FUTMinna students gathered for worship at a fellowship service.",
+    caption: "Worship at a NIFES FUTMinna fellowship service, 2026.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-03",
+    mediaType: "Photo",
+    sourceUrl: "https://www.nifesfutminna.com.ng/gallery",
+    width: 1512,
+    height: 2016,
+    category: "Worship",
+  },
+  {
+    key: "gallery-community",
+    src: "/media/nifes/gallery-community.jpg",
+    alt: "A NIFES FUTMinna member sharing during a fellowship meeting.",
+    caption: "Community life at NIFES FUTMinna, 2026.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-03",
+    mediaType: "Photo",
+    sourceUrl: "https://www.nifesfutminna.com.ng/gallery",
+    width: 1200,
+    height: 1600,
+    category: "Community",
+  },
+  {
+    key: "gallery-worship",
+    src: "/media/nifes/gallery-worship.jpg",
+    alt: "A musician serving during a NIFES FUTMinna worship service.",
+    caption: "Serving in worship at NIFES FUTMinna, 2026.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-03",
+    mediaType: "Photo",
+    sourceUrl: "https://www.nifesfutminna.com.ng/gallery",
+    width: 1080,
+    height: 1920,
+    category: "Worship",
+  },
+  {
+    key: "gallery-word",
+    src: "/media/nifes/gallery-word.jpg",
+    alt: "A NIFES FUTMinna leader speaking at a fellowship service.",
+    caption: "The Word shared at NIFES FUTMinna, 2026.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-03",
+    mediaType: "Photo",
+    sourceUrl: "https://www.nifesfutminna.com.ng/gallery",
+    width: 756,
+    height: 1008,
+    category: "Word",
+  },
   {
     key: "celebration",
     src: "/media/nifes/celebration-crowd.jpg",
@@ -170,7 +226,18 @@ export const PHOTOS: FellowshipPhoto[] = [
 const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 
 export const HERO_PHOTO = byKey("worship");
-export const AUTH_PHOTO = byKey("community");
+export const AUTH_PHOTO = byKey("hero-worship");
+
+/**
+ * Authentic NIFES FUTMinna photography for the authentication experience.
+ * Portrait-orientation originals are preferred because the auth panel is tall.
+ */
+export const AUTH_PHOTOS = {
+  login: byKey("hero-worship"),
+  register: byKey("gallery-community"),
+  admin: byKey("gallery-word"),
+  super: byKey("gallery-worship"),
+} as const;
 export const CAMPUS_PHOTOS = {
   GK: byKey("gk"),
   BOSSO: byKey("bosso"),

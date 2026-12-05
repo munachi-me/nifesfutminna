@@ -81,7 +81,7 @@ export default async function AdminApplications({
       {decided ? <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Application decided.</p> : null}
       {error ? <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">That decision could not be saved.</p> : null}
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1">
         {STATUSES.map((item) => (
           <Link
             key={item}

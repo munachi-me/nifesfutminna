@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { AdminLoginForm } from "./AdminLoginForm";
+import { AUTH_PHOTOS } from "@/content/media";
 
 export const metadata = {
   title: "Administration login",
@@ -21,6 +22,7 @@ export default async function AdminLoginPage({
   const { error } = await searchParams;
   return (
     <AuthShell
+      photo={AUTH_PHOTOS.admin}
       eyebrow="Administration"
       title="Enter your admin context."
       intro="Use the same member account and password you already use for the member portal. Your selected position determines what you can access."

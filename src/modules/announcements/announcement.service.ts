@@ -144,6 +144,55 @@ export async function notifyAudience(announcementId: string): Promise<void> {
   });
 }
 
+
+export interface UpdateAnnouncementInput {
+  title: string;
+  body: string;
+  isPinned?: boolean;
+  expiresAt?: Date | null;
+}
+
+export async function updateAnnouncement(actor: Actor, announcementId: string, data: UpdateAnnouncementInput) {
+  if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
+  if (!data.body.trim()) return { ok: false as const, reason: "BODY_REQUIRED" };
+  if (data.expiresAt && Number.isNaN(data.expiresAt.getTime())) return { ok: false as const, reason: "INVALID_EXPIRY" };
+  if (data.expiresAt && data.expiresAt <= new Date()) return { ok: false as const, reason: "EXPIRY_IN_PAST" };
+
+  const announcement = await prisma.announcement.findUnique({ where: { id: announcementId } });
+  if (!announcement) return { ok: false as const, reason: "NOT_FOUND" };
+  const scope = {
+    audience: announcement.audience as AnnouncementAudience,
+    campusId: announcement.campusId,
+    unitId: announcement.unitId,
+    familyId: announcement.familyId,
+    dcgGroupId: announcement.dcgGroupId,
+    status: announcement.status,
+    expiresAt: data.expiresAt ?? null,
+  };
+  const scopeError = validateAnnouncementScope(scope);
+  if (scopeError) return { ok: false as const, reason: scopeError };
+  if (!canPublishAnnouncement(actor, scope)) return { ok: false as const, reason: "FORBIDDEN" };
+
+  const updated = await prisma.announcement.update({
+    where: { id: announcementId },
+    data: {
+      title: data.title.trim(),
+      body: data.body.trim(),
+      isPinned: data.isPinned ?? false,
+      expiresAt: data.expiresAt ?? null,
+    },
+  });
+  await recordAudit({
+    ...actorAuditFields(actor),
+    action: "announcement.update",
+    entityType: "Announcement",
+    entityId: announcementId,
+    before: { title: announcement.title, pinned: announcement.isPinned },
+    after: { title: updated.title, pinned: updated.isPinned },
+  });
+  return { ok: true as const };
+}
+
 export async function publishAnnouncement(actor: Actor, announcementId: string) {
   const announcement = await prisma.announcement.findUnique({ where: { id: announcementId } });
   if (!announcement) return { ok: false as const, reason: "NOT_FOUND" };

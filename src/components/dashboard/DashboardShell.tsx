@@ -8,6 +8,7 @@ import { logoutAction } from "@/app/(auth)/actions";
 import { adminLogoutAction } from "@/app/admin/login/actions";
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
+import { QueryToasts } from "@/components/ToastProvider";
 
 export interface DashboardNavItem {
   label: string;
@@ -25,6 +26,7 @@ export interface DashboardUser {
   name: string;
   email: string;
   roleLabel: string;
+  contextLabel?: string | null;
   campus?: string | null;
   imageUrl?: string | null;
 }
@@ -163,9 +165,9 @@ export function DashboardShell({
               <p className="truncate text-[11px] text-[var(--app-sidebar-muted)]">{user.roleLabel}</p>
             </div>
           </div>
-          {user.campus ? (
+          {user.contextLabel || user.campus ? (
             <p className="app-sidebar-kicker mt-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
-              {user.campus} campus
+              {user.contextLabel ?? `${user.campus} campus`}
             </p>
           ) : null}
         </div>
@@ -340,6 +342,8 @@ export function DashboardShell({
         <main id="app-main" className="app-content mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
+
+        <QueryToasts />
 
         <footer className="app-footer border-t">
           <div className="mx-auto flex max-w-[1500px] flex-col gap-2 px-4 py-4 text-[11px] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">

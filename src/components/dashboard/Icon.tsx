@@ -24,7 +24,10 @@ export type IconName =
   | "trash"
   | "external"
   | "sun"
-  | "moon";
+  | "moon"
+  | "roles"
+  | "files"
+  | "mail";
 
 const PATHS: Record<IconName, ReactNode> = {
   overview: (
@@ -153,6 +156,25 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5 8.5 8.5 0 1 0 20.5 14.3Z" />,
+  roles: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="m17 11 2 2 4-4" />
+    </>
+  ),
+  files: (
+    <>
+      <path d="M4 20h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-7l-2-2H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1Z" />
+      <path d="M8 12h8M8 16h5" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </>
+  ),
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {

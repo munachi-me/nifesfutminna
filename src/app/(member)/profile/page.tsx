@@ -13,7 +13,7 @@ export default async function ProfilePage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
-  const { saved, error } = await searchParams;
+  const { error } = await searchParams;
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
     include: {
@@ -38,7 +38,6 @@ export default async function ProfilePage({
           </div>
         }
       />
-      {saved ? <Notice tone="success">Profile updated.</Notice> : null}
       {error ? <Notice tone="error">{error === "UPLOAD_FAILED" ? "The photo could not be uploaded. Choose a JPEG, PNG or WebP image and try again." : "That change could not be saved. Check the form and try again."}</Notice> : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">

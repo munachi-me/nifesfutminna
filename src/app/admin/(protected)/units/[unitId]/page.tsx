@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
-import { assignUnitHeadAction, decideUnitApplicationAction, setMembershipStatusAction } from "@/app/admin/actions";
+import { assignUnitHeadAction, decideUnitApplicationAction, setMembershipStatusAction, updateUnitAction } from "@/app/admin/actions";
 
 export default async function UnitAdmin({
   params,
@@ -15,7 +17,7 @@ export default async function UnitAdmin({
   const actor = await getAdminActor();
   if (!actor) return null;
   const { unitId } = await params;
-  const { decided, assigned, updated, error } = await searchParams;
+  const { error } = await searchParams;
 
   const unit = await prisma.unit.findUnique({
     where: { id: unitId },
@@ -51,17 +53,43 @@ export default async function UnitAdmin({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{unit.name}</h1>
-        <p className="text-sm text-slate-600">
-          {unit.campus.name} campus · {unit.headDesignation}
-          {unit.alias ? ` · ${unit.alias}` : ""}
-        </p>
-      </div>
-      {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
-      {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Unit Head updated.</p> : null}
-      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Membership updated.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      <PageHeader
+        eyebrow="Unit administration"
+        title={unit.name}
+        description={`${unit.campus.name} campus · ${unit.headDesignation}${unit.alias ? ` · ${unit.alias}` : ""}`}
+        actions={<StatusBadge status={unit.isActive ? "ACTIVE" : "ARCHIVED"} />}
+      />
+      {error ? <Notice tone="error">That unit change could not be completed ({error}).</Notice> : null}
+
+      {canManage ? (
+        <Card title="Unit configuration" description="These values are configurable records. Changing them does not create a new unit or duplicate the Unit Head identity.">
+          <form action={updateUnitAction} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="unitId" value={unit.id} />
+            <label className="field-label">
+              Name
+              <input name="name" required defaultValue={unit.name} className="field" />
+            </label>
+            <label className="field-label">
+              Head designation
+              <input name="headDesignation" required defaultValue={unit.headDesignation} className="field" />
+            </label>
+            <label className="field-label">
+              Alias
+              <input name="alias" defaultValue={unit.alias ?? ""} className="field" />
+            </label>
+            <label className="field-label">
+              Description
+              <input name="description" defaultValue={unit.description ?? ""} className="field" />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-[var(--app-text-secondary)]">
+              <input name="isActive" type="checkbox" defaultChecked={unit.isActive} /> Active
+            </label>
+            <div className="flex items-end">
+              <PendingButton label="Save unit" pendingLabel="Saving…" className="btn-primary" />
+            </div>
+          </form>
+        </Card>
+      ) : null}
 
       <Card title="Unit Head">
         <p className="text-sm">
@@ -122,8 +150,14 @@ export default async function UnitAdmin({
                   <input type="hidden" name="membershipId" value={membership.id} />
                   <input type="hidden" name="status" value="REMOVED" />
                   <input type="hidden" name="returnTo" value={`/admin/units/${unit.id}`} />
-                  <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-slate-300 p-1 text-xs" />
-                  <button className="text-xs text-red-600 hover:underline">Remove</button>
+                  <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs" />
+                  <ConfirmSubmit
+                    label="Remove"
+                    confirmLabel="Remove member"
+                    title="Remove this member from the unit?"
+                    description={`${membership.user.name} will lose active membership in ${unit.name}. Historical membership records are retained.`}
+                    className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  />
                 </form>
               ) : null}
             </li>

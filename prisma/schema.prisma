@@ -678,6 +678,12 @@ enum AttendanceSessionStatus {
   EXPIRED
 }
 
+enum AttendanceRecordStatus {
+  PRESENT
+  ABSENT
+  EXCUSED
+}
+
 model AttendanceSession {
   id          String                  @id @default(cuid())
   programId   String
@@ -708,14 +714,15 @@ model AttendanceQrToken {
 }
 
 model AttendanceRecord {
-  id            String   @id @default(cuid())
+  id            String                 @id @default(cuid())
   sessionId     String
   userId        String
-  markedVia     String   @default("QR") // QR | MANUAL
+  status        AttendanceRecordStatus @default(PRESENT)
+  markedVia     String                 @default("QR") // QR | MANUAL
   markedById    String?
   ipHash        String?
   userAgentHash String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime               @default(now())
 
   session     AttendanceSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
