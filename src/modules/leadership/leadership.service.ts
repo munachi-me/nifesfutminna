@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { can, type Actor } from "@/lib/rbac/authorize";
+import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { designationsForPosition } from "@/lib/rbac/designations";
 import { assignTag, endTag, removePositionTags, syncPositionTags } from "@/modules/tags/designation.service";
 import { selectPublicPresidentContact, type PublicPresidentContact } from "./leadership.rules";
@@ -68,6 +69,9 @@ export async function assignCampusPosition(params: {
   if (!can(params.actor, "leadership:manage", { campusId: params.campusId })) {
     return { ok: false as const, reason: "FORBIDDEN" };
   }
+  if (!canManageAdministrativeAssignments(params.actor, params.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
+  }
   const position = await prisma.campusLeadershipPosition.findUnique({
     where: { campusId_key: { campusId: params.campusId, key: params.positionKey } },
   });
@@ -105,7 +109,7 @@ export async function assignCampusPosition(params: {
       data: {
         positionId: position.id,
         userId: params.userId,
-        appointedById: params.actor.id,
+        appointedById: actorUserId(params.actor),
         notes: params.notes,
       },
     });
@@ -120,7 +124,7 @@ export async function assignCampusPosition(params: {
             roleId: role.id,
             scopeType: "CAMPUS",
             campusId: params.campusId,
-            grantedById: params.actor.id,
+            grantedById: actorUserId(params.actor),
             genderScope:
               position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null,
           },
@@ -138,11 +142,13 @@ export async function assignCampusPosition(params: {
     userId: params.userId,
     campusId: params.campusId,
     positionKey: position.key,
-    assignedById: params.actor.id,
+    assignedById: actorUserId(params.actor),
   });
 
   await recordAudit({
-    actorId: params.actor.id,
+    actorId: actorUserId(params.actor),
+    actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(params.actor),
     action: "leadership.position.assign",
     entityType: "CampusLeadershipPosition",
     entityId: position.id,
@@ -155,6 +161,9 @@ export async function assignCampusPosition(params: {
 export async function removeCampusPosition(params: { actor: Actor; campusId: string; positionKey: string; reason: string }) {
   if (!can(params.actor, "leadership:manage", { campusId: params.campusId })) {
     return { ok: false as const, reason: "FORBIDDEN" };
+  }
+  if (!canManageAdministrativeAssignments(params.actor, params.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
   }
   const position = await prisma.campusLeadershipPosition.findUnique({
     where: { campusId_key: { campusId: params.campusId, key: params.positionKey } },
@@ -178,7 +187,9 @@ export async function removeCampusPosition(params: { actor: Actor; campusId: str
     await removePositionTags({ userId: assignment.userId, campusId: params.campusId, positionKey: position.key });
   }
   await recordAudit({
-    actorId: params.actor.id,
+    actorId: actorUserId(params.actor),
+    actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(params.actor),
     action: "leadership.position.remove",
     entityType: "CampusLeadershipPosition",
     entityId: position.id,
@@ -210,7 +221,7 @@ export async function reconcileFybCordDesignations(actor: Actor) {
         userId: term.userId,
         key: "FYB_CORD",
         scope: { campusId: term.family.campusId, familyId: term.familyId },
-        assignedById: actor.id,
+        assignedById: actorUserId(actor),
       });
     } else {
       await endTag({

@@ -1,6 +1,27 @@
 # Administrator guide
 
-Sign in and open `/admin`. The unified admin area shows only the sections your role assignments allow. Every page and action re-checks permissions on the server.
+## Signing in
+
+Administrators are members. There is no separate administrator account to create.
+
+1. Register normally and sign in to the member portal.
+2. Open `/admin/login`.
+3. Enter the same member email and password.
+4. Select one active administrative position.
+
+The selected position is stored in a signed, HTTP-only admin-context cookie. The unified admin area shows only the sections that position allows. Every page and action re-checks the live assignment and permission on the server, so removing the assignment ends access immediately.
+
+A member with no active position sees "No active administrative position is available for that account."
+
+## Assigning administrative positions
+
+Open `/admin/members`, choose a member, then open that member's administration page. Only the campus President, campus Vice-President or Super Administrator may assign or remove positions. Nobody can grant or remove their own position. The assignment adds the position tag and the scoped role assignment to the same member record.
+
+## Super Administrator
+
+The Super Administrator is an environment credential, not a member account. Sign in at `/admin/super-login` with `SAU` and `SAP` from the deployment environment. Leave both unset to disable this login. The Super Administrator can review members, assign positions, manage roles and permissions, and read the audit log. The `SUPER_ADMIN` role cannot be granted to a member.
+
+`/admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
 
 ## General campus administrators
 
@@ -28,10 +49,6 @@ Open `/admin/families/[familyId]`. You can manage your family's applications, me
 ## Brothers Cord and Sisters and Welfare Cord
 
 Your access is limited by gender and campus. Brothers Cord handles brothers' records; Sisters and Welfare Cord handles sisters' records. The server rejects opposite-gender requests even if a URL is typed directly.
-
-## Super Administrator
-
-`/admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
 
 ## Attendance
 

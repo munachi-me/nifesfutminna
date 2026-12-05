@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { memberNavigation } from "@/lib/dashboard/navigation";
-import { hasAdminAccess } from "@/lib/rbac/authorize";
+import { hasAdministrativeAssignment } from "@/lib/rbac/authorize";
 
 export const metadata: Metadata = { title: "Member portal" };
 
@@ -27,7 +27,7 @@ export default async function MemberLayout({ children }: { children: React.React
   ]);
   if (!user) redirect("/login");
 
-  const showAdmin = hasAdminAccess(actor);
+  const showAdmin = hasAdministrativeAssignment(actor);
 
   return (
     <DashboardShell

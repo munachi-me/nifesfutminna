@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { can, type Actor } from "@/lib/rbac/authorize";
+import { canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import type { RoleKey, RoleScopeType } from "@/lib/rbac/permissions";
 
 export async function grantRole(
@@ -16,11 +17,14 @@ export async function grantRole(
     genderScope?: "MALE" | "FEMALE" | null;
   },
 ) {
-  if (!can(actor, "system:manage")) return { ok: false as const, reason: "FORBIDDEN" };
-  const role = await prisma.role.findUnique({ where: { key: input.roleKey } });
-  if (!role) return { ok: false as const, reason: "ROLE_NOT_FOUND" };
   const user = await prisma.user.findUnique({ where: { id: input.userId } });
   if (!user) return { ok: false as const, reason: "USER_NOT_FOUND" };
+  if (String(input.roleKey) === "SUPER_ADMIN") return { ok: false as const, reason: "SUPER_ADMIN_IS_ENVIRONMENT_ONLY" };
+  if (!canManageAdministrativeAssignments(actor, input.campusId ?? user.campusId)) {
+    return { ok: false as const, reason: "FORBIDDEN" };
+  }
+  const role = await prisma.role.findUnique({ where: { key: input.roleKey } });
+  if (!role) return { ok: false as const, reason: "ROLE_NOT_FOUND" };
   if (input.scopeType === "SYSTEM" && input.roleKey !== "SUPER_ADMIN" && input.roleKey !== "MEMBER") {
     return { ok: false as const, reason: "INVALID_SYSTEM_ROLE" };
   }
@@ -39,11 +43,13 @@ export async function grantRole(
       familyId: input.familyId,
       dcgGroupId: input.dcgGroupId,
       genderScope: input.genderScope,
-      grantedById: actor.id,
+      grantedById: actorUserId(actor),
     },
   });
   await recordAudit({
-    actorId: actor.id,
+    actorId: actorUserId(actor),
+    actorType: actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(actor),
     action: "system.role.grant",
     entityType: "RoleAssignment",
     entityId: assignment.id,
@@ -53,12 +59,23 @@ export async function grantRole(
 }
 
 export async function revokeRole(actor: Actor, assignmentId: string, reason: string) {
-  if (!can(actor, "system:manage")) return { ok: false as const, reason: "FORBIDDEN" };
-  const assignment = await prisma.roleAssignment.findUnique({ where: { id: assignmentId } });
+  const assignment = await prisma.roleAssignment.findUnique({
+    where: { id: assignmentId },
+    include: { role: true, user: { select: { campusId: true } } },
+  });
   if (!assignment) return { ok: false as const, reason: "NOT_FOUND" };
+  if (assignment.role.key === "SUPER_ADMIN") return { ok: false as const, reason: "SUPER_ADMIN_IS_ENVIRONMENT_ONLY" };
+  if (!canManageAdministrativeAssignments(actor, assignment.campusId ?? assignment.user.campusId)) {
+    return { ok: false as const, reason: "FORBIDDEN" };
+  }
+  if (!actor.isSuperAdmin && actor.id === assignment.userId) {
+    return { ok: false as const, reason: "SELF_REVOKE_FORBIDDEN" };
+  }
   await prisma.roleAssignment.update({ where: { id: assignmentId }, data: { effectiveUntil: new Date() } });
   await recordAudit({
-    actorId: actor.id,
+    actorId: actorUserId(actor),
+    actorType: actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(actor),
     action: "system.role.revoke",
     entityType: "RoleAssignment",
     entityId: assignmentId,

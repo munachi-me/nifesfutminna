@@ -37,7 +37,7 @@ The seed is idempotent and never creates fake members.
 - `src/app/(public)` — public site: home, about, beliefs, programs, campuses, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
 - `src/app/(auth)` — login, registration, password reset.
 - `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
-- `src/app/admin` — unified administration, scoped by permissions rather than route hiding: campus, members, applications, units, families, leadership, DCG, programs, announcements, attendance, services, deletion requests, audit, settings and system.
+- `src/app/admin` — administrator login plus the protected unified administration area, scoped by permissions rather than route hiding: campus, members, applications, units, families, leadership, DCG, programs, announcements, attendance, services, deletion requests, audit, settings and system.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
@@ -48,7 +48,10 @@ The seed is idempotent and never creates fake members.
 
 - General membership activates automatically after registration. No email verification and no administrator approval.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
-- Only President, Vice-President, General Secretary and AGS receive general campus administration.
+- Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
+- Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
+- The Super Administrator uses `SAU`/`SAP` at `/admin/super-login`; it is an environment identity, not a database user, and cannot be granted to a member.
+- The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
 - Unit Heads administer only their unit; Family Heads administer only their family. Other unit/family executives get no administrative access.
 - Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
 - The FYB Cord is the 500L Family Head, represented as a dual designation on one person. It is never a separate appointment.

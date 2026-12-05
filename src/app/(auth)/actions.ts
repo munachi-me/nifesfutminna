@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth/auth";
 import { prisma } from "@/lib/db/client";
 import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
 import { uploadFile } from "@/modules/files/files.service";
+import { clearAdminContext } from "@/lib/auth/admin-context";
+import { clearSuperAdminSession } from "@/lib/auth/super-admin";
 
 
 function value(form: FormData, key: string): string {
@@ -102,29 +104,19 @@ export async function registerAction(form: FormData) {
 export async function loginAction(form: FormData) {
   const email = value(form, "email").toLowerCase();
   const password = value(form, "password");
-  let userId: string | null = null;
   try {
-    const result = await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
-    userId = result.user?.id ?? null;
+    await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
   } catch {
     redirect("/login?error=INVALID_CREDENTIALS");
   }
-  const now = new Date();
-  const adminAssignment = userId
-    ? await prisma.roleAssignment.findFirst({
-        where: {
-          userId,
-          effectiveFrom: { lte: now },
-          OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
-          role: { rolePerms: { some: {} } },
-        },
-        select: { id: true },
-      })
-    : null;
-  redirect(adminAssignment ? "/admin" : "/dashboard");
+  await clearAdminContext();
+  await clearSuperAdminSession();
+  redirect("/dashboard");
 }
 
 export async function logoutAction() {
+  await clearAdminContext();
+  await clearSuperAdminSession();
   try {
     await auth.api.signOut({ headers: await headers() });
   } catch {

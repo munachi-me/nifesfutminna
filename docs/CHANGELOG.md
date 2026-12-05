@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.3 — 2026-12-05 (administrator authentication separation)
+
+- Added a dedicated member-based administrator login at `/admin/login`: existing email/password, active position lookup, signed HTTP-only admin-context cookie and position-scoped redirect.
+- Added an environment-only Super Administrator login at `/admin/super-login` using `SAU`/`SAP`; no database administrator account is created.
+- Moved protected admin pages under an `(protected)` route group; `/admin` now redirects unauthenticated visitors to `/admin/login`.
+- Added live admin-context revalidation so ending a role assignment removes access immediately.
+- Added member administration pages for assigning and revoking campus, unit and family positions, with tag/role/leadership synchronisation and history.
+- Restricted assignment authority to campus President, campus Vice-President and Super Administrator; self-assignment is rejected.
+- Added `AuditLog.actorLabel` so environment Super Administrator actions are attributable without a member foreign key.
+- Added unit, integration and Playwright smoke coverage for credentials, signed sessions, assignment authority, revocation, audit labels and login routes.
+- Updated README, role/permission, admin, environment, deployment, security, data-model and testing documentation.
+
 ## 0.2.2 — 2026-12-05 (member and admin portal completion)
 
 - Added a unified member settings area for profile details, profile photo, notification preferences and account deletion requests.

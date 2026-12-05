@@ -63,6 +63,28 @@ export function memberNavigation(): DashboardNavGroup[] {
 }
 
 export async function buildAdminNavigation(actor: Actor) {
+  if (actor.isSuperAdmin) {
+    return {
+      nav: [
+        {
+          label: "System",
+          items: [
+            { label: "Dashboard", href: "/admin", icon: "overview" as const },
+            { label: "System tools", href: "/admin/system", icon: "settings" as const },
+          ],
+        },
+        {
+          label: "People",
+          items: [{ label: "Member administration", href: "/admin/members", icon: "members" as const }],
+        },
+        {
+          label: "Governance",
+          items: [{ label: "Audit log", href: "/admin/audit", icon: "audit" as const }],
+        },
+      ],
+      roleLabel: "Super Administrator",
+    };
+  }
   if (!hasAdminAccess(actor)) {
     return { nav: [] as DashboardNavGroup[], roleLabel: "Member" };
   }

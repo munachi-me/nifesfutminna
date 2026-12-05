@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
-import { can, type Actor } from "@/lib/rbac/authorize";
+import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { canTransitionApplication, familyMatchesCohort } from "./membership.rules";
 import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
 
@@ -303,6 +304,9 @@ export async function assignFamilyHead(params: {
   const family = await familyWithIdentity(params.familyId);
   if (!family) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
   if (!canForFamily(params.actor, "families:head.assign", family)) return { ok: false as const, reason: "FORBIDDEN" };
+  if (!canManageAdministrativeAssignments(params.actor, family.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
+  }
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
   if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
@@ -329,7 +333,7 @@ export async function assignFamilyHead(params: {
       data: {
         familyId: params.familyId,
         userId: params.userId,
-        appointedById: params.actor.id,
+        appointedById: actorUserId(params.actor),
       },
     });
     await tx.familyMembership.upsert({
@@ -349,7 +353,7 @@ export async function assignFamilyHead(params: {
             scopeType: "FAMILY",
             campusId: family.campusId,
             familyId: params.familyId,
-            grantedById: params.actor.id,
+            grantedById: actorUserId(params.actor),
           },
         });
       }
@@ -377,11 +381,13 @@ export async function assignFamilyHead(params: {
     familyId: params.familyId,
     campusId: family.campusId,
     familyLevel: family.identity.level,
-    assignedById: params.actor.id,
+    assignedById: actorUserId(params.actor),
   });
 
   await recordAudit({
-    actorId: params.actor.id,
+    actorId: actorUserId(params.actor),
+    actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(params.actor),
     action: "family.head.assign",
     entityType: "CampusFamily",
     entityId: params.familyId,
@@ -409,6 +415,9 @@ export async function assignUnitHead(params: {
   const allowed =
     canForUnit(params.actor, "units:manage", unit) || can(params.actor, "leadership:manage", { campusId: unit.campusId });
   if (!allowed) return { ok: false as const, reason: "FORBIDDEN" };
+  if (!canManageAdministrativeAssignments(params.actor, unit.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
+  }
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
   if (user.campusId !== unit.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
@@ -443,7 +452,7 @@ export async function assignUnitHead(params: {
             scopeType: "UNIT",
             campusId: unit.campusId,
             unitId: params.unitId,
-            grantedById: params.actor.id,
+            grantedById: actorUserId(params.actor),
           },
         });
       }
@@ -459,11 +468,13 @@ export async function assignUnitHead(params: {
     userId: params.userId,
     unitId: params.unitId,
     campusId: unit.campusId,
-    assignedById: params.actor.id,
+    assignedById: actorUserId(params.actor),
   });
 
   await recordAudit({
-    actorId: params.actor.id,
+    actorId: actorUserId(params.actor),
+    actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(params.actor),
     action: "unit.head.assign",
     entityType: "Unit",
     entityId: params.unitId,

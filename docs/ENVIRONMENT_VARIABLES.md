@@ -8,7 +8,9 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 | `NEXT_PUBLIC_APP_URL` | Yes | Public application origin |
 | `PRIMARY_DOMAIN` | Production | Public domain used by host-aware routing |
 | `BETTER_AUTH_URL` | Yes | Better Auth origin; must match the deployed HTTPS origin |
-| `BETTER_AUTH_SECRET` | Yes | Long random secret used by Better Auth |
+| `BETTER_AUTH_SECRET` | Yes | Long random secret used by Better Auth and signed administrator sessions |
+| `SAU` | No | Super Administrator username; set with `SAP` to enable environment login |
+| `SAP` | No | Super Administrator password; set with `SAU` to enable environment login |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary server-side API key |
@@ -32,3 +34,4 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 - Rotate any credential that has been shared in plaintext.
 - Keep production and development secrets separate.
 - `CLOUDINARY_API_SECRET` and `SMTP_PASSWORD` are read only on the server.
+- `SAU` and `SAP` create no database account. They are checked only by the Super Administrator login and should be rotated through the deployment environment.

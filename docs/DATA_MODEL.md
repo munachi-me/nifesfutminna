@@ -50,7 +50,7 @@
 
 - `Notification`, `NotificationPreference`.
 - `EmailDeliveryRecord` — delivery status and retry history.
-- `AuditLog` — append-only sensitive action trail.
+- `AuditLog` — append-only sensitive action trail. `actorType` distinguishes member (`USER`) from environment Super Administrator (`SYSTEM`); `actorLabel` preserves the environment identity when `actorId` is null.
 - `SystemSetting`, `BackupRun`, `BackupRestoreTest`, `SystemIncident`, `AdminAlert`.
 
 ## Constraints

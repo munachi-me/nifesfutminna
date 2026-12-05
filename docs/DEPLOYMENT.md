@@ -32,6 +32,7 @@ Set every required variable from `.env.example` in Netlify. Keep production secr
 - `DATABASE_URL`
 - `BETTER_AUTH_URL` (production HTTPS origin)
 - `BETTER_AUTH_SECRET`
+- `SAU`, `SAP` (optional Super Administrator bootstrap; leave unset to disable)
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`
 - `PRIMARY_DOMAIN`
@@ -43,6 +44,8 @@ Set every required variable from `.env.example` in Netlify. Keep production secr
 - Trusted origins must include the production host(s).
 - Cookies are host-only; the public and app hosts share one deployment through `middleware.ts`.
 - Verify login, registration and password reset on the deployed HTTPS origin, not only locally.
+- Administrator login uses the member's existing email and password at `/admin/login`, then a selected position. No second database account is created.
+- The Super Administrator logs in at `/admin/super-login` with `SAU`/`SAP` from the environment. Changing those values invalidates existing Super Administrator cookies.
 
 ## Checks before release
 

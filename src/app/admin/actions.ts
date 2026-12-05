@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentActor } from "@/lib/auth/server";
+import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import {
   assignFamilyHead,
@@ -31,6 +31,10 @@ import { setAccountStatus } from "@/modules/members/member.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
+import {
+  assignAdministrativePosition,
+  revokeAdministrativeAssignment,
+} from "@/modules/administration/administrative-assignments.service";
 import type { ServiceStatus } from "@/modules/services/service-requests.rules";
 import type { AnnouncementAudience } from "@/modules/announcements/announcement.rules";
 
@@ -49,8 +53,8 @@ function returnTo(form: FormData, fallback: string): string {
 }
 
 export async function decideUnitApplicationAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
   const result = await decideUnitApplication({
     actor,
@@ -63,8 +67,8 @@ export async function decideUnitApplicationAction(form: FormData) {
 }
 
 export async function decideFamilyApplicationAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
   const result = await decideFamilyApplication({
     actor,
@@ -77,8 +81,8 @@ export async function decideFamilyApplicationAction(form: FormData) {
 }
 
 export async function assignUnitHeadAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await assignUnitHead({
     actor,
     unitId: value(form, "unitId"),
@@ -90,8 +94,8 @@ export async function assignUnitHeadAction(form: FormData) {
 }
 
 export async function assignFamilyHeadAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await assignFamilyHead({
     actor,
     familyId: value(form, "familyId"),
@@ -103,8 +107,8 @@ export async function assignFamilyHeadAction(form: FormData) {
 }
 
 export async function reassignFamilyAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await reassignFamily({
     actor,
     userId: value(form, "userId"),
@@ -116,8 +120,8 @@ export async function reassignFamilyAction(form: FormData) {
 }
 
 export async function setMembershipStatusAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const kind = value(form, "kind") === "family" ? "family" : "unit";
   const status = value(form, "status") as "SUSPENDED" | "REMOVED" | "ACTIVE";
   const result = await setMembershipStatus({
@@ -132,8 +136,8 @@ export async function setMembershipStatusAction(form: FormData) {
 }
 
 export async function assignPositionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const campusId = value(form, "campusId");
   const result = await assignCampusPosition({
     actor,
@@ -148,8 +152,8 @@ export async function assignPositionAction(form: FormData) {
 }
 
 export async function removePositionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const campusId = value(form, "campusId");
   const result = await removeCampusPosition({
     actor,
@@ -163,8 +167,8 @@ export async function removePositionAction(form: FormData) {
 }
 
 export async function createProgramAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const startsAt = new Date(value(form, "startsAt"));
   const endsAtRaw = optional(form, "endsAt");
   const scope = value(form, "scope") as "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
@@ -188,16 +192,16 @@ export async function createProgramAction(form: FormData) {
 }
 
 export async function approveProgramAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await approveProgram(actor, value(form, "programId"), value(form, "approve") !== "false");
   revalidatePath("/admin/programs");
   redirect(`/admin/programs?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function cancelProgramAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const status = value(form, "status") === "POSTPONED" ? "POSTPONED" : "CANCELLED";
   const result = await cancelOrPostpone(actor, value(form, "programId"), status);
   revalidatePath("/admin/programs");
@@ -205,8 +209,8 @@ export async function cancelProgramAction(form: FormData) {
 }
 
 export async function createAnnouncementAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await createAnnouncement(actor, {
     title: value(form, "title"),
     body: value(form, "body"),
@@ -224,8 +228,8 @@ export async function createAnnouncementAction(form: FormData) {
 }
 
 export async function announcementStatusAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const action = value(form, "action");
   const result = action === "publish"
     ? await publishAnnouncement(actor, value(form, "announcementId"))
@@ -235,8 +239,8 @@ export async function announcementStatusAction(form: FormData) {
 }
 
 export async function openSessionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const windowStart = new Date(value(form, "windowStart"));
   const windowEnd = new Date(value(form, "windowEnd"));
   const result = await openSession({
@@ -252,16 +256,16 @@ export async function openSessionAction(form: FormData) {
 }
 
 export async function closeSessionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await closeSession(actor, value(form, "sessionId"));
   revalidatePath("/admin/attendance");
   redirect(`/admin/attendance/${value(form, "sessionId")}?${result.ok ? "closed=1" : `error=${result.reason}`}`);
 }
 
 export async function markAttendanceAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await markManually({
     actor,
     sessionId: value(form, "sessionId"),
@@ -272,8 +276,8 @@ export async function markAttendanceAction(form: FormData) {
 }
 
 export async function correctAttendanceAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await correctRecord({
     actor,
     recordId: value(form, "recordId"),
@@ -285,8 +289,8 @@ export async function correctAttendanceAction(form: FormData) {
 }
 
 export async function reviewServiceRequestAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await reviewServiceRequest({
     actor,
     requestId: value(form, "requestId"),
@@ -298,8 +302,8 @@ export async function reviewServiceRequestAction(form: FormData) {
 }
 
 export async function createDcgGroupAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await createDcgGroup(actor, {
     campusId: value(form, "campusId"),
     name: value(form, "name"),
@@ -310,8 +314,8 @@ export async function createDcgGroupAction(form: FormData) {
 }
 
 export async function setAccountStatusAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await setAccountStatus(
     actor,
     value(form, "userId"),
@@ -323,8 +327,8 @@ export async function setAccountStatusAction(form: FormData) {
 }
 
 export async function storageUsageAction() {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   let message = "recorded";
   try {
     await recordStorageUsage();
@@ -336,16 +340,16 @@ export async function storageUsageAction() {
 }
 
 export async function reconcileFybAction() {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const result = await reconcileFybCordDesignations(actor);
   revalidatePath("/admin");
   redirect(`/admin/leadership?${result.ok ? "reconciled=1" : `error=${result.reason}`}`);
 }
 
 export async function grantRoleAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const { grantRole } = await import("@/modules/system/system.service");
   const result = await grantRole(actor, {
     userId: value(form, "userId"),
@@ -362,8 +366,8 @@ export async function grantRoleAction(form: FormData) {
 }
 
 export async function revokeRoleAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const { revokeRole } = await import("@/modules/system/system.service");
   const result = await revokeRole(actor, value(form, "assignmentId"), value(form, "reason") || "Revoked by administrator");
   revalidatePath("/admin/system");
@@ -372,8 +376,8 @@ export async function revokeRoleAction(form: FormData) {
 
 
 export async function reviewAccountDeletionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
   const result = await reviewAccountDeletionRequest({
     actor,
@@ -383,4 +387,30 @@ export async function reviewAccountDeletionAction(form: FormData) {
   });
   revalidatePath("/admin/account-deletion-requests");
   redirect(`/admin/account-deletion-requests?${result.ok ? "decided=1" : `error=${result.reason}`}`);
+}
+
+
+export async function assignAdministrativePositionAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const result = await assignAdministrativePosition(actor, {
+    userId,
+    positionKey: value(form, "positionKey"),
+    reason: optional(form, "reason") ?? undefined,
+  });
+  revalidatePath(`/admin/members/${userId}`);
+  redirect(`/admin/members/${userId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function revokeAdministrativeAssignmentAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const result = await revokeAdministrativeAssignment(actor, {
+    assignmentId: value(form, "assignmentId"),
+    reason: value(form, "reason") || "Administrative assignment ended",
+  });
+  revalidatePath(`/admin/members/${userId}`);
+  redirect(`/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
 }

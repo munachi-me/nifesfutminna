@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import type { Prisma } from "@prisma/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, canReadMember, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { normalizeAcademicLevel } from "@/modules/registration/registration.service";
 
 export interface MemberVisibility {
@@ -232,10 +233,12 @@ export async function setAccountStatus(
     data: { status, isGraduate: status === "GRADUATED" ? true : target.isGraduate },
   });
   await prisma.accountStatusHistory.create({
-    data: { userId, fromStatus: target.status, toStatus: status, actorId: actor.id, reason },
+    data: { userId, fromStatus: target.status, toStatus: status, actorId: actorUserId(actor), reason },
   });
   await recordAudit({
-    actorId: actor.id,
+    actorId: actorUserId(actor),
+    actorType: actor.isSuperAdmin ? "SYSTEM" : "USER",
+    actorLabel: actorAuditLabel(actor),
     action: "account.status",
     entityType: "User",
     entityId: userId,

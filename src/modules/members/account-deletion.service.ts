@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
+import { actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 
@@ -166,6 +167,7 @@ export async function reviewAccountDeletionRequest(params: {
     can(params.actor, "system:manage", {});
   if (!allowed) return { ok: false as const, reason: "FORBIDDEN" };
 
+  const reviewerId = actorUserId(params.actor);
   const now = new Date();
   const note = params.note?.trim() || null;
 
@@ -174,13 +176,15 @@ export async function reviewAccountDeletionRequest(params: {
       where: { id: request.id },
       data: {
         status: "REJECTED",
-        decidedById: params.actor.id,
+        decidedById: reviewerId,
         decidedAt: now,
         decisionNote: note,
       },
     });
     await recordAudit({
-      actorId: params.actor.id,
+      actorId: reviewerId,
+      actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+      actorLabel: actorAuditLabel(params.actor),
       action: "account.deletion.reject",
       entityType: "AccountDeletionRequest",
       entityId: request.id,
@@ -239,11 +243,11 @@ export async function reviewAccountDeletionRequest(params: {
     });
     await tx.unitMembership.updateMany({
       where: { userId: request.userId, status: "ACTIVE" },
-      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: params.actor.id },
+      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: reviewerId },
     });
     await tx.familyMembership.updateMany({
       where: { userId: request.userId, status: "ACTIVE" },
-      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: params.actor.id },
+      data: { status: "REMOVED", role: "MEMBER", suspendedAt: now, suspendedById: reviewerId },
     });
     await tx.notification.deleteMany({ where: { userId: request.userId } });
     await tx.storedFile.updateMany({ where: { ownerId: request.userId }, data: { ownerId: null } });
@@ -252,14 +256,16 @@ export async function reviewAccountDeletionRequest(params: {
       where: { id: request.id },
       data: {
         status: "APPROVED",
-        decidedById: params.actor.id,
+        decidedById: reviewerId,
         decidedAt: now,
         decisionNote: note,
       },
     });
     await tx.auditLog.create({
       data: {
-        actorId: params.actor.id,
+        actorId: reviewerId,
+        actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
+        actorLabel: actorAuditLabel(params.actor),
         action: "account.deletion.approve",
         entityType: "User",
         entityId: request.userId,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
+import { adminLogoutAction } from "@/app/admin/login/actions";
 import { Icon, type IconName } from "./Icon";
 
 export interface DashboardNavItem {
@@ -47,6 +48,7 @@ export function DashboardShell({
   user,
   unreadCount,
   showAdmin = false,
+  showMemberPortal = true,
   children,
 }: {
   variant: "member" | "admin";
@@ -54,6 +56,7 @@ export function DashboardShell({
   user: DashboardUser;
   unreadCount: number;
   showAdmin?: boolean;
+  showMemberPortal?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -68,6 +71,8 @@ export function DashboardShell({
   const activeItem = allItems.find((item) => isActivePath(pathname, item.href));
   const areaLabel = variant === "admin" ? "Administration" : "Member portal";
   const homeHref = variant === "admin" ? "/admin" : "/dashboard";
+  const logout = variant === "admin" ? adminLogoutAction : logoutAction;
+  const showPortalLink = variant === "admin" ? showMemberPortal : showAdmin;
 
   return (
     <div className="min-h-screen bg-[#f6f7fb] text-slate-900">
@@ -159,9 +164,9 @@ export function DashboardShell({
         </nav>
 
         <div className="shrink-0 border-t border-white/10 p-3">
-          {variant === "admin" || showAdmin ? (
+          {showPortalLink ? (
             <Link
-              href={variant === "admin" ? "/dashboard" : "/admin"}
+              href={variant === "admin" ? "/dashboard" : "/admin/login"}
               className={`mb-1 flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-medium text-white/60 transition hover:bg-white/10 hover:text-white ${
                 collapsed ? "lg:justify-center lg:px-2" : ""
               }`}
@@ -171,7 +176,7 @@ export function DashboardShell({
               <span className={collapsed ? "lg:hidden" : ""}>{variant === "admin" ? "Member portal" : "Administration"}</span>
             </Link>
           ) : null}
-          <form action={logoutAction}>
+          <form action={logout}>
             <button
               type="submit"
               className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-medium text-white/60 transition hover:bg-white/10 hover:text-white ${
@@ -248,7 +253,7 @@ export function DashboardShell({
                     <Icon name="shield" className="h-4 w-4" /> Administration
                   </Link>
                 ) : null}
-                <form action={logoutAction}>
+                <form action={logout}>
                   <button type="submit" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                     <Icon name="logout" className="h-4 w-4" /> Log out
                   </button>

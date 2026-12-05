@@ -2,6 +2,14 @@
 
 Designations and tags identify people. They never grant permissions. Permissions come from `RoleAssignment` rows and are checked by `src/lib/rbac/authorize.ts` on the server.
 
+## Administrator authentication
+
+Administrators do not receive separate accounts. A person registers through the normal member flow, signs in at `/admin/login` with that member email and password, then selects one active administrative position. The selected position is stored in a signed, HTTP-only admin-context cookie and revalidated against the live `RoleAssignment` on every admin request. Revoking or ending the assignment invalidates that admin context.
+
+Only the campus President, campus Vice-President and the environment Super Administrator may grant or revoke administrative positions. A person cannot grant or remove their own administrative position. Assignments add a tag and a scoped role assignment to the same member record.
+
+The Super Administrator is an environment credential (`SAU`/`SAP`), not a `User` row and not a member account. It signs in at `/admin/super-login`, cannot be granted to a member, and is used for member, position, role, permission, security and audit maintenance. The `SUPER_ADMIN` role row remains reserved for that environment identity; granting it through member administration is rejected.
+
 ## Role templates
 
 | Role | Scope | Administrative permissions |
@@ -55,6 +63,13 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 - The Sisters and Welfare Cord is one person with both `SISTERS_CORD` and `WELFARE_CORD` tags.
 - The FYB Cord is the 500L Family Head. The same person holds `FAMILY_HEAD` and `FYB_CORD`; there is no separate appointment.
 - Unit Heads receive `UNIT_HEAD` and are members of the campus Main House Executive Council. Other unit executives receive no tag or access.
+
+## Administrative assignment authority
+
+- General campus administration remains limited to President, Vice-President, General Secretary and Assistant General Secretary. Assigning or removing positions is narrower: only President, Vice-President or Super Administrator.
+- Unit Heads manage only their unit; Family Heads manage only their family. Other unit or family executives receive no administrative tag or access.
+- Brothers Cord and Sisters and Welfare Cord remain gender-restricted on the server.
+- Every administrative action checks the authenticated admin context, the live assignment, campus scope, resource ownership, gender scope and the specific permission.
 
 ## Negative rules
 

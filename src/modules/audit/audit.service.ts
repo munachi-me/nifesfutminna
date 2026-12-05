@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 export interface AuditEntry {
   actorId?: string | null;
   actorType?: "USER" | "SYSTEM";
+  actorLabel?: string | null;
   action: string;
   entityType: string;
   entityId: string;
@@ -22,6 +23,7 @@ export async function recordAudit(entry: AuditEntry): Promise<void> {
     data: {
       actorId: entry.actorId ?? null,
       actorType: entry.actorType ?? "USER",
+      actorLabel: entry.actorLabel ?? null,
       action: entry.action,
       entityType: entry.entityType,
       entityId: entry.entityId,

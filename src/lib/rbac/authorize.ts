@@ -18,6 +18,10 @@ export interface Actor {
   assignments: readonly RoleAssignmentLike[];
   /** Identification only. Never consulted by can(). */
   tags?: readonly TagLike[];
+  /** Environment-authenticated Super Administrator; never a database user. */
+  isSuperAdmin?: boolean;
+  /** The single role assignment selected in the current admin session. */
+  adminAssignmentId?: string | null;
 }
 
 /**
@@ -99,6 +103,42 @@ export function hasAnyAssignment(actor: Actor | null | undefined, now: Date = ne
 export function hasAdminAccess(actor: Actor | null | undefined, now: Date = new Date()): boolean {
   if (!actor || actor.status !== "ACTIVE") return false;
   return actor.assignments.some((a) => isEffective(a, now) && a.permissions.length > 0);
+}
+
+
+/** True when the member has at least one live, non-member administrative assignment. */
+export function hasAdministrativeAssignment(actor: Actor | null | undefined, now: Date = new Date()): boolean {
+  if (!actor || actor.status !== "ACTIVE") return false;
+  if (actor.isSuperAdmin) return true;
+  return actor.assignments.some(
+    (assignment) =>
+      isEffective(assignment, now) &&
+      assignment.permissions.length > 0 &&
+      assignment.roleKey !== "MEMBER" &&
+      assignment.roleKey !== "SUPER_ADMIN",
+  );
+}
+
+/**
+ * Only the Super Administrator, a campus President or a campus Vice-President
+ * may grant or revoke administrative assignments. The campus scope is checked
+ * against the target record before any write.
+ */
+export function canManageAdministrativeAssignments(
+  actor: Actor | null | undefined,
+  campusId?: string | null,
+  now: Date = new Date(),
+): boolean {
+  if (!actor || actor.status !== "ACTIVE") return false;
+  if (actor.isSuperAdmin) return true;
+  if (!campusId) return false;
+  return actor.assignments.some(
+    (assignment) =>
+      isEffective(assignment, now) &&
+      assignment.permissions.length > 0 &&
+      (assignment.roleKey === "CAMPUS_PRESIDENT" || assignment.roleKey === "CAMPUS_VICE_PRESIDENT") &&
+      assignment.campusId === campusId,
+  );
 }
 
 /** True when a live assignment carries one of the supplied permissions. */

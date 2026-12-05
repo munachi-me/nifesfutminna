@@ -13,7 +13,9 @@
 - Every administrative action checks the authenticated actor, active status, role assignment, campus scope, resource ownership, gender restriction and the specific permission.
 - Authorization lives in services, route handlers and server actions. UI hiding is not a control.
 - Tags/designations never grant permissions.
-- Super Administrator is system-scoped and separate from campus leadership.
+- Super Administrator is system-scoped and separate from campus leadership. It authenticates with `SAU`/`SAP` from the environment and never with a member account.
+- Member administrators use their existing Better Auth session plus a signed, HTTP-only admin-context cookie bound to one live role assignment. The assignment is re-read on every admin request; revocation invalidates access immediately.
+- Administrator login failures are rate-limited in the database. Credentials and raw login identifiers are not written to logs.
 - Negative authorization tests exist for campus isolation, unit/family scoping, gender cords and status gates.
 
 ## Privacy
