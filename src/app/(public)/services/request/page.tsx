@@ -1,8 +1,16 @@
+import { Container } from "@/components/public/Container";
+import { PageHero } from "@/components/public/PageHero";
 import { prisma } from "@/lib/db/client";
-import { Card } from "@/components/ui";
+import { pageMetadata } from "@/lib/seo";
 import { submitServiceRequestAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = pageMetadata({
+  title: "Service Request Form",
+  description: "Submit a service request to NIFES FUTMinna. No account is required.",
+  path: "/services/request",
+});
 
 export default async function ServiceRequestPage({
   searchParams,
@@ -13,60 +21,74 @@ export default async function ServiceRequestPage({
   const serviceTypes = await prisma.serviceType.findMany({ where: { isActive: true }, include: { unit: true }, orderBy: { name: "asc" } });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Service request form</h1>
-        <p className="mt-1 text-sm text-slate-600">No account required. Provide accurate contact details so the unit can follow up.</p>
-      </div>
-      {submitted ? (
-        <div className="rounded-md bg-green-50 p-4 text-sm text-green-800">
-          <p className="font-medium">Request received.</p>
-          <p className="mt-1">Reference: <span className="font-mono">{submitted}</span></p>
-          <p className="mt-1">The relevant unit and authorized leadership will review it. You will receive updates by email.</p>
-        </div>
-      ) : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Could not submit ({error}). Check the required fields and try again.</p> : null}
+    <>
+      <PageHero
+        eyebrow="Service request"
+        title="Tell us what you need."
+        intro="No account is required. Provide accurate contact details so the relevant unit can follow up. Submitting a request does not guarantee approval."
+      />
 
-      <form action={submitServiceRequestAction}>
-        <Card title="Request details">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              Service
-              <select name="serviceTypeId" required className="mt-1 w-full rounded-md border border-slate-300 p-2">
-                <option value="">Select service</option>
-                {serviceTypes.map((type) => (
-                  <option key={type.id} value={type.id}>{type.name}{type.unit ? ` — ${type.unit.name}` : ""}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Event date and time (optional)
-              <input name="eventDateTime" type="datetime-local" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-            </label>
-            <label className="text-sm">
-              Full name
-              <input name="requesterName" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-            </label>
-            <label className="text-sm">
-              Email
-              <input name="requesterEmail" type="email" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-            </label>
-            <label className="text-sm">
-              Phone
-              <input name="requesterPhone" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-            </label>
-            <label className="text-sm">
-              Organization (optional)
-              <input name="externalOrg" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-            </label>
-          </div>
-          <label className="mt-3 block text-sm">
-            Details
-            <textarea name="details" required rows={4} className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <button type="submit" className="mt-4 rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white">Submit request</button>
-        </Card>
-      </form>
-    </div>
+      <div className="py-16 sm:py-24">
+        <Container className="max-w-3xl">
+          {submitted ? (
+            <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
+              <p className="font-bold">Request received.</p>
+              <p className="mt-1">Reference: <span className="font-mono">{submitted}</span></p>
+              <p className="mt-1">The relevant unit and authorised leadership will review it. You will receive updates by email.</p>
+            </div>
+          ) : null}
+          {error ? (
+            <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              Could not submit ({error}). Check the required fields and try again.
+            </p>
+          ) : null}
+
+          <form action={submitServiceRequestAction} className="rounded-3xl border border-[#ded4c4] bg-white p-6 shadow-[0_20px_60px_-40px_rgba(23,22,46,0.35)] sm:p-8">
+            <h2 className="font-display text-2xl text-[#17162e]">Request details</h2>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <label className="field-label sm:col-span-2">
+                Service
+                <select name="serviceTypeId" required className="field">
+                  <option value="">Select service</option>
+                  {serviceTypes.map((type) => (
+                    <option key={type.id} value={type.id}>{type.name}{type.unit ? ` — ${type.unit.name}` : ""}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field-label">
+                Event date and time <span className="font-normal text-slate-400">(optional)</span>
+                <input name="eventDateTime" type="datetime-local" className="field" />
+              </label>
+              <label className="field-label">
+                Phone <span className="font-normal text-slate-400">(optional)</span>
+                <input name="requesterPhone" className="field" />
+              </label>
+              <label className="field-label">
+                Full name
+                <input name="requesterName" required className="field" />
+              </label>
+              <label className="field-label">
+                Email
+                <input name="requesterEmail" type="email" required className="field" />
+              </label>
+              <label className="field-label sm:col-span-2">
+                Organisation <span className="font-normal text-slate-400">(optional)</span>
+                <input name="externalOrg" className="field" />
+              </label>
+              <label className="field-label sm:col-span-2">
+                Details
+                <textarea name="details" required rows={6} className="field" placeholder="Describe the event, audience, location and the support you need." />
+              </label>
+            </div>
+            <button type="submit" className="mt-6 rounded-full bg-[#17162e] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#c2186f]">
+              Submit request
+            </button>
+            <p className="mt-4 text-xs leading-6 text-[#8a8175]">
+              Do not include private member information. Your contact details are used only to respond to this request.
+            </p>
+          </form>
+        </Container>
+      </div>
+    </>
   );
 }

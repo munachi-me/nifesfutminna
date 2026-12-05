@@ -5,9 +5,9 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#3b3b98",
+  "theme_color": "#17162e",
   "icons": [
-    { "src": "/nifes-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/nifes-logo.png", "sizes": "500x500", "type": "image/png", "purpose": "any" },
     { "src": "/nifes-logo-badge.png", "sizes": "any", "type": "image/png", "purpose": "maskable" }
   ]
 }

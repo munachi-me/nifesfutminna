@@ -34,7 +34,7 @@ The seed is idempotent and never creates fake members.
 
 ## Structure
 
-- `src/app/(public)` — public site: home, campuses, programs, announcements, services, about, contact, privacy, terms.
+- `src/app/(public)` — public site: home, about, beliefs, programs, campuses, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
 - `src/app/(auth)` — login, registration, password reset.
 - `src/app/(member)` — authenticated member area. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
 - `src/app/admin` — unified administration, scoped by permissions rather than route hiding.
@@ -61,7 +61,7 @@ The seed is idempotent and never creates fake members.
 
 ## Documentation
 
-`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
+`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
 
 ## Deployment
 
