@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 — 2026-12-05 (bulk cleanup)
+
+- Added Super Administrator bulk cleanup for users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files.
+- Added campus and creation date/time filters with a matching-count preview.
+- Added a required reason, exact confirmation phrase, transactional deletion, Cloudinary deletion-job queuing and a `system.bulk_cleanup` audit entry.
+- Added unit guard tests and an integration test for campus isolation, DCG dependency removal, sessions, audit logs, notifications and user deletion.
+
 ## 0.4.1 — 2026-12-05 (campus grouping and editor fix)
 
 - Grouped the admin Units page into the nine canonical units, each showing its GK and Bosso group separately.

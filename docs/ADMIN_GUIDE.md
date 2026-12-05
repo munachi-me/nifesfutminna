@@ -84,6 +84,8 @@ Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF e
 
 Only the Super Administrator sees permanent delete controls. They are available for DCG cells, units, campus families, announcements, programs and individual member accounts. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Member and program deletion is irreversible; audit history is preserved.
 
+For bulk deletion, open **System → Bulk cleanup**. Filter by campus and creation date/time, preview matching counts, select data sets, enter a reason and type `DELETE SELECTED DATA`. This can clear users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files. Storage cleanup is queued through Cloudinary deletion jobs. See `docs/BULK_CLEANUP.md`.
+
 ## System administration
 
 `/admin/system` is reserved for the Super Administrator. It covers role and access review, files, email delivery, notifications, cleanup and health, deleted accounts, reports, alerts and maintenance. Campus administrators do not receive system administration through a Main House position.

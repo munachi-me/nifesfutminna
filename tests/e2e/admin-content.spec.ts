@@ -25,6 +25,12 @@ test("super administrator content editors open without document replacement erro
   await expect(page.getByRole("link", { name: "Manage GK →", exact: true })).toHaveCount(5);
   await expect(page.getByRole("link", { name: "Manage BOSSO →", exact: true })).toHaveCount(5);
 
+  await page.goto("/admin/system/data-cleanup");
+  await expect(page.getByRole("heading", { level: 1, name: "Bulk cleanup" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Select every data set/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Permanently delete selected data", exact: true })).toBeVisible();
+  await expect(page.getByLabel(/Type DELETE SELECTED DATA to confirm/)).toBeVisible();
+
   await page.goto("/admin/programs");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Preview", exact: true }).click();

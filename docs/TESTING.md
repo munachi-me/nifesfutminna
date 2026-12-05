@@ -28,6 +28,7 @@ npm run build
 | CSV/XLSX/PDF rendering, quoting and spreadsheet formula injection | `tests/unit/exports.test.ts` |
 | Report export authorization and system-only datasets | `tests/unit/report-permissions.test.ts` |
 | Account-deletion asset selection and organisational file retention | `tests/unit/asset-cleanup.test.ts` |
+| Bulk cleanup filters, data-set list, confirmation, reason and authorization guards | `tests/unit/bulk-cleanup.test.ts` |
 
 ## Integration verification
 
@@ -42,6 +43,8 @@ The account deletion suite covers request, duplicate prevention, withdrawal, una
 The administrative assignment suite covers assigning a Unit Head position to an existing member account, tag and role creation, the position list, revocation that keeps the member but ends the role, membership head role and tag, self-assignment denial, General Secretary denial, cross-campus denial, environment Super Administrator audit labels, and rejection of `SUPER_ADMIN` as a member role.
 
 The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
+
+The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
 
 ## Browser and responsive coverage
 

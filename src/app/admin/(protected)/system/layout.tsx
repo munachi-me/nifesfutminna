@@ -14,6 +14,7 @@ const TABS = [
   { label: "Reports", href: "/admin/reports" },
   { label: "Alerts", href: "/admin/system/alerts" },
   { label: "Maintenance", href: "/admin/system/maintenance" },
+  { label: "Bulk cleanup", href: "/admin/system/data-cleanup" },
   { label: "Settings", href: "/admin/system/settings" },
 ];
 

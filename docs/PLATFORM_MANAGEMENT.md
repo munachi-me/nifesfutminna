@@ -8,7 +8,7 @@
 - Operations: programs, announcements, attendance, services, reports.
 - Communications: notifications, email delivery.
 - Security: roles, access review, audit, alerts.
-- Infrastructure: storage, cleanup and health, maintenance.
+- Infrastructure: storage, cleanup and health, maintenance, bulk cleanup.
 
 ## Account deletion
 
@@ -44,6 +44,10 @@ Every deletion requires a reason and records an audit entry. Destructive deletio
 - Families with programs, announcements or files.
 
 Program deletion removes its registrations and attendance sessions/records by cascade. Announcement and program attachments are queued for Cloudinary cleanup before the database row is removed. Member deletion removes the account and personal records, queued email records, security events and personal assets; the append-only audit trail remains.
+
+## Bulk cleanup
+
+`/admin/system/data-cleanup` is a Super Administrator-only reset tool. It previews counts for users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files, filtered by campus and record creation time. Selected data is deleted in one transaction, storage deletion is queued through Cloudinary jobs, and a `system.bulk_cleanup` audit entry records the filters and results. The exact confirmation phrase is `DELETE SELECTED DATA`. See `docs/BULK_CLEANUP.md`.
 
 ## Cleanup and health
 
