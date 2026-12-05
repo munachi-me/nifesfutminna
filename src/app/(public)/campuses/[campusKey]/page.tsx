@@ -1,33 +1,29 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { Section } from "@/components/public/Section";
+import { CAMPUS_PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
+import { phoneHref } from "@/modules/leadership/leadership.rules";
+import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ campusKey: string }> }): Promise<Metadata> {
-  const { campusKey } = await params;
-  const key = campusKey.toUpperCase();
-  return pageMetadata({
-    title: `${key === "GK" ? "Gidan Kwano" : "Bosso"} Campus`,
-    description: `NIFES FUTMinna at the ${key === "GK" ? "Gidan Kwano (GK)" : "Bosso"} campus: fellowship life, units, families and public updates.`,
-    path: `/campuses/${campusKey.toLowerCase()}`,
-  });
-}
+const MAPS = {
+  GK: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Gidan+Kwano",
+  BOSSO: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Bosso",
+} as const;
 
-function formatDateTime(date: Date) {
-  return new Intl.DateTimeFormat("en-NG", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Lagos",
-  }).format(date);
+export async function generateMetadata({ params }: { params: Promise<{ campusKey: string }> }) {
+  const { campusKey } = await params;
+  const campus = await prisma.campus.findUnique({ where: { key: campusKey.toUpperCase() } });
+  if (!campus) return {};
+  return pageMetadata({
+    title: campus.name,
+    description: `NIFES FUTMinna at ${campus.name}: fellowship, units, families and campus leadership.`,
+    path: `/campuses/${campus.key.toLowerCase()}`,
+  });
 }
 
 export default async function CampusPage({ params }: { params: Promise<{ campusKey: string }> }) {
@@ -35,11 +31,14 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
   const campus = await prisma.campus.findUnique({
     where: { key: campusKey.toUpperCase() },
     include: {
-      units: { where: { isActive: true }, orderBy: { name: "asc" } },
-      campusFamilies: { where: { isActive: true }, include: { identity: true }, orderBy: { identity: { level: "asc" } } },
+      units: { orderBy: { name: "asc" } },
       leadershipPositions: {
-        where: { isActive: true },
-        include: { assignments: { where: { effectiveUntil: null }, include: { user: { select: { name: true } } } } },
+        include: {
+          assignments: {
+            where: { effectiveUntil: null },
+            include: { user: { select: { id: true, name: true } } },
+          },
+        },
         orderBy: { sortOrder: "asc" },
       },
     },
@@ -47,25 +46,35 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
   if (!campus) notFound();
 
   const now = new Date();
-  const [programs, announcements] = await Promise.all([
+  const [contacts, programs, announcements] = await Promise.all([
+    getPublicPresidentContacts([campus.id]),
     prisma.program.findMany({
-      where: { campusId: campus.id, visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
+      where: {
+        campusId: campus.id,
+        visibility: "PUBLIC",
+        status: { in: ["SCHEDULED", "ONGOING"] },
+        startsAt: { gte: now },
+      },
+      include: { campus: true, unit: true, family: { include: { identity: true } } },
       orderBy: { startsAt: "asc" },
-      take: 10,
+      take: 3,
     }),
     prisma.announcement.findMany({
       where: {
         campusId: campus.id,
-        audience: { in: ["PUBLIC", "CAMPUS"] },
+        audience: "PUBLIC",
         status: "PUBLISHED",
         OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       },
+      include: { campus: true },
       orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-      take: 10,
+      take: 3,
     }),
   ]);
-
-  const isGk = campus.key === "GK";
+  const contact = contacts[0];
+  const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
+  const map = MAPS[campus.key as keyof typeof MAPS];
+  const council = campus.leadershipPositions.filter((position) => position.assignments.length > 0);
 
   return (
     <>
@@ -73,135 +82,149 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         eyebrow={`${campus.key} campus`}
         title={campus.name}
         intro={
-          isGk
-            ? "The Gidan Kwano campus community gathers for worship, prayer, Bible study, discipleship and service. DCG currently operates at GK."
-            : "The Bosso campus community is a full expression of NIFES FUTMinna, with its own leadership, units, families and fellowship life."
+          campus.key === "GK"
+            ? "Worship, Bible study, discipleship groups and campus leadership gather here."
+            : "A full campus expression of NIFES FUTMinna, with its own house, leadership, units and families."
         }
+        imageSrc={photo.src}
+        imageAlt={photo.alt}
+        imagePosition="center 35%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="Campus life" title={`Serving students at ${campus.name}.`}>
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-          <div className="space-y-5 text-base leading-8 text-[#4a4558]">
-            <p>
-              NIFES FUTMinna is one fellowship with two campus communities. Each campus has a Main House Executive
-              Council, campus-specific units and campus-specific families. Public programmes and announcements can be
-              shared across both campuses, while restricted member records remain scoped to the campus that owns them.
-            </p>
-            <p>
-              If you are a student on this campus, you can create a member account, join the fellowship and then apply
-              to a unit or your cohort family. General membership activates immediately.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/register" className="rounded-full bg-[#17162e] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#c2186f]">Join the fellowship</Link>
-              <Link href="/fellowship" className="rounded-full border border-[#c9bda9] px-6 py-3 text-sm font-bold text-[#17162e]">Fellowship life</Link>
-            </div>
+      <section className="border-b border-[#111016]/15 bg-[#faf7f0]">
+        <Container className="grid gap-6 py-6 sm:grid-cols-3">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#6c6570]">Find us</p>
+            <a href={map} target="_blank" rel="noreferrer noopener" className="mt-1 block text-sm font-bold text-[#111016] hover:text-[#c2186f]">
+              Chapel of Grace, FUT Minna — {campus.key === "GK" ? "Gidan Kwano" : "Bosso"} Campus ↗
+            </a>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-            <div className="rounded-2xl border border-[#ded4c4] bg-white/70 p-5">
-              <p className="text-3xl font-bold text-[#17162e]">{campus.units.length}</p>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175]">Active units</p>
-            </div>
-            <div className="rounded-2xl border border-[#ded4c4] bg-white/70 p-5">
-              <p className="text-3xl font-bold text-[#17162e]">{campus.campusFamilies.length}</p>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175]">Campus families</p>
-            </div>
-            <div className="rounded-2xl border border-[#ded4c4] bg-white/70 p-5">
-              <p className="text-3xl font-bold text-[#17162e]">{isGk ? "GK" : "Bosso"}</p>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175]">DCG {isGk ? "active" : "not listed"}</p>
-            </div>
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#6c6570]">Campus President</p>
+            {contact ? (
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-sm font-bold text-[#111016]">{contact.name}</span>
+                <a href={phoneHref(contact.phone)} className="text-sm font-semibold text-[#c2186f] hover:underline">
+                  {contact.phone}
+                </a>
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-[#5c5661]">
+                Contact this campus through our{" "}
+                <Link href="/contact" className="font-semibold text-[#c2186f] hover:underline">
+                  official channels
+                </Link>
+                .
+              </p>
+            )}
           </div>
-        </div>
-      </Section>
-
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            <div>
-              <p className="eyebrow">Units</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Serving teams on this campus.</h2>
-              <ul className="mt-5 border-t border-[#dcd2c2]">
-                {campus.units.map((unit) => (
-                  <li key={unit.id} className="flex items-baseline justify-between gap-4 border-b border-[#dcd2c2] py-3">
-                    <span className="font-semibold text-[#17162e]">{unit.name}{unit.alias ? ` · ${unit.alias}` : ""}</span>
-                    <span className="text-right text-xs font-bold uppercase tracking-[0.14em] text-[#8a8175]">{unit.headDesignation}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/fellowship/units" className="public-link mt-5 inline-flex text-sm">Learn about the units →</Link>
-            </div>
-            <div>
-              <p className="eyebrow">Families</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Cohort families on this campus.</h2>
-              <ul className="mt-5 border-t border-[#dcd2c2]">
-                {campus.campusFamilies.map((family) => (
-                  <li key={family.id} className="flex items-baseline justify-between gap-4 border-b border-[#dcd2c2] py-3">
-                    <span className="font-semibold text-[#17162e]">{family.identity.name}</span>
-                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#8a8175]">
-                      {family.identity.level}L{family.identity.level === "500" ? " · FYB Cord" : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/fellowship/families" className="public-link mt-5 inline-flex text-sm">Learn about families →</Link>
-            </div>
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#6c6570]">Discipleship groups</p>
+            <p className="mt-1 text-sm font-bold text-[#111016]">{campus.key === "GK" ? "DCG operates here" : "Not currently at this campus"}</p>
           </div>
         </Container>
       </section>
 
-      <Section className="py-16 sm:py-24" eyebrow="Leadership" title="Main House Executive Council.">
-        <p className="max-w-3xl text-sm leading-7 text-[#625b6d]">
-          Leadership names are published here for identification only. Contact details and private member information
-          are not public. Where a position is vacant or not yet assigned, it is shown as vacant.
-        </p>
-        <div className="mt-8 grid gap-0 border-t border-[#dcd2c2] sm:grid-cols-2">
-          {campus.leadershipPositions.map((position) => (
-            <div key={position.id} className="border-b border-[#dcd2c2] py-4 sm:pr-6">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c2186f]">{position.title}</p>
-              <p className="mt-1 text-sm font-semibold text-[#17162e]">
-                {position.assignments.map((assignment) => assignment.user.name).join(", ") || "Vacant"}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
+      <section className="py-16 sm:py-24">
+        <Container className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+          <div>
+            <p className="eyebrow">Life here</p>
+            <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">A campus you can belong to.</h2>
+          </div>
+          <div>
+            <p className="max-w-2xl text-base leading-7 text-[#4d4852]">
+              {campus.name} is a student-led community with its own leadership, units and cohort families. The
+              fellowship is campus-specific, but the welcome is the same: come as you are.
+            </p>
+          </div>
+        </Container>
+      </section>
 
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-20">
         <Container>
-          <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <p className="eyebrow">Serving together</p>
+          <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Units at {campus.key}.</h2>
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {campus.units.map((unit) => (
+              <div key={unit.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] px-5 py-4 last:col-span-2 sm:last:col-span-1">
+                <p className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{unit.name}</p>
+                <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{unit.headDesignation}</p>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      <section className="py-16 sm:py-20">
+        <Container>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow">Upcoming</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Public programs.</h2>
-              {programs.length === 0 ? (
-                <p className="mt-4 text-sm text-[#8a8175]">No public programs are currently published for this campus.</p>
-              ) : (
-                <ul className="mt-5 border-t border-[#dcd2c2]">
-                  {programs.map((program) => (
-                    <li key={program.id} className="border-b border-[#dcd2c2] py-4">
-                      <p className="font-display text-xl text-[#17162e]">{program.title}</p>
-                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8a8175]">
-                        {formatDateTime(program.startsAt)} · {program.venue ?? "Venue TBA"}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <p className="eyebrow">Campus council</p>
+              <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">The people serving.</h2>
             </div>
-            <div>
-              <p className="eyebrow">Announcements</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Campus updates.</h2>
-              {announcements.length === 0 ? (
-                <p className="mt-4 text-sm text-[#8a8175]">No public campus announcements right now.</p>
-              ) : (
-                <ul className="mt-5 border-t border-[#dcd2c2]">
+            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">
+              The Main House Executive Council for {campus.name}.
+            </p>
+          </div>
+          {council.length === 0 ? (
+            <p className="mt-6 border-t border-[#111016]/15 pt-5 text-sm leading-6 text-[#5c5661]">
+              Leadership records are being updated.
+            </p>
+          ) : (
+            <div className="mt-8 grid gap-x-8 gap-y-5 border-t border-[#111016]/15 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+              {council.map((position) => (
+                <div key={position.id}>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{position.title}</p>
+                  <p className="mt-1 text-sm font-bold text-[#111016]">{position.assignments.map((a) => a.user.name).join(", ")}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Container>
+      </section>
+
+      {programs.length > 0 || announcements.length > 0 ? (
+        <section className="border-t border-[#111016]/15 py-16 sm:py-20">
+          <Container className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+            {announcements.length > 0 ? (
+              <div>
+                <p className="eyebrow">Announcements</p>
+                <div className="mt-5 border-t border-[#111016]/15">
                   {announcements.map((announcement) => (
-                    <li key={announcement.id} className="border-b border-[#dcd2c2] py-4">
-                      <p className="font-display text-xl text-[#17162e]">{announcement.title}</p>
-                      <p className="mt-1 line-clamp-3 text-sm leading-6 text-[#625b6d]">{announcement.body}</p>
-                    </li>
+                    <div key={announcement.id} className="border-b border-[#111016]/15 py-4">
+                      <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#5c5661]">{announcement.body}</p>
+                    </div>
                   ))}
-                </ul>
-              )}
-            </div>
+                </div>
+              </div>
+            ) : null}
+            {programs.length > 0 ? (
+              <div>
+                <p className="eyebrow">Upcoming</p>
+                <div className="mt-5 border-t border-[#111016]/15">
+                  {programs.map((program) => (
+                    <div key={program.id} className="border-b border-[#111016]/15 py-4">
+                      <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
+                      <p className="mt-1 text-sm text-[#5c5661]">{program.venue ?? "Venue to be announced"}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </Container>
+        </section>
+      ) : null}
+
+      <section className="pb-16 sm:pb-24">
+        <Container className="flex flex-col gap-5 rounded-[1.5rem] bg-[#111016] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">New here?</p>
+            <h2 className="display-tight mt-2 text-3xl sm:text-4xl">Start with a Sunday.</h2>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/register" className="public-btn public-btn-light">Join the fellowship</Link>
+            <Link href="/contact" className="public-btn public-btn-ghost">Ask a question</Link>
           </div>
         </Container>
       </section>

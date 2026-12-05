@@ -83,6 +83,13 @@ export default async function LeadershipPage({
                     </form>
                   ) : null}
                 </div>
+                {position.key === "PRESIDENT"
+                  ? position.assignments.map((assignment) => (
+                      <p key={assignment.id} className="mt-2 rounded-md bg-slate-50 px-2.5 py-2 text-xs text-slate-600">
+                        Public contact: {assignment.user.name} · {assignment.user.phone ? "phone on file" : "no phone on file"}
+                      </p>
+                    ))
+                  : null}
                 <form action={assignPositionAction} className="mt-2 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="campusId" value={campus.id} />
                   <input type="hidden" name="positionKey" value={position.key} />

@@ -1,98 +1,134 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { Section } from "@/components/public/Section";
-import { WEEKLY_RHYTHM } from "@/content/site";
+import { HomeRhythm } from "@/components/public/HomeRhythm";
+import { PHOTOS } from "@/content/media";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Fellowship Life",
-  description:
-    "Worship, prayer, Bible study, units, families and discipleship groups at NIFES FUTMinna.",
+  title: "Fellowship",
+  description: "Weekly worship, Bible study, units, cohort families and Discipleship Cell Groups at NIFES FUTMinna.",
   path: "/fellowship",
 });
 
-export default function FellowshipPage() {
+const EXPRESSIONS = [
+  {
+    title: "Units",
+    href: "/fellowship/units",
+    photoKey: "bible-study",
+    label: "Serving together",
+    body: "Nine teams, from Prayer to Technical, where gifts become service.",
+  },
+  {
+    title: "Families",
+    href: "/fellowship/families",
+    photoKey: "fellowship",
+    label: "Cohort care",
+    body: "Every student belongs to a family with their academic cohort.",
+  },
+  {
+    title: "DCG",
+    href: "/fellowship/dcg",
+    photoKey: "gk",
+    label: "GK campus",
+    body: "Discipleship Cell Groups for closer study, prayer and accountability.",
+  },
+] as const;
+
+export default function Fellowship() {
+  const hero = PHOTOS.find((photo) => photo.key === "worship")!;
+
   return (
     <>
       <PageHero
         eyebrow="Fellowship life"
-        title="A community where faith becomes visible."
-        intro="Fellowship life at NIFES FUTMinna is made up of worship, prayer, Bible study, serving teams, cohort families and smaller discipleship groups. It is where teaching becomes practice and strangers become family."
+        title="A fellowship, not a crowd."
+        intro="Worship, teaching, small groups and service. There are many ways in, but one centre: Jesus."
+        imageSrc={hero.src}
+        imageAlt={hero.alt}
+        imagePosition="center 30%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="Weekly rhythm" title="What gathering looks like.">
-        <div className="grid gap-8 md:grid-cols-3">
-          {WEEKLY_RHYTHM.map((item, index) => (
-            <div key={item.title} className="border-t border-[#dcd2c2] pt-5">
-              <span className="font-display text-2xl text-[#c2186f]">0{index + 1}</span>
-              <h3 className="mt-2 font-display text-2xl text-[#17162e]">{item.title}</h3>
-              <p className="mt-2 text-sm leading-7 text-[#625b6d]">{item.body}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-8 text-xs leading-6 text-[#8a8175]">
-          Current meeting times and venues should be confirmed with campus leadership. The times previously published
-          on the chapter&apos;s old website are not repeated here as a guarantee.
-        </p>
-      </Section>
-
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
+      <section className="py-16 sm:py-24">
         <Container>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Link href="/fellowship/units" className="group rounded-2xl bg-white p-7 transition hover:-translate-y-1">
-              <p className="eyebrow">Serve</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Units</h2>
-              <p className="mt-3 text-sm leading-7 text-[#625b6d]">
-                Nine serving teams, from Prayer and Bible Study to Choir, Media, Evangelism and Drama. Unit membership
-                is campus-specific and requires the Unit Head&apos;s approval.
-              </p>
-              <p className="mt-5 text-sm font-bold text-[#c2186f]">Explore the units →</p>
-            </Link>
-            <Link href="/fellowship/families" className="group rounded-2xl bg-white p-7 transition hover:-translate-y-1">
-              <p className="eyebrow">Belong</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">Families</h2>
-              <p className="mt-3 text-sm leading-7 text-[#625b6d]">
-                Cohort-based family groups — Parah, Rehoboth, Glory, Beacon and the incoming 100L family — provide
-                belonging, care and peer discipleship on each campus.
-              </p>
-              <p className="mt-5 text-sm font-bold text-[#c2186f]">Meet the families →</p>
-            </Link>
-            <Link href="/fellowship/dcg" className="group rounded-2xl bg-white p-7 transition hover:-translate-y-1">
-              <p className="eyebrow">Go deeper</p>
-              <h2 className="mt-2 font-display text-3xl text-[#17162e]">DCG</h2>
-              <p className="mt-3 text-sm leading-7 text-[#625b6d]">
-                Discipleship Cell Groups are smaller settings for study, care and accountability. DCG currently
-                operates at the GK campus.
-              </p>
-              <p className="mt-5 text-sm font-bold text-[#c2186f]">Learn about DCG →</p>
-            </Link>
+          <div className="grid gap-6 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
+            <div>
+              <p className="eyebrow">What to expect</p>
+              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Come, and bring your questions.</h2>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-3">
+              {[
+                ["Worship", "We sing, pray and make room for God."],
+                ["Teaching", "Scripture opened plainly and applied to campus life."],
+                ["People", "A seat, a conversation and a community to belong to."],
+              ].map(([title, body], index) => (
+                <div key={title} className="border-t border-[#111016]/20 pt-4">
+                  <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#c2186f]">0{index + 1}</span>
+                  <h3 className="mt-2 font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#5c5661]">{body}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </Container>
       </section>
 
-      <Section className="py-16 sm:py-24" eyebrow="Leadership" title="Student-led, supported, accountable.">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <p className="text-base leading-8 text-[#4a4558]">
-              Each campus has a Main House Executive Council made up of the President, Vice-President, General
-              Secretary, Assistant General Secretary, Financial Secretary, Treasurer, Sisters and Welfare Cord,
-              Brothers Cord, FYB Cord and all Unit Heads. The council is campus-based.
-            </p>
+      <HomeRhythm />
+
+      <section className="py-16 sm:py-24">
+        <Container>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Find your place</p>
+              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Three ways to belong.</h2>
+            </div>
+            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">Start with a Sunday, then go deeper through a unit, family or DCG.</p>
           </div>
-          <div>
-            <p className="text-base leading-8 text-[#4a4558]">
-              Executive designations identify responsibility; they do not automatically grant administrative access.
-              Administrative permissions are scoped separately to the campus, unit or family a leader is authorised to
-              serve. Family Heads provide family-level care, and Unit Heads lead their own unit&apos;s work.
-            </p>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            {EXPRESSIONS.map((item) => {
+              const photo = PHOTOS.find((entry) => entry.key === item.photoKey)!;
+              return (
+                <Link key={item.href} href={item.href} className="group overflow-hidden rounded-[1.5rem] border border-[#111016]/15 bg-[#faf7f0]">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#111016]">
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      sizes="(min-width: 1024px) 33vw, 100vw"
+                      className="object-cover transition duration-700 group-hover:scale-[1.04]"
+                    />
+                    <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#111016]">
+                      {item.label}
+                    </span>
+                  </div>
+                  <div className="p-6">
+                    <h3 className="font-display text-2xl font-extrabold tracking-[-0.04em] text-[#111016]">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-[#5c5661]">{item.body}</p>
+                    <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c2186f]">
+                      Explore <span aria-hidden className="inline-block transition group-hover:translate-x-1">→</span>
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
-        </div>
-        <div className="mt-8 flex flex-wrap gap-4 text-sm font-semibold">
-          <Link href="/campuses" className="public-link">Campus pages →</Link>
-          <Link href="/about" className="public-link">About NIFES →</Link>
-        </div>
-      </Section>
+        </Container>
+      </section>
+
+      <section className="pb-16 sm:pb-24">
+        <Container className="flex flex-col gap-5 rounded-[1.5rem] bg-[#e91e8c] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-white/75">First time?</p>
+            <h2 className="display-tight mt-2 text-3xl sm:text-4xl">You will not be a stranger.</h2>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/contact" className="public-btn public-btn-light">Plan a visit</Link>
+            <Link href="/register" className="public-btn public-btn-ghost">Join the fellowship</Link>
+          </div>
+        </Container>
+      </section>
     </>
   );
 }

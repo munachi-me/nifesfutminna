@@ -1,40 +1,85 @@
+import Image from "next/image";
 import Link from "next/link";
-import { CrossPattern } from "./CrossPattern";
+import { CAMPUS_PHOTOS } from "@/content/media";
 import { Section } from "./Section";
 
 type CampusSummary = {
   id: string;
   key: string;
   name: string;
-  _count: { members: number; units: number; campusFamilies: number };
+};
+
+const MAPS: Record<string, string> = {
+  GK: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Gidan+Kwano",
+  BOSSO: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Bosso",
 };
 
 export function CampusesSection({ campuses }: { campuses: CampusSummary[] }) {
+  const ordered = [...campuses].sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
+
   return (
-    <Section className="py-16 sm:py-24" eyebrow="Our campuses" title="One fellowship. Two distinct campus communities.">
-      <div className="grid gap-6 lg:grid-cols-2">
-        {campuses.map((campus) => (
-          <Link
-            key={campus.id}
-            href={`/campuses/${campus.key.toLowerCase()}`}
-            className="group relative overflow-hidden rounded-3xl bg-[#17162e] p-7 text-white transition hover:-translate-y-1 sm:p-9"
-          >
-            <CrossPattern className="absolute -right-12 -top-10 h-44 w-44 text-white/[0.07]" />
-            <div className="relative">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff8fc4]">{campus.key} campus</p>
-              <h3 className="mt-2 font-display text-3xl">{campus.name}</h3>
-              <p className="mt-3 max-w-md text-sm leading-7 text-indigo-100/75">
-                A campus community with its own Main House Executive Council, units, families, programmes and
-                announcements.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-5 text-sm">
-                {campus._count.members > 0 ? <span><strong className="text-lg">{campus._count.members}</strong> members</span> : null}
-                <span><strong className="text-lg">{campus._count.units}</strong> units</span>
-                <span><strong className="text-lg">{campus._count.campusFamilies}</strong> families</span>
+    <Section
+      className="pb-16 sm:pb-24"
+      eyebrow="Two campuses"
+      title="Find your people."
+      intro="One fellowship, two campus communities. Each has its own leadership, units, families and weekly rhythm."
+    >
+      <div className="grid gap-5 lg:grid-cols-2">
+        {ordered.map((campus) => {
+          const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
+          return (
+            <Link
+              key={campus.id}
+              href={`/campuses/${campus.key.toLowerCase()}`}
+              className="group relative block min-h-[30rem] overflow-hidden rounded-[1.8rem] bg-[#111016] text-white sm:min-h-[36rem]"
+            >
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                fill
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover transition duration-700 group-hover:scale-[1.04]"
+              />
+              <div className="absolute inset-0 photo-scrim-bottom" />
+              <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 sm:p-6">
+                <span className="rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-white backdrop-blur">
+                  {campus.key} campus
+                </span>
+                {campus.key === "GK" ? (
+                  <span className="rounded-full bg-[#e91e8c] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white">
+                    DCG here
+                  </span>
+                ) : null}
               </div>
-              <p className="mt-7 text-sm font-bold text-[#ff8fc4]">Visit {campus.key} campus →</p>
-            </div>
-          </Link>
+              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+                <h3 className="display text-4xl sm:text-5xl">{campus.name}</h3>
+                <p className="mt-3 max-w-md text-sm leading-6 text-white/75">
+                  {campus.key === "GK"
+                    ? "Gidan Kwano gathers for worship, Bible study and discipleship groups."
+                    : "Bosso is a full campus expression of the fellowship, with its own house and leadership."}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-white/65">
+                  <span>Chapel of Grace, FUT Minna</span>
+                  <span className="ml-auto flex items-center gap-2 text-[#ff9bce]">
+                    Explore {campus.key} <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+                  </span>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+        {ordered.map((campus) => (
+          <a
+            key={`${campus.id}-directions`}
+            href={MAPS[campus.key]}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-sm font-bold text-[#111016] hover:text-[#c2186f]"
+          >
+            Directions to {campus.key} ↗
+          </a>
         ))}
       </div>
     </Section>

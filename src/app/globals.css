@@ -7,7 +7,7 @@
   --color-brand-soft: #eef0ff;
   --color-accent: #e91e8c;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.25);
 }
 
@@ -57,27 +57,86 @@
   }
 }
 
-/* Public website: warm editorial surface, separate from the member/admin shells. */
+/* Public website: photo-led editorial surface, separate from the member/admin shells. */
 .public-site {
-  background: #f7f2e8;
-  color: #17162e;
+  background: #f3efe6;
+  color: #111016;
 }
 
 .public-site ::selection {
-  background: rgb(194 24 111 / 0.18);
-  color: #17162e;
+  background: rgb(233 30 140 / 0.2);
+  color: #111016;
 }
 
 .public-site .public-link {
-  @apply font-semibold text-[#17162e] underline decoration-[#d8a4bf] decoration-2 underline-offset-4 transition hover:text-[#c2186f] hover:decoration-[#c2186f];
+  @apply font-semibold text-[#111016] underline decoration-[#c9a5b5] decoration-2 underline-offset-4 transition hover:text-[#c2186f] hover:decoration-[#c2186f];
 }
 
 .public-site .eyebrow {
-  @apply text-xs font-bold uppercase tracking-[0.22em] text-[#c2186f];
+  @apply text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#b01360];
 }
 
 .public-site .rule {
-  @apply border-t border-[#dcd2c2];
+  @apply border-t border-[#111016]/15;
+}
+
+.public-site .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+}
+
+.public-site .display-tight {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.public-site .public-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold transition duration-200;
+}
+
+.public-site .public-btn-dark {
+  @apply bg-[#111016] text-white hover:bg-[#c2186f];
+}
+
+.public-site .public-btn-light {
+  @apply bg-[#f3efe6] text-[#111016] hover:bg-[#e91e8c] hover:text-white;
+}
+
+.public-site .public-btn-outline {
+  @apply border border-[#111016]/25 text-[#111016] hover:border-[#111016] hover:bg-[#111016] hover:text-white;
+}
+
+.public-site .public-btn-ghost {
+  @apply border border-white/30 text-white hover:border-white hover:bg-white hover:text-[#111016];
+}
+
+.public-site .photo-scrim {
+  background:
+    linear-gradient(90deg, rgb(8 7 12 / 0.88) 0%, rgb(8 7 12 / 0.55) 46%, rgb(8 7 12 / 0.16) 100%),
+    linear-gradient(0deg, rgb(8 7 12 / 0.72) 0%, transparent 48%);
+}
+
+.public-site .photo-scrim-bottom {
+  background: linear-gradient(0deg, rgb(8 7 12 / 0.9) 0%, rgb(8 7 12 / 0.15) 58%, transparent 100%);
+}
+
+.public-site .marquee {
+  display: flex;
+  width: max-content;
+  animation: public-marquee 38s linear infinite;
+}
+
+@keyframes public-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes public-rise {
@@ -110,7 +169,8 @@
 
   .public-rise,
   .public-rise-delay-1,
-  .public-rise-delay-2 {
+  .public-rise-delay-2,
+  .marquee {
     animation: none;
   }
 }

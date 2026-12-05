@@ -3,6 +3,7 @@ import { recordAudit } from "@/modules/audit/audit.service";
 import { can, type Actor } from "@/lib/rbac/authorize";
 import { designationsForPosition } from "@/lib/rbac/designations";
 import { assignTag, endTag, removePositionTags, syncPositionTags } from "@/modules/tags/designation.service";
+import { selectPublicPresidentContact, type PublicPresidentContact } from "./leadership.rules";
 import type { RoleKey } from "@/lib/rbac/permissions";
 
 /** Campus Main House position -> role that carries its approved permissions. */
@@ -23,10 +24,37 @@ export async function listCampusCouncil(campusId: string) {
     include: {
       assignments: {
         where: { effectiveUntil: null },
-        include: { user: { select: { id: true, name: true, email: true, gender: true, academicLevel: true } } },
+        include: {
+          user: { select: { id: true, name: true, email: true, phone: true, gender: true, academicLevel: true } },
+        },
       },
     },
     orderBy: { sortOrder: "asc" },
+  });
+}
+
+export async function getPublicPresidentContacts(campusIds: string[]): Promise<PublicPresidentContact[]> {
+  if (campusIds.length === 0) return [];
+  const now = new Date();
+  const candidates = await prisma.leadershipAssignment.findMany({
+    where: {
+      position: { key: "PRESIDENT", campusId: { in: campusIds } },
+      effectiveUntil: null,
+      effectiveFrom: { lte: now },
+      user: { status: "ACTIVE", phone: { not: null } },
+    },
+    select: {
+      effectiveFrom: true,
+      effectiveUntil: true,
+      position: { select: { key: true, campusId: true } },
+      user: { select: { name: true, phone: true, status: true } },
+    },
+    orderBy: { effectiveFrom: "desc" },
+  });
+
+  return campusIds.flatMap((campusId) => {
+    const contact = selectPublicPresidentContact(candidates, now, campusId);
+    return contact ? [contact] : [];
   });
 }
 

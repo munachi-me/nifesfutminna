@@ -1,7 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { Section } from "@/components/public/Section";
+import { CAMPUS_PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
 
@@ -9,69 +10,80 @@ export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "Campuses",
-  description:
-    "NIFES FUTMinna at Gidan Kwano (GK) and Bosso: two campus communities within one fellowship.",
+  description: "NIFES FUTMinna at Gidan Kwano (GK) and Bosso: two campus communities within one fellowship.",
   path: "/campuses",
 });
 
+const MAPS = {
+  GK: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Gidan+Kwano",
+  BOSSO: "https://www.google.com/maps/search/?api=1&query=Chapel+of+Grace+FUT+Minna+Bosso",
+} as const;
+
 export default async function Campuses() {
-  const campuses = await prisma.campus.findMany({
-    include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
-    orderBy: { name: "asc" },
-  });
+  const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
+  const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
 
   return (
     <>
       <PageHero
         eyebrow="Our campuses"
-        title="One fellowship. Two campus communities."
-        intro="NIFES FUTMinna operates at Gidan Kwano (GK) and Bosso. Each campus has its own Main House Executive Council, units, families, programmes and announcements, while sharing the same national vision and doctrinal basis."
+        title="Two campuses. One fellowship."
+        intro="Gidan Kwano and Bosso share the same vision, but each has its own people, leadership and weekly rhythm."
+        imageSrc={CAMPUS_PHOTOS.GK.src}
+        imageAlt={CAMPUS_PHOTOS.GK.alt}
+        imagePosition="center 35%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="Find your campus" title="The fellowship is closer than you think.">
-        <div className="grid gap-6 lg:grid-cols-2">
-          {campuses.map((campus) => (
-            <Link key={campus.id} href={`/campuses/${campus.key.toLowerCase()}`} className="group relative overflow-hidden rounded-3xl bg-[#17162e] p-8 text-white transition hover:-translate-y-1 sm:p-10">
-              <div className="pointer-events-none absolute -right-20 -top-16 h-64 w-64 rounded-full bg-[#c2186f]/25 blur-3xl" />
-              <p className="relative text-xs font-bold uppercase tracking-[0.2em] text-[#ff8fc4]">{campus.key} campus</p>
-              <h2 className="relative mt-2 font-display text-4xl">{campus.name}</h2>
-              <p className="relative mt-4 max-w-md text-sm leading-7 text-indigo-100/75">
-                {campus.key === "GK"
-                  ? "The Gidan Kwano community includes the fellowship's DCG expression. Campus leadership, units and families serve students across the GK campus."
-                  : "The Bosso community is a full campus expression of NIFES FUTMinna, with its own leadership, units, families and fellowship rhythm."}
-              </p>
-              <div className="relative mt-6 flex flex-wrap gap-5 text-sm">
-                {campus._count.members > 0 ? <span><strong className="text-xl">{campus._count.members}</strong> members</span> : null}
-                <span><strong className="text-xl">{campus._count.units}</strong> units</span>
-                <span><strong className="text-xl">{campus._count.campusFamilies}</strong> families</span>
-              </div>
-              <p className="relative mt-7 text-sm font-bold text-[#ff8fc4]">Open the {campus.key} page →</p>
-            </Link>
-          ))}
-        </div>
-        <p className="mt-6 text-xs leading-6 text-[#8a8175]">
-          Member counts reflect records in the membership system and should not be treated as an audited statistic.
-        </p>
-      </Section>
+      <section className="py-16 sm:py-24">
+        <Container className="space-y-14 sm:space-y-20">
+          {ordered.map((campus, index) => {
+            const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
+            const map = MAPS[campus.key as keyof typeof MAPS];
+            return (
+              <article key={campus.id} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+                <div className={`relative aspect-[4/3] overflow-hidden rounded-[1.6rem] bg-[#111016] ${index % 2 === 1 ? "lg:order-2" : ""}`}>
+                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#c2186f]">{campus.key} campus</p>
+                  <h2 className="display-tight mt-3 text-4xl text-[#111016] sm:text-5xl lg:text-[4rem]">{campus.name}</h2>
+                  <p className="mt-5 max-w-lg text-base leading-7 text-[#4d4852]">
+                    {campus.key === "GK"
+                      ? "Worship, Bible study, discipleship groups and campus leadership gather here."
+                      : "A full campus expression of NIFES FUTMinna, with its own house, leadership, units and families."}
+                  </p>
+                  <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#111016]/15 pt-5 text-sm font-bold text-[#111016]">
+                    <span>Chapel of Grace, FUT Minna</span>
+                    {campus.key === "GK" ? <span className="text-[#c2186f]">DCG campus</span> : null}
+                  </div>
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    <Link href={`/campuses/${campus.key.toLowerCase()}`} className="public-btn public-btn-dark">
+                      Explore {campus.key}
+                    </Link>
+                    <a href={map} target="_blank" rel="noreferrer noopener" className="public-btn public-btn-outline">
+                      Open map ↗
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </Container>
+      </section>
 
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-20">
-        <Container>
-          <div className="grid gap-8 md:grid-cols-3">
-            <div>
-              <p className="eyebrow">Shared</p>
-              <h3 className="mt-2 font-display text-2xl text-[#17162e]">One vision</h3>
-              <p className="mt-2 text-sm leading-7 text-[#625b6d]">Both campuses share the national NIFES vision, mission, values and doctrinal basis.</p>
-            </div>
-            <div>
-              <p className="eyebrow">Local</p>
-              <h3 className="mt-2 font-display text-2xl text-[#17162e]">Campus leadership</h3>
-              <p className="mt-2 text-sm leading-7 text-[#625b6d]">Each campus has its own Main House Executive Council and campus-scoped administration.</p>
-            </div>
-            <div>
-              <p className="eyebrow">Connected</p>
-              <h3 className="mt-2 font-display text-2xl text-[#17162e]">One fellowship</h3>
-              <p className="mt-2 text-sm leading-7 text-[#625b6d]">Public programmes and announcements can be shared, while restricted records remain campus-scoped.</p>
-            </div>
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-14 sm:py-20">
+        <Container className="grid gap-8 sm:grid-cols-3">
+          <div>
+            <p className="eyebrow">One vision</p>
+            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">Students reaching students.</h3>
+          </div>
+          <div>
+            <p className="eyebrow">Local leadership</p>
+            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">A Main House Council on each campus.</h3>
+          </div>
+          <div>
+            <p className="eyebrow">Shared life</p>
+            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">Public programs can reach both campuses.</h3>
           </div>
         </Container>
       </section>

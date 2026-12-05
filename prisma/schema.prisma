@@ -207,14 +207,14 @@ model CampusLeadershipPosition {
 }
 
 model LeadershipAssignment {
-  id             String   @id @default(cuid())
-  positionId     String
-  userId         String
-  effectiveFrom  DateTime @default(now())
-  effectiveUntil DateTime?
-  appointedById  String?
-  notes          String?
-  createdAt      DateTime @default(now())
+  id                 String   @id @default(cuid())
+  positionId         String
+  userId             String
+  effectiveFrom      DateTime @default(now())
+  effectiveUntil     DateTime?
+  appointedById      String?
+  notes              String?
+  createdAt          DateTime @default(now())
 
   position    CampusLeadershipPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
   user        User                     @relation("LeaderUser", fields: [userId], references: [id], onDelete: Cascade)

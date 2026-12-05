@@ -4,11 +4,6 @@ import { SITE } from "@/content/site";
 const PUBLIC_ROUTES = [
   "",
   "/about",
-  "/about/vision-mission",
-  "/about/core-values",
-  "/about/beliefs",
-  "/about/philosophy",
-  "/about/history",
   "/programs",
   "/campuses",
   "/campuses/gk",

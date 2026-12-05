@@ -1,0 +1,48 @@
+import { Container } from "./Container";
+import { VideoEmbed } from "./VideoEmbed";
+import { SocialIcon, SocialLinks } from "./SocialLinks";
+import { FEATURED_VIDEOS, SOCIAL_POSTS } from "@/content/media";
+
+export function HomeSocial() {
+  const video = FEATURED_VIDEOS[0];
+
+  return (
+    <section className="bg-[#111016] py-16 text-white sm:py-24">
+      <Container className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16">
+        <VideoEmbed title={video.title} embed={video.embed} href={video.href} thumbnail={video.thumbnail} />
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">Official channels</p>
+          <h2 className="display-tight mt-4 text-4xl sm:text-5xl">The fellowship, in motion.</h2>
+          <p className="mt-5 max-w-md text-base leading-7 text-white/65">
+            Watch, follow and share what God is doing across GK and Bosso.
+          </p>
+          <div className="mt-7 divide-y divide-white/10 border-y border-white/10">
+            {SOCIAL_POSTS.map((post) => (
+              <a
+                key={`${post.platform}-${post.href}`}
+                href={post.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="group flex items-center justify-between gap-4 py-4"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/5 text-[#ff9bce]">
+                    <SocialIcon platform={post.platform} className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#ff9bce]">{post.platform}</span>
+                    <span className="mt-1 block text-sm font-semibold text-white/85">{post.label}</span>
+                  </span>
+                </span>
+                <span className="text-white/50 transition group-hover:translate-x-1 group-hover:text-white" aria-hidden>→</span>
+              </a>
+            ))}
+          </div>
+          <div className="mt-6">
+            <SocialLinks tone="light" />
+          </div>
+        </div>
+      </Container>
+    </section>
+  );
+}

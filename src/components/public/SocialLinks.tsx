@@ -17,10 +17,29 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M10.4 9.4v5.2l4.4-2.6-4.4-2.6Z" />
     </>
   ),
-  tiktok: (
-    <path d="M15.8 4c.5 2.2 1.9 3.7 4.2 3.9v3a8.4 8.4 0 0 1-4.1-1.3v6.1a5.7 5.7 0 1 1-5-5.6v3.1a2.7 2.7 0 1 0 2 2.6V4h2.9Z" />
+  audiomack: (
+    <>
+      <rect x="4" y="9" width="2.2" height="6" rx="1.1" />
+      <rect x="8" y="6" width="2.2" height="12" rx="1.1" />
+      <rect x="12" y="8" width="2.2" height="8" rx="1.1" />
+      <rect x="16" y="4" width="2.2" height="16" rx="1.1" />
+      <rect x="20" y="10" width="1.6" height="4" rx="0.8" />
+    </>
+  ),
+  spotify: (
+    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.56-1.04 8.49-.6 11.65 1.34.35.22.46.67.26 1.03Zm1.23-2.74a.94.94 0 0 1-1.29.31c-3.23-1.98-8.15-2.56-11.97-1.4a.94.94 0 1 1-.55-1.8c4.37-1.33 9.79-.68 13.5 1.6.44.27.58.85.31 1.29Zm.11-2.85C14.2 8.5 8.1 8.3 4.43 9.42a1.13 1.13 0 1 1-.66-2.16c4.22-1.28 10.97-1.04 15.28 1.52a1.13 1.13 0 0 1-1.16 1.94Z" />
   ),
 };
+
+export function SocialIcon({ platform, className = "h-5 w-5" }: { platform: string; className?: string }) {
+  const icon = ICONS[platform.toLowerCase()];
+  if (!icon) return null;
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      {icon}
+    </svg>
+  );
+}
 
 export function SocialLinks({ tone = "light" }: { tone?: "light" | "dark" }) {
   return (
@@ -38,9 +57,7 @@ export function SocialLinks({ tone = "light" }: { tone?: "light" | "dark" }) {
               : "grid h-11 w-11 place-items-center rounded-full border border-[#ded6c8] bg-white text-[#17162e] transition hover:border-[#17162e]"
           }
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
-            {ICONS[social.key]}
-          </svg>
+          <SocialIcon platform={social.key} />
         </a>
       ))}
     </div>
