@@ -89,7 +89,7 @@ export const UNITS = [
   { key: "USHERING", name: "Ushering", headDesignation: "Ushering Cord", alias: null },
   { key: "TECHNICAL", name: "Technical", headDesignation: "Technical Cord", alias: null },
   { key: "CHOIR", name: "Choir", headDesignation: "Music Director", alias: "The Lord's Habitation (TLH)" },
-  { key: "PRESS_MEDIA", name: "Press/Media", headDesignation: "Press Cord", alias: null },
+  { key: "PRESS_MEDIA", name: "Press", headDesignation: "Press Cord", alias: null },
   { key: "EVANGELISM", name: "Evangelism", headDesignation: "Evangelism Cord", alias: null },
   { key: "DRAMA", name: "Drama", headDesignation: "Drama Cord", alias: null },
   { key: "ACADEMIC", name: "Academic", headDesignation: "Academic Cord", alias: null },
@@ -97,7 +97,7 @@ export const UNITS = [
 
 /** Current family/cohort configuration. */
 export const FAMILIES = [
-  { name: "100L (unnamed)", level: "100", isPlaceholder: true },
+  { name: "Fresher", level: "100", isPlaceholder: false },
   { name: "Parah", level: "200", isPlaceholder: false },
   { name: "Rehoboth", level: "300", isPlaceholder: false },
   { name: "Glory", level: "400", isPlaceholder: false },
