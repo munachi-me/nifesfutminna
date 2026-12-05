@@ -19,7 +19,14 @@ export default async function SystemRolesPage() {
     prisma.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
     prisma.roleAssignment.findMany({
       where: { effectiveUntil: null },
-      include: { user: { select: { name: true, email: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+      include: {
+        user: { select: { name: true, email: true } },
+        role: true,
+        campus: true,
+        unit: { include: { campus: { select: { key: true } } } },
+        family: { include: { identity: true, campus: { select: { key: true } } } },
+        dcgGroup: true,
+      },
       orderBy: { createdAt: "desc" },
       take: 300,
     }),
@@ -135,7 +142,12 @@ export default async function SystemRolesPage() {
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {assignments.map((assignment) => {
-                  const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System";
+                  const scope =
+                    assignment.campus?.name ??
+                    (assignment.unit ? `${assignment.unit.name} (${assignment.unit.campus.key})` : null) ??
+                    (assignment.family ? `${assignment.family.identity.name} (${assignment.family.campus.key})` : null) ??
+                    assignment.dcgGroup?.name ??
+                    "System";
                   return (
                     <tr key={assignment.id}>
                       <td className="px-3 py-3">

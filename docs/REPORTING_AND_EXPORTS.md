@@ -16,7 +16,7 @@ Dependencies: `exceljs`, `pdf-lib`.
 
 `members`, `attendance`, `programs`, `announcements`, `audit`, `emails`, `files`, `leadership`, `services`, `units`, `families`, `cleanup-jobs`, `deleted-members`.
 
-`cleanup-jobs`, `deleted-members`, `emails` and `audit` require Super Administrator or a system-scoped audit permission. Member contact columns are omitted or masked unless the actor holds the separate contact permission. Gender-scoped roles only export their permitted records.
+Unit and family exports use one row per campus group and repeat the campus column. Summaries count nine unit types and five family cohorts across the campuses in scope. `cleanup-jobs`, `deleted-members`, `emails` and `audit` require Super Administrator or a system-scoped audit permission. Member contact columns are omitted or masked unless the actor holds the separate contact permission. Gender-scoped roles only export their permitted records.
 
 ## Access
 

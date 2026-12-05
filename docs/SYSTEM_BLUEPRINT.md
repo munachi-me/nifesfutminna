@@ -30,7 +30,7 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 | 400L | Glory |
 | 500L | Beacon |
 
-Family identities follow their cohorts as students progress. GK and Bosso have separate campus family groups even when the name is shared.
+Family identities follow their cohorts as students progress. There are five cohort identities. Each identity has a separate GK group and Bosso group, so administrative views show five families with campus-specific groups rather than ten independent families.
 
 ### FYB Cord
 
@@ -49,6 +49,8 @@ The FYB Cord is the current 500L Family Head. Every Family Head becomes an FYB C
 | Evangelism | Evangelism Cord |
 | Drama | Drama Cord |
 | Academic | Academic Cord |
+
+There are nine unit types. Each campus has its own operational unit group and Unit Head, so administrative views show nine units with GK and Bosso groups rather than eighteen independent units.
 
 Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council. Other unit executives receive no administrative tag or access.
 

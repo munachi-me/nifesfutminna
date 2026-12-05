@@ -164,7 +164,7 @@ suite("account deletion workflow", () => {
 
     const member = await prisma.user.findUniqueOrThrow({ where: { id: memberId } });
     expect(member.status).toBe("DEACTIVATED");
-    expect(member.name).toBe("Deleted member");
+    expect(member.name).toBe("Former member");
     expect(member.email).toMatch(/^deleted-.*@deleted\.nifes\.local$/);
     expect(member.phone).toBeNull();
 

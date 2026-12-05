@@ -22,7 +22,8 @@ const TOOLS = [
 export function sanitizePreviewHtml(value: string): string {
   if (typeof window === "undefined") return value;
   const doc = new DOMParser().parseFromString(value, "text/html");
-  doc.querySelectorAll("*").forEach((node) => {
+  const root = doc.body;
+  root.querySelectorAll("*").forEach((node) => {
     const tag = node.tagName.toLowerCase();
     if (PREVIEW_DROP.has(tag)) {
       node.remove();
@@ -41,7 +42,7 @@ export function sanitizePreviewHtml(value: string): string {
       }
     });
   });
-  return doc.body.innerHTML;
+  return root.innerHTML;
 }
 
 export function RichTextEditor({

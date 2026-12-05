@@ -9,10 +9,17 @@ export default async function MaintenancePage() {
   const actor = await getAdminActor();
   if (!actor) return null;
 
-  const [orphanedPhotos, activeFamilies, fybFamilies, storageSnapshots, recentErrors] = await Promise.all([
+  const [orphanedFamilyPhotos, familyCohorts, fybFamilies, storageSnapshots, recentErrors] = await Promise.all([
     prisma.user.count({ where: { photoFileId: null, image: { not: null } } }),
-    prisma.campusFamily.count({ where: { isActive: true } }),
-    prisma.campusFamily.findMany({ where: { isActive: true, identity: { level: "500" } }, include: { identity: true, headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } } } }),
+    prisma.familyIdentity.count(),
+    prisma.campusFamily.findMany({
+      where: { isActive: true, identity: { level: "500" } },
+      include: {
+        identity: true,
+        campus: { select: { key: true } },
+        headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
+      },
+    }),
     prisma.storageUsageSnapshot.count(),
     prisma.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
@@ -26,10 +33,10 @@ export default async function MaintenancePage() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active families" value={activeFamilies} />
-        <Stat label="500L families" value={fybFamilies.length} hint="FYB Cord is the same Family Head" />
+        <Stat label="Family cohorts" value={familyCohorts} hint="Each has a GK and Bosso group" />
+        <Stat label="500L family groups" value={fybFamilies.length} hint="GK and Bosso; the Family Head carries FYB Cord" />
         <Stat label="Storage snapshots" value={storageSnapshots} />
-        <Stat label="Photo fallback records" value={orphanedPhotos} hint="Legacy image field without file metadata" />
+        <Stat label="Photo fallback records" value={orphanedFamilyPhotos} hint="Legacy image field without file metadata" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -37,7 +44,7 @@ export default async function MaintenancePage() {
           <p className="text-sm leading-6 text-[var(--app-text-muted)]">
             {fybFamilies.length === 0
               ? "No active 500L families were found."
-              : fybFamilies.map((family) => `${family.identity.name}: ${family.headTerms[0]?.user.name ?? "vacant"}`).join(" · ")}
+              : fybFamilies.map((family) => `${family.campus.key} ${family.identity.name}: ${family.headTerms[0]?.user.name ?? "vacant"}`).join(" · ")}
           </p>
           <form action={reconcileFybAction} className="mt-4">
             <PendingButton label="Run reconciliation" pendingLabel="Reconciling…" variant="secondary" />

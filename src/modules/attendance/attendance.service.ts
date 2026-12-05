@@ -335,7 +335,16 @@ export async function listSessionsForActor(actor: Actor) {
     return prisma.attendanceSession.findMany({
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: { program: true, _count: { select: { records: true, corrections: true } } },
+      include: {
+        program: {
+          include: {
+            campus: { select: { key: true } },
+            unit: { select: { campus: { select: { key: true } } } },
+            family: { select: { campus: { select: { key: true } } } },
+          },
+        },
+        _count: { select: { records: true, corrections: true } },
+      },
     });
   }
   const campusIds = actor.assignments
@@ -359,6 +368,15 @@ export async function listSessionsForActor(actor: Actor) {
     },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { program: true, _count: { select: { records: true, corrections: true } } },
+    include: {
+      program: {
+        include: {
+          campus: { select: { key: true } },
+          unit: { select: { campus: { select: { key: true } } } },
+          family: { select: { campus: { select: { key: true } } } },
+        },
+      },
+      _count: { select: { records: true, corrections: true } },
+    },
   });
 }
