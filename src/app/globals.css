@@ -55,6 +55,18 @@
   .field-label {
     @apply block text-sm font-medium text-slate-700;
   }
+
+  .auth-label {
+    @apply block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#3d3942];
+  }
+
+  .auth-input {
+    @apply mt-2 w-full rounded-xl border border-[#111016]/20 bg-white px-4 py-3 text-sm text-[#111016] shadow-sm outline-none transition placeholder:text-[#8b8490] focus:border-[#c2186f] focus:ring-4 focus:ring-[#c2186f]/10;
+  }
+
+  .auth-submit {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111016] px-6 py-3.5 text-sm font-extrabold text-white transition hover:bg-[#c2186f] disabled:cursor-not-allowed disabled:opacity-60;
+  }
 }
 
 /* Public website: photo-led editorial surface, separate from the member/admin shells. */

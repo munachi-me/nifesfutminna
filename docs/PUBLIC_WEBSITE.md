@@ -19,19 +19,22 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/announcements` | Public announcements only |
 | `/services` | Available service types |
 | `/services/request` | No-account service request form |
-| `/contact` | GK and Bosso locations, directions, campus President phones, email and social links |
+| `/contact` | GK and Bosso locations, directions, weekly schedule, campus President phones, email and social links |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | Member authentication screens with the shared public-facing auth shell |
 | `/privacy`, `/terms` | Public policy pages |
 
-The former national About pages (`/about/vision-mission`, `/about/core-values`, `/about/beliefs`, `/about/philosophy`, `/about/history`) redirect permanently to `/about`. National vision, values, doctrine, philosophy and history are no longer reproduced on the local chapter site.
+The former national About pages (`/about/vision-mission`, `/about/core-values`, `/about/beliefs`, `/about/philosophy`, `/about/history`) redirect permanently to `/about`. The national vision, mission and core values are summarised on `/about`; national doctrine, philosophy and history are linked rather than reproduced.
 
 ## Content sources and editorial rules
 
-- The public site is local-first. It keeps only a short statement and link identifying NIFES FUTMinna as part of the wider NIFES movement.
+- The public site is local-first. It identifies NIFES FUTMinna as part of the wider NIFES movement and links to the national fellowship for the wider story.
 - Local organisational content comes from the project System Guide: campuses, units, families, Cardinal Programs, DCG location and roles.
+- Vision, mission and core values follow the published wording of the Nigeria Fellowship of Evangelical Students. The local chapter does not invent alternative statements.
+- The confirmed weekly rhythm is Sunday Service at 2:30 PM, Tuesday Prayer Meeting at 7:00 PM and Thursday Bible Study at 7:00 PM at both GK and Bosso. DCG activities may occasionally affect the Tuesday meeting; any change is published as a dated update.
 - Do not invent local dates, leaders, meeting times, addresses, phone numbers or photographs. Where the chapter has not supplied a verified detail, the page says so and invites the content owner to supply it.
-- The gallery does not scrape Facebook, Instagram or YouTube, and does not present stock images as fellowship events. Approved media is added through the application's Cloudinary storage module.
+- The gallery uses optimised local copies of approved images and stills from official NIFES FUTMinna channels. Each item records its source URL, platform, media type and publication date. The site does not scrape those platforms at runtime. The chapter should confirm long-term reuse permission before treating the collection as an archive.
 - Programme titles remain free text in the application. The Cardinal Programs list is reference content, not a restrictive enum.
-- Official public links are Facebook, Instagram, Audiomack, Spotify, YouTube and `nifesfutminna25@gmail.com`. TikTok is not an official public channel.
+- Official public links are Facebook, Instagram, TikTok, Audiomack, Spotify, YouTube and `nifesfutminna25@gmail.com`. The links are maintained once in `src/content/site.ts`.
 
 ## Campus contact
 
@@ -39,14 +42,20 @@ Both campuses meet at Chapel of Grace, FUT Minna. The contact and campus pages s
 
 The public campus President phone is resolved server-side from the current active `LeadershipAssignment` for the `PRESIDENT` position. It uses the assigned user's profile phone, requires an active user account and an assignment that has started and not ended. There is no publication-consent toggle. If the position is vacant, the assignment is inactive, the user is inactive or no phone is on file, the page shows a fallback to the official social media channels.
 
+## Authentication screens
+
+`/login`, `/register`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names.
+
+Passwords use an accessible show/hide control. Submit buttons report pending state through `useFormStatus`. Error and success notices use `role="alert"` or `role="status"` as appropriate. Auth pages are marked `noindex, nofollow`.
+
 ## SEO
 
 - Root metadata, canonical URLs, Open Graph and Twitter cards are defined in `src/app/layout.tsx` and `src/lib/seo.ts`.
 - `src/app/sitemap.ts` lists canonical public routes only.
 - `src/app/robots.ts` disallows admin, API, member and private file routes.
 - `src/app/opengraph-image.tsx` generates the default social card.
-- The public layout emits `NGO` and `WebSite` structured data for the local chapter, with Chapel of Grace locations for GK and Bosso, the local email and the five official social profiles. It does not attach national office contact details to the local organisation.
+- The public layout emits `NGO` and `WebSite` structured data for the local chapter, with Chapel of Grace locations for GK and Bosso, the local email and the six official social profiles. It does not attach national office contact details to the local organisation.
 
 ## Tests
 
-`tests/unit/public-content.test.ts` verifies local content and the exact official social links; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, campus directions and mobile navigation.
+`tests/unit/public-content.test.ts` verifies local content, the exact official social links, the confirmed weekly schedule, official vision/mission/core values and media source metadata; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, schedule and identity content, auth screens, campus directions and mobile navigation.

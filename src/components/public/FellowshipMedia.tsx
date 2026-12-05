@@ -1,17 +1,30 @@
 import Image from "next/image";
 import type { FellowshipPhoto } from "@/content/media";
 
+export function formatPhotoDate(value: string) {
+  return new Intl.DateTimeFormat("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T12:00:00Z`));
+}
+
 export function PhotoCredit({ photo, light = false }: { photo: FellowshipPhoto; light?: boolean }) {
+  const kind = photo.mediaType === "Photo" ? "Photo" : "Still";
+  const label = `${kind}: ${photo.credit} · ${photo.platform} · ${formatPhotoDate(photo.publishedAt)}`;
+
   return (
     <a
       href={photo.sourceUrl}
       target="_blank"
       rel="noreferrer noopener"
-      className={`text-[10px] font-semibold uppercase tracking-[0.16em] transition ${
+      aria-label={`${label}. Open the original source.`}
+      className={`block max-w-full text-[10px] font-semibold uppercase leading-4 tracking-[0.14em] transition ${
         light ? "text-white/70 hover:text-white" : "text-[#766f79] hover:text-[#c2186f]"
       }`}
     >
-      Photo: {photo.credit} ↗
+      {label} ↗
     </a>
   );
 }
@@ -40,5 +53,3 @@ export function PhotoCard({ photo, priority = false }: { photo: FellowshipPhoto;
     </figure>
   );
 }
-
-

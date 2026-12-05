@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "./Container";
+import { VISION } from "@/content/site";
 
 const PILLARS = [
   ["Word", "Scripture shapes the way we think, pray and live."],
@@ -23,6 +24,12 @@ export function HomeIntro() {
             We are a student-led community at FUT Minna learning to follow Jesus in worship, friendship, study and
             service. Come as you are; grow as you go.
           </p>
+          <div className="mt-8 border-l-2 border-[#c2186f] pl-5">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#c2186f]">Our vision</p>
+            <p className="mt-2 max-w-2xl font-display text-xl font-extrabold leading-7 tracking-[-0.03em] text-[#111016]">
+              {VISION}
+            </p>
+          </div>
           <div className="mt-10 grid gap-6 border-t border-[#111016]/15 pt-6 sm:grid-cols-3">
             {PILLARS.map(([title, body], index) => (
               <div key={title}>
@@ -33,7 +40,7 @@ export function HomeIntro() {
             ))}
           </div>
           <Link href="/about" className="public-link mt-8 inline-flex text-sm">
-            More about NIFES FUTMinna →
+            Read our vision, mission and values →
           </Link>
         </div>
       </Container>

@@ -1,4 +1,13 @@
+import Link from "next/link";
+import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
+import { SubmitButton } from "@/components/auth/AuthFields";
 import { forgotPasswordAction } from "../actions";
+
+export const metadata = {
+  title: "Forgot password",
+  description: "Request a password reset for your NIFES FUTMinna member account.",
+  robots: { index: false, follow: false },
+};
 
 export default async function ForgotPassword({
   searchParams,
@@ -6,28 +15,41 @@ export default async function ForgotPassword({
   searchParams: Promise<{ sent?: string; error?: string }>;
 }) {
   const { sent, error } = await searchParams;
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <h1 className="text-2xl font-bold">Forgot password</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Enter your account email. If it exists, we will send a reset link through the NIFES Gmail account.
-      </p>
-      {sent ? <p className="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-700">If the email exists, a reset link has been sent.</p> : null}
-      {error ? <p className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-700">Enter your email address.</p> : null}
-      <form action={forgotPasswordAction} className="mt-6 space-y-3">
-        <label className="block text-sm">
-          Email
-          <input name="email" type="email" required autoComplete="email" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-        </label>
-        <button type="submit" className="w-full rounded-md bg-[var(--nifes-blue)] px-4 py-2 font-medium text-white">
-          Send reset link
-        </button>
+    <AuthShell
+      eyebrow="Password help"
+      title="Forgot your password?"
+      intro="Enter your account email. If an account exists for that address, we will send a reset link."
+      footer={
+        <p>
+          Remembered it?{" "}
+          <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/login">
+            Back to login
+          </Link>
+        </p>
+      }
+    >
+      {sent ? <AuthNotice tone="success">If the email exists, a reset link has been sent. Check your inbox and spam folder.</AuthNotice> : null}
+      {error ? <AuthNotice tone="error">Enter your email address.</AuthNotice> : null}
+
+      <form action={forgotPasswordAction} className="space-y-5">
+        <div>
+          <label htmlFor="forgot-email" className="auth-label">
+            Email
+          </label>
+          <input
+            id="forgot-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            autoFocus
+            className="auth-input"
+          />
+        </div>
+        <SubmitButton label="Send reset link" pendingLabel="Sending…" />
       </form>
-      <p className="mt-4 text-sm text-slate-600">
-        <a className="text-[var(--nifes-blue)] hover:underline" href="/login">
-          Back to login
-        </a>
-      </p>
-    </main>
+    </AuthShell>
   );
 }

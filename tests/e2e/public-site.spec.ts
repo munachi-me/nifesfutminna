@@ -37,10 +37,46 @@ test("official social links and email are present and safe", async ({ page }) =>
     "href",
     "https://youtube.com/@Nifesfutminnaa",
   );
+  await expect(page.getByRole("link", { name: /tiktok/i }).first()).toHaveAttribute(
+    "href",
+    "https://www.tiktok.com/@nifesfutminna",
+  );
   await expect(page.getByRole("link", { name: "nifesfutminna25@gmail.com" }).first()).toHaveAttribute(
     "href",
     "mailto:nifesfutminna25@gmail.com",
   );
+});
+
+test("confirmed schedule and chapter identity are visible", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(page.getByText("Sunday Service", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("2:30 PM", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "Core values." })).toBeVisible();
+  await expect(page.getByText(/movement of Christ-like students/i)).toBeVisible();
+});
+
+test("auth pages render with accessible password controls", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();
+  const password = page.locator('input[name="password"]');
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(page.getByRole("link", { name: /Create an account/i })).toBeVisible();
+
+  await page.goto("/register");
+  await expect(page.getByRole("heading", { level: 1, name: "Create your account." })).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeVisible();
+  await expect(page.getByLabel("Campus")).toBeVisible();
+
+  await page.goto("/forgot-password");
+  await expect(page.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeVisible();
+
+  await page.goto("/reset-password");
+  await expect(page.getByRole("heading", { level: 1, name: "Choose a new password." })).toBeVisible();
+  await expect(page.getByText("This reset link is incomplete.")).toBeVisible();
 });
 
 test("both campus locations link to Google Maps directions", async ({ page }) => {
