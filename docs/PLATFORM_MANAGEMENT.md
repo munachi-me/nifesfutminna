@@ -24,6 +24,27 @@ After commit, deletion jobs run. A job only removes the database file row after 
 
 `/admin/deleted-accounts` lists anonymised accounts for audit and historical references. Those accounts are never part of active directories.
 
+## Permanent deletion
+
+Permanent deletion is restricted to the Super Administrator (`system:manage` or an environment-backed Super Administrator session). It is separate from member-requested account deletion and from normal archive/deactivate actions.
+
+Available on the administration pages:
+
+- DCG cells at `/admin/dcg`.
+- Units at `/admin/units`.
+- Campus families at `/admin/families`.
+- Announcements at `/admin/announcements`.
+- Programs at `/admin/programs`.
+- Individual members at `/admin/members/[userId]`.
+
+Every deletion requires a reason and records an audit entry. Destructive deletion is refused when it would orphan scoped content:
+
+- DCG cells with programs or announcements.
+- Units with programs, announcements, service requests or files.
+- Families with programs, announcements or files.
+
+Program deletion removes its registrations and attendance sessions/records by cascade. Announcement and program attachments are queued for Cloudinary cleanup before the database row is removed. Member deletion removes the account and personal records, queued email records, security events and personal assets; the append-only audit trail remains.
+
 ## Cleanup and health
 
 `/admin/system/cleanup` shows cleanup status counts, failed jobs, recent files and orphan candidates. Orphans are unreferenced files older than 24 hours; they are shown for review and are not automatically deleted. Super Administrators can retry failed jobs.

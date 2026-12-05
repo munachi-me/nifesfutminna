@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { announcementStatusAction, createAnnouncementAction, updateAnnouncementAction } from "@/app/admin/actions";
+import { announcementStatusAction, createAnnouncementAction, deleteAnnouncementAction, updateAnnouncementAction } from "@/app/admin/actions";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { AnnouncementComposer } from "@/components/content/AnnouncementComposer";
@@ -19,16 +19,17 @@ function inputDate(date: Date | null): string {
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; created?: string; updated?: string; attachmentFailures?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { error, created, updated, attachmentFailures } = await searchParams;
+  const { error, created, updated, deleted, attachmentFailures } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
+  const canDelete = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, ["announcements:manage"]);
   const unitIds = unitIdsFor(actor, ["announcements:manage"]);
   const familyIds = familyIdsFor(actor, ["announcements:manage"]);
@@ -82,6 +83,7 @@ export default async function AdminAnnouncements({
       {created ? <Notice tone="success">Announcement created.</Notice> : null}
       {attachmentFailures ? <Notice tone="info">{attachmentFailures} attachment(s) could not be uploaded. The announcement was saved; retry the attachment upload from the post.</Notice> : null}
       {updated ? <Notice tone="success">Announcement updated.</Notice> : null}
+      {deleted ? <Notice tone="success">Announcement deleted. Attachment cleanup runs in the background.</Notice> : null}
 
       <AnnouncementComposer
         action={createAnnouncementAction}
@@ -92,7 +94,7 @@ export default async function AdminAnnouncements({
         programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
       />
 
-      <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive instead of deleting so history remains intact.">
+      <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive when history matters; only the Super Administrator can permanently delete.">
         {announcements.length === 0 ? <EmptyState message="No announcements in your scope." /> : (
           <ul className="space-y-3">
             {announcements.map((announcement) => (
@@ -163,6 +165,22 @@ export default async function AdminAnnouncements({
                     </div>
                   </form>
                 </details>
+                {canDelete ? (
+                  <form action={deleteAnnouncementAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
+                    <input type="hidden" name="announcementId" value={announcement.id} />
+                    <label className="field-label min-w-48 flex-1 text-xs">
+                      Deletion reason
+                      <input name="reason" required className="field mt-1 text-xs" />
+                    </label>
+                    <ConfirmSubmit
+                      label="Delete announcement"
+                      confirmLabel="Delete permanently"
+                      title="Delete this announcement permanently?"
+                      description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
+                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    />
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>

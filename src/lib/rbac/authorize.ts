@@ -80,6 +80,12 @@ export function isEffective(assignment: RoleAssignmentLike, now: Date = new Date
   return true;
 }
 
+/** Permanent destructive operations are reserved for the Super Administrator. */
+export function canPurge(actor: Actor | null | undefined, now: Date = new Date()): boolean {
+  if (!actor || actor.status !== "ACTIVE") return false;
+  return actor.isSuperAdmin === true || can(actor, "system:manage", {}, now);
+}
+
 /** True when any of the given permissions is granted in the scope. */
 export function canAny(
   actor: Actor | null | undefined,

@@ -30,6 +30,14 @@ import {
 } from "@/modules/attendance/attendance.service";
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
 import { createDcgGroup, updateDcgGroup } from "@/modules/dcg/dcg.service";
+import {
+  deleteAnnouncement,
+  deleteDcgGroup,
+  deleteFamily,
+  deleteMemberPermanently,
+  deleteProgram,
+  deleteUnit,
+} from "@/modules/system/purge.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
@@ -508,6 +516,62 @@ export async function updateDcgGroupAction(form: FormData) {
   });
   revalidatePath("/admin/dcg");
   redirect(`/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteDcgGroupAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await deleteDcgGroup(actor, value(form, "groupId"), value(form, "reason"));
+  revalidatePath("/admin/dcg");
+  redirect(`/admin/dcg?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteUnitAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await deleteUnit(actor, unitId, value(form, "reason"));
+  revalidatePath("/admin/units");
+  revalidatePath(`/admin/units/${unitId}`);
+  redirect(`/admin/units?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteFamilyAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await deleteFamily(actor, familyId, value(form, "reason"));
+  revalidatePath("/admin/families");
+  revalidatePath(`/admin/families/${familyId}`);
+  redirect(`/admin/families?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteAnnouncementAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await deleteAnnouncement(actor, value(form, "announcementId"), value(form, "reason"));
+  revalidatePath("/admin/announcements");
+  revalidatePath("/announcements");
+  revalidatePath("/dashboard/announcements");
+  redirect(`/admin/announcements?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteProgramAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await deleteProgram(actor, value(form, "programId"), value(form, "reason"));
+  revalidatePath("/admin/programs");
+  revalidatePath("/programs");
+  revalidatePath("/dashboard/programs");
+  redirect(`/admin/programs?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteMemberAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await deleteMemberPermanently(actor, value(form, "userId"), value(form, "reason"));
+  revalidatePath("/admin/members");
+  redirect(`/admin/members?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
 }
 
 export async function setAccountStatusAction(form: FormData) {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   assignAdministrativePositionAction,
+  deleteMemberAction,
   revokeAdministrativeAssignmentAction,
   setAccountStatusAction,
 } from "@/app/admin/actions";
@@ -9,6 +10,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import {
   listAssignablePositions,
   listAssignmentHistory,
@@ -68,6 +70,7 @@ export default async function MemberAdministrationPage({
   const canReadContact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, true) && can(actor, "members:read.contact", { campusId: member.campusId });
   const canManage = canManageMember(actor, member);
   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
+  const canDelete = can(actor, "system:manage", {}) && (actor.isSuperAdmin || actor.id !== member.id);
   const [assignable, assignments, history] = canManageAssignments
     ? await Promise.all([
         listAssignablePositions(actor, member.campusId),
@@ -242,6 +245,31 @@ export default async function MemberAdministrationPage({
           </button>
         </form>
       </Card>
+      ) : null}
+
+      {canDelete ? (
+        <div id="delete-member">
+          <Card title="Permanently delete member">
+            <p className="mt-1 text-sm text-[var(--app-text-muted)]">
+              This removes the account, sessions, memberships, registrations, attendance records, notifications and queued email records.
+              Personal file cleanup runs in the background. The append-only audit trail remains.
+            </p>
+            <form action={deleteMemberAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-red-200 pt-4">
+              <input type="hidden" name="userId" value={member.id} />
+              <label className="field-label min-w-56 flex-1 text-xs">
+                Deletion reason
+                <input name="reason" required className="field mt-1 text-xs" />
+              </label>
+              <ConfirmSubmit
+                label="Delete member permanently"
+                confirmLabel="Delete permanently"
+                title="Delete this member permanently?"
+                description={`${member.name}'s account and personal records will be removed. This cannot be undone.`}
+                className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700"
+              />
+            </form>
+          </Card>
+        </div>
       ) : null}
 
       {canManageAssignments && pastAssignments.length > 0 ? (

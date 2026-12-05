@@ -81,6 +81,10 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 - Campus administrators cannot read another campus's restricted records.
 - Super Administrator is not a substitute for ordinary campus leadership permission; it is a separate technical role.
 
+## Permanent deletion
+
+Permanent deletion of members, units, families, DCG cells, programs and announcements is reserved for the Super Administrator. A campus President, Unit Head or other scoped administrator cannot purge these records even when they can manage them normally. The server checks `system:manage` or an environment-backed Super Administrator session before any destructive write. Each deletion requires a reason and writes an audit entry.
+
 ## Account deletion review
 
 Account deletion is a request workflow, never an immediate self-service delete. Members can request deletion and withdraw a pending request from `/settings`. A reviewer must hold `accounts:deletion.review` in the member's campus, or `system:manage`; self-review is rejected. Approval anonymises the account, ends live assignments and memberships, removes sessions and credentials, and preserves the audit trail.
