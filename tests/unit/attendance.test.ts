@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { checkInAllowed, buildCorrection, effectiveStatus } from "@/modules/attendance/attendance.rules";
+
+const base = { status: "OPEN" as const, windowStart: new Date("2026-12-04T10:00:00Z"), windowEnd: new Date("2026-12-04T12:00:00Z") };
+
+describe("attendance check-in rules (spec 8.3)", () => {
+  it("allows check-in inside an open window", () => {
+    expect(checkInAllowed(base, new Date("2026-12-04T11:00:00Z"), false)).toEqual({ allowed: true });
+  });
+  it("rejects duplicate check-in (test 12)", () => {
+    expect(checkInAllowed(base, new Date("2026-12-04T11:00:00Z"), true)).toEqual({ allowed: false, reason: "DUPLICATE_CHECKIN" });
+  });
+  it("rejects check-in after the session is closed (test 13)", () => {
+    expect(checkInAllowed({ ...base, status: "CLOSED" }, new Date("2026-12-04T11:00:00Z"), false))
+      .toEqual({ allowed: false, reason: "SESSION_CLOSED" });
+  });
+  it("rejects check-in outside the window", () => {
+    expect(checkInAllowed(base, new Date("2026-12-04T09:00:00Z"), false)).toEqual({ allowed: false, reason: "OUTSIDE_WINDOW" });
+    expect(checkInAllowed(base, new Date("2026-12-04T13:00:00Z"), false)).toEqual({ allowed: false, reason: "OUTSIDE_WINDOW" });
+  });
+  it("treats an open session past its window end as expired", () => {
+    expect(effectiveStatus(base, new Date("2026-12-04T13:00:00Z"))).toBe("EXPIRED");
+  });
+});
+
+describe("attendance correction rules (spec 8.3)", () => {
+  it("preserves before/after values, actor, timestamp and reason (test 14)", () => {
+    const now = new Date("2026-12-04T12:30:00Z");
+    const r = buildCorrection({ beforeStatus: "PRESENT", afterStatus: "ABSENT", reason: "wrong session marked", actorHasPermission: true }, "officer-1", now);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.audit).toEqual({ beforeStatus: "PRESENT", afterStatus: "ABSENT", reason: "wrong session marked", actorId: "officer-1", timestamp: now });
+    }
+  });
+  it("requires a reason", () => {
+    expect(buildCorrection({ beforeStatus: "PRESENT", afterStatus: "ABSENT", reason: "  ", actorHasPermission: true }, "o")).toEqual({ ok: false, reason: "REASON_REQUIRED" });
+  });
+  it("rejects unauthorized actors", () => {
+    expect(buildCorrection({ beforeStatus: "PRESENT", afterStatus: "ABSENT", reason: "x", actorHasPermission: false }, "o")).toEqual({ ok: false, reason: "NO_PERMISSION" });
+  });
+  it("rejects no-op corrections", () => {
+    expect(buildCorrection({ beforeStatus: "PRESENT", afterStatus: "PRESENT", reason: "x", actorHasPermission: true }, "o")).toEqual({ ok: false, reason: "NO_CHANGE" });
+  });
+});

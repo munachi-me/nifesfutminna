@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+:root {
+  --nifes-blue: #3b3b98; /* brand blue sampled from approved NIFES logo */
+  --nifes-pink: #e91e8c; /* brand cross pink sampled from approved NIFES logo */
+}

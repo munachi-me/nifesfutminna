@@ -1,0 +1,921 @@
+// NIFES FUTMinna Digital Ecosystem — Prisma schema (greenfield v1.0)
+// Spec: Master Prompt + System Blueprint v1.0 (discovery baseline)
+// Rules: stable internal IDs (cuid), explicit FKs, scoped role assignments,
+// family identity separate from campus-specific family groups, no polymorphic ambiguity.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Identity & access
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  phone         String?
+  gender        String?
+  campusId      String?
+  department    String?
+  academicLevel String?
+  location      String?
+  photoFileId   String?
+  status        UserStatus @default(PENDING_VERIFICATION)
+  isGraduate    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  campus                  Campus?             @relation(fields: [campusId], references: [id])
+  storedFiles             StoredFile[]        @relation("ProfilePhoto")
+  grantsMade              RoleAssignment[]    @relation("GrantedBy")
+  notificationPreference  NotificationPreference?
+  roleAssignments         RoleAssignment[]
+  verificationCases       StudentVerificationCase[] // as subject
+  verificationDecisions   VerificationDecision[]    // as decision maker
+  attendanceRecords       AttendanceRecord[]
+  programRegistrations    ProgramRegistration[]
+  serviceRequests         ServiceRequest[]
+  notifications           Notification[]
+  securityEvents          SecurityEvent[]
+  accountStatusHistory    AccountStatusHistory[]
+  unitMemberships         UnitMembership[]
+  unitApplications        UnitMembershipApplication[]
+  familyMemberships       FamilyMembership[]
+  familyApplications      FamilyMembershipApplication[]
+  dcgMemberships          DcgMembership[]
+  leadershipAssignments   LeadershipAssignment[]
+  twoFactor               TwoFactorConfiguration?
+  recoveryCodes           RecoveryCode[]
+  accounts                AuthAccount[]
+  sessions                AuthSession[]
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  SUSPENDED
+  GRADUATED
+  DEACTIVATED
+}
+
+// Better Auth managed tables (flattened for Prisma; Better Auth can adapt names)
+model AuthAccount {
+  id                    String   @id @default(cuid())
+  userId                String
+  providerId            String   // "credential"
+  accountId             String   // email
+  passwordHash          String?
+  createdAt             DateTime @default(now())
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+}
+
+model AuthSession {
+  id          String   @id @default(cuid())
+  userId      String
+  tokenHash   String   @unique
+  ipAddress   String?
+  userAgent   String?
+  active      Boolean  @default(true)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  lastActiveAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Role {
+  id          String  @id @default(cuid())
+  key         String  @unique // SUPER_ADMIN, CENTRAL_EXEC, CAMPUS_PRESIDENT, CAMPUS_GEN_SEC, CAMPUS_FOLLOWUP_SEC, UNIT_HEAD, UNIT_EXEC, FAMILY_HEAD, FAMILY_EXEC, VERIFIED_MEMBER
+  name        String
+  description String?
+  isSystem    Boolean @default(true)
+  assignments RoleAssignment[]
+  rolePerms   RolePermission[]
+}
+
+model Permission {
+  id      String @id @default(cuid())
+  key     String @unique // e.g. "attendance:manage", "verification:decide", "members:read"
+  description String?
+  roles   RolePermission[]
+}
+
+// Explicit (role, permission, scope) grants — no single admin boolean.
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+enum RoleScopeType {
+  SYSTEM
+  CAMPUS
+  CENTRAL
+  UNIT
+  FAMILY
+  DCG
+}
+
+model RoleAssignment {
+  id          String       @id @default(cuid())
+  userId      String
+  roleId      String
+  scopeType   RoleScopeType
+  campusId    String?
+  unitId      String?
+  familyId    String?
+  dcgGroupId  String?
+  grantedById String?
+  effectiveFrom DateTime   @default(now())
+  effectiveUntil DateTime?
+  createdAt   DateTime     @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    Role    @relation(fields: [roleId], references: [id])
+  campus  Campus? @relation(fields: [campusId], references: [id])
+  unit    Unit?   @relation(fields: [unitId], references: [id])
+  family  CampusFamily? @relation(fields: [familyId], references: [id])
+  dcgGroup DcgGroup? @relation(fields: [dcgGroupId], references: [id])
+  grantedBy User? @relation("GrantedBy", fields: [grantedById], references: [id])
+
+  @@index([userId])
+  @@index([roleId, campusId])
+}
+
+model TwoFactorConfiguration {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  enabled       Boolean @default(false)
+  secretEncrypted String?
+  confirmedAt   DateTime?
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecoveryCode {
+  id          String   @id @default(cuid())
+  userId      String
+  codeHash    String
+  usedAt      DateTime?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  eventType String // LOGIN_SUCCESS, LOGIN_FAILED, LOGIN_RATE_LIMITED, PASSWORD_CHANGED, EMAIL_CHANGED, NEW_DEVICE, SUSPENDED, REACTIVATED
+  detail    String?  // redacted
+  ipAddress String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([eventType])
+}
+
+model AccountStatusHistory {
+  id          String     @id @default(cuid())
+  userId      String
+  fromStatus  UserStatus
+  toStatus    UserStatus
+  actorId     String?
+  reason      String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Organization
+// ---------------------------------------------------------------------------
+
+model Campus {
+  id        String @id @default(cuid())
+  key       String @unique // GK | BOSSO
+  name      String
+  createdAt DateTime @default(now())
+
+  members          User[]
+  verificationCases StudentVerificationCase[]
+  roleAssignments  RoleAssignment[]
+  units            Unit[]
+  campusFamilies   CampusFamily[]
+  dcgGroups        DcgGroup[]
+  programs         Program[]
+  announcements    Announcement[]
+  campusesLed      CampusLeadershipPosition[]
+}
+
+model CentralLeadershipPosition {
+  id          String @id @default(cuid())
+  title       String // configurable; e.g. Central President, Central Vice President
+  description String?
+  isActive    Boolean @default(true)
+  assignments LeadershipAssignment[]
+}
+
+model CampusLeadershipPosition {
+  id          String  @id @default(cuid())
+  campusId    String
+  title       String  // President, General Secretary, Follow-up Secretary, ... configurable
+  description String?
+  isActive    Boolean @default(true)
+  campus      Campus  @relation(fields: [campusId], references: [id])
+  assignments LeadershipAssignment[]
+
+  @@index([campusId])
+}
+
+model LeadershipAssignment {
+  id               String   @id @default(cuid())
+  positionCentralId String?
+  positionCampusId String?
+  userId           String
+  effectiveFrom    DateTime @default(now())
+  effectiveUntil   DateTime?
+  appointedById    String?
+  notes            String?
+  createdAt        DateTime @default(now())
+
+  user          User                       @relation(fields: [userId], references: [id])
+  centralPos    CentralLeadershipPosition? @relation(fields: [positionCentralId], references: [id])
+  campusPos     CampusLeadershipPosition?  @relation(fields: [positionCampusId], references: [id])
+  transitions   LeadershipTransition[]
+
+  @@index([userId])
+}
+
+model LeadershipTransition {
+  id               String   @id @default(cuid())
+  assignmentId     String
+  outgoingUserId   String?
+  incomingUserId   String?
+  approvedById     String?
+  effectiveDate    DateTime @default(now())
+  createdAt        DateTime @default(now())
+  assignment       LeadershipAssignment @relation(fields: [assignmentId], references: [id])
+}
+
+model Unit {
+  id          String  @id @default(cuid())
+  campusId    String
+  name        String
+  description String?
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+
+  campus        Campus  @relation(fields: [campusId], references: [id])
+  memberships   UnitMembership[]
+  applications  UnitMembershipApplication[]
+  roleAssignments RoleAssignment[]
+  programs      Program[]
+  announcements Announcement[]
+  serviceTypes  ServiceType[]
+
+  @@unique([campusId, name])
+}
+
+enum UnitMemberRole {
+  MEMBER
+  EXECUTIVE
+  HEAD
+}
+
+model UnitMembership {
+  id        String        @id @default(cuid())
+  unitId    String
+  userId    String
+  role      UnitMemberRole @default(MEMBER)
+  status    MembershipStatus @default(ACTIVE)
+  joinedAt  DateTime      @default(now())
+  suspendedAt DateTime?
+  suspendedById String?
+  unit      Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, userId])
+  @@index([userId])
+}
+
+model UnitMembershipApplication {
+  id         String        @id @default(cuid())
+  unitId     String
+  userId     String
+  status     ApplicationStatus @default(PENDING)
+  note       String?
+  decisionReason String?
+  decidedById String?
+  decidedAt  DateTime?
+  createdAt  DateTime      @default(now())
+  unit       Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, status])
+  @@index([userId])
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  LEFT
+  REMOVED
+}
+
+// Family identity is cohort-level and stable; campus groups are separate rows.
+model FamilyIdentity {
+  id        String @id @default(cuid())
+  name      String @unique // e.g. "Glory Family"
+  createdAt DateTime @default(now())
+  campusGroups CampusFamily[]
+}
+
+model CampusFamily {
+  id              String @id @default(cuid())
+  familyIdentityId String
+  campusId        String
+  description     String?
+  isActive        Boolean @default(true)
+  createdAt       DateTime @default(now())
+
+  identity      FamilyIdentity @relation(fields: [familyIdentityId], references: [id])
+  campus        Campus         @relation(fields: [campusId], references: [id])
+  memberships   FamilyMembership[]
+  applications  FamilyMembershipApplication[]
+  roleAssignments RoleAssignment[]
+  programs      Program[]
+  announcements Announcement[]
+
+  @@unique([familyIdentityId, campusId])
+}
+
+enum FamilyMemberRole {
+  MEMBER
+  EXECUTIVE
+  HEAD
+}
+
+model FamilyMembership {
+  id        String           @id @default(cuid())
+  familyId  String
+  userId    String
+  role      FamilyMemberRole @default(MEMBER)
+  status    MembershipStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now())
+  suspendedAt DateTime?
+  suspendedById String?
+  family    CampusFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+  @@index([userId])
+}
+
+model FamilyMembershipApplication {
+  id             String            @id @default(cuid())
+  familyId       String
+  userId         String
+  status         ApplicationStatus @default(PENDING)
+  note           String?
+  decisionReason String?
+  decidedById    String?
+  decidedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  family         CampusFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, status])
+  @@index([userId])
+}
+
+model DcgGroup {
+  id          String  @id @default(cuid())
+  campusId    String
+  name        String
+  location    String? // hostels / off-campus lodges
+  isActive    Boolean @default(true)
+  campus      Campus @relation(fields: [campusId], references: [id])
+  memberships DcgMembership[]
+  roleAssignments RoleAssignment[]
+  programs    Program[]
+
+  @@unique([campusId, name])
+}
+
+model DcgMembership {
+  id       String   @id @default(cuid())
+  dcgGroupId String
+  userId   String
+  joinedAt DateTime @default(now())
+  dcgGroup DcgGroup @relation(fields: [dcgGroupId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([dcgGroupId, userId])
+}
+
+// ---------------------------------------------------------------------------
+// Student verification
+// ---------------------------------------------------------------------------
+
+enum VerificationCaseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  APPEALED
+}
+
+model StudentVerificationCase {
+  id         String                 @id @default(cuid())
+  userId     String
+  campusId   String
+  status     VerificationCaseStatus @default(PENDING)
+  checklist  Json?                  // configurable evidence checklist
+  resubmissionCount Int             @default(0)
+  flaggedForReview Boolean          @default(false)
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campus   Campus @relation(fields: [campusId], references: [id])
+  decisions VerificationDecision[]
+  appeals   VerificationAppeal[]
+
+  @@index([campusId, status])
+  @@index([userId])
+}
+
+model VerificationDecision {
+  id        String @id @default(cuid())
+  caseId    String
+  actorId   String
+  decision  String // APPROVED | REJECTED
+  reason    String?
+  createdAt DateTime @default(now())
+  case      StudentVerificationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actor     User    @relation(fields: [actorId], references: [id])
+
+  @@index([caseId])
+}
+
+model VerificationAppeal {
+  id         String   @id @default(cuid())
+  caseId     String
+  appellantId String
+  statement  String
+  status     String   @default("PENDING") // PENDING | UPHELD | OVERTURNED
+  decidedById String?
+  decidedAt  DateTime?
+  createdAt  DateTime @default(now())
+  case       StudentVerificationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+model AcademicLevelChange {
+  id          String   @id @default(cuid())
+  userId      String
+  fromLevel   String?
+  toLevel     String
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  actorId     String?
+  createdAt   DateTime @default(now())
+  decidedAt   DateTime?
+}
+
+model ProfileChangeHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  field     String
+  oldValue  String?
+  newValue  String?
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Programs & announcements
+// ---------------------------------------------------------------------------
+
+enum ProgramScope {
+  CENTRAL
+  CAMPUS
+  UNIT
+  FAMILY
+  DCG
+  ZONAL
+}
+
+enum ProgramStatus {
+  DRAFT
+  SCHEDULED
+  ONGOING
+  POSTPONED
+  CANCELLED
+  COMPLETED
+}
+
+model Program {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  scope       ProgramScope
+  campusId    String?
+  unitId      String?
+  familyId    String?
+  dcgGroupId  String?
+  status      ProgramStatus @default(DRAFT)
+  startsAt    DateTime
+  endsAt      DateTime?
+  isRecurring Boolean       @default(false)
+  recurrenceRule String?    // RFC5545-style string
+  capacity    Int?
+  requiresRegistration Boolean @default(false)
+  visibility  String        @default("MEMBERS") // PUBLIC | MEMBERS
+  createdById String
+  approvedById String?
+  approvedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  campus     Campus?        @relation(fields: [campusId], references: [id])
+  unit       Unit?          @relation(fields: [unitId], references: [id])
+  family     CampusFamily?  @relation(fields: [familyId], references: [id])
+  dcgGroup   DcgGroup?      @relation(fields: [dcgGroupId], references: [id])
+  venues     ProgramVenue[]
+  registrations ProgramRegistration[]
+  attendanceSessions AttendanceSession[]
+  attachments StoredFile[]
+
+  @@index([campusId, startsAt])
+  @@index([scope, status])
+}
+
+model ProgramVenue {
+  id        String @id @default(cuid())
+  programId String
+  name      String
+  detail    String?
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+}
+
+model ProgramRegistration {
+  id        String   @id @default(cuid())
+  programId String
+  userId    String
+  createdAt DateTime @default(now())
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, userId])
+}
+
+enum AnnouncementAudience {
+  PUBLIC
+  ALL_VERIFIED
+  BOTH_CAMPUSES
+  CAMPUS
+  UNIT
+  FAMILY
+  DCG
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Announcement {
+  id          String             @id @default(cuid())
+  title       String
+  body        String
+  audience    AnnouncementAudience
+  campusId    String?
+  unitId      String?
+  familyId    String?
+  dcgGroupId  String?
+  isPinned    Boolean            @default(false)
+  expiresAt   DateTime?
+  status      PublicationStatus  @default(DRAFT)
+  createdById String
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  campus     Campus?        @relation(fields: [campusId], references: [id])
+  unit       Unit?          @relation(fields: [unitId], references: [id])
+  family     CampusFamily?  @relation(fields: [familyId], references: [id])
+  attachments StoredFile[]
+
+  @@index([audience, status])
+  @@index([campusId])
+}
+
+// ---------------------------------------------------------------------------
+// Attendance — one static QR token per session (owner decision; no rotating QR)
+// ---------------------------------------------------------------------------
+
+enum AttendanceSessionStatus {
+  OPEN
+  CLOSED
+  EXPIRED
+}
+
+model AttendanceSession {
+  id          String                 @id @default(cuid())
+  programId   String
+  title       String?
+  status      AttendanceSessionStatus @default(OPEN)
+  windowStart DateTime
+  windowEnd   DateTime
+  openedById  String
+  closedById  String?
+  closedAt    DateTime?
+  createdAt   DateTime               @default(now())
+
+  program    Program               @relation(fields: [programId], references: [id])
+  qrToken    AttendanceQrToken?
+  records    AttendanceRecord[]
+  corrections AttendanceCorrection[]
+
+  @@index([programId])
+}
+
+model AttendanceQrToken {
+  id        String   @id @default(cuid())
+  sessionId String   @unique
+  token     String   @unique // static for the whole session window
+  issuedAt  DateTime @default(now())
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model AttendanceRecord {
+  id         String   @id @default(cuid())
+  sessionId  String
+  userId     String
+  markedVia  String   @default("QR") // QR | MANUAL
+  markedById String?
+  createdAt  DateTime @default(now())
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  corrections AttendanceCorrection[]
+
+  @@unique([sessionId, userId]) // duplicate check-ins rejected at DB level
+  @@index([userId])
+}
+
+model AttendanceCorrection {
+  id            String   @id @default(cuid())
+  recordId      String
+  sessionId     String
+  beforeStatus  String
+  afterStatus   String
+  reason        String
+  actorId       String
+  createdAt     DateTime @default(now())
+
+  record  AttendanceRecord  @relation(fields: [recordId], references: [id])
+  session AttendanceSession @relation(fields: [sessionId], references: [id])
+}
+
+// ---------------------------------------------------------------------------
+// External services & files
+// ---------------------------------------------------------------------------
+
+enum ServiceRequestStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  DECLINED
+  ACCEPTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+model ServiceType {
+  id        String  @id @default(cuid())
+  unitId    String
+  name      String // e.g. Media coverage
+  description String?
+  isActive  Boolean @default(true)
+  unit      Unit    @relation(fields: [unitId], references: [id])
+  requests  ServiceRequest[]
+}
+
+model ServiceRequest {
+  id          String              @id @default(cuid())
+  serviceTypeId String
+  requesterName  String
+  requesterEmail String
+  requesterPhone String?
+  externalOrg   String?
+  details      String
+  eventDateTime DateTime?
+  status       ServiceRequestStatus @default(SUBMITTED)
+  assignedUnitId String?
+  createdById  String? // null for external public requesters
+  creator      User?    @relation(fields: [createdById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  serviceType ServiceType @relation(fields: [serviceTypeId], references: [id])
+  history     ServiceRequestStatusHistory[]
+
+  @@index([status])
+}
+
+model ServiceRequestStatusHistory {
+  id        String @id @default(cuid())
+  requestId String
+  fromStatus String?
+  toStatus  String
+  actorId   String?
+  note      String?
+  createdAt DateTime @default(now())
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+enum StoredFileVisibility {
+  PUBLIC
+  PRIVATE
+  QUARANTINED
+}
+
+model StoredFile {
+  id          String   @id @default(cuid())
+  driveFileId String   @unique
+  ownerId     String?
+  category    String // PROGRAM_ATTACHMENT | ANNOUNCEMENT_ATTACHMENT | PROFILE_PHOTO | DOCUMENT
+  scopeCampusId String?
+  scopeUnitId   String?
+  scopeFamilyId String?
+  visibility  StoredFileVisibility @default(PRIVATE)
+  mimeType    String
+  sizeBytes   Int
+  originalName String
+  uploadStatus String @default("COMPLETED")
+  createdAt   DateTime @default(now())
+
+  owner      User?   @relation("ProfilePhoto", fields: [ownerId], references: [id])
+  programs   Program[]
+  announcements Announcement[]
+  accessAudits FileAccessAudit[]
+
+  @@index([category])
+  @@index([scopeCampusId])
+}
+
+model FileAccessAudit {
+  id        String   @id @default(cuid())
+  fileId    String
+  actorId   String?
+  granted   Boolean
+  detail    String?
+  createdAt DateTime @default(now())
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+model Notification {
+  id        String  @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  category  String // VERIFICATION, MEMBERSHIP, PROGRAM, ANNOUNCEMENT, SERVICE, SECURITY, SYSTEM
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model NotificationPreference {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  emailEnabled Boolean @default(true)
+  inAppEnabled Boolean @default(true)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EmailDeliveryRecord {
+  id         String   @id @default(cuid())
+  toEmail    String
+  template   String
+  providerId String?
+  status     String // SENT | FAILED
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Governance, audit & system settings (audit log append-only)
+// ---------------------------------------------------------------------------
+
+enum AuditActorType {
+  USER
+  SYSTEM
+}
+
+model AuditLog {
+  id         String  @id @default(cuid())
+  actorType  AuditActorType @default(USER)
+  actorId    String?
+  action     String // verification.decide, membership.decide, role.change, attendance.close, attendance.correct, announcement.publish, program.approve, service.status, account.recovery, file.access ...
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  reason     String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([action])
+}
+
+model SystemSetting {
+  key       String @id
+  value     Json
+  description String?
+  updatedById String?
+  updatedAt DateTime @updatedAt
+}
+
+model BackupRun {
+  id         String   @id @default(cuid())
+  startedAt  DateTime @default(now())
+  finishedAt DateTime?
+  status     String // SUCCESS | FAILED
+  sizeBytes  Int?
+  location   String?
+  detail     String?
+}
+
+model BackupRestoreTest {
+  id        String   @id @default(cuid())
+  backupRunId String
+  testedAt  DateTime @default(now())
+  outcome   String // SUCCESS | FAILED
+  notes     String?
+}
+
+model SystemIncident {
+  id        String   @id @default(cuid())
+  title     String
+  severity  String // CRITICAL | HIGH | MEDIUM | LOW
+  status    String   @default("OPEN") // OPEN | CONTAINED | RESOLVED
+  detail    String?
+  openedById String?
+  resolvedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model AdminAlert {
+  id        String   @id @default(cuid())
+  category  String // BACKUP_FAILURE | DB_HEALTH | SECURITY | EMAIL_FAILURE
+  message   String
+  acknowledgedAt DateTime?
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,51 @@
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # nightly (02:00 UTC)
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y postgresql-client
+          pg_dump "$DATABASE_URL" > backup.sql
+          gzip backup.sql
+      - name: Encrypt backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" backup.sql.gz
+      - name: Upload to private Drive backup location
+        uses: google-github-actions/upload-artifact@v4 # replace with Drive upload step per docs/BACKUPS_AND_RECOVERY.md
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup.sql.gz
+      - name: Record backup status
+        if: always()
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -X POST "$APP_URL/api/system/backup-status" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d "{\"status\":\"${{ job.status }}\"}" || true
+      - name: Alert on failure
+        if: failure()
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -X POST "$APP_URL/api/system/alert" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d "{\"category\":\"BACKUP_FAILURE\",\"message\":\"Nightly backup failed for run ${{ github.run_id }}\"}" || true
+
+# Retention (proposal, pending owner confirmation): daily 7 days, weekly 4 weeks,
+# monthly 3 months. Keys are stored in GitHub secrets, never in the repository.

@@ -1,0 +1,15 @@
+# Netlify deployment for nifesfutminna.com.ng + app.nifesfutminna.com.ng
+# Host-aware layout selection is handled in middleware.ts (single Next.js app).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Public host (set PRIMARY_DOMAIN in Netlify env) and app host are served by
+# the same deployment. See docs/DEPLOYMENT.md for DNS records.

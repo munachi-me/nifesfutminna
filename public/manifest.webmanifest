@@ -1,0 +1,13 @@
+{
+  "name": "NIFES FUTMinna",
+  "short_name": "NIFES FUTMinna",
+  "description": "Public website and verified member platform for NIFES FUTMinna (Gidan Kwano and Bosso campuses).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b3b98",
+  "icons": [
+    { "src": "/nifes-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/nifes-logo-badge.png", "sizes": "any", "type": "image/png", "purpose": "maskable" }
+  ]
+}
