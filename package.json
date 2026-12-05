@@ -5,7 +5,8 @@
   "description": "NIFES FUTMinna Digital Ecosystem - public website, verified member platform and scoped administration (greenfield v1).",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",

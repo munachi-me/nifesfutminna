@@ -13,7 +13,9 @@
   package = "@netlify/plugin-nextjs"
 ```
 
-Node.js 22 is configured. The build runs `next build`, which performs TypeScript checking and linting.
+Node.js 22 is configured. `npm run build` runs `prisma generate` before `next build`, and the `postinstall` script also regenerates the Prisma Client after dependency installation. This prevents a cached or stale Prisma Client from causing type errors such as a relation missing from `UserInclude`.
+
+If Netlify reports a Prisma type error after a schema change, clear the site's build cache and redeploy. Do not commit generated client files.
 
 ## Database
 

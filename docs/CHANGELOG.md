@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 — 2026-12-05 (Prisma client generation in builds)
+
+- `npm run build` now runs `prisma generate` before `next build`.
+- Added a `postinstall` Prisma generation step for fresh installs and CI.
+- Documented the Netlify stale-build-cache remedy for Prisma relation type errors.
+- Serialized Vitest files and raised hook timeouts so PostgreSQL integration suites do not contend for the same records.
+
 ## 0.2.3 — 2026-12-05 (administrator authentication separation)
 
 - Added a dedicated member-based administrator login at `/admin/login`: existing email/password, active position lookup, signed HTTP-only admin-context cookie and position-scoped redirect.
