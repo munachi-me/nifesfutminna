@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-05 (reference data update)
+
+- Renamed the 100L family from its temporary placeholder to **Fresher** across seed data, public content and documentation.
+- Renamed the **Press/Media** unit to **Press** while retaining the Press Cord head designation and the internal `PRESS_MEDIA` key.
+- Reset operational data while preserving campuses, units, families, leadership positions, roles, permissions, tags, service types and system settings.
+
 ## 0.3.0 — 2026-12-05 (platform management, publishing, cleanup and reporting)
 
 - Added a Super Administrator control centre with grouped navigation for people, operations, communications, security, reports and infrastructure.

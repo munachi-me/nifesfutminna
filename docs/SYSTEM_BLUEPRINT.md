@@ -24,7 +24,7 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 
 | Academic level | Family |
 |---|---|
-| 100L | Unnamed placeholder |
+| 100L | Fresher |
 | 200L | Parah |
 | 300L | Rehoboth |
 | 400L | Glory |
@@ -45,7 +45,7 @@ The FYB Cord is the current 500L Family Head. Every Family Head becomes an FYB C
 | Ushering | Ushering Cord |
 | Technical | Technical Cord |
 | Choir (The Lord's Habitation, TLH) | Music Director |
-| Press/Media | Press Cord |
+| Press | Press Cord |
 | Evangelism | Evangelism Cord |
 | Drama | Drama Cord |
 | Academic | Academic Cord |

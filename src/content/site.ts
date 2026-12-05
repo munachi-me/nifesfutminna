@@ -262,14 +262,14 @@ export const UNITS = [
   { name: "Ushering", designation: "Ushering Cord", body: "Serves the fellowship through hospitality, order, welcome and practical care at gatherings, helping every person feel seen and at home." },
   { name: "Technical", designation: "Technical Cord", body: "Supports fellowship gatherings with sound, lighting and technical production, serving the message and the worshipping community." },
   { name: "Choir (The Lord's Habitation)", designation: "Music Director", body: "Leads the fellowship in worship through music. The Choir is also known as The Lord's Habitation (TLH)." },
-  { name: "Press/Media", designation: "Press Cord", body: "Documents fellowship life, communicates through media and supports publicity, photography, design and media coverage of approved activities." },
+  { name: "Press", designation: "Press Cord", body: "Documents fellowship life, communicates through media and supports publicity, photography, design and media coverage of approved activities." },
   { name: "Evangelism", designation: "Evangelism Cord", body: "Mobilises students for campus evangelism, outreach and the joyful work of helping fellow students meet Christ." },
   { name: "Drama", designation: "Drama Cord", body: "Communicates the gospel and Christian truth through drama, storytelling and creative performance." },
   { name: "Academic", designation: "Academic Cord", body: "Encourages academic excellence, study support and vocational stewardship, helping students connect their disciplines with God's purposes." },
 ] as const;
 
 export const FAMILIES = [
-  { level: "100L", name: "Unnamed placeholder", note: "The incoming cohort's family name is still being confirmed. The placeholder is intentional and should not be treated as the final name." },
+  { level: "100L", name: "Fresher", note: "The 100L cohort family." },
   { level: "200L", name: "Parah", note: "A campus-specific family group for the 200L cohort." },
   { level: "300L", name: "Rehoboth", note: "A campus-specific family group for the 300L cohort." },
   { level: "400L", name: "Glory", note: "A campus-specific family group for the 400L cohort." },
