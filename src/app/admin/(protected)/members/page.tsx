@@ -16,7 +16,7 @@ export default async function MembersPage({
   if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, updated, error } = await searchParams;
+  const { q, campus, level, unit, family, error } = await searchParams;
   const visibility = memberVisibility(actor);
   const campuses = await prisma.campus.findMany({
     where: visibility.allCampuses ? {} : { id: { in: visibility.campusIds.length ? visibility.campusIds : ["none"] } },
@@ -64,7 +64,6 @@ export default async function MembersPage({
         description="Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records."
         actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>}
       />
-      {updated ? <Notice tone="success">Member updated.</Notice> : null}
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       <form className="surface-card rounded-2xl p-4" action="/admin/members">
@@ -132,17 +131,13 @@ export default async function MembersPage({
                 </thead>
                 <tbody className="divide-y divide-[var(--app-border)]">
                   {members.map((member) => {
-                    const contact = canReadMember(actor, member, can(actor, "members:read.contact", { campusId: member.campusId }));
+                    const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
                     const canManage = canManageMember(member);
                     const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
                     return (
                       <tr key={member.id}>
                         <td className="px-3 py-3">
-                          {canManageAssignments ? (
-                            <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
-                          ) : (
-                            <p className="font-semibold text-[var(--app-text)]">{member.name}</p>
-                          )}
+                          <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
                           {contact ? <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{member.email}</p> : null}
                         </td>
                         <td className="px-3 py-3 text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
@@ -152,9 +147,9 @@ export default async function MembersPage({
                         <td className="px-3 py-3"><StatusBadge status={member.status} /></td>
                         <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{contact ? member.phone ?? "No phone" : "Restricted"}</td>
                         <td className="px-3 py-3">
-                          {canManageAssignments ? (
-                            <Link href={`/admin/members/${member.id}`} className="mb-1 block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage positions</Link>
-                          ) : null}
+                          <Link href={`/admin/members/${member.id}`} className="mb-1 block text-xs font-semibold text-[var(--app-link)] hover:underline">
+                            {canManageAssignments ? "View / manage positions" : "View member"}
+                          </Link>
                           {canManage ? statusForm(member) : <span className="text-xs text-[var(--app-text-subtle)]">—</span>}
                         </td>
                       </tr>
@@ -167,18 +162,14 @@ export default async function MembersPage({
 
           <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
             {members.map((member) => {
-              const contact = canReadMember(actor, member, can(actor, "members:read.contact", { campusId: member.campusId }));
+              const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
               const canManage = canManageMember(member);
               const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
               return (
                 <article key={member.id} className="surface-card rounded-2xl p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      {canManageAssignments ? (
-                        <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
-                      ) : (
-                        <p className="font-semibold text-[var(--app-text)]">{member.name}</p>
-                      )}
+                      <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
                       <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
                         {[member.campus?.key, member.academicLevel ? `${member.academicLevel}L` : null, contact ? member.email : "Contact restricted"].filter(Boolean).join(" · ")}
                       </p>
@@ -195,9 +186,9 @@ export default async function MembersPage({
                       <dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.familyMemberships.map((m) => m.family.identity.name).join(", ") || "—"}</dd>
                     </div>
                   </dl>
-                  {canManageAssignments ? (
-                    <Link href={`/admin/members/${member.id}`} className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage positions →</Link>
-                  ) : null}
+                  <Link href={`/admin/members/${member.id}`} className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">
+                    {canManageAssignments ? "View / manage positions →" : "View member →"}
+                  </Link>
                   {canManage ? statusForm(member, true) : null}
                 </article>
               );

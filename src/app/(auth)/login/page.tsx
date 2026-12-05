@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 import { loginAction } from "../actions";
+import { AUTH_PHOTOS } from "@/content/media";
 
 export const metadata = {
   title: "Log in",
@@ -18,6 +19,7 @@ export default async function Login({
 
   return (
     <AuthShell
+      photo={AUTH_PHOTOS.login}
       eyebrow="Member portal"
       title="Welcome back."
       intro="Log in to your member account and pick up where you left off."

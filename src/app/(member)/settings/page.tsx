@@ -15,11 +15,7 @@ import {
 
 const LEVELS = ["100", "200", "300", "400", "500"] as const;
 
-function noticeFor(params: { saved?: string; preferences?: string; deletion?: string; error?: string }) {
-  if (params.saved) return { tone: "success" as const, text: "Profile updated." };
-  if (params.preferences) return { tone: "success" as const, text: "Notification preferences saved." };
-  if (params.deletion === "requested") return { tone: "success" as const, text: "Account deletion request submitted. An administrator will review it." };
-  if (params.deletion === "withdrawn") return { tone: "info" as const, text: "Account deletion request withdrawn." };
+function noticeFor(params: { error?: string }) {
   switch (params.error) {
     case "CONFIRM_REQUIRED":
       return { tone: "error" as const, text: "Confirm that you understand the request requires review." };

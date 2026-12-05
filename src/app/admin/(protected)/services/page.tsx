@@ -16,14 +16,13 @@ export default async function AdminServices({
   if (!hasPermissionAssignment(actor, ["services:manage", "services:review"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;
   }
-  const { updated, error } = await searchParams;
+  const { error } = await searchParams;
   const requests = await listServiceRequestsForActor(actor);
 
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Operations" title="Service requests" description="External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership." />
-      {updated ? <Notice tone="success">Request updated.</Notice> : null}
-      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+            {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       {requests.length === 0 ? <EmptyState message="No service requests in your scope." /> : (
         <div className="space-y-3">

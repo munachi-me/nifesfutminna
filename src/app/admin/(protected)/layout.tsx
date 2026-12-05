@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getAdminSessionView();
   if (!session) redirect("/admin/login");
 
-  const [{ nav, roleLabel }, unreadCount] = await Promise.all([
+  const [{ nav, roleLabel, contextLabel }, unreadCount] = await Promise.all([
     buildAdminNavigation(session.actor),
     session.user ? prisma.notification.count({ where: { userId: session.actor.id, readAt: null } }) : Promise.resolve(0),
   ]);
@@ -29,6 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         name: session.user?.name ?? "Super Administrator",
         email: session.user?.email ?? "Environment account",
         roleLabel: session.roleLabel || roleLabel,
+        contextLabel,
         campus: session.user?.campusName ?? null,
         imageUrl: session.user?.imageUrl ?? null,
       }}

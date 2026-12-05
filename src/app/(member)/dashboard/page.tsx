@@ -5,6 +5,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
+import { MEMBER_VISIBLE_ATTENDANCE_STATUS } from "@/modules/attendance/attendance.rules";
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
@@ -44,6 +45,7 @@ export default async function Dashboard({
       familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
       unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
       attendanceRecords: {
+        where: { status: MEMBER_VISIBLE_ATTENDANCE_STATUS },
         include: { session: { include: { program: true } } },
         orderBy: { createdAt: "desc" },
         take: 3,

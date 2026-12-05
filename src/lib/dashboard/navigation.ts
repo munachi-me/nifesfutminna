@@ -64,29 +64,73 @@ export function memberNavigation(): DashboardNavGroup[] {
 
 export async function buildAdminNavigation(actor: Actor) {
   if (actor.isSuperAdmin) {
+    const [campuses, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
+      prisma.campus.findMany({ orderBy: { name: "asc" } }),
+      prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }),
+      prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }),
+      prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+      prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
+    ]);
+
     return {
       nav: [
         {
-          label: "System",
+          label: "Overview",
+          items: [{ label: "Dashboard", href: "/admin", icon: "overview" as const }],
+        },
+        {
+          label: "Organization",
           items: [
-            { label: "Dashboard", href: "/admin", icon: "overview" as const },
-            { label: "System tools", href: "/admin/system", icon: "settings" as const },
+            ...campuses.map((campus) => ({
+              label: `${campus.name} campus`,
+              href: `/admin/campus/${campus.key.toLowerCase()}`,
+              icon: "overview" as const,
+            })),
+            { label: "Members", href: "/admin/members", icon: "members" as const },
+            { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
+            { label: "Units", href: "/admin/units", icon: "units" as const },
+            { label: "Families", href: "/admin/families", icon: "families" as const },
+            { label: "DCG", href: "/admin/dcg", icon: "dcg" as const },
           ],
         },
         {
-          label: "People",
-          items: [{ label: "Member administration", href: "/admin/members", icon: "members" as const }],
+          label: "Operations",
+          items: [
+            { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
+            { label: "Programs", href: "/admin/programs", icon: "programs" as const },
+            { label: "Announcements", href: "/admin/announcements", icon: "announcements" as const },
+            { label: "Attendance", href: "/admin/attendance", icon: "attendance" as const },
+            { label: "Services", href: "/admin/services", icon: "services" as const, badge: servicePending },
+          ],
         },
         {
-          label: "Governance",
-          items: [{ label: "Audit log", href: "/admin/audit", icon: "audit" as const }],
+          label: "Security & governance",
+          items: [
+            { label: "Deletion requests", href: "/admin/account-deletion-requests", icon: "trash" as const, badge: deletionPending },
+            { label: "Audit log", href: "/admin/audit", icon: "audit" as const },
+            { label: "Security alerts", href: "/admin/system/alerts", icon: "bell" as const },
+          ],
+        },
+        {
+          label: "System",
+          items: [
+            { label: "System overview", href: "/admin/system", icon: "shield" as const },
+            { label: "Role assignments", href: "/admin/system/roles", icon: "roles" as const },
+            { label: "Access review", href: "/admin/system/access", icon: "members" as const },
+            { label: "Storage", href: "/admin/system/storage", icon: "files" as const },
+            { label: "Email delivery", href: "/admin/system/email", icon: "mail" as const },
+            { label: "Maintenance", href: "/admin/system/maintenance", icon: "settings" as const },
+            { label: "System settings", href: "/admin/system/settings", icon: "settings" as const },
+          ],
         },
       ],
       roleLabel: "Super Administrator",
+      contextLabel: "System-wide access",
     };
   }
+
   if (!hasAdminAccess(actor)) {
-    return { nav: [] as DashboardNavGroup[], roleLabel: "Member" };
+    return { nav: [] as DashboardNavGroup[], roleLabel: "Member", contextLabel: "No administrative scope" };
   }
 
   const system = can(actor, "system:manage", {});
@@ -106,21 +150,11 @@ export async function buildAdminNavigation(actor: Actor) {
   const unitIds = unitIdsFor(actor, [...UNIT_PERMISSIONS, ...MEMBER_PERMISSIONS, ...ATTENDANCE_PERMISSIONS, "announcements:manage", "programs:manage"]);
   const familyIds = familyIdsFor(actor, [...FAMILY_PERMISSIONS, ...MEMBER_PERMISSIONS, ...ATTENDANCE_PERMISSIONS, "announcements:manage", "programs:manage"]);
 
-  const [campuses, units, families, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
+  const [campuses, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
       orderBy: { name: "asc" },
     }),
-    unitIds.length > 0
-      ? prisma.unit.findMany({ where: { id: { in: unitIds } }, select: { id: true, name: true }, orderBy: { name: "asc" } })
-      : Promise.resolve([]),
-    familyIds.length > 0
-      ? prisma.campusFamily.findMany({
-          where: { id: { in: familyIds } },
-          select: { id: true, identity: { select: { name: true, level: true } } },
-          orderBy: { identity: { level: "asc" } },
-        })
-      : Promise.resolve([]),
     hasPermissionAssignment(actor, UNIT_PERMISSIONS)
       ? prisma.unitMembershipApplication.count({
           where: {
@@ -156,12 +190,12 @@ export async function buildAdminNavigation(actor: Actor) {
       : Promise.resolve(0),
   ]);
 
-  const peopleItems = [
+  const organizationItems = [
     ...(hasPermissionAssignment(actor, MEMBER_PERMISSIONS)
       ? [{ label: "Members", href: "/admin/members", icon: "members" as const }]
       : []),
-    ...(hasPermissionAssignment(actor, UNIT_PERMISSIONS) || hasPermissionAssignment(actor, FAMILY_PERMISSIONS)
-      ? [{ label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending }]
+    ...(hasPermissionAssignment(actor, ["leadership:manage"])
+      ? [{ label: "Leadership", href: "/admin/leadership", icon: "leadership" as const }]
       : []),
     ...(hasPermissionAssignment(actor, UNIT_PERMISSIONS)
       ? [{ label: "Units", href: "/admin/units", icon: "units" as const }]
@@ -169,15 +203,15 @@ export async function buildAdminNavigation(actor: Actor) {
     ...(hasPermissionAssignment(actor, FAMILY_PERMISSIONS)
       ? [{ label: "Families", href: "/admin/families", icon: "families" as const }]
       : []),
-    ...(hasPermissionAssignment(actor, ["leadership:manage"])
-      ? [{ label: "Leadership", href: "/admin/leadership", icon: "leadership" as const }]
-      : []),
     ...(hasPermissionAssignment(actor, ["dcg:manage"])
       ? [{ label: "DCG", href: "/admin/dcg", icon: "dcg" as const }]
       : []),
   ];
 
   const operationItems = [
+    ...(hasPermissionAssignment(actor, [...UNIT_PERMISSIONS, ...FAMILY_PERMISSIONS])
+      ? [{ label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending }]
+      : []),
     ...(hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])
       ? [{ label: "Programs", href: "/admin/programs", icon: "programs" as const }]
       : []),
@@ -200,39 +234,23 @@ export async function buildAdminNavigation(actor: Actor) {
       ? [{ label: "Audit log", href: "/admin/audit", icon: "audit" as const }]
       : []),
     { label: "Settings", href: "/admin/settings", icon: "settings" as const },
-    ...(system ? [{ label: "System", href: "/admin/system", icon: "shield" as const }] : []),
   ];
 
-  const groups: DashboardNavGroup[] = [{ label: "Overview", items: [{ label: "Dashboard", href: "/admin", icon: "overview" }] }];
+  const groups: DashboardNavGroup[] = [
+    { label: "Overview", items: [{ label: "Dashboard", href: "/admin", icon: "overview" }] },
+  ];
 
   if (campuses.length > 0) {
     groups.push({
       label: "Campuses",
       items: campuses.map((campus) => ({
-        label: campus.name,
+        label: `${campus.name} campus`,
         href: `/admin/campus/${campus.key.toLowerCase()}`,
         icon: "overview" as const,
       })),
     });
   }
-
-  if (peopleItems.length > 0) groups.push({ label: "People", items: peopleItems });
-  if (units.length > 0) {
-    groups.push({
-      label: "My units",
-      items: units.map((unit) => ({ label: unit.name, href: `/admin/units/${unit.id}`, icon: "units" as const })),
-    });
-  }
-  if (families.length > 0) {
-    groups.push({
-      label: "My families",
-      items: families.map((family) => ({
-        label: `${family.identity.name} (${family.identity.level}L)`,
-        href: `/admin/families/${family.id}`,
-        icon: "families" as const,
-      })),
-    });
-  }
+  if (organizationItems.length > 0) groups.push({ label: "Organization", items: organizationItems });
   if (operationItems.length > 0) groups.push({ label: "Operations", items: operationItems });
   if (governanceItems.length > 0) groups.push({ label: "Governance", items: governanceItems });
 
@@ -246,5 +264,13 @@ export async function buildAdminNavigation(actor: Actor) {
           .replace(/\b\w/g, (character) => character.toUpperCase())
       : "Member";
 
-  return { nav: groups, roleLabel };
+  const scope = campuses.length > 0
+    ? campuses.map((campus) => campus.name).join(" · ")
+    : primary?.scopeType === "UNIT"
+      ? "Unit-scoped access"
+      : primary?.scopeType === "FAMILY"
+        ? "Family-scoped access"
+        : "Assigned scope";
+
+  return { nav: groups, roleLabel, contextLabel: scope };
 }

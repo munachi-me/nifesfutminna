@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { superAdminLoginAction } from "../login/actions";
+import { AUTH_PHOTOS } from "@/content/media";
 
 export const metadata = {
   title: "Super Administrator login",
@@ -22,6 +23,7 @@ export default async function SuperAdminLoginPage({
   const { error } = await searchParams;
   return (
     <AuthShell
+      photo={AUTH_PHOTOS.super}
       eyebrow="System access"
       title="Super Administrator."
       intro="This account is provided by the deployment environment. It is not a member account and cannot be created through registration."

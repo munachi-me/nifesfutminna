@@ -1,13 +1,16 @@
 import { notFound } from "next/navigation";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import {
   assignFamilyHeadAction,
   decideFamilyApplicationAction,
   reassignFamilyAction,
   setMembershipStatusAction,
+  updateFamilyAction,
 } from "@/app/admin/actions";
 
 export default async function FamilyAdmin({
@@ -20,7 +23,7 @@ export default async function FamilyAdmin({
   const actor = await getAdminActor();
   if (!actor) return null;
   const { familyId } = await params;
-  const { decided, assigned, reassigned, updated, error } = await searchParams;
+  const { error } = await searchParams;
 
   const family = await prisma.campusFamily.findUnique({
     where: { id: familyId },
@@ -63,18 +66,30 @@ export default async function FamilyAdmin({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{family.identity.name} Family</h1>
-        <p className="text-sm text-slate-600">
-          {family.campus.name} campus · {family.identity.level}L cohort
-          {family.identity.level === "500" ? " · FYB Cord is held by the Family Head" : ""}
-        </p>
-      </div>
-      {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
-      {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Family Head updated.</p> : null}
-      {reassigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Family reassignment complete.</p> : null}
-      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Membership updated.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      <PageHeader
+        eyebrow="Family administration"
+        title={`${family.identity.name} Family`}
+        description={`${family.campus.name} campus · ${family.identity.level}L cohort${family.identity.level === "500" ? " · FYB Cord is held by the Family Head" : ""}`}
+        actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
+      />
+      {error ? <Notice tone="error">That family change could not be completed ({error}).</Notice> : null}
+      {canManage ? (
+        <Card title="Family configuration" description="Family identity follows its student cohort. Update the description or active state; do not create a second identity.">
+          <form action={updateFamilyAction} className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <input type="hidden" name="familyId" value={family.id} />
+            <label className="field-label">
+              Description
+              <input name="description" defaultValue={family.description ?? ""} className="field" />
+            </label>
+            <div className="flex items-end gap-3">
+              <label className="flex items-center gap-2 pb-2 text-sm text-[var(--app-text-secondary)]">
+                <input name="isActive" type="checkbox" defaultChecked={family.isActive} /> Active
+              </label>
+              <PendingButton label="Save family" pendingLabel="Saving…" className="btn-primary" />
+            </div>
+          </form>
+        </Card>
+      ) : null}
 
       <Card title="Family Head">
         <p className="text-sm">Current: {family.headTerms[0]?.user.name ?? "Vacant"}</p>
@@ -133,8 +148,14 @@ export default async function FamilyAdmin({
                   <input type="hidden" name="membershipId" value={membership.id} />
                   <input type="hidden" name="status" value="REMOVED" />
                   <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
-                  <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-slate-300 p-1 text-xs" />
-                  <button className="text-xs text-red-600 hover:underline">Remove</button>
+                  <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs" />
+                  <ConfirmSubmit
+                    label="Remove"
+                    confirmLabel="Remove member"
+                    title="Remove this member from the family?"
+                    description={`${membership.user.name} will lose active membership in ${family.identity.name} Family. Historical membership records are retained.`}
+                    className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  />
                 </form>
               ) : null}
             </li>

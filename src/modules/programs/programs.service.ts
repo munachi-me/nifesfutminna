@@ -107,6 +107,56 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
   return { ok: true as const, programId: program.id };
 }
 
+
+export interface UpdateProgramInput {
+  title: string;
+  description?: string;
+  startsAt: Date;
+  endsAt?: Date;
+  venue?: string;
+  capacity?: number;
+  requiresRegistration?: boolean;
+  visibility?: "PUBLIC" | "MEMBERS";
+}
+
+export async function updateProgram(actor: Actor, programId: string, data: UpdateProgramInput) {
+  if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
+  if (Number.isNaN(data.startsAt.getTime())) return { ok: false as const, reason: "INVALID_START" };
+  if (data.endsAt && (Number.isNaN(data.endsAt.getTime()) || data.endsAt <= data.startsAt)) {
+    return { ok: false as const, reason: "INVALID_WINDOW" };
+  }
+  const program = await prisma.program.findUnique({
+    where: { id: programId },
+    include: { unit: true, family: true, dcgGroup: true },
+  });
+  if (!program) return { ok: false as const, reason: "NOT_FOUND" };
+  const scope = programScope(program);
+  if (!canManageScope(actor, scope, program.scope as ProgramScope)) return { ok: false as const, reason: "FORBIDDEN" };
+
+  const updated = await prisma.program.update({
+    where: { id: programId },
+    data: {
+      title: data.title.trim(),
+      description: data.description ?? null,
+      startsAt: data.startsAt,
+      endsAt: data.endsAt ?? null,
+      venue: data.venue ?? null,
+      capacity: data.capacity ?? null,
+      requiresRegistration: data.requiresRegistration ?? false,
+      visibility: data.visibility ?? "MEMBERS",
+    },
+  });
+  await recordAudit({
+    ...actorAuditFields(actor),
+    action: "program.update",
+    entityType: "Program",
+    entityId: programId,
+    before: { title: program.title, startsAt: program.startsAt.toISOString() },
+    after: { title: updated.title, startsAt: updated.startsAt.toISOString() },
+  });
+  return { ok: true as const };
+}
+
 export async function approveProgram(actor: Actor, programId: string, approve: boolean) {
   const program = await prisma.program.findUnique({
     where: { id: programId },

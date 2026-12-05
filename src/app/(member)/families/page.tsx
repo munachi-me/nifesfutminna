@@ -10,7 +10,7 @@ export default async function FamiliesPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { applied, error } = await searchParams;
+  const { error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -39,7 +39,6 @@ export default async function FamiliesPage({
         title="Families"
         description="Each campus has its own family groups. You belong to the family of your cohort; Family Head approval is required. Family reassignment is handled by authorized leadership."
       />
-      {applied ? <Notice tone="success">Family application submitted.</Notice> : null}
       {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
       {!cohortFamily ? <Notice tone="info">Your cohort family is not configured for this campus yet.</Notice> : null}
 

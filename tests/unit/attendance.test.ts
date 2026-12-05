@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { checkInAllowed, buildCorrection, effectiveStatus } from "@/modules/attendance/attendance.rules";
+import {
+  checkInAllowed,
+  buildCorrection,
+  effectiveStatus,
+  memberAttendanceWhere,
+  MEMBER_VISIBLE_ATTENDANCE_STATUS,
+} from "@/modules/attendance/attendance.rules";
 
 const base = { status: "OPEN" as const, windowStart: new Date("2026-12-04T10:00:00Z"), windowEnd: new Date("2026-12-04T12:00:00Z") };
+
+describe("member attendance visibility", () => {
+  it("only exposes PRESENT records to the member who owns them", () => {
+    expect(MEMBER_VISIBLE_ATTENDANCE_STATUS).toBe("PRESENT");
+    expect(memberAttendanceWhere("member-1")).toEqual({ userId: "member-1", status: "PRESENT" });
+  });
+});
 
 describe("attendance check-in rules (spec 8.3)", () => {
   it("allows check-in inside an open window", () => {
@@ -40,5 +53,8 @@ describe("attendance correction rules (spec 8.3)", () => {
   });
   it("rejects no-op corrections", () => {
     expect(buildCorrection({ beforeStatus: "PRESENT", afterStatus: "PRESENT", reason: "x", actorHasPermission: true }, "o")).toEqual({ ok: false, reason: "NO_CHANGE" });
+  });
+  it("rejects unknown correction statuses", () => {
+    expect(buildCorrection({ beforeStatus: "PRESENT", afterStatus: "MAYBE", reason: "x", actorHasPermission: true }, "o")).toEqual({ ok: false, reason: "INVALID_STATUS" });
   });
 });

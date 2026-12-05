@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminActor } from "@/lib/auth/admin-server";
+import { can } from "@/lib/rbac/authorize";
 import { prisma } from "@/lib/db/client";
 import {
   assignFamilyHead,
@@ -13,11 +14,12 @@ import {
   setMembershipStatus,
 } from "@/modules/membership/membership.service";
 import { assignCampusPosition, removeCampusPosition } from "@/modules/leadership/leadership.service";
-import { approveProgram, cancelOrPostpone, createProgram } from "@/modules/programs/programs.service";
+import { approveProgram, cancelOrPostpone, createProgram, updateProgram } from "@/modules/programs/programs.service";
 import {
   archiveAnnouncement,
   createAnnouncement,
   publishAnnouncement,
+  updateAnnouncement,
 } from "@/modules/announcements/announcement.service";
 import {
   closeSession,
@@ -26,10 +28,13 @@ import {
   openSession,
 } from "@/modules/attendance/attendance.service";
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
-import { createDcgGroup } from "@/modules/dcg/dcg.service";
+import { createDcgGroup, updateDcgGroup } from "@/modules/dcg/dcg.service";
+import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { recordStorageUsage } from "@/modules/files/files.service";
+import { recordAudit } from "@/modules/audit/audit.service";
+import { actorAuditFields } from "@/lib/rbac/actor";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
 import {
   assignAdministrativePosition,
@@ -78,6 +83,33 @@ export async function decideFamilyApplicationAction(form: FormData) {
   });
   revalidatePath("/admin");
   redirect(`${returnTo(form, "/admin")}?${result.ok ? "decided=1" : `error=${result.reason}`}`);
+}
+
+export async function updateUnitAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await updateUnit(actor, unitId, {
+    name: value(form, "name"),
+    alias: optional(form, "alias") ?? undefined,
+    headDesignation: value(form, "headDesignation"),
+    description: optional(form, "description") ?? undefined,
+    isActive: value(form, "isActive") === "on",
+  });
+  revalidatePath(`/admin/units/${unitId}`);
+  redirect(`/admin/units/${unitId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function updateFamilyAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await updateFamily(actor, familyId, {
+    description: optional(form, "description") ?? undefined,
+    isActive: value(form, "isActive") === "on",
+  });
+  revalidatePath(`/admin/families/${familyId}`);
+  redirect(`/admin/families/${familyId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function assignUnitHeadAction(form: FormData) {
@@ -191,6 +223,25 @@ export async function createProgramAction(form: FormData) {
   redirect(`/admin/programs?${result.ok ? "created=1" : `error=${result.reason}`}`);
 }
 
+export async function updateProgramAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const startsAt = new Date(value(form, "startsAt"));
+  const endsAtRaw = optional(form, "endsAt");
+  const result = await updateProgram(actor, value(form, "programId"), {
+    title: value(form, "title"),
+    description: optional(form, "description") ?? undefined,
+    startsAt,
+    endsAt: endsAtRaw ? new Date(endsAtRaw) : undefined,
+    venue: optional(form, "venue") ?? undefined,
+    capacity: optional(form, "capacity") ? Number(value(form, "capacity")) : undefined,
+    requiresRegistration: value(form, "requiresRegistration") === "on",
+    visibility: value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS",
+  });
+  revalidatePath("/admin/programs");
+  redirect(`/admin/programs?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
 export async function approveProgramAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
@@ -225,6 +276,19 @@ export async function createAnnouncementAction(form: FormData) {
   });
   revalidatePath("/admin/announcements");
   redirect(`/admin/announcements?${result.ok ? "created=1" : `error=${result.reason}`}`);
+}
+
+export async function updateAnnouncementAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await updateAnnouncement(actor, value(form, "announcementId"), {
+    title: value(form, "title"),
+    body: value(form, "body"),
+    isPinned: value(form, "isPinned") === "on",
+    expiresAt: optional(form, "expiresAt") ? new Date(value(form, "expiresAt")) : null,
+  });
+  revalidatePath("/admin/announcements");
+  redirect(`/admin/announcements?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function announcementStatusAction(form: FormData) {
@@ -313,6 +377,19 @@ export async function createDcgGroupAction(form: FormData) {
   redirect(`/admin/dcg?${result.ok ? "created=1" : `error=${result.reason}`}`);
 }
 
+export async function updateDcgGroupAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await updateDcgGroup(actor, {
+    groupId: value(form, "groupId"),
+    name: value(form, "name"),
+    location: optional(form, "location") ?? undefined,
+    isActive: value(form, "isActive") === "on",
+  });
+  revalidatePath("/admin/dcg");
+  redirect(`/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
 export async function setAccountStatusAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
@@ -374,6 +451,19 @@ export async function revokeRoleAction(form: FormData) {
   redirect(`/admin/system?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
 }
 
+
+export async function acknowledgeAlertAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  if (!can(actor, "system:manage")) redirect("/admin/system/alerts?error=FORBIDDEN");
+  const alertId = value(form, "alertId");
+  const alert = await prisma.adminAlert.findUnique({ where: { id: alertId } });
+  if (!alert) redirect("/admin/system/alerts?error=NOT_FOUND");
+  await prisma.adminAlert.update({ where: { id: alertId }, data: { acknowledgedAt: new Date() } });
+  await recordAudit({ ...actorAuditFields(actor), action: "system.alert.acknowledge", entityType: "AdminAlert", entityId: alertId, before: { category: alert.category } });
+  revalidatePath("/admin/system/alerts");
+  redirect("/admin/system/alerts?updated=1");
+}
 
 export async function reviewAccountDeletionAction(form: FormData) {
   const actor = await getAdminActor();

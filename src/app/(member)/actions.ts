@@ -121,7 +121,7 @@ export async function markNotificationReadAction(form: FormData) {
     data: { readAt: new Date() },
   });
   revalidatePath("/notifications");
-  redirect("/notifications");
+  redirect("/notifications?updated=1");
 }
 
 export async function markAllNotificationsReadAction() {
@@ -129,7 +129,7 @@ export async function markAllNotificationsReadAction() {
   if (!actor) redirect("/login");
   await prisma.notification.updateMany({ where: { userId: actor.id, readAt: null }, data: { readAt: new Date() } });
   revalidatePath("/notifications");
-  redirect("/notifications");
+  redirect("/notifications?updated=1");
 }
 
 export async function checkInAction(form: FormData) {

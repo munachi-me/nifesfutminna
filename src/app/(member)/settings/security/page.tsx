@@ -17,7 +17,7 @@ export default async function SecuritySettings({
 }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
-  const { changed, error } = await searchParams;
+  const { error } = await searchParams;
 
   const [sessions, events, statusHistory] = await Promise.all([
     prisma.session.findMany({ where: { userId: actor.id }, orderBy: { createdAt: "desc" }, take: 10 }),
@@ -40,7 +40,6 @@ export default async function SecuritySettings({
           { label: "Public profile", href: "/profile" },
         ]}
       />
-      {changed ? <Notice tone="success">Password changed. Other sessions were signed out.</Notice> : null}
       {error ? (
         <Notice tone="error">
           {error === "PASSWORD_TOO_SHORT" ? "Choose a password with at least 10 characters." : "Your password could not be changed. Check your current password and try again."}

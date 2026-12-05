@@ -4,6 +4,13 @@
  */
 export type SessionStatus = "OPEN" | "CLOSED" | "EXPIRED";
 
+/** Members only see attendance they were actually marked present for. */
+export const MEMBER_VISIBLE_ATTENDANCE_STATUS = "PRESENT" as const;
+
+export function memberAttendanceWhere(userId: string) {
+  return { userId, status: MEMBER_VISIBLE_ATTENDANCE_STATUS };
+}
+
 export interface SessionState {
   status: SessionStatus;
   windowStart: Date;
@@ -73,7 +80,9 @@ export interface CorrectionAudit {
 
 export type CorrectionResult =
   | { ok: true; audit: CorrectionAudit }
-  | { ok: false; reason: "NO_PERMISSION" | "REASON_REQUIRED" | "NO_CHANGE" };
+  | { ok: false; reason: "NO_PERMISSION" | "REASON_REQUIRED" | "NO_CHANGE" | "INVALID_STATUS" };
+
+const CORRECTION_STATUSES = new Set(["PRESENT", "ABSENT", "EXCUSED"]);
 
 export function buildCorrection(
   input: CorrectionInput,
@@ -82,6 +91,7 @@ export function buildCorrection(
 ): CorrectionResult {
   if (!input.actorHasPermission) return { ok: false, reason: "NO_PERMISSION" };
   if (!input.reason || input.reason.trim().length === 0) return { ok: false, reason: "REASON_REQUIRED" };
+  if (!CORRECTION_STATUSES.has(input.afterStatus)) return { ok: false, reason: "INVALID_STATUS" };
   if (input.beforeStatus === input.afterStatus) return { ok: false, reason: "NO_CHANGE" };
   return {
     ok: true,

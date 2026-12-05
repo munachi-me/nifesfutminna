@@ -1,6 +1,6 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
@@ -15,7 +15,7 @@ export default async function LeadershipPage({
   if (!hasPermissionAssignment(actor, ["leadership:manage"]) && !can(actor, "system:manage", {})) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have leadership management access.</p>;
   }
-  const { assigned, updated, reconciled, error } = await searchParams;
+  const { error } = await searchParams;
 
   const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
   const visibleCampuses = campuses.filter(
@@ -45,9 +45,6 @@ export default async function LeadershipPage({
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Governance" title="Main House Executive Council" description="Positions are configurable per campus. Designations are identification; only the approved role permissions grant access." />
-      {assigned ? <Notice tone="success">Position assigned.</Notice> : null}
-      {updated ? <Notice tone="success">Position updated.</Notice> : null}
-      {reconciled ? <Notice tone="success">FYB Cord designations reconciled.</Notice> : null}
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
 
       <Card title="FYB Cord reconciliation">
