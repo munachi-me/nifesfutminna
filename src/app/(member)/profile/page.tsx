@@ -67,7 +67,7 @@ export default async function ProfilePage({
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Designations</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {user.tags.map((tag) => (
-                    <span key={tag.id} className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+                    <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-link)]">
                       {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
                     </span>
                   ))}
@@ -124,7 +124,7 @@ export default async function ProfilePage({
               <div><dt className="text-slate-500">Campus</dt><dd className="mt-0.5 font-medium text-slate-900">{user.campus?.name ?? "Not set"}</dd></div>
               <div><dt className="text-slate-500">Matric number</dt><dd className="mt-0.5 font-medium text-slate-900">{user.matricNumber ?? "Optional, not provided"}</dd></div>
             </dl>
-            <Link href="/settings/security" className="mt-4 inline-block text-sm font-semibold text-brand hover:text-brand-dark">Password and security →</Link>
+            <Link href="/settings/security" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">Password and security →</Link>
           </Card>
         </aside>
       </div>

@@ -75,7 +75,7 @@ export default async function UnitAdmin({
               <option value="">Select member</option>
               {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
             </select>
-            <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-sm text-white">Set Unit Head</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Unit Head</button>
           </form>
         ) : null}
         <p className="mt-2 text-xs text-slate-400">

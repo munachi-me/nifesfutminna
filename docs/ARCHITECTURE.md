@@ -53,6 +53,10 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 `src/modules/notifications` owns in-app notifications and email delivery. The Gmail SMTP provider is replaceable. Notification creation does not depend on email success. Email failures are recorded and retried without blocking the business action.
 
+## Authenticated UI
+
+`src/components/dashboard/DashboardShell.tsx` is the single shell for member and admin pages. It owns the sidebar, top bar, mobile drawer, collapse state and profile menu. `ThemeToggle` writes `data-theme` on `<html>` and stores the choice in `localStorage`; an inline script applies it before paint. Theme tokens live in `globals.css` under `.app-theme`, so public and auth pages are unaffected. See `docs/UI_AND_THEMING.md`.
+
 ## Development rules
 
 - TypeScript strict; do not weaken compiler settings.

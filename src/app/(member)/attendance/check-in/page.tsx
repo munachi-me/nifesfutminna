@@ -19,7 +19,7 @@ export default async function CheckInPage({
             Event token
             <input name="token" defaultValue={token ?? ""} required className="mt-1 w-full rounded-md border border-slate-300 p-2 font-mono text-xs" />
           </label>
-          <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white">Check in</button>
+          <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm font-medium text-white">Check in</button>
         </form>
       </Card>
     </div>

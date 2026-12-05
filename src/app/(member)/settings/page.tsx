@@ -286,7 +286,7 @@ export default async function SettingsPage({
                 <dd className="text-right font-medium text-slate-900">{user.matricNumber ?? "Optional, not provided"}</dd>
               </div>
             </dl>
-            <Link href="/settings/security" className="mt-4 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+            <Link href="/settings/security" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
               Password and security →
             </Link>
           </Card>
@@ -297,8 +297,8 @@ export default async function SettingsPage({
               <p>Attendance records are private to you and authorized administrators. Historical operational records are kept when an account is deleted so reports remain accurate.</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3 text-xs">
-              <Link href="/privacy" className="font-semibold text-brand hover:text-brand-dark">Privacy policy</Link>
-              <Link href="/terms" className="font-semibold text-brand hover:text-brand-dark">Terms</Link>
+              <Link href="/privacy" className="font-semibold text-[var(--app-link)] hover:underline">Privacy policy</Link>
+              <Link href="/terms" className="font-semibold text-[var(--app-link)] hover:underline">Terms</Link>
             </div>
           </Card>
 
@@ -306,7 +306,7 @@ export default async function SettingsPage({
             <p className="text-sm leading-6 text-slate-600">
               Contact the campus leadership if you need help with your account or a membership decision.
             </p>
-            <Link href="/contact" className="mt-3 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+            <Link href="/contact" className="mt-3 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
               Contact the fellowship →
             </Link>
           </Card>

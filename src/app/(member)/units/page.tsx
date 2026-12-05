@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { applyToUnitAction, leaveUnitAction, withdrawUnitApplicationAction } from "../actions";
 
 export default async function UnitsPage({
@@ -28,16 +28,16 @@ export default async function UnitsPage({
   const pendingByUnit = new Map(user?.unitApplications.map((a) => [a.unitId, a]) ?? []);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Units</h1>
-      <p className="text-sm text-slate-600">
-        You may belong to multiple units. Unit membership requires approval from the Unit Head; a pending or rejected
-        application never affects your general membership.
-      </p>
-      {applied ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application submitted.</p> : null}
-      {left ? <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">You have left the unit. Your record is preserved.</p> : null}
-      {withdrawn ? <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">Application withdrawn.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Could not complete the action ({error}).</p> : null}
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Community"
+        title="Units"
+        description="You may belong to multiple units. Unit membership requires Unit Head approval; a pending or rejected application never affects your general membership."
+      />
+      {applied ? <Notice tone="success">Application submitted.</Notice> : null}
+      {left ? <Notice tone="info">You have left the unit. Your record is preserved.</Notice> : null}
+      {withdrawn ? <Notice tone="info">Application withdrawn.</Notice> : null}
+      {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {units.length === 0 ? <EmptyState message="No units configured for your campus yet." /> : units.map((unit) => {
@@ -68,8 +68,8 @@ export default async function UnitsPage({
                 ) : (
                   <form action={applyToUnitAction} className="flex items-end gap-2">
                     <input type="hidden" name="unitId" value={unit.id} />
-                    <input name="note" placeholder="Optional note" className="min-w-0 flex-1 rounded-md border border-slate-300 p-1.5 text-xs" />
-                    <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-xs font-medium text-white">Apply</button>
+                    <input name="note" placeholder="Optional note" className="field mt-0 min-w-0 flex-1 text-xs" />
+                    <button className="btn-primary px-3 py-2 text-xs">Apply</button>
                   </form>
                 )}
               </div>

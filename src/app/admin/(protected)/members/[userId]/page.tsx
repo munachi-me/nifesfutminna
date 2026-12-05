@@ -84,10 +84,10 @@ export default async function MemberAdministrationPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/admin/members" className="text-xs font-semibold text-[#b01360] hover:underline">
+          <Link href="/admin/members" className="text-xs font-semibold text-[var(--app-link)] hover:underline">
             ← Back to member administration
           </Link>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.04em]">{member.name}</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--app-text)]">{member.name}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {member.campus?.name} Campus · {member.department ?? "No department"} · {member.academicLevel ?? "No level"} ·{" "}
             {member.status}
@@ -136,7 +136,7 @@ export default async function MemberAdministrationPage({
         </dl>
         <div className="mt-4 flex flex-wrap gap-2">
           {member.tags.map((tag) => (
-            <span key={tag.id} className="rounded-full bg-[#f6e6ef] px-3 py-1 text-xs font-semibold text-[#9d1355]">
+            <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
               {tag.tag.name}
             </span>
           ))}
@@ -218,7 +218,7 @@ export default async function MemberAdministrationPage({
               placeholder="Reason or appointment note"
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
-            <button type="submit" className="rounded-xl bg-[#111016] px-4 py-2 text-sm font-bold text-white hover:bg-[#2a2838]">
+            <button type="submit" className="rounded-xl bg-[var(--app-brand-solid)] px-4 py-2 text-sm font-bold text-white hover:bg-[var(--app-brand-solid-hover)]">
               Assign position
             </button>
           </form>

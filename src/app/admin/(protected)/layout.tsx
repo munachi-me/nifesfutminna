@@ -23,6 +23,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       unreadCount={unreadCount}
       showAdmin={false}
       showMemberPortal={!session.isSuperAdmin}
+      isSuperAdmin={session.isSuperAdmin}
+      notificationsHref={session.isSuperAdmin ? null : "/notifications"}
       user={{
         name: session.user?.name ?? "Super Administrator",
         email: session.user?.email ?? "Environment account",

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getAdminSessionView } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { Card, EmptyState, Stat } from "@/components/ui";
 import {
   can,
   campusIdsFor,
@@ -31,8 +31,9 @@ const CAMPUS_ADMIN_PERMISSIONS = [
 ] as const;
 
 export default async function AdminOverview() {
-  const actor = await getAdminActor();
-  if (!actor) return null;
+  const session = await getAdminSessionView();
+  if (!session) return null;
+  const actor = session.actor;
 
   const system = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, [...CAMPUS_ADMIN_PERMISSIONS]);
@@ -141,19 +142,49 @@ export default async function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Administration"
-        title="Dashboard"
-        description="Your work is limited to the campus, unit and family scopes assigned to you."
-        actions={
+      <section className="surface-card relative overflow-hidden rounded-2xl p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[var(--app-brand-soft)] blur-3xl" aria-hidden />
+        <div className="relative flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">
+              {session.isSuperAdmin ? "System administration" : "Administrative workspace"}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--app-text)] sm:text-3xl">Administration overview</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--app-text-muted)]">
+              You are working as <span className="font-semibold text-[var(--app-text-secondary)]">{session.roleLabel}</span>.
+              Actions and visible records are limited to your assigned campus, unit and family scope.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {campuses.map((campus) => (
+                <span key={campus.id} className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-secondary)] ring-1 ring-inset ring-[var(--app-border)]">
+                  {campus.name}
+                </span>
+              ))}
+              {scopedUnits.length > 0 ? (
+                <span className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
+                  {scopedUnits.length} assigned {scopedUnits.length === 1 ? "unit" : "units"}
+                </span>
+              ) : null}
+              {scopedFamilies.length > 0 ? (
+                <span className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
+                  {scopedFamilies.length} assigned {scopedFamilies.length === 1 ? "family" : "families"}
+                </span>
+              ) : null}
+              {campuses.length === 0 && scopedUnits.length === 0 && scopedFamilies.length === 0 ? (
+                <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">
+                  System-wide scope
+                </span>
+              ) : null}
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
             {hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"]) ? (
               <Link href="/admin/applications" className="btn-primary">Review applications</Link>
             ) : null}
             <Link href="/admin/settings" className="btn-secondary">Settings</Link>
           </div>
-        }
-      />
+        </div>
+      </section>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Pending applications" value={unitApplications + familyApplications} hint="Unit and family requests" />
@@ -176,7 +207,7 @@ export default async function AdminOverview() {
                   <Link
                     key={campus.id}
                     href={`/admin/campus/${campus.key.toLowerCase()}`}
-                    className="rounded-2xl border border-slate-200 p-4 transition hover:border-brand/30 hover:bg-brand-soft/20"
+                    className="rounded-2xl border border-slate-200 p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -198,7 +229,7 @@ export default async function AdminOverview() {
               <ul className="divide-y divide-slate-100">
                 {scopedUnits.map((unit) => (
                   <li key={unit.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                    <Link href={`/admin/units/${unit.id}`} className="text-sm font-semibold text-brand hover:text-brand-dark">{unit.name}</Link>
+                    <Link href={`/admin/units/${unit.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">{unit.name}</Link>
                     <span className="text-xs text-slate-500">{unit.campus.key} · {unit._count.memberships} members · {unit._count.applications} applications</span>
                   </li>
                 ))}
@@ -211,7 +242,7 @@ export default async function AdminOverview() {
               <ul className="divide-y divide-slate-100">
                 {scopedFamilies.map((family) => (
                   <li key={family.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                    <Link href={`/admin/families/${family.id}`} className="text-sm font-semibold text-brand hover:text-brand-dark">
+                    <Link href={`/admin/families/${family.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                       {family.identity.name} ({family.identity.level}L)
                     </Link>
                     <span className="text-xs text-slate-500">{family.campus.key} · {family._count.memberships} members · {family._count.applications} applications</span>
@@ -222,7 +253,7 @@ export default async function AdminOverview() {
           ) : null}
 
           {canAudit ? (
-            <Card title="Recent administrative activity" action={<Link href="/admin/audit" className="text-sm font-semibold text-brand hover:text-brand-dark">Audit log</Link>}>
+            <Card title="Recent administrative activity" action={<Link href="/admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Audit log</Link>}>
               {recentAudit.length === 0 ? (
                 <EmptyState message="No recent activity in your scope." />
               ) : (
@@ -243,17 +274,17 @@ export default async function AdminOverview() {
           <Card title="Pending work" description={pendingTotal ? "Items that need a decision." : "Nothing is waiting on you."}>
             <div className="space-y-2">
               {unitApplications + familyApplications > 0 && hasPermissionAssignment(actor, ["units:membership.decide", "families:membership.decide"]) ? (
-                <Link href="/admin/applications" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+                <Link href="/admin/applications" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   Membership applications <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{unitApplications + familyApplications}</span>
                 </Link>
               ) : null}
               {serviceRequests > 0 ? (
-                <Link href="/admin/services" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+                <Link href="/admin/services" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   Service requests <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{serviceRequests}</span>
                 </Link>
               ) : null}
               {deletionRequests > 0 ? (
-                <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+                <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   Account deletion requests <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{deletionRequests}</span>
                 </Link>
               ) : null}

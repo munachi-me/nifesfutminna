@@ -1,6 +1,6 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
@@ -44,15 +44,10 @@ export default async function LeadershipPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Main House Executive Council</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Positions are configurable per campus. Designations are identification; only the approved role permissions grant access.
-        </p>
-      </div>
-      {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Position assigned.</p> : null}
-      {updated ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Position updated.</p> : null}
-      {reconciled ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">FYB Cord designations reconciled.</p> : null}
+      <PageHeader eyebrow="Governance" title="Main House Executive Council" description="Positions are configurable per campus. Designations are identification; only the approved role permissions grant access." />
+      {assigned ? <Notice tone="success">Position assigned.</Notice> : null}
+      {updated ? <Notice tone="success">Position updated.</Notice> : null}
+      {reconciled ? <Notice tone="success">FYB Cord designations reconciled.</Notice> : null}
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
 
       <Card title="FYB Cord reconciliation">
@@ -109,7 +104,7 @@ export default async function LeadershipPage({
                       )
                       .map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
                   </select>
-                  <button className="rounded-md bg-[var(--nifes-blue)] px-3 py-1.5 text-xs text-white">Assign</button>
+                  <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs text-white">Assign</button>
                 </form>
               </div>
             ))}

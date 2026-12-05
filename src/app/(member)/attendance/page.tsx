@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { checkInAction } from "../actions";
 
 export default async function AttendancePage({
@@ -20,19 +20,22 @@ export default async function AttendancePage({
   });
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Attendance</h1>
-      <p className="text-sm text-slate-600">Your attendance records are private to you and authorized administrators.</p>
-      {checkedin ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Check-in recorded.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Check-in failed ({error}).</p> : null}
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Attendance"
+        title="Your check-in history"
+        description="Attendance records are private to you and authorized administrators."
+      />
+      {checkedin ? <Notice tone="success">Check-in recorded.</Notice> : null}
+      {error ? <Notice tone="error">Check-in failed ({error}).</Notice> : null}
 
       <Card title="Check in with event code">
         <form action={checkInAction} className="flex flex-wrap items-end gap-2">
           <label className="text-sm">
             Event token
-            <input name="token" defaultValue={token ?? ""} required className="mt-1 w-72 rounded-md border border-slate-300 p-2 font-mono text-xs" />
+            <input name="token" defaultValue={token ?? ""} required className="field font-mono text-xs sm:w-72" />
           </label>
-          <button className="rounded-md bg-[var(--nifes-blue)] px-4 py-2 text-sm font-medium text-white">Check in</button>
+          <button className="btn-primary">Check in</button>
         </form>
         <p className="mt-2 text-xs text-slate-400">
           Scan the event QR code to open this page with the token filled in. The token stays the same for the whole event.

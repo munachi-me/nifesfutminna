@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { Card, EmptyState, Notice, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
@@ -12,6 +12,13 @@ function formatDate(date: Date): string {
 
 function formatDateTime(date: Date): string {
   return date.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function dayParts(date: Date): { day: string; month: string } {
+  return {
+    day: date.toLocaleDateString("en-NG", { day: "2-digit" }),
+    month: date.toLocaleDateString("en-NG", { month: "short" }).toUpperCase(),
+  };
 }
 
 export default async function Dashboard({
@@ -63,147 +70,146 @@ export default async function Dashboard({
       },
       include: { unit: true, family: { include: { identity: true } }, dcgGroup: true },
       orderBy: { startsAt: "asc" },
-      take: 3,
+      take: 4,
     }),
     listAnnouncementsForMember(actor.id),
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
-    prisma.notification.findMany({ where: { userId: actor.id }, orderBy: { createdAt: "desc" }, take: 3 }),
+    prisma.notification.findMany({ where: { userId: actor.id }, orderBy: { createdAt: "desc" }, take: 4 }),
   ]);
 
   const pendingApplications = user.unitApplications.length + user.familyApplications.length;
   const profileFields = [user.name, user.phone, user.gender, user.department, user.academicLevel, user.location];
   const profileComplete = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
   const showAdmin = hasAdminAccess(actor);
+  const family = user.familyMemberships[0]?.family;
+  const dcg = user.dcgMemberships[0]?.dcgGroup;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Member dashboard"
-        title={`Welcome, ${user.name.split(" ")[0]}`}
-        description={[user.campus?.name, user.department, user.academicLevel ? `${user.academicLevel}L` : null]
-          .filter(Boolean)
-          .join(" · ")}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={user.status} />
-            <Link href="/dashboard/programs" className="btn-primary">Upcoming programs</Link>
-          </div>
-        }
-      />
-
       {notice === "admin_required" ? (
         <Notice tone="error">That area is reserved for authorized administrators.</Notice>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Units" value={user.unitMemberships.length} hint={user.unitApplications.length ? `${user.unitApplications.length} pending` : "Active memberships"} />
-        <Stat label="Family" value={user.familyMemberships[0]?.family.identity.name ?? "Not assigned"} hint={user.familyApplications.length ? `${user.familyApplications.length} pending` : user.familyMemberships[0]?.family.campus.key} />
-        <Stat label="DCG" value={user.dcgMemberships[0]?.dcgGroup.name ?? "Not joined"} hint={user.campus?.key === "GK" ? "GK campus only" : "Not available on your campus"} />
-        <Stat label="Unread notices" value={unreadCount} hint={pendingApplications ? `${pendingApplications} application${pendingApplications === 1 ? "" : "s"} pending` : "You are up to date"} />
-      </div>
+      <section className="surface-card relative overflow-hidden rounded-2xl p-5 sm:p-6">
+        <div
+          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[var(--app-brand-soft)] blur-3xl"
+          aria-hidden
+        />
+        <div className="relative flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">
+              Member portal
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--app-text)] sm:text-3xl">
+              Welcome back, {user.name.split(" ")[0]}
+            </h1>
+            <p className="mt-2 text-sm text-[var(--app-text-muted)]">
+              {[user.campus?.name, user.department, user.academicLevel ? `${user.academicLevel}L` : null]
+                .filter(Boolean)
+                .join(" · ") || "Complete your profile to personalise your portal."}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <StatusBadge status={user.status} />
+              {family ? (
+                <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-secondary)] ring-1 ring-inset ring-[var(--app-border)]">
+                  {family.identity.name} family
+                </span>
+              ) : null}
+              <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-secondary)] ring-1 ring-inset ring-[var(--app-border)]">
+                {user.unitMemberships.length} {user.unitMemberships.length === 1 ? "unit" : "units"}
+              </span>
+              {dcg ? (
+                <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-secondary)] ring-1 ring-inset ring-[var(--app-border)]">
+                  DCG · {dcg.name}
+                </span>
+              ) : null}
+              {unreadCount > 0 ? (
+                <Link href="/notifications" className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
+                  {unreadCount} unread {unreadCount === 1 ? "notice" : "notices"}
+                </Link>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/dashboard/programs" className="btn-primary">Upcoming programs</Link>
+            <Link href="/profile" className="btn-secondary">My profile</Link>
+            {showAdmin ? <Link href="/admin" className="btn-secondary">Administration</Link> : null}
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <Card
-            title="Your fellowship"
-            description="A single view of your campus, family and unit life."
-            action={<Link href="/dashboard/memberships" className="text-sm font-semibold text-brand hover:text-brand-dark">Manage memberships</Link>}
+            title="Upcoming for you"
+            description="Campus, unit, family and DCG programs in one place."
+            action={<Link href="/dashboard/programs" className="text-sm font-semibold text-[var(--app-link)] hover:underline">View all</Link>}
           >
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Campus</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">{user.campus?.name ?? "Not selected"}</dd>
-              </div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Family</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">
-                  {user.familyMemberships[0]?.family.identity.name ?? "No active family"}
-                </dd>
-                {user.familyMemberships[0]?.family.identity.level ? (
-                  <p className="mt-0.5 text-xs text-slate-500">{user.familyMemberships[0].family.identity.level}L cohort</p>
-                ) : null}
-              </div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Units</dt>
-                <dd className="mt-1 flex flex-wrap gap-1.5">
-                  {user.unitMemberships.length === 0 ? (
-                    <span className="text-sm text-slate-500">No active units</span>
-                  ) : (
-                    user.unitMemberships.map((membership) => (
-                      <span key={membership.id} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-                        {membership.unit.name}
-                      </span>
-                    ))
-                  )}
-                </dd>
-              </div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Applications</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900">
-                  {pendingApplications === 0 ? "None pending" : `${pendingApplications} pending`}
-                </dd>
-                <p className="mt-0.5 text-xs text-slate-500">Unit and family decisions appear in notifications.</p>
-              </div>
-            </dl>
-            {user.tags.length > 0 ? (
-              <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Designations</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {user.tags.map((tag) => (
-                    <span key={tag.id} className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
-                      {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+            {programs.length === 0 ? (
+              <EmptyState title="No upcoming programs" message="New programs will appear here when your campus or groups publish them." />
+            ) : (
+              <ul className="divide-y divide-[var(--app-border)]">
+                {programs.map((program) => {
+                  const date = dayParts(program.startsAt);
+                  return (
+                    <li key={program.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--app-brand-soft)] text-center leading-none">
+                        <span className="block text-sm font-extrabold text-[var(--app-brand-text)]">{date.day}</span>
+                        <span className="mt-0.5 block text-[9px] font-bold tracking-wide text-[var(--app-brand-text)]">{date.month}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[var(--app-text)]">{program.title}</p>
+                        <p className="mt-0.5 text-xs leading-5 text-[var(--app-text-muted)]">
+                          {formatDateTime(program.startsAt)}
+                          {program.venue ? ` · ${program.venue}` : ""}
+                        </p>
+                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">
+                          {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
 
           <Card
-            title="Upcoming programs"
-            description="Programs available to your campus, unit, family or DCG."
-            action={<Link href="/dashboard/programs" className="text-sm font-semibold text-brand hover:text-brand-dark">View all</Link>}
+            title="Announcements"
+            description="Updates published for your audience."
+            action={<Link href="/dashboard/announcements" className="text-sm font-semibold text-[var(--app-link)] hover:underline">View all</Link>}
           >
-            {programs.length === 0 ? (
-              <EmptyState message="No upcoming programs for you yet." />
+            {announcements.length === 0 ? (
+              <EmptyState message="No announcements for you yet." />
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {programs.map((program) => (
-                  <li key={program.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">{program.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {formatDateTime(program.startsAt)}
-                        {program.venue ? ` · ${program.venue}` : ""}
-                        {program.unit ? ` · ${program.unit.name}` : program.family ? ` · ${program.family.identity.name}` : program.dcgGroup ? ` · ${program.dcgGroup.name}` : ""}
-                      </p>
+              <ul className="divide-y divide-[var(--app-border)]">
+                {announcements.slice(0, 4).map((announcement) => (
+                  <li key={announcement.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-semibold text-[var(--app-text)]">{announcement.title}</p>
+                      {announcement.isPinned ? (
+                        <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
+                          Pinned
+                        </span>
+                      ) : null}
                     </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                      {program.scope.toLowerCase()}
-                    </span>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{announcement.body}</p>
+                    <p className="mt-1 text-[11px] text-[var(--app-text-subtle)]">{formatDate(announcement.createdAt)}</p>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
 
-          <Card
-            title="Recent announcements"
-            description="Updates published for your audience."
-            action={<Link href="/dashboard/announcements" className="text-sm font-semibold text-brand hover:text-brand-dark">View all</Link>}
-          >
-            {announcements.length === 0 ? (
-              <EmptyState message="No announcements for you yet." />
+          <Card title="Recent attendance" description="Your personal attendance history.">
+            {user.attendanceRecords.length === 0 ? (
+              <EmptyState message="No attendance records yet. Check in at your next program." />
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {announcements.slice(0, 4).map((announcement) => (
-                  <li key={announcement.id} className="py-3 first:pt-0 last:pb-0">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {announcement.isPinned ? "Pinned · " : ""}
-                      {announcement.title}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{announcement.body}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{formatDate(announcement.createdAt)}</p>
+              <ul className="space-y-2">
+                {user.attendanceRecords.map((record) => (
+                  <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5 text-sm">
+                    <span className="font-medium text-[var(--app-text-secondary)]">{record.session.program.title}</span>
+                    <span className="text-xs text-[var(--app-text-muted)]">{formatDate(record.createdAt)} · {record.markedVia.toLowerCase()}</span>
                   </li>
                 ))}
               </ul>
@@ -212,17 +218,86 @@ export default async function Dashboard({
         </div>
 
         <aside className="space-y-5">
+          <Card title="Your fellowship" description="The groups you currently belong to.">
+            <dl className="space-y-3 text-sm">
+              <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt>
+                <dd className="mt-0.5 font-semibold text-[var(--app-text)]">{user.campus?.name ?? "Not selected"}</dd>
+              </div>
+              <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Family</dt>
+                <dd className="mt-0.5 font-semibold text-[var(--app-text)]">{family ? `${family.identity.name} (${family.identity.level}L)` : "No active family"}</dd>
+              </div>
+              <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Units</dt>
+                <dd className="mt-1 flex flex-wrap gap-1.5">
+                  {user.unitMemberships.length === 0 ? (
+                    <span className="text-sm text-[var(--app-text-muted)]">No active units</span>
+                  ) : (
+                    user.unitMemberships.map((membership) => (
+                      <span key={membership.id} className="rounded-full bg-[var(--app-surface)] px-2.5 py-1 text-xs font-medium text-[var(--app-text-secondary)] ring-1 ring-[var(--app-border)]">
+                        {membership.unit.name}
+                      </span>
+                    ))
+                  )}
+                </dd>
+              </div>
+              {dcg ? (
+                <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">DCG</dt>
+                  <dd className="mt-0.5 font-semibold text-[var(--app-text)]">{dcg.name}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {user.tags.length > 0 ? (
+              <div className="mt-4 border-t border-[var(--app-border)] pt-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Designations</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {user.tags.map((tag) => (
+                    <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
+                      {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <Link href="/dashboard/memberships" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
+              Manage memberships →
+            </Link>
+          </Card>
+
           <Card title="Profile strength">
             <div className="flex items-end justify-between gap-3">
-              <p className="text-3xl font-bold tracking-tight text-slate-900">{profileComplete}%</p>
-              <Link href="/settings" className="text-xs font-semibold text-brand hover:text-brand-dark">Complete profile</Link>
+              <p className="text-3xl font-bold tracking-tight text-[var(--app-text)]">{profileComplete}%</p>
+              <Link href="/settings" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Complete profile</Link>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-[var(--nifes-pink)]" style={{ width: `${profileComplete}%` }} />
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--app-surface-strong)]">
+              <div className="h-full rounded-full bg-[var(--app-accent)]" style={{ width: `${profileComplete}%` }} />
             </div>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
+            <p className="mt-3 text-xs leading-5 text-[var(--app-text-muted)]">
               {profileComplete === 100 ? "Your profile is complete." : "Add your phone, department, level and location so leaders can support you."}
             </p>
+          </Card>
+
+          <Card title="Pending applications" description="Requests waiting for a decision.">
+            {pendingApplications === 0 ? (
+              <p className="text-sm text-[var(--app-text-muted)]">No pending unit or family applications.</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {user.unitApplications.map((application) => (
+                  <li key={application.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--app-surface-muted)] px-3 py-2">
+                    <span className="text-[var(--app-text-secondary)]">{application.unit.name}</span>
+                    <StatusBadge status={application.status} />
+                  </li>
+                ))}
+                {user.familyApplications.map((application) => (
+                  <li key={application.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--app-surface-muted)] px-3 py-2">
+                    <span className="text-[var(--app-text-secondary)]">{application.family.identity.name} family</span>
+                    <StatusBadge status={application.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
 
           <Card title="Quick actions">
@@ -233,44 +308,23 @@ export default async function Dashboard({
                 { label: "Check in to an event", href: "/attendance/check-in" },
                 { label: "Notification settings", href: "/settings" },
               ].map((action) => (
-                <Link key={action.href} href={action.href} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-brand/30 hover:bg-brand-soft/40 hover:text-brand">
+                <Link key={action.href} href={action.href} className="flex items-center justify-between rounded-xl border border-[var(--app-border)] px-3 py-2.5 text-sm font-medium text-[var(--app-text-secondary)] transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)] hover:text-[var(--app-brand-text)]">
                   {action.label}
                   <span aria-hidden>→</span>
                 </Link>
               ))}
-              {showAdmin ? (
-                <Link href="/admin" className="flex items-center justify-between rounded-xl border border-brand/20 bg-brand-soft/60 px-3 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand-soft">
-                  Open administration
-                  <span aria-hidden>→</span>
-                </Link>
-              ) : null}
             </div>
           </Card>
 
-          <Card title="Recent notifications" action={<Link href="/notifications" className="text-xs font-semibold text-brand hover:text-brand-dark">View all</Link>}>
+          <Card title="Recent notifications" action={<Link href="/notifications" className="text-xs font-semibold text-[var(--app-link)] hover:underline">View all</Link>}>
             {recentNotifications.length === 0 ? (
               <EmptyState message="No notifications yet." />
             ) : (
               <ul className="space-y-3">
                 {recentNotifications.map((notification) => (
                   <li key={notification.id} className="text-sm">
-                    <p className={`font-medium ${notification.readAt ? "text-slate-600" : "text-slate-900"}`}>{notification.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-500">{notification.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title="Recent attendance">
-            {user.attendanceRecords.length === 0 ? (
-              <EmptyState message="No attendance records yet." />
-            ) : (
-              <ul className="space-y-2">
-                {user.attendanceRecords.map((record) => (
-                  <li key={record.id} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
-                    <p className="font-medium text-slate-800">{record.session.program.title}</p>
-                    <p className="text-xs text-slate-500">{formatDate(record.createdAt)} · {record.markedVia.toLowerCase()}</p>
+                    <p className={`font-medium ${notification.readAt ? "text-[var(--app-text-muted)]" : "text-[var(--app-text)]"}`}>{notification.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{notification.body}</p>
                   </li>
                 ))}
               </ul>

@@ -60,7 +60,7 @@ export default async function AdminSettingsPage() {
                       {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families
                     </p>
                   </div>
-                  <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-brand hover:text-brand-dark">
+                  <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                     Open campus
                   </Link>
                 </li>
@@ -72,17 +72,17 @@ export default async function AdminSettingsPage() {
         <Card title="Membership settings" description="Unit and family configuration stays under their respective administrators.">
           <div className="space-y-3 text-sm">
             {hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"]) ? (
-              <Link href="/admin/units" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/units" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Unit configuration and members <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["families:manage", "families:membership.decide", "families:head.assign"]) ? (
-              <Link href="/admin/families" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/families" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Family configuration and members <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["leadership:manage"]) ? (
-              <Link href="/admin/leadership" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/leadership" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Main House Executive Council <span aria-hidden>→</span>
               </Link>
             ) : null}
@@ -119,17 +119,17 @@ export default async function AdminSettingsPage() {
         <Card title="Account and access" description="Account status changes and role assignments are restricted to authorized administrators.">
           <div className="space-y-3 text-sm">
             {hasPermissionAssignment(actor, ["members:manage", "members:manage.brothers", "members:manage.sisters"]) ? (
-              <Link href="/admin/members" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/members" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Member account status <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system ? (
-              <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Account deletion requests <span aria-hidden>→</span>
               </Link>
             ) : null}
             {system ? (
-              <Link href="/admin/system" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-brand/30 hover:bg-brand-soft/30">
+              <Link href="/admin/system" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Role assignments and system access <span aria-hidden>→</span>
               </Link>
             ) : null}
@@ -152,7 +152,7 @@ export default async function AdminSettingsPage() {
                 <dd className="font-medium text-slate-900">{storage ? storage.capturedAt.toLocaleDateString("en-NG") : "No snapshot"}</dd>
               </div>
             </dl>
-            <Link href="/admin/system" className="mt-4 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+            <Link href="/admin/system" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
               Open system administration →
             </Link>
           </Card>

@@ -52,7 +52,7 @@ export default async function AdminFamiliesPage() {
                 {family.identity.level === "500" && family.headTerms[0] ? " · FYB Cord" : ""}
               </p>
               <p className="mt-1 text-xs text-slate-500">{family._count.memberships} members · {family._count.applications} applications</p>
-              <Link href={`/admin/families/${family.id}`} className="mt-4 inline-block text-sm font-semibold text-brand hover:text-brand-dark">
+              <Link href={`/admin/families/${family.id}`} className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
                 Manage family →
               </Link>
             </Card>
