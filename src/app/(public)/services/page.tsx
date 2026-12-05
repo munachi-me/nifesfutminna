@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
+import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
@@ -25,7 +26,7 @@ export default async function Services() {
     include: { unit: true },
     orderBy: { name: "asc" },
   });
-  const photo = PHOTOS.find((item) => item.key === "praise")!;
+  const photo = PHOTOS.find((item) => item.key === "community")!;
 
   return (
     <>
@@ -43,9 +44,11 @@ export default async function Services() {
           <p className="eyebrow">Available services</p>
           <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">What can be requested.</h2>
           {serviceTypes.length === 0 ? (
-            <p className="mt-6 max-w-xl border-t border-[#111016]/15 pt-5 text-sm leading-6 text-[#5c5661]">
-              No service types are listed right now. You can still send an enquiry through the request form.
-            </p>
+            <EmptyState
+              title="No service types are listed at the moment."
+              message="You can still send an enquiry through the request form and the team will respond."
+              action={<Link href="/services/request" className="public-link inline-flex text-sm">Send an enquiry →</Link>}
+            />
           ) : (
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {serviceTypes.map((type) => (

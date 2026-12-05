@@ -24,18 +24,19 @@ export const SITE = {
 } as const;
 
 export const SOCIALS = [
-  { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://facebook.com/nifesfutminna" },
-  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://instagram.com/nifesfutminna" },
-  { key: "audiomack", label: "Audiomack", handle: "NIFESFUTMINNA", href: "https://audiomack.com/NIFESFUTMINNA" },
-  { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z" },
-  { key: "youtube", label: "YouTube", handle: "@Nifesfutminnaa", href: "https://youtube.com/@Nifesfutminnaa" },
+  { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://facebook.com/nifesfutminna", blurb: "Celebration service pictorials" },
+  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://instagram.com/nifesfutminna", blurb: "Fellowship life and updates" },
+  { key: "tiktok", label: "TikTok", handle: "@nifesfutminna", href: "https://tiktok.com/nifesfutminna", blurb: "Short clips from campus" },
+  { key: "audiomack", label: "Audiomack", handle: "NIFESFUTMINNA", href: "https://audiomack.com/NIFESFUTMINNA", blurb: "Audio messages" },
+  { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z", blurb: "Messages and teaching" },
+  { key: "youtube", label: "YouTube", handle: "@Nifesfutminnaa", href: "https://youtube.com/@Nifesfutminnaa", blurb: "Recent messages and highlights" },
 ] as const;
 
 export const VISION =
   "To be a movement of Christ-like students in Nigeria's tertiary institutions transforming the campus, and society upon graduation.";
 
 export const MISSION =
-  "NIFES exists to reach out to students through evangelism and discipleship training, to mobilize them upon graduation to impact the campus, church and society with godly values.";
+  "NIFES exists to reach out to students through evangelism and discipleship training, to mobilize them upon graduation to impact the Campus, Church, and Society with godly values.";
 
 export const AIM = "To win and disciple students for Jesus Christ.";
 
@@ -61,42 +62,52 @@ export const STRATEGIES = [
 export const CORE_VALUES = [
   {
     title: "Evangelical Heritage",
+    summary: "Scripture is our final authority; our teaching flows from the Bible, not denominational tradition.",
     body: "NIFES believes the Bible is God's inspired Word and seeks to live in conformity to it. In matters of faith and conduct, Scripture is the final authority; the fellowship's teaching flows from the Bible rather than from a combination of denominational traditions.",
   },
   {
     title: "Biblical Discipleship",
+    summary: "Students are taught to follow Christ consistently and become more like Jesus, not any human leader.",
     body: "Students are taught and challenged to become biblically balanced, practical disciples of Christ in character and conduct. Discipleship is a growing relationship with Jesus, not a one-off event, and the goal is Christlikeness rather than conformity to any human leader.",
   },
   {
     title: "Leadership Development",
+    summary: "Students are groomed in the Jesus model of servant-leadership for campus, church and society.",
     body: "Students on campus today will lead families, churches, workplaces and public institutions tomorrow. NIFES grooms them through programmes and exposure in the Jesus model of servant-leadership, building tomorrow's leaders today.",
   },
   {
     title: "Integrity and Accountability",
+    summary: "Students are raised to value integrity and remain accountable to themselves, others and God.",
     body: "NIFES seeks to raise students who value integrity and remain accountable to themselves, to others and ultimately to God. Staff and graduates model this through daily life and training, with the aim of inculcating godly values.",
   },
   {
     title: "Students' Initiatives",
+    summary: "Students are the target and drivers of the vision, exercising initiative and leadership under Scripture.",
     body: "Students are both the target and the drivers of the NIFES vision. The fellowship gives priority to students' initiative and leadership under biblical principles, because students are dynamic, creative, energetic and willing to be used by God.",
   },
   {
     title: "Interdenominational and Nondenominational",
+    summary: "Willing students from every denomination are welcomed and raised in an evangelical way.",
     body: "NIFES welcomes willing students from every church denomination and raises them in an evangelical way. It complements the ministry of the local church without becoming a denomination or seeking to become one; on campus, it seeks to express the body of Christ.",
   },
   {
     title: "Missions",
+    summary: "Students are helped to hear God's call to world evangelisation and find their place in it.",
     body: "NIFES believes in God's global mission of bringing the lost to the saving knowledge of Christ. It helps students hear the call to world evangelisation and discover their place of maximum participation, at home or abroad.",
   },
   {
     title: "Academic and Vocational Excellence",
+    summary: "Students are guided to steward their skills and studies for God's glory in every sphere.",
     body: "NIFES provides educational and career guidance and challenges students to steward their personal skills and vocational opportunities for God's glory — in the school community, at home and in the marketplace.",
   },
   {
     title: "Promotion of Reading Culture",
+    summary: "Evangelical literature is treated as a discipleship tool, alongside conference books and other resources.",
     body: "NIFES treats evangelical literature as a discipleship tool. It produces and distributes material with sound biblical and evangelical principles, and encourages students to read Christian literature, conference books and other resources.",
   },
   {
     title: "Promoting Christian Maturity Through Small Groups",
+    summary: "Discipleship Cell Groups nurture maturity, care and accountability in smaller settings.",
     body: "Jesus invested in a small group of disciples. NIFES believes spiritual growth is nurtured more intentionally in smaller numbers, and uses Discipleship Cell Groups on campuses to encourage maturity, care and accountability.",
   },
 ] as const;
@@ -181,20 +192,14 @@ export const LOCAL_THEMES = [
   },
 ] as const;
 
-export const WEEKLY_RHYTHM = [
-  {
-    title: "Sunday worship service",
-    body: "A gathering for corporate worship, teaching from the Word and fellowship as one body in Christ. The chapter's previous public site listed Sunday fellowship at 2:30 PM.",
-  },
-  {
-    title: "Prayer meeting and Bible study",
-    body: "A midweek rhythm of prayer and study. The chapter's previous public site listed Tuesday prayer meeting and Bible study.",
-  },
-  {
-    title: "Small-group discipleship",
-    body: "Discipleship Cell Groups provide closer care, accountability and study in smaller settings. DCG currently operates at the GK campus.",
-  },
+export const WEEKLY_SCHEDULE = [
+  { day: "Sunday", activity: "Sunday Service", time: "2:30 PM", campuses: "GK & Bosso" },
+  { day: "Tuesday", activity: "Prayer Meeting", time: "7:00 PM", campuses: "GK & Bosso" },
+  { day: "Thursday", activity: "Bible Study", time: "7:00 PM", campuses: "GK & Bosso" },
 ] as const;
+
+export const WEEKLY_SCHEDULE_NOTE =
+  "DCG activities may occasionally affect the Tuesday meeting. Any change will be published as a dated update.";
 
 export const CARDINAL_PROGRAMS = [
   {

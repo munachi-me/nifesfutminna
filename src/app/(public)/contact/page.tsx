@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
 import { SocialLinks } from "@/components/public/SocialLinks";
+import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { prisma } from "@/lib/db/client";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
 import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
@@ -49,7 +50,7 @@ export default async function Contact() {
               <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Find your campus.</h2>
             </div>
             <p className="max-w-sm text-xs leading-5 text-[#6c6570]">
-              The current campus President&apos;s phone appears when one is on file.
+              For a first visit or a campus question, start with the campus President.
             </p>
           </div>
 
@@ -97,6 +98,19 @@ export default async function Contact() {
               );
             })}
           </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-[#111016]/15 py-16 sm:py-20">
+        <Container className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div>
+            <p className="eyebrow">Weekly rhythm</p>
+            <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">When we gather.</h2>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-[#5c5661]">
+              Sunday, Tuesday and Thursday are our regular times together at both campuses.
+            </p>
+          </div>
+          <WeeklySchedule compact />
         </Container>
       </section>
 

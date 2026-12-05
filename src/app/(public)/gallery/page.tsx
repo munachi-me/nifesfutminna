@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
+import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PhotoCard } from "@/components/public/FellowshipMedia";
 import { VideoEmbed } from "@/components/public/VideoEmbed";
 import { SocialIcon, SocialLinks } from "@/components/public/SocialLinks";
-import { FEATURED_VIDEOS, PHOTOS, SOCIAL_POSTS } from "@/content/media";
+import { FEATURED_VIDEOS, PHOTOS } from "@/content/media";
+import { SOCIALS } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -14,7 +16,7 @@ export const metadata = pageMetadata({
 });
 
 export default function Gallery() {
-  const hero = PHOTOS.find((photo) => photo.key === "praise")!;
+  const hero = PHOTOS.find((photo) => photo.key === "worship")!;
 
   return (
     <>
@@ -35,20 +37,28 @@ export default function Gallery() {
               <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Life together.</h2>
             </div>
             <p className="max-w-sm text-xs leading-5 text-[#6c6570]">
-              Photos are from the official NIFES FUTMinna Facebook page. Each image links to its source post.
+              Photos and stills come from the official NIFES FUTMinna channels. Each image links to its source and
+              shows its publication date.
             </p>
           </div>
 
-          <div className="mt-10 flex flex-wrap justify-center gap-4">
-            {PHOTOS.map((photo, index) => (
-              <div
-                key={photo.key}
-                className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.75rem)] xl:w-[calc(25%-0.75rem)]"
-              >
-                <PhotoCard photo={photo} priority={index < 3} />
-              </div>
-            ))}
-          </div>
+          {PHOTOS.length === 0 ? (
+            <EmptyState
+              title="No photos available at the moment."
+              message="New moments from fellowship life will appear here."
+            />
+          ) : (
+            <div className="mt-10 flex flex-wrap justify-center gap-4">
+              {PHOTOS.map((photo, index) => (
+                <div
+                  key={photo.key}
+                  className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.75rem)] xl:w-[calc(25%-0.75rem)]"
+                >
+                  <PhotoCard photo={photo} priority={index < 3} />
+                </div>
+              ))}
+            </div>
+          )}
         </Container>
       </section>
 
@@ -83,10 +93,10 @@ export default function Gallery() {
             <p className="eyebrow">Official channels</p>
             <h2 className="display-tight mt-2 text-3xl text-[#111016]">More from the fellowship.</h2>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-              {SOCIAL_POSTS.map((post) => (
-                <a key={`${post.platform}-${post.href}`} href={post.href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-2 text-sm font-bold text-[#111016] hover:text-[#c2186f]">
-                  <SocialIcon platform={post.platform} className="h-4 w-4 text-[#c2186f]" />
-                  {post.platform} ↗
+              {SOCIALS.map((social) => (
+                <a key={social.key} href={social.href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-2 text-sm font-bold text-[#111016] hover:text-[#c2186f]">
+                  <SocialIcon platform={social.key} className="h-4 w-4 text-[#c2186f]" />
+                  {social.label} ↗
                 </a>
               ))}
             </div>

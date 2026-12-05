@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/public/Container";
+import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
+import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
@@ -140,6 +142,19 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
+      <section className="border-t border-[#111016]/15 py-16 sm:py-20">
+        <Container className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+          <div>
+            <p className="eyebrow">Weekly rhythm</p>
+            <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">When we gather.</h2>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-[#5c5661]">
+              Sunday, Tuesday and Thursday are our regular times together at {campus.key}.
+            </p>
+          </div>
+          <WeeklySchedule compact />
+        </Container>
+      </section>
+
       <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-20">
         <Container>
           <p className="eyebrow">Serving together</p>
@@ -167,9 +182,11 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
             </p>
           </div>
           {council.length === 0 ? (
-            <p className="mt-6 border-t border-[#111016]/15 pt-5 text-sm leading-6 text-[#5c5661]">
-              Leadership records are being updated.
-            </p>
+            <EmptyState
+              compact
+              title="Council details will be shared soon."
+              message="Check back for the people serving this campus."
+            />
           ) : (
             <div className="mt-8 grid gap-x-8 gap-y-5 border-t border-[#111016]/15 pt-6 sm:grid-cols-2 lg:grid-cols-3">
               {council.map((position) => (

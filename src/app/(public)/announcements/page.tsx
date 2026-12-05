@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
+import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
@@ -50,13 +51,11 @@ export default async function PublicAnnouncements() {
       <section className="py-16 sm:py-24">
         <Container>
           {announcements.length === 0 ? (
-            <div className="border-t border-[#111016]/15 pt-6">
-              <p className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">No public announcements right now.</p>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-[#5c5661]">
-                When an authorised leader publishes a public notice, it will appear here.
-              </p>
-              <Link href="/login" className="public-link mt-4 inline-flex text-sm">Member login →</Link>
-            </div>
+            <EmptyState
+              title="No announcements at the moment."
+              message="Check back soon for news and notices from the fellowship."
+              action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
+            />
           ) : (
             <div className="border-t border-[#111016]/15">
               {announcements.map((announcement) => (

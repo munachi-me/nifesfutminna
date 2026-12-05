@@ -11,6 +11,9 @@ const ICONS: Record<string, React.ReactNode> = {
       <circle cx="17.2" cy="6.8" r="1.1" />
     </>
   ),
+  tiktok: (
+    <path d="M14.6 3h3a5.6 5.6 0 0 0 4 4v3.1a8.7 8.7 0 0 1-4-1.2v5.6a6.5 6.5 0 1 1-6.5-6.5c.3 0 .7 0 1 .1v3.2a3.3 3.3 0 1 0 2.3 3.2V3Z" />
+  ),
   youtube: (
     <>
       <rect x="3" y="6" width="18" height="12" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.7" />

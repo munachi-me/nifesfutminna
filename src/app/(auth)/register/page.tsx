@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/Brand";
+import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
+import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 import { registerAction } from "../actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -12,6 +13,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   REGISTRATION_FAILED: "Registration failed. The email may already be in use.",
 };
 
+export const metadata = {
+  title: "Create an account",
+  description: "Join NIFES FUTMinna at Gidan Kwano or Bosso.",
+  robots: { index: false, follow: false },
+};
+
 export default async function Register({
   searchParams,
 }: {
@@ -20,64 +27,85 @@ export default async function Register({
   const { error } = await searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,rgb(59_59_152_/_0.12),transparent_32rem),radial-gradient(circle_at_bottom_right,rgb(233_30_140_/_0.08),transparent_28rem)] px-4 py-12">
-      <div className="w-full max-w-2xl">
-        <Link href="/" className="mx-auto mb-6 flex w-fit items-center gap-3">
-          <BrandMark size={44} />
-          <span>
-            <span className="block font-bold tracking-tight text-slate-900">NIFES FUTMinna</span>
-            <span className="block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500">Join the fellowship</span>
-          </span>
-        </Link>
+    <AuthShell
+      wide
+      eyebrow="Join the fellowship"
+      title="Create your account."
+      intro="Join NIFES FUTMinna at GK or Bosso. General membership starts immediately."
+      footer={
+        <p>
+          Already registered?{" "}
+          <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/login">
+            Log in
+          </Link>
+        </p>
+      }
+    >
+      {error ? <AuthNotice tone="error">{ERROR_MESSAGES[error] ?? "Something went wrong. Please try again."}</AuthNotice> : null}
 
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_30px_80px_-40px_rgb(15_23_42_/_0.45)] sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            General membership activates immediately. No email verification or administrator approval is required.
-          </p>
-
-          {error ? (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              {ERROR_MESSAGES[error] ?? "Something went wrong. Please try again."}
-            </p>
-          ) : null}
-
-          <form action={registerAction} encType="multipart/form-data" className="mt-6 grid gap-4 sm:grid-cols-2">
-            <label className="field-label sm:col-span-2">
-              Full name
-              <input name="name" required className="field" />
-            </label>
-            <label className="field-label">
-              Email
-              <input name="email" type="email" required autoComplete="email" className="field" />
-            </label>
-            <label className="field-label">
-              Password
-              <input name="password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" className="field" />
-            </label>
-            <label className="field-label">
-              Phone
-              <input name="phone" required className="field" />
-            </label>
-            <label className="field-label">
-              Gender
-              <select name="gender" required className="field">
+      <form action={registerAction} className="space-y-8">
+        <fieldset className="space-y-5">
+          <legend className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#b01360]">Your details</legend>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="register-name" className="auth-label">
+                Full name
+              </label>
+              <input id="register-name" name="name" required autoComplete="name" className="auth-input" />
+            </div>
+            <div>
+              <label htmlFor="register-email" className="auth-label">
+                Email
+              </label>
+              <input id="register-email" name="email" type="email" required autoComplete="email" className="auth-input" />
+            </div>
+            <div>
+              <label htmlFor="register-phone" className="auth-label">
+                Phone
+              </label>
+              <input id="register-phone" name="phone" type="tel" inputMode="tel" required autoComplete="tel" className="auth-input" />
+            </div>
+            <div>
+              <label htmlFor="register-gender" className="auth-label">
+                Gender
+              </label>
+              <select id="register-gender" name="gender" required className="auth-input">
                 <option value="">Select</option>
                 <option value="MALE">Male</option>
                 <option value="FEMALE">Female</option>
               </select>
-            </label>
-            <label className="field-label">
-              Campus
-              <select name="campus" required className="field">
+            </div>
+            <div className="sm:col-span-2">
+              <PasswordField
+                name="password"
+                label="Password"
+                autoComplete="new-password"
+                minLength={10}
+                placeholder="At least 10 characters"
+                hint="Use at least 10 characters. A longer passphrase is easier to remember and harder to guess."
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-5">
+          <legend className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#b01360]">Campus and study</legend>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="register-campus" className="auth-label">
+                Campus
+              </label>
+              <select id="register-campus" name="campus" required className="auth-input">
                 <option value="">Select</option>
                 <option value="GK">Gidan Kwano (GK)</option>
                 <option value="BOSSO">Bosso</option>
               </select>
-            </label>
-            <label className="field-label">
-              Academic level
-              <select name="level" required className="field">
+            </div>
+            <div>
+              <label htmlFor="register-level" className="auth-label">
+                Academic level
+              </label>
+              <select id="register-level" name="level" required className="auth-input">
                 <option value="">Select</option>
                 <option value="100">100L</option>
                 <option value="200">200L</option>
@@ -85,34 +113,44 @@ export default async function Register({
                 <option value="400">400L</option>
                 <option value="500">500L</option>
               </select>
-            </label>
-            <label className="field-label">
-              Department
-              <input name="department" required className="field" />
-            </label>
-            <label className="field-label">
-              Location (hostel or lodge)
-              <input name="location" required className="field" />
-            </label>
-            <label className="field-label">
-              Matric number <span className="font-normal text-slate-400">(optional)</span>
-              <input name="matricNumber" className="field" />
-            </label>
-            <label className="field-label">
-              Profile picture <span className="font-normal text-slate-400">(optional, max 5 MB)</span>
-              <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1.5 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand" />
-            </label>
-            <button type="submit" className="btn-primary sm:col-span-2">Create account</button>
-          </form>
+            </div>
+            <div>
+              <label htmlFor="register-department" className="auth-label">
+                Department
+              </label>
+              <input id="register-department" name="department" required className="auth-input" />
+            </div>
+            <div>
+              <label htmlFor="register-location" className="auth-label">
+                Location (hostel or lodge)
+              </label>
+              <input id="register-location" name="location" required className="auth-input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="register-matric" className="auth-label">
+                Matric number <span className="font-medium normal-case tracking-normal text-[#6c6570]">(optional)</span>
+              </label>
+              <input id="register-matric" name="matricNumber" className="auth-input" />
+            </div>
+          </div>
+        </fieldset>
 
-          <p className="mt-5 text-sm text-slate-600">
-            Already registered?{" "}
-            <Link className="font-semibold text-brand hover:text-brand-dark" href="/login">
-              Log in
-            </Link>
-          </p>
-        </div>
-      </div>
-    </main>
+        <fieldset className="space-y-3">
+          <legend className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#b01360]">Profile picture</legend>
+          <label htmlFor="register-photo" className="auth-label">
+            Upload a photo <span className="font-medium normal-case tracking-normal text-[#6c6570]">(optional, max 5 MB)</span>
+          </label>
+          <input
+            id="register-photo"
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
+          />
+        </fieldset>
+
+        <SubmitButton label="Create account" pendingLabel="Creating account…" />
+      </form>
+    </AuthShell>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
+import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { CARDINAL_PROGRAMS } from "@/content/site";
 import { PHOTOS } from "@/content/media";
@@ -57,10 +58,11 @@ export default async function PublicPrograms() {
           </div>
 
           {programs.length === 0 ? (
-            <p className="mt-8 max-w-xl border-t border-[#111016]/15 pt-5 text-sm leading-6 text-[#5c5661]">
-              No public programs are currently published. Members see the full campus, unit, family and DCG calendar
-              after signing in.
-            </p>
+            <EmptyState
+              title="No upcoming programs at the moment."
+              message="New gatherings will be shared here as they are scheduled."
+              action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
+            />
           ) : (
             <div className="mt-8 border-t border-[#111016]/15">
               {programs.map((program) => (
