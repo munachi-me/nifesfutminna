@@ -10,7 +10,8 @@ function value(form: FormData, key: string): string {
 export async function submitServiceRequestAction(form: FormData) {
   const eventRaw = value(form, "eventDateTime");
   const result = await submitServiceRequest({
-    serviceTypeId: value(form, "serviceTypeId") || undefined,
+    serviceName: value(form, "serviceName") || undefined,
+    campusId: value(form, "campusId") || undefined,
     requesterName: value(form, "requesterName"),
     requesterEmail: value(form, "requesterEmail"),
     requesterPhone: value(form, "requesterPhone") || undefined,

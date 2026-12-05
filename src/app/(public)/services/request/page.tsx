@@ -2,6 +2,7 @@ import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
+import { campusCoverage, groupServiceTypes } from "@/modules/services/service-catalog";
 import { submitServiceRequestAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,23 @@ export default async function ServiceRequestPage({
   searchParams: Promise<{ submitted?: string; error?: string }>;
 }) {
   const { submitted, error } = await searchParams;
-  const serviceTypes = await prisma.serviceType.findMany({ where: { isActive: true }, include: { unit: true }, orderBy: { name: "asc" } });
+  const [serviceTypeRows, campuses] = await Promise.all([
+    prisma.serviceType.findMany({
+      where: { isActive: true },
+      include: { unit: { include: { campus: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campus.findMany({ orderBy: { name: "asc" } }),
+  ]);
+  const serviceTypes = groupServiceTypes(serviceTypeRows);
+  const errorMessage =
+    error === "SERVICE_NOT_AVAILABLE_FOR_CAMPUS"
+      ? "That service is not available at the selected campus. Choose another campus or service."
+      : error === "CAMPUS_REQUIRED"
+        ? "Select the campus where the service is needed."
+        : error
+          ? `Could not submit (${error}). Check the required fields and try again.`
+          : null;
 
   return (
     <>
@@ -37,10 +54,8 @@ export default async function ServiceRequestPage({
               <p className="mt-1">The relevant unit and authorised leadership will review it. You will receive updates by email.</p>
             </div>
           ) : null}
-          {error ? (
-            <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-              Could not submit ({error}). Check the required fields and try again.
-            </p>
+          {errorMessage ? (
+            <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{errorMessage}</p>
           ) : null}
 
           <form action={submitServiceRequestAction} className="rounded-3xl border border-[#ded4c4] bg-white p-6 shadow-[0_20px_60px_-40px_rgba(23,22,46,0.35)] sm:p-8">
@@ -48,10 +63,21 @@ export default async function ServiceRequestPage({
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <label className="field-label sm:col-span-2">
                 Service
-                <select name="serviceTypeId" required className="field">
+                <select name="serviceName" required className="field">
                   <option value="">Select service</option>
                   {serviceTypes.map((type) => (
-                    <option key={type.id} value={type.id}>{type.name}{type.unit ? ` — ${type.unit.name}` : ""}</option>
+                    <option key={type.name} value={type.name}>
+                      {type.name} — {campusCoverage(type.campuses)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field-label sm:col-span-2">
+                Campus
+                <select name="campusId" required className="field">
+                  <option value="">Select campus</option>
+                  {campuses.map((campus) => (
+                    <option key={campus.id} value={campus.id}>{campus.name}</option>
                   ))}
                 </select>
               </label>

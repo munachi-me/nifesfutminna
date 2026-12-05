@@ -75,10 +75,19 @@ describe("public website content", () => {
     }
   });
 
+  it("uses only 2026 photos from official channels", () => {
+    for (const photo of PHOTOS) {
+      expect(photo.publishedAt >= "2026-01-01").toBe(true);
+    }
+    expect(PHOTOS.some((photo) => photo.publishedAt >= "2026-11-01")).toBe(true);
+    expect(PHOTOS.find((photo) => photo.key === "leadership")?.publishedAt).toBe("2026-11-30");
+    expect(PHOTOS.find((photo) => photo.key === "outreach")?.publishedAt).toBe("2026-06-30");
+  });
+
   it("uses a recent official hero image", () => {
     expect(HERO_PHOTO.key).toBe("worship");
     expect(HERO_PHOTO.platform).toBe("YouTube");
-    expect(HERO_PHOTO.publishedAt).toBe("2026-12-03");
+    expect(HERO_PHOTO.publishedAt).toBe("2026-05-26");
     expect(HERO_PHOTO.sourceUrl).toContain("youtube.com/watch");
   });
 });

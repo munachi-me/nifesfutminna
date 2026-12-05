@@ -101,3 +101,17 @@ test("mobile navigation exposes the public pages", async ({ page }) => {
   await page.getByLabel("Open navigation menu").click();
   await expect(page.getByRole("link", { name: "Campuses", exact: true })).toBeVisible();
 });
+
+test("service catalogue lists each service once", async ({ page }) => {
+  await page.goto("/services");
+  const serviceHeadings = await page.locator("article h3").allTextContents();
+  expect(serviceHeadings).toHaveLength(5);
+  expect(new Set(serviceHeadings).size).toBe(5);
+
+  await page.goto("/services/request");
+  const serviceOptions = await page.locator('select[name="serviceName"] option').allTextContents();
+  const services = serviceOptions.slice(1);
+  expect(services).toHaveLength(5);
+  expect(new Set(services).size).toBe(5);
+  await expect(page.locator('select[name="campusId"]')).toBeVisible();
+});

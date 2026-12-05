@@ -5,6 +5,7 @@ import { PageHero } from "@/components/public/PageHero";
 import { PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
+import { campusCoverage, groupServiceTypes } from "@/modules/services/service-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,13 @@ const STEPS = [
 ] as const;
 
 export default async function Services() {
-  const serviceTypes = await prisma.serviceType.findMany({
-    where: { isActive: true },
-    include: { unit: true },
-    orderBy: { name: "asc" },
-  });
+  const serviceTypes = groupServiceTypes(
+    await prisma.serviceType.findMany({
+      where: { isActive: true },
+      include: { unit: { include: { campus: true } } },
+      orderBy: { name: "asc" },
+    }),
+  );
   const photo = PHOTOS.find((item) => item.key === "community")!;
 
   return (
@@ -52,8 +55,8 @@ export default async function Services() {
           ) : (
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {serviceTypes.map((type) => (
-                <article key={type.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] p-6">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{type.unit ? `${type.unit.name} unit` : "Fellowship-wide"}</p>
+                <article key={type.name} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] p-6">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{campusCoverage(type.campuses)} campus</p>
                   <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{type.name}</h3>
                   <p className="mt-2 text-sm leading-6 text-[#5c5661]">{type.description ?? "Available on request."}</p>
                 </article>

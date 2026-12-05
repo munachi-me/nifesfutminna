@@ -6,6 +6,8 @@ import { canTransitionServiceStatus, type ServiceStatus } from "./service-reques
 
 export interface ServiceRequestInput {
   serviceTypeId?: string;
+  serviceName?: string;
+  campusId?: string;
   requesterName: string;
   requesterEmail: string;
   requesterPhone?: string;
@@ -32,6 +34,20 @@ export async function submitServiceRequest(input: ServiceRequestInput) {
     ? await prisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, include: { unit: true } })
     : null;
   if (input.serviceTypeId && !serviceType) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
+
+  if (!serviceType && input.serviceName) {
+    if (!input.campusId) return { ok: false as const, reason: "CAMPUS_REQUIRED" };
+    serviceType = await prisma.serviceType.findFirst({
+      where: {
+        name: input.serviceName.trim(),
+        isActive: true,
+        unit: { campusId: input.campusId },
+      },
+      include: { unit: true },
+    });
+    if (!serviceType) return { ok: false as const, reason: "SERVICE_NOT_AVAILABLE_FOR_CAMPUS" };
+  }
+
   if (!serviceType) {
     serviceType = await prisma.serviceType.findFirst({ where: { isActive: true }, include: { unit: true } });
   }
