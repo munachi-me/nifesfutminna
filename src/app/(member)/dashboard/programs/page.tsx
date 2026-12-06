@@ -68,6 +68,12 @@ export default async function MemberPrograms({
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--app-text-muted)]">
               <span>{program.visibility === "PUBLIC" ? "Public" : "Members"}</span>
               {program.capacity != null ? <span>{program._count.registrations}/{program.capacity} registered</span> : null}
+              <a
+                href={`/api/programs/${program.id}/calendar`}
+                className="font-semibold text-[var(--app-link)] hover:underline"
+              >
+                Add to calendar
+              </a>
               {program.requiresRegistration ? (
                 program.registrations.length > 0 ? (
                   <span className="text-green-700">Registered</span>

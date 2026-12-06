@@ -34,6 +34,7 @@ export function memberNavigation(): DashboardNavGroup[] {
         { label: "Overview", href: "/dashboard", icon: "overview" },
         { label: "Programs", href: "/dashboard/programs", icon: "programs" },
         { label: "Announcements", href: "/dashboard/announcements", icon: "announcements" },
+        { label: "My certificates", href: "/dashboard/certificates", icon: "programs" },
       ],
     },
     {
@@ -94,6 +95,7 @@ export async function buildAdminNavigation(actor: Actor) {
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
             { label: "Units", href: "/admin/units", icon: "units" as const },
             { label: "Families", href: "/admin/families", icon: "families" as const },
+            { label: "Cohort promotion", href: "/admin/cohorts", icon: "families" as const },
             { label: "DCG", href: "/admin/dcg", icon: "dcg" as const },
           ],
         },
@@ -103,6 +105,8 @@ export async function buildAdminNavigation(actor: Actor) {
             { label: "Programs", href: "/admin/programs", icon: "programs" as const },
             { label: "Announcements", href: "/admin/announcements", icon: "announcements" as const },
             { label: "Attendance", href: "/admin/attendance", icon: "attendance" as const },
+            { label: "Attendance follow-up", href: "/admin/attendance/follow-up", icon: "attendance" as const },
+            { label: "Training records", href: "/admin/training", icon: "programs" as const },
             { label: "Service requests", href: "/admin/services", icon: "services" as const, badge: servicePending },
             { label: "Files & media", href: "/admin/system/storage", icon: "files" as const },
           ],
@@ -222,6 +226,9 @@ export async function buildAdminNavigation(actor: Actor) {
     ...(hasPermissionAssignment(actor, FAMILY_PERMISSIONS)
       ? [{ label: "Families", href: "/admin/families", icon: "families" as const }]
       : []),
+    ...(hasPermissionAssignment(actor, ["members:manage", "families:reassign"])
+      ? [{ label: "Cohort promotion", href: "/admin/cohorts", icon: "families" as const }]
+      : []),
     ...(hasPermissionAssignment(actor, ["dcg:manage"])
       ? [{ label: "DCG", href: "/admin/dcg", icon: "dcg" as const }]
       : []),
@@ -238,7 +245,13 @@ export async function buildAdminNavigation(actor: Actor) {
       ? [{ label: "Announcements", href: "/admin/announcements", icon: "announcements" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ATTENDANCE_PERMISSIONS)
-      ? [{ label: "Attendance", href: "/admin/attendance", icon: "attendance" as const }]
+      ? [
+          { label: "Attendance", href: "/admin/attendance", icon: "attendance" as const },
+          { label: "Attendance follow-up", href: "/admin/attendance/follow-up", icon: "attendance" as const },
+        ]
+      : []),
+    ...(hasPermissionAssignment(actor, ["members:manage"])
+      ? [{ label: "Training records", href: "/admin/training", icon: "programs" as const }]
       : []),
     ...(hasPermissionAssignment(actor, SERVICE_PERMISSIONS)
       ? [{ label: "Services", href: "/admin/services", icon: "services" as const, badge: servicePending }]

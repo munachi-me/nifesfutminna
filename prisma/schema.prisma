@@ -73,6 +73,9 @@ model User {
   attendanceCorrections    AttendanceCorrection[]        @relation("CorrectionActor")
   attendanceAttempts       AttendanceCheckInAttempt[]
   programRegistrations     ProgramRegistration[]
+  programReminders         ProgramReminder[]
+  trainingCompletions      TrainingCompletion[]          @relation("TrainingCompletionUser")
+  trainingIssued           TrainingCompletion[]          @relation("TrainingCompletionIssuer")
   notifications            Notification[]
   notificationPreference   NotificationPreference?
   auditEntries             AuditLog[]
@@ -650,6 +653,8 @@ model Program {
   family             CampusFamily?         @relation(fields: [familyId], references: [id])
   dcgGroup           DcgGroup?             @relation(fields: [dcgGroupId], references: [id])
   registrations      ProgramRegistration[]
+  reminders          ProgramReminder[]
+  trainingCompletions TrainingCompletion[]
   attendanceSessions AttendanceSession[]
   files              StoredFile[]
   announcement       Announcement?
@@ -667,6 +672,38 @@ model ProgramRegistration {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([programId, userId])
+}
+
+model ProgramReminder {
+  id        String   @id @default(cuid())
+  programId String
+  userId    String
+  kind      String // 24H | 2H
+  sentAt    DateTime @default(now())
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, userId, kind])
+  @@index([userId, sentAt])
+}
+
+model TrainingCompletion {
+  id              String   @id @default(cuid())
+  userId          String
+  programId       String?
+  title           String
+  completedAt     DateTime @default(now())
+  certificateCode String   @unique
+  notes           String?
+  issuedById      String?
+  createdAt       DateTime @default(now())
+
+  user     User     @relation("TrainingCompletionUser", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy User?    @relation("TrainingCompletionIssuer", fields: [issuedById], references: [id])
+  program  Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
+
+  @@index([userId, completedAt])
+  @@index([programId])
 }
 
 enum AnnouncementAudience {

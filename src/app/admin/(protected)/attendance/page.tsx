@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -45,7 +46,12 @@ export default async function AdminAttendance({
         eyebrow="Operations"
         title="Attendance"
         description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited."
-        actions={<ExportLinks type="attendance" params={{ program }} />}
+        actions={
+          <div className="flex items-center gap-4">
+            <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href="/admin/attendance/follow-up">Follow-up</Link>
+            <ExportLinks type="attendance" params={{ program }} />
+          </div>
+        }
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
