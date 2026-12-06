@@ -11,7 +11,7 @@ export default async function MemberPrograms({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { error } = await searchParams;
+  const { registered, error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -54,17 +54,18 @@ export default async function MemberPrograms({
         title="Gather, grow and serve"
         description="Campus, unit, family and DCG programs available to you."
       />
+      {registered === "1" ? <Notice tone="success">You’re registered. We’ll see you there.</Notice> : null}
       {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}
       <div className="space-y-3">
         {programs.length === 0 ? <EmptyState message="No upcoming programs for you yet." /> : programs.map((program) => (
           <Card key={program.id} title={program.title}>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[var(--app-text-muted)]">
               {program.scope.toLowerCase()} · {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"} ·{" "}
-              {program.startsAt.toISOString().slice(0, 16).replace("T", " ")}
+              {program.startsAt.toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT
               {program.venue ? ` · ${program.venue}` : ""}
             </p>
-            {program.description ? <p className="mt-1 line-clamp-3 text-sm text-slate-700">{richTextToPlainText(program.description, 320)}</p> : null}
-            <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
+            {program.description ? <p className="mt-1 line-clamp-3 text-sm text-[var(--app-text-secondary)]">{richTextToPlainText(program.description, 320)}</p> : null}
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--app-text-muted)]">
               <span>{program.visibility === "PUBLIC" ? "Public" : "Members"}</span>
               {program.capacity != null ? <span>{program._count.registrations}/{program.capacity} registered</span> : null}
               {program.requiresRegistration ? (

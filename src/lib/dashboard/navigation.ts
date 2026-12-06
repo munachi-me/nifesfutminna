@@ -185,7 +185,19 @@ export async function buildAdminNavigation(actor: Actor) {
         })
       : Promise.resolve(0),
     hasPermissionAssignment(actor, SERVICE_PERMISSIONS)
-      ? prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })
+      ? prisma.serviceRequest.count({
+          where: {
+            status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+            ...(system
+              ? {}
+              : {
+                  OR: [
+                    ...(unitIds.length ? [{ assignedUnitId: { in: unitIds } }] : []),
+                    ...(campusIds.length ? [{ serviceType: { unit: { campusId: { in: campusIds } } } }] : []),
+                  ],
+                }),
+          },
+        })
       : Promise.resolve(0),
     hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system
       ? prisma.accountDeletionRequest.count({

@@ -84,6 +84,20 @@ export function DashboardShell({
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     try {
       setCollapsed(localStorage.getItem("nifes-sidebar-collapsed") === "true");
     } catch {
@@ -131,6 +145,8 @@ export function DashboardShell({
       ) : null}
 
       <aside
+        id="app-navigation"
+        aria-label={`${areaLabel} menu`}
         className={`app-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r transition-[transform,width] duration-200 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "lg:w-[76px]" : "lg:w-72"}`}
@@ -250,6 +266,8 @@ export function DashboardShell({
               onClick={() => setMobileOpen(true)}
               className="app-icon-button lg:hidden"
               aria-label="Open navigation"
+              aria-controls="app-navigation"
+              aria-expanded={mobileOpen}
             >
               <Icon name="menu" />
             </button>

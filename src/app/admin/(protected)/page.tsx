@@ -10,6 +10,35 @@ import {
   unitIdsFor,
 } from "@/lib/rbac/authorize";
 
+function OverviewMetric({
+  label,
+  value,
+  hint,
+  href,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  href?: string;
+}) {
+  const content = (
+    <>
+      <p className="text-xs font-semibold text-[var(--app-text-muted)]">{label}</p>
+      <p className="mt-2 text-2xl font-bold tracking-tight text-[var(--app-text)]">{value}</p>
+      <p className="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">{hint}</p>
+      {href ? <span className="absolute right-4 top-4 text-sm text-[var(--app-text-subtle)]" aria-hidden>↗</span> : null}
+    </>
+  );
+  const className = "surface-card relative block rounded-2xl px-4 py-4 transition sm:px-5";
+  return href ? (
+    <Link href={href} className={`${className} hover:-translate-y-0.5 hover:border-[var(--app-brand-solid)]/30 hover:shadow-md`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+}
+
 const CAMPUS_ADMIN_PERMISSIONS = [
   "members:read",
   "members:read.contact",
@@ -42,6 +71,7 @@ export default async function AdminOverview() {
   const canServices = hasPermissionAssignment(actor, ["services:manage", "services:review"]);
   const canDeletion = hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system;
   const canAudit = hasPermissionAssignment(actor, ["audit:read"]);
+  const canReviewApplications = hasPermissionAssignment(actor, ["units:membership.decide", "families:membership.decide"]);
 
   const [campuses, unitApplications, familyApplications, serviceRequests, deletionRequests, recentAudit, upcomingPrograms] = await Promise.all([
     prisma.campus.findMany({
@@ -138,8 +168,6 @@ export default async function AdminOverview() {
       })
     : [];
 
-  const pendingTotal = unitApplications + familyApplications + serviceRequests + deletionRequests;
-
   const systemStats = system
     ? await Promise.all([
         prisma.user.count({ where: { status: "ACTIVE" } }),
@@ -148,6 +176,24 @@ export default async function AdminOverview() {
         prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
       ])
     : null;
+
+  const overviewMetrics = [
+    ...(canReviewApplications
+      ? [{ label: "Membership applications", value: unitApplications + familyApplications, hint: "Waiting for your review", href: "/admin/applications" }]
+      : []),
+    ...(canServices
+      ? [{ label: "Service requests", value: serviceRequests, hint: "Open in your scope", href: "/admin/services" }]
+      : []),
+    ...(canDeletion
+      ? [{ label: "Deletion reviews", value: deletionRequests, hint: "Awaiting a decision", href: "/admin/account-deletion-requests" }]
+      : []),
+    {
+      label: "Upcoming programs",
+      value: upcomingPrograms,
+      hint: "Published in your scope",
+      href: hasPermissionAssignment(actor, ["programs:manage", "programs:approve"]) ? "/admin/programs" : undefined,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -187,7 +233,7 @@ export default async function AdminOverview() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"]) ? (
+            {canReviewApplications ? (
               <Link href="/admin/applications" className="btn-primary">Review applications</Link>
             ) : null}
             <Link href="/admin/settings" className="btn-secondary">Settings</Link>
@@ -221,50 +267,48 @@ export default async function AdminOverview() {
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Pending applications" value={unitApplications + familyApplications} hint="Unit and family requests" />
-        <Stat label="Open service requests" value={serviceRequests} hint={canServices ? "Within your scope" : "Not in your scope"} />
-        <Stat label="Deletion requests" value={deletionRequests} hint={canDeletion ? "Awaiting review" : "Restricted"} />
-        <Stat label="Upcoming programs" value={upcomingPrograms} hint="Published in your scope" />
+        {overviewMetrics.map((metric) => (
+          <OverviewMetric key={metric.label} {...metric} />
+        ))}
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-5">
-          <Card
-            title="Your campuses"
-            description="Restricted member records stay within their campus."
-          >
-            {campuses.length === 0 ? (
-              <EmptyState message="No campus administration scope is assigned to you." />
-            ) : (
+          {campuses.length > 0 ? (
+            <Card title="Your campuses" description="Restricted member records stay within their campus.">
               <div className="grid gap-3 sm:grid-cols-2">
                 {campuses.map((campus) => (
                   <Link
                     key={campus.id}
                     href={`/admin/campus/${campus.key.toLowerCase()}`}
-                    className="rounded-2xl border border-slate-200 p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]"
+                    className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition hover:border-[var(--app-brand-solid)]/40 hover:bg-[var(--app-brand-soft)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">{campus.name}</p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
+                        <p className="mt-1 text-xs text-[var(--app-text-muted)]">
                           {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families
                         </p>
                       </div>
-                      <span className="text-slate-400" aria-hidden>→</span>
+                      <span className="text-[var(--app-text-subtle)]" aria-hidden>→</span>
                     </div>
                   </Link>
                 ))}
               </div>
-            )}
-          </Card>
+            </Card>
+          ) : null}
+
+          {campuses.length === 0 && scopedUnits.length === 0 && scopedFamilies.length === 0 ? (
+            <Card title="Administrative scope"><EmptyState message="No campus, unit or family assignments are available in this workspace." /></Card>
+          ) : null}
 
           {scopedUnits.length > 0 ? (
             <Card title="Units you administer" description="Only your assigned units are listed.">
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-[var(--app-border)]">
                 {scopedUnits.map((unit) => (
                   <li key={unit.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
                     <Link href={`/admin/units/${unit.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">{unit.name}</Link>
-                    <span className="text-xs text-slate-500">{unit.campus.key} · {unit._count.memberships} members · {unit._count.applications} applications</span>
+                    <span className="text-xs text-[var(--app-text-muted)]">{unit.campus.key} · {unit._count.memberships} members · {unit._count.applications} applications</span>
                   </li>
                 ))}
               </ul>
@@ -273,13 +317,13 @@ export default async function AdminOverview() {
 
           {scopedFamilies.length > 0 ? (
             <Card title="Families you administer" description="Family Heads manage only their own family.">
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-[var(--app-border)]">
                 {scopedFamilies.map((family) => (
                   <li key={family.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
                     <Link href={`/admin/families/${family.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                       {family.identity.name} ({family.identity.level}L)
                     </Link>
-                    <span className="text-xs text-slate-500">{family.campus.key} · {family._count.memberships} members · {family._count.applications} applications</span>
+                    <span className="text-xs text-[var(--app-text-muted)]">{family.campus.key} · {family._count.memberships} members · {family._count.applications} applications</span>
                   </li>
                 ))}
               </ul>
@@ -291,11 +335,11 @@ export default async function AdminOverview() {
               {recentAudit.length === 0 ? (
                 <EmptyState message="No recent activity in your scope." />
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-[var(--app-border)]">
                   {recentAudit.map((entry) => (
                     <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-sm">
-                      <span className="text-slate-700">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</span>
-                      <span className="text-xs text-slate-500">{entry.actor?.name ?? "System"} · {entry.createdAt.toLocaleDateString("en-NG")}</span>
+                      <span className="text-[var(--app-text-secondary)]">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</span>
+                      <span className="text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? "System"} · {entry.createdAt.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos" })}</span>
                     </li>
                   ))}
                 </ul>
@@ -305,27 +349,6 @@ export default async function AdminOverview() {
         </div>
 
         <aside className="space-y-5">
-          <Card title="Pending work" description={pendingTotal ? "Items that need a decision." : "Nothing is waiting on you."}>
-            <div className="space-y-2">
-              {unitApplications + familyApplications > 0 && hasPermissionAssignment(actor, ["units:membership.decide", "families:membership.decide"]) ? (
-                <Link href="/admin/applications" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
-                  Membership applications <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{unitApplications + familyApplications}</span>
-                </Link>
-              ) : null}
-              {serviceRequests > 0 ? (
-                <Link href="/admin/services" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
-                  Service requests <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{serviceRequests}</span>
-                </Link>
-              ) : null}
-              {deletionRequests > 0 ? (
-                <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
-                  Account deletion requests <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{deletionRequests}</span>
-                </Link>
-              ) : null}
-              {pendingTotal === 0 ? <p className="text-sm text-slate-500">No pending items in your scope.</p> : null}
-            </div>
-          </Card>
-
           <Card title="Quick actions">
             <div className="grid gap-2">
               {hasPermissionAssignment(actor, ["announcements:manage"]) ? <Link href="/admin/announcements" className="btn-secondary justify-start">Publish an announcement</Link> : null}
@@ -336,7 +359,7 @@ export default async function AdminOverview() {
           </Card>
 
           <Card title="Scope reminder">
-            <p className="text-sm leading-6 text-slate-600">
+            <p className="text-sm leading-6 text-[var(--app-text-muted)]">
               Campus, unit and family access is checked for every action. A title identifies your role; it does not grant access by itself.
             </p>
           </Card>
