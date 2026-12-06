@@ -43,11 +43,18 @@ describe("bulk cleanup filters", () => {
   it("normalises campus keys and accepts an empty filter set", () => {
     expect(parseBulkCleanupFilters({ campusKey: " gk " })).toEqual({
       ok: true,
-      filters: { campusKey: "GK", campusId: null, from: null, to: null },
+      filters: { campusKey: "GK", campusId: null, from: null, to: null, auditIds: [] },
     });
     expect(parseBulkCleanupFilters({})).toEqual({
       ok: true,
-      filters: { campusKey: null, campusId: null, from: null, to: null },
+      filters: { campusKey: null, campusId: null, from: null, to: null, auditIds: [] },
+    });
+  });
+
+  it("normalises and de-duplicates selected audit IDs", () => {
+    expect(parseBulkCleanupFilters({ auditIds: [" a ", "a", "", "b"] })).toEqual({
+      ok: true,
+      filters: { campusKey: null, campusId: null, from: null, to: null, auditIds: ["a", "b"] },
     });
   });
 

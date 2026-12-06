@@ -737,7 +737,19 @@ async function quickCleanup(
 export async function clearAuditLogsAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
-  await quickCleanup(actor, "auditLogs", form, "/admin/audit");
+  const result = await performBulkCleanup(actor, {
+    datasets: ["auditLogs"],
+    filters: {
+      from: value(form, "from"),
+      to: value(form, "to"),
+      auditIds: form.getAll("auditId").map((item) => String(item)),
+    },
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  });
+  revalidatePath("/admin/audit");
+  if (!result.ok) redirect(`/admin/audit?clearError=${result.reason}`);
+  redirect(`/admin/audit?cleared=1&deleted=${result.deleted.auditLogs}`);
 }
 
 export async function clearEmailRecordsAction(form: FormData) {

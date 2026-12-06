@@ -52,19 +52,30 @@ export default async function NotificationHistoryPage({
         <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
       </div>
       {canPurge(actor) ? (
-        <Card title="Clear notification records" description="Super Administrator only. This permanently removes every in-app notification for every member.">
-          <form action={clearNotificationsAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <details className="surface-card rounded-2xl p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="text-sm font-semibold text-[var(--app-text)]">Clear notification records</span>
+              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
+                Super Administrator only. Permanently removes every in-app notification for every member.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+              Destructive
+            </span>
+          </summary>
+          <form action={clearNotificationsAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <label className="field-label">
               Reason
               <input name="reason" required placeholder="Why are notifications being cleared?" className="field" />
             </label>
             <label className="field-label">
-              Type {BULK_CLEANUP_CONFIRMATION} to confirm
+              Type {BULK_CLEANUP_CONFIRMATION}
               <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
             </label>
             <PendingButton label="Clear all notifications" pendingLabel="Clearing…" variant="danger" />
           </form>
-        </Card>
+        </details>
       ) : null}
       <form action="/admin/system/notifications" className="surface-card rounded-2xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">

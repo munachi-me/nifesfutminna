@@ -12,6 +12,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   LEVEL_REQUIRED: "Select your academic level.",
   CAMPUS_REQUIRED: "Select your campus.",
   REGISTRATION_FAILED: "Registration failed. The email may already be in use.",
+  PHOTO_REQUIRED: "Upload a profile picture. It is required before you can join.",
+  PHOTO_INVALID: "That profile picture is not valid. Use a JPG, PNG or WebP image under 5 MB.",
 };
 
 export const metadata = {
@@ -33,7 +35,7 @@ export default async function Register({
       wide
       eyebrow="Join the fellowship"
       title="Create your account."
-      intro="Join NIFES FUTMinna at GK or Bosso. General membership starts immediately."
+      intro="Join NIFES FUTMinna at GK or Bosso. Create your account, then verify your email with the 6-digit code we send you."
       footer={
         <p>
           Already registered?{" "}
@@ -140,18 +142,25 @@ export default async function Register({
         <fieldset className="space-y-3">
           <legend className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#b01360]">Profile picture</legend>
           <label htmlFor="register-photo" className="auth-label">
-            Upload a photo <span className="font-medium normal-case tracking-normal text-[#6c6570]">(optional, max 5 MB)</span>
+            Upload a photo <span className="font-medium normal-case tracking-normal text-[#6c6570]">(required, max 5 MB)</span>
           </label>
           <input
             id="register-photo"
             name="photo"
             type="file"
             accept="image/jpeg,image/png,image/webp"
+            required
             className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
           />
+          <p className="text-xs leading-5 text-[#6c6570]">
+            A clear face photo is required. It helps unit and family leaders recognise you. JPG, PNG or WebP only; maximum 5 MB.
+          </p>
         </fieldset>
 
         <SubmitButton label="Create account" pendingLabel="Creating account…" />
+        <p className="text-xs leading-5 text-[#6c6570]">
+          After creating your account, check your inbox for a 6-digit verification code. If you do not see it, check your spam or promotions folder.
+        </p>
       </form>
     </AuthShell>
   );

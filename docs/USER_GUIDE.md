@@ -2,7 +2,7 @@
 
 ## Register
 
-Provide your name, email, password, phone, gender, campus (GK or Bosso), department, academic level and location. Matric number is optional. Your general membership is active immediately; no administrator approval or email verification is required.
+Provide your name, email, password, phone, gender, campus (GK or Bosso), department, academic level and location. Matric number is optional. A profile photo is required. Your general membership is active immediately and no administrator approval is required. Before the member dashboard opens, enter the 6-digit verification code sent to your email. If you do not see the email, check your spam or promotions folder, then request a new code from `/verify-email`.
 
 ## Light and dark mode
 
@@ -20,7 +20,7 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 
 ## Profile, settings and security
 
-Update your name, phone, department, academic level, location and profile photo under `/settings`. Your email and campus are managed separately. Changing your academic level does not move you to another family automatically; family reassignment requires an authorized administrator.
+Update your name, phone, department, academic level, location and profile photo under `/settings`. A profile photo is required before the member dashboard opens; existing members without one are sent to `/complete-profile` after signing in. Your email and campus are managed separately. Changing your academic level does not move you to another family automatically; family reassignment requires an authorized administrator.
 
 Choose in-app and email notification preferences under Settings. Essential account and security notices are always delivered. Change your password and review active sessions under Settings → Security. Forgot-password sends a single-use, time-limited link.
 

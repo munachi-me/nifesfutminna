@@ -30,6 +30,7 @@ export type BulkCleanupFilterInput = {
   campusKey?: string | null;
   from?: string | null;
   to?: string | null;
+  auditIds?: readonly string[] | null;
 };
 
 export type BulkCleanupFilters = {
@@ -37,6 +38,7 @@ export type BulkCleanupFilters = {
   campusId: string | null;
   from: Date | null;
   to: Date | null;
+  auditIds: string[];
 };
 
 export type BulkCleanupCounts = Record<BulkCleanupDataset, number>;
@@ -98,6 +100,7 @@ export function parseBulkCleanupFilters(
       campusId: null,
       from,
       to,
+      auditIds: [...new Set((input.auditIds ?? []).map((id) => id.trim()).filter(Boolean))],
     },
   };
 }
@@ -156,6 +159,7 @@ function buildSessionWhere(filters: BulkCleanupFilters): Prisma.SessionWhereInpu
 }
 
 function buildAuditWhere(filters: BulkCleanupFilters): Prisma.AuditLogWhereInput {
+  if (filters.auditIds.length > 0) return { id: { in: filters.auditIds } };
   return {
     ...dateOnly(filters),
     ...(filters.campusId ? { actor: { campusId: filters.campusId } } : {}),

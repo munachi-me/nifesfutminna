@@ -10,8 +10,8 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 
 ## Membership
 
-- General membership activates automatically on registration. No administrator approval and no email verification.
-- Registration collects full name, email, password, phone, gender, campus, department, academic level, location and an optional profile photo.
+- General membership activates automatically on registration. No administrator approval is required. New accounts must enter a 6-digit email verification code before opening the member dashboard; accounts created before this rule was introduced are grandfathered.
+- Registration collects full name, email, password, phone, gender, campus, department, academic level, location and a required profile photo.
 - Matric number is optional.
 - Members can belong to multiple units. Unit membership requires Unit Head approval.
 - Members belong to the family for their cohort. Family membership requires Family Head approval.

@@ -32,7 +32,9 @@ Dates use each record's `createdAt`, not an event date. The action also re-check
 
 `Select every data set` applies all of the above. The exact confirmation phrase is `DELETE SELECTED DATA`. A reason is mandatory.
 
-Each data-set row links to the delete form with that data set preselected. The audit log, email history and notification history pages also provide focused clear buttons for their own records. These use the same server-side `canPurge` check, reason and confirmation phrase.
+Each data-set row links to the delete form with that data set preselected. The audit log, email history and notification history pages also provide focused, collapsible clear actions for their own records. These use the same server-side `canPurge` check, reason and confirmation phrase.
+
+On the audit page, the Super Administrator can check individual entries, select every entry on the current page, or enter a `From`/`Until` range. Checked rows take precedence over the date range; with no checked rows and no dates, every audit entry is removed. Selected-entry deletion is server-side and audited like the bulk cleanup page.
 
 ## Safety behaviour
 

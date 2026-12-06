@@ -29,6 +29,8 @@ npm run build
 | Report export authorization and system-only datasets | `tests/unit/report-permissions.test.ts` |
 | Account-deletion asset selection and organisational file retention | `tests/unit/asset-cleanup.test.ts` |
 | Bulk cleanup filters, data-set list, confirmation, reason and authorization guards | `tests/unit/bulk-cleanup.test.ts` |
+| Verification code email content, styled HTML, spam guidance, reset link and 100 KB size guard | `tests/unit/email-templates.test.ts` |
+| Required profile-photo upload on registration and the `/complete-profile` gate | browser coverage in `tests/e2e/public-site.spec.ts` |
 
 ## Integration verification
 
@@ -47,6 +49,10 @@ The Super Administrator write suite proves that audited actions and operational 
 The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
 
 The announcement delegation suite appoints a Unit announcement executive, proves they can delete only their own unit's announcement, revokes the appointment, proves removal from the unit ends the derived access, and covers the equivalent Family appointment.
+
+The email verification suite creates unverified users, generates a Better Auth email OTP, verifies the account with the valid code, and proves a wrong code leaves `emailVerified` false.
+
+The member-photo suite proves unauthenticated requests are rejected, shared-unit and shared-family members are allowed, and an unrelated member receives `403`. The bulk cleanup suite also proves that selecting one audit entry deletes only that entry and leaves the others intact.
 
 ## Browser and responsive coverage
 
@@ -67,3 +73,4 @@ Every access rule has a negative case: cross-campus reads, unit head on another 
 - Cloudinary upload is validated by unit tests; a live upload should be checked once credentials are configured.
 - Report rendering and authorization are covered in unit tests; the database query smoke check is manual with `generateExport` against the configured PostgreSQL database.
 - Gmail delivery retries are bounded and recorded in `EmailDeliveryRecord`; a real Gmail App Password is required for end-to-end delivery.
+- The verification-code integration test exercises the Better Auth OTP store and verification endpoint without a live Gmail send. A real registration-to-verification journey still needs SMTP credentials.

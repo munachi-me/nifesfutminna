@@ -19,6 +19,7 @@ export default async function MemberLayout({ children }: { children: React.React
       select: {
         name: true,
         email: true,
+        emailVerified: true,
         photoFileId: true,
         campus: { select: { name: true } },
       },
@@ -26,6 +27,8 @@ export default async function MemberLayout({ children }: { children: React.React
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
   ]);
   if (!user) redirect("/login");
+  if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
+  if (!user.photoFileId) redirect("/complete-profile");
 
   const showAdmin = hasAdministrativeAssignment(actor);
 

@@ -13,7 +13,7 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 | Two campuses only, one database | `Campus`, `prisma/seed.ts` |
 | Campus-scoped and resource-scoped authorization | `src/lib/rbac/authorize.ts`, `src/lib/rbac/permissions.ts` |
 | Designations separate from permissions | `Tag`, `UserTag`, `src/lib/rbac/designations.ts` |
-| Automatic general membership, no email verification or approval | `src/modules/registration/registration.service.ts`, `User.status` default `ACTIVE` |
+| Automatic general membership, email verification gate, no administrator approval | `src/modules/registration/registration.service.ts`, `src/lib/auth/auth.ts`, `User.status` default `ACTIVE`, `User.emailVerified` |
 | Unit and family applications with head approval | `membership.service.ts`, `UnitMembershipApplication`, `FamilyMembershipApplication` |
 | Five cohort families with separate campus groups | `FamilyIdentity`, `CampusFamily`, seed |
 | Nine units per campus, TLH alias, Cord designations | `Unit`, `src/lib/rbac/designations.ts`, seed |

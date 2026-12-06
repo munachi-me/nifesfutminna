@@ -36,10 +36,12 @@ src/modules/notifications/
 
 ## Behaviour
 
-- Registration does not require email verification.
+- Registration sends a single-use 6-digit email verification code. The code expires after 10 minutes and is stored hashed by Better Auth. The member dashboard stays closed until verification succeeds. Password reset remains a link-based flow.
 - Notification audiences respect campus, unit, family and permission restrictions.
 - Delivery failures are recorded with a safe error message; credentials and full message bodies are not logged.
 - Gmail sending limits and deliverability limitations apply. High-volume announcements should be batched or deferred.
+- Templates share the inline-styled layout in `src/modules/notifications/templates/layout.ts`. Verification, welcome and password-reset copy includes guidance to check the spam or promotions folder.
+- Email HTML is kept below the 100 KB `MAX_EMAIL_HTML_BYTES` guard to avoid Gmail clipping. `tests/unit/email-templates.test.ts` checks the limit.
 
 ## Tests
 

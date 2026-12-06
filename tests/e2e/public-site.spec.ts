@@ -71,6 +71,15 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Create your account." })).toBeVisible();
   await expect(page.getByLabel("Full name")).toBeVisible();
   await expect(page.getByLabel("Campus")).toBeVisible();
+  await expect(page.getByLabel(/Upload a photo/)).toHaveAttribute("required", "");
+
+  await page.goto("/complete-profile");
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto("/verify-email");
+  await expect(page.getByRole("heading", { level: 1, name: "Verify your email." })).toBeVisible();
+  await expect(page.getByLabel("Verification code")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resend code" })).toBeVisible();
 
   await page.goto("/forgot-password");
   await expect(page.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeVisible();

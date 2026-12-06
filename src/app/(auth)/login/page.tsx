@@ -32,7 +32,11 @@ export default async function Login({
             </Link>
           </p>
           <p className="mt-3 text-xs leading-5 text-[#6c6570]">
-            General membership is active immediately. No email verification is required.
+            New accounts verify their email with a 6-digit code before opening the member dashboard.{" "}
+            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/verify-email">
+              Resend a verification code
+            </Link>
+            .
           </p>
         </>
       }

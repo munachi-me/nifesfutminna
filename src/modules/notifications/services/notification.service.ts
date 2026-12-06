@@ -126,7 +126,7 @@ export async function notifyWelcome(params: { userId: string; name: string; emai
     data: {
       userId: params.userId,
       title: "Welcome to NIFES FUTMinna",
-      body: "Your account is active. General membership is automatic. Apply to units and to your cohort family from your dashboard.",
+      body: "Your account has been created. Enter the verification code sent to your email to open your member dashboard. After verification you can apply to units and your cohort family.",
       category: "SYSTEM",
     },
   });

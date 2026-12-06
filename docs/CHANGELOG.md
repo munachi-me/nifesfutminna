@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.6 — 2026-12-06 (required profile photo)
+
+- Registration now requires a profile picture (JPG, PNG or WebP, maximum 5 MB) before the account is created.
+- Added `/complete-profile`, a required upload step for existing members and for any registration where storage was temporarily unavailable.
+- The member layout sends verified members without a photo to `/complete-profile` before opening the dashboard.
+- Added photo validation before account creation and kept upload failures recoverable without losing the account.
+
+## 0.4.5 — 2026-12-06 (larger member cards and selective audit cleanup)
+
+- Enlarged member cards on the public leadership page, My Unit, My Family and the admin member directory, with larger portraits.
+- Added scoped member-photo delivery: the owner, authorised administrators, and members who share an active unit or family can view a profile photo.
+- Replaced the oversized audit, email and notification cleanup cards with compact collapsible panels.
+- Added per-row audit selection, select-all-on-page and a From/Until range to the audit cleanup form. Selected rows take precedence over the date range.
+- Added negative integration coverage for member-photo access and selected audit-entry deletion.
+
+## 0.4.4 — 2026-12-06 (email verification codes)
+
+- New registrations receive a single-use 6-digit email verification code and cannot open the member dashboard until the code is accepted.
+- Better Auth email OTP stores codes hashed, expires them after 10 minutes, limits attempts and rate-limits resends.
+- Added `/verify-email` with code entry, resend, expiry handling, rate-limit messaging and spam-folder guidance.
+- Existing accounts are grandfathered by migration so current members are not locked out on deployment.
+- Password reset remains a link-based flow.
+- Rebuilt all transactional email templates on a shared inline-styled layout with more explanatory copy, while keeping HTML below the 100 KB clipping guard.
+- Added unit coverage for template content and size, plus integration coverage for valid and invalid verification codes.
+
 ## 0.4.3 — 2026-12-05 (member views, leadership page and announcement delegation)
 
 - Renamed the member pages to My Unit and My Family, listed every active member, and added a switcher for members with multiple units or families.
