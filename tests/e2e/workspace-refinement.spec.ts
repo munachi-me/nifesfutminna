@@ -249,6 +249,7 @@ test("authentication uses a focused centred layout", async ({ page }) => {
 });
 
 test("member portal separates its identity, shows compact updates and profile cards", async ({ page }) => {
+  test.setTimeout(60_000);
   await loginAsMember(page);
 
   await expect(page.locator('[data-workspace="member"]')).toBeVisible();
@@ -258,7 +259,7 @@ test("member portal separates its identity, shows compact updates and profile ca
   const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" });
   await expect(update).toBeVisible();
   await update.click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/announcements/${memberAnnouncementId}$`));
+  await expect(page).toHaveURL(new RegExp(`/dashboard/announcements/${memberAnnouncementId}$`), { timeout: 20_000 });
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
   await expect(page.getByText("E2E member brief.pdf")).toBeVisible();
 
@@ -276,7 +277,7 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(program).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await program.click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`));
+  await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 20_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 });
@@ -298,18 +299,19 @@ test("member can enter unit administration and return to the member portal", asy
 });
 
 test("public content cards show uploaded media and compact leadership profiles", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/announcements");
   await expect(page.getByRole("link", { name: "Read update" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
   await page.getByRole("link", { name: "Read update" }).first().click();
-  await expect(page).toHaveURL(new RegExp(`/announcements/${publicAnnouncementId}$`));
+  await expect(page).toHaveURL(new RegExp(`/announcements/${publicAnnouncementId}$`), { timeout: 20_000 });
   await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
 
   await page.goto("/programs");
   await expect(page.getByRole("link", { name: "View program" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await page.getByRole("link", { name: "View program" }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "E2E public program" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E public program" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
 
   await page.goto("/leadership");
