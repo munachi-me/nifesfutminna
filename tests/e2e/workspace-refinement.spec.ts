@@ -258,6 +258,7 @@ test("member portal separates its identity, shows compact updates and profile ca
   const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" });
   await expect(update).toBeVisible();
   await update.click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/announcements/${memberAnnouncementId}$`));
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
   await expect(page.getByText("E2E member brief.pdf")).toBeVisible();
 
@@ -275,6 +276,7 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(program).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await program.click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`));
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 });
@@ -300,6 +302,7 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("link", { name: "Read update" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
   await page.getByRole("link", { name: "Read update" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/announcements/${publicAnnouncementId}$`));
   await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
 
   await page.goto("/programs");
