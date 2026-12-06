@@ -16,7 +16,7 @@ export default async function FamiliesPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { family: requestedFamilyId, view, error } = await searchParams;
+  const { family: requestedFamilyId, view, applied, error } = await searchParams;
   const layout = view === "grid" ? "grid" : "list";
 
   const user = await prisma.user.findUnique({
@@ -113,6 +113,7 @@ export default async function FamiliesPage({
           ) : null
         }
       />
+      {applied === "1" ? <Notice tone="success">Your family application was sent to the Family Head for review.</Notice> : null}
       {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
 
       {activeMemberships.length > 1 ? (

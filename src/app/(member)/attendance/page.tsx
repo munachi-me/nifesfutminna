@@ -11,7 +11,7 @@ export default async function AttendancePage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { token, error } = await searchParams;
+  const { token, checkedin, error } = await searchParams;
 
   const records = await prisma.attendanceRecord.findMany({
     where: memberAttendanceWhere(actor.id),
@@ -27,6 +27,7 @@ export default async function AttendancePage({
         title="Your check-in history"
         description="Attendance records are private to you and authorized administrators."
       />
+      {checkedin === "1" ? <Notice tone="success">Check-in complete. Your attendance has been recorded.</Notice> : null}
       {error ? <Notice tone="error">Check-in failed ({error}).</Notice> : null}
 
       <Card title="Check in with event code">
@@ -37,19 +38,19 @@ export default async function AttendancePage({
           </label>
           <button className="btn-primary">Check in</button>
         </form>
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-[var(--app-text-muted)]">
           Scan the event QR code to open this page with the token filled in. The token stays the same for the whole event.
         </p>
       </Card>
 
       <Card title="My attendance history">
         {records.length === 0 ? <EmptyState message="No attendance records yet." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-[var(--app-border)] text-sm">
             {records.map((record) => (
               <li key={record.id} className="flex flex-wrap justify-between gap-2 py-2">
                 <span>{record.session.program.title}</span>
-                <span className="text-slate-500">
-                  {record.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {record.markedVia.toLowerCase()}
+                <span className="text-[var(--app-text-muted)]">
+                  {record.createdAt.toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT · {record.markedVia.toLowerCase()}
                 </span>
               </li>
             ))}

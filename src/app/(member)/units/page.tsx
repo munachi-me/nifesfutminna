@@ -16,7 +16,7 @@ export default async function UnitsPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { unit: requestedUnitId, view, error } = await searchParams;
+  const { unit: requestedUnitId, view, applied, left, withdrawn, error } = await searchParams;
   const layout = view === "grid" ? "grid" : "list";
 
   const user = await prisma.user.findUnique({
@@ -113,6 +113,9 @@ export default async function UnitsPage({
           ) : null
         }
       />
+      {applied === "1" ? <Notice tone="success">Your application was sent to the Unit Head for review.</Notice> : null}
+      {left === "1" ? <Notice tone="success">You left the unit.</Notice> : null}
+      {withdrawn === "1" ? <Notice tone="success">Your pending application was withdrawn.</Notice> : null}
       {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
 
       {activeMemberships.length === 0 ? (

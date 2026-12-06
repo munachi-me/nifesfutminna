@@ -502,7 +502,7 @@ html[data-theme="dark"] .public-site ::-moz-selection {
    -------------------------------------------------------------------------- */
 
 .app-theme {
-  --app-bg: #f4f6fb;
+  --app-bg: #f6f7fb;
   --app-surface: #ffffff;
   --app-surface-raised: #ffffff;
   --app-surface-muted: #f7f9fc;
@@ -522,15 +522,15 @@ html[data-theme="dark"] .public-site ::-moz-selection {
   --app-accent-text: #b01360;
   --app-input: #ffffff;
   --app-popover: #ffffff;
-  --app-sidebar: #ffffff;
-  --app-sidebar-border: #e7ebf3;
-  --app-sidebar-text: #1e293b;
-  --app-sidebar-muted: #64748b;
-  --app-sidebar-kicker: #94a3b8;
-  --app-sidebar-card: #f7f9fc;
-  --app-sidebar-active: #eef0ff;
-  --app-sidebar-active-text: #2a2a72;
-  --app-sidebar-hover: #f1f5f9;
+  --app-sidebar: #17172b;
+  --app-sidebar-border: #2a2a45;
+  --app-sidebar-text: #f2f2fb;
+  --app-sidebar-muted: #b5b5cc;
+  --app-sidebar-kicker: #8585a2;
+  --app-sidebar-card: #20203a;
+  --app-sidebar-active: #302f55;
+  --app-sidebar-active-text: #e0e0ff;
+  --app-sidebar-hover: #23233f;
   --app-topbar: rgb(255 255 255 / 0.88);
   --app-footer: rgb(255 255 255 / 0.72);
   --app-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 18px 44px -30px rgb(15 23 42 / 0.3);
@@ -558,15 +558,15 @@ html[data-theme="dark"] .app-theme {
   --app-accent-text: #ff8fc4;
   --app-input: #0f1728;
   --app-popover: #172136;
-  --app-sidebar: #0d1424;
-  --app-sidebar-border: #1d2a42;
-  --app-sidebar-text: #f1f5fb;
-  --app-sidebar-muted: #9aa8bd;
-  --app-sidebar-kicker: #71809a;
-  --app-sidebar-card: #121c30;
-  --app-sidebar-active: rgb(99 102 241 / 0.18);
+  --app-sidebar: #10101e;
+  --app-sidebar-border: #24243b;
+  --app-sidebar-text: #f1f1fa;
+  --app-sidebar-muted: #aaaac2;
+  --app-sidebar-kicker: #777792;
+  --app-sidebar-card: #18182c;
+  --app-sidebar-active: rgb(99 102 241 / 0.2);
   --app-sidebar-active-text: #d5d6ff;
-  --app-sidebar-hover: #16213a;
+  --app-sidebar-hover: #1b1b31;
   --app-topbar: rgb(11 16 32 / 0.86);
   --app-footer: rgb(11 16 32 / 0.72);
   --app-shadow: 0 1px 2px rgb(0 0 0 / 0.24), 0 20px 48px -32px rgb(0 0 0 / 0.8);
@@ -620,7 +620,7 @@ html[data-theme="dark"] .app-theme {
 
 .app-theme .app-logo {
   background: #ffffff;
-  box-shadow: 0 0 0 1px var(--app-sidebar-border);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 html[data-theme="dark"] .app-theme .app-logo {
@@ -638,9 +638,19 @@ html[data-theme="dark"] .app-theme .app-logo {
 
 .app-theme .app-nav-link {
   color: var(--app-sidebar-muted);
+  min-height: 40px;
 }
 
 .app-theme .app-nav-link:hover {
+  background: var(--app-sidebar-hover);
+  color: var(--app-sidebar-text);
+}
+
+.app-theme .app-sidebar .app-icon-button {
+  color: var(--app-sidebar-muted);
+}
+
+.app-theme .app-sidebar .app-icon-button:hover {
   background: var(--app-sidebar-hover);
   color: var(--app-sidebar-text);
 }
@@ -649,7 +659,7 @@ html[data-theme="dark"] .app-theme .app-logo {
   background: var(--app-sidebar-active);
   color: var(--app-sidebar-active-text);
   font-weight: 650;
-  box-shadow: inset 3px 0 0 var(--app-brand-solid);
+  box-shadow: inset 3px 0 0 #9290ff;
 }
 
 .app-theme .app-nav-badge {
