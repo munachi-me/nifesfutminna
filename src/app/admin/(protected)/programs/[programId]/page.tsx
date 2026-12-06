@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { RichText } from "@/components/content/RichText";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
@@ -10,6 +11,7 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, programScope } from "@/lib/rbac/authorize";
 import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction } from "@/app/admin/actions";
 import { formatBytes } from "@/lib/storage";
+import { attachmentSummaries } from "@/lib/content/attachments";
 
 function inputDate(date: Date): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -108,11 +110,7 @@ export default async function ProgramDetailPage({
                 <p className="mt-1 text-xs text-[var(--app-text-muted)]">{program.announcement.audience.replaceAll("_", " ").toLowerCase()} · linked automatically</p>
                 <div className="mt-3"><RichText value={program.announcement.body} /></div>
                 {program.announcement.files.length > 0 ? (
-                  <ul className="mt-3 space-y-1 text-xs">
-                    {program.announcement.files.map((file) => (
-                      <li key={file.id}><a href={`/api/files/${file.id}`} className="text-[var(--app-link)] hover:underline" target="_blank" rel="noreferrer">{file.originalName}</a> <span className="text-[var(--app-text-muted)]">({formatBytes(file.sizeBytes)})</span></li>
-                    ))}
-                  </ul>
+                  <div className="mt-3"><AttachmentGallery files={attachmentSummaries(program.announcement.files)} variant="compact" tone="app" /></div>
                 ) : null}
                 {canAnnounce ? <Link href="/admin/announcements" className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage announcement</Link> : null}
               </div>
@@ -126,22 +124,22 @@ export default async function ProgramDetailPage({
 
           <Card title="Attachments" description="Images and documents uploaded through the shared storage module.">
             {program.files.length === 0 ? <EmptyState message="No program attachments." /> : (
-              <ul className="divide-y divide-[var(--app-border)] text-sm">
-                {program.files.map((file) => (
-                  <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                    <div className="min-w-0">
-                      <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="break-all font-medium text-[var(--app-link)] hover:underline">{file.originalName}</a>
-                      <p className="text-xs text-[var(--app-text-muted)]">{file.mimeType} · {formatBytes(file.sizeBytes)} · {file.visibility.toLowerCase()}</p>
-                    </div>
-                    {can(actor, "files:manage", scope) || can(actor, "system:manage", {}) ? (
-                      <form action={deleteStoredFileAction}>
-                        <input type="hidden" name="fileId" value={file.id} />
-                        <ConfirmSubmit label="Delete" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="rounded-lg border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50" />
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-3">
+                <AttachmentGallery files={attachmentSummaries(program.files)} variant="full" tone="app" />
+                {can(actor, "files:manage", scope) || can(actor, "system:manage", {}) ? (
+                  <ul className="divide-y divide-[var(--app-border)] border-t border-[var(--app-border)] pt-2 text-xs">
+                    {program.files.map((file) => (
+                      <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <span className="min-w-0 truncate text-[var(--app-text-muted)]">{file.originalName} · {formatBytes(file.sizeBytes)}</span>
+                        <form action={deleteStoredFileAction}>
+                          <input type="hidden" name="fileId" value={file.id} />
+                          <ConfirmSubmit label="Delete" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="rounded-md border border-red-200 px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-50" />
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             )}
           </Card>
 

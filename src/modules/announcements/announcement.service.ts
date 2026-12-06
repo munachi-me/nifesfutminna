@@ -270,7 +270,10 @@ export async function listAnnouncementsForMember(userId: string) {
       OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       AND: [memberAudienceWhere(viewer)],
     },
-    include: { files: true },
+    include: {
+      files: { where: { visibility: { not: "QUARANTINED" } } },
+      campus: { select: { name: true } },
+    },
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     take: 100,
   });
@@ -346,4 +349,46 @@ export async function listAnnouncementsForAdmin(actor: Actor) {
     orderBy: { createdAt: "desc" },
     take: 100,
   });
+}
+
+export async function getAnnouncementForMember(userId: string, announcementId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      unitMemberships: { where: { status: "ACTIVE" } },
+      familyMemberships: { where: { status: "ACTIVE" } },
+      dcgMemberships: true,
+    },
+  });
+  if (!user) return null;
+
+  const viewer: ViewerContext = {
+    userId: user.id,
+    status: user.status,
+    campusId: user.campusId,
+    unitIds: user.unitMemberships.map((m) => m.unitId),
+    familyIds: user.familyMemberships.map((m) => m.familyId),
+    dcgGroupIds: user.dcgMemberships.map((m) => m.dcgGroupId),
+  };
+  const announcement = await prisma.announcement.findUnique({
+    where: { id: announcementId },
+    include: {
+      files: { where: { visibility: { not: "QUARANTINED" } } },
+      campus: { select: { name: true } },
+      unit: { select: { name: true } },
+      family: { select: { identity: { select: { name: true } } } },
+      dcgGroup: { select: { name: true } },
+    },
+  });
+  if (!announcement) return null;
+  const visible = canViewAnnouncement(viewer, {
+    audience: announcement.audience as AnnouncementAudience,
+    campusId: announcement.campusId,
+    unitId: announcement.unitId,
+    familyId: announcement.familyId,
+    dcgGroupId: announcement.dcgGroupId,
+    status: announcement.status,
+    expiresAt: announcement.expiresAt,
+  });
+  return visible ? announcement : null;
 }

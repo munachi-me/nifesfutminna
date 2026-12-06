@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { Icon } from "@/components/dashboard/Icon";
 
 export function PasswordField({
   name,
@@ -10,6 +11,7 @@ export function PasswordField({
   minLength,
   placeholder,
   hint,
+  id: inputId,
 }: {
   name: string;
   label: string;
@@ -17,8 +19,10 @@ export function PasswordField({
   minLength?: number;
   placeholder?: string;
   hint?: string;
+  id?: string;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = inputId ?? generatedId;
   const hintId = `${id}-hint`;
   const [visible, setVisible] = useState(false);
 
@@ -37,20 +41,21 @@ export function PasswordField({
           autoComplete={autoComplete}
           placeholder={placeholder}
           aria-describedby={hint ? hintId : undefined}
-          className="auth-input pr-16"
+          className="auth-input pr-11"
         />
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6c6570] transition hover:text-[#c2186f]"
+          title={visible ? "Hide password" : "Show password"}
+          className="auth-password-toggle"
         >
-          {visible ? "Hide" : "Show"}
+          <Icon name={visible ? "eyeOff" : "eye"} className="h-4 w-4" />
         </button>
       </div>
       {hint ? (
-        <p id={hintId} className="mt-2 text-[11px] leading-5 text-[#6c6570]">
+        <p id={hintId} className="mt-1.5 text-[11px] leading-5 text-[#6c6570]">
           {hint}
         </p>
       ) : null}

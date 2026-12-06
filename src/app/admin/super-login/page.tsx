@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { superAdminLoginAction } from "../login/actions";
-import { AUTH_PHOTOS } from "@/content/media";
+import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 
 export const metadata = {
   title: "Super Administrator login",
@@ -23,7 +23,6 @@ export default async function SuperAdminLoginPage({
   const { error } = await searchParams;
   return (
     <AuthShell
-      photo={AUTH_PHOTOS.super}
       eyebrow="System access"
       title="Super Administrator."
       intro="This account is provided by the deployment environment. It is not a member account and cannot be created through registration."
@@ -52,25 +51,8 @@ export default async function SuperAdminLoginPage({
             className="auth-input mt-1"
           />
         </div>
-        <div>
-          <label htmlFor="super-password" className="auth-label">
-            Password
-          </label>
-          <input
-            id="super-password"
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className="auth-input mt-1"
-          />
-        </div>
-        <button
-          type="submit"
-          className="w-full rounded-xl bg-[#111016] px-4 py-3 text-sm font-bold text-white hover:bg-[#2a2838]"
-        >
-          Sign in as Super Administrator
-        </button>
+        <PasswordField id="super-password" name="password" label="Password" autoComplete="current-password" />
+        <SubmitButton label="Sign in as Super Administrator" pendingLabel="Signing in…" />
       </form>
     </AuthShell>
   );

@@ -1,0 +1,334 @@
+import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const memberEmail = `e2e-refine-${Date.now()}@example.com`;
+const memberPassword = "E2ePassword123!";
+const councilEmail = `e2e-council-${Date.now()}@example.com`;
+
+let memberId = "";
+let councilUserId = "";
+let unitName = "";
+let programId = "";
+let memberAnnouncementId = "";
+let publicAnnouncementId = "";
+let leadershipAssignmentId = "";
+const fileIds: string[] = [];
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ request }) => {
+  const response = await request.post("/api/auth/sign-up/email", {
+    headers: { origin: baseURL },
+    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword },
+  });
+  expect(response.ok()).toBeTruthy();
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+  memberId = user.id;
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
+  const unit = await prisma.unit.findFirstOrThrow({ where: { campusId: campus.id, key: "PRAYER" } });
+  unitName = unit.name;
+  const role = await prisma.role.findUniqueOrThrow({ where: { key: "UNIT_HEAD" } });
+
+  await prisma.user.update({
+    where: { id: memberId },
+    data: {
+      emailVerified: true,
+      campusId: campus.id,
+      department: "Computer Engineering",
+      academicLevel: "400",
+      gender: "MALE",
+      phone: "+2348000000000",
+    },
+  });
+  const profilePhoto = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-profile-${Date.now()}`,
+      category: "PROFILE_PHOTO",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "image/png",
+      sizeBytes: 2048,
+      originalName: "E2E profile.png",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "image",
+      format: "png",
+      scopeCampusId: campus.id,
+    },
+  });
+  fileIds.push(profilePhoto.id);
+  await prisma.user.update({ where: { id: memberId }, data: { photoFileId: profilePhoto.id } });
+
+  await prisma.unitMembership.create({ data: { unitId: unit.id, userId: memberId, role: "HEAD", status: "ACTIVE" } });
+  await prisma.roleAssignment.create({
+    data: {
+      userId: memberId,
+      roleId: role.id,
+      scopeType: "UNIT",
+      campusId: campus.id,
+      unitId: unit.id,
+    },
+  });
+
+  const program = await prisma.program.create({
+    data: {
+      title: "E2E public program",
+      description: "<p>An evening of teaching, prayer and fellowship.</p>",
+      scope: "CAMPUS",
+      campusId: campus.id,
+      status: "SCHEDULED",
+      startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      venue: "Chapel of Grace, GK Campus",
+      visibility: "PUBLIC",
+      createdById: memberId,
+    },
+  });
+  programId = program.id;
+
+  const memberAnnouncement = await prisma.announcement.create({
+    data: {
+      title: "E2E member announcement",
+      body: "<p>Please read the attached brief before the meeting.</p>",
+      audience: "CAMPUS",
+      campusId: campus.id,
+      status: "PUBLISHED",
+      isPinned: true,
+      createdById: memberId,
+    },
+  });
+  memberAnnouncementId = memberAnnouncement.id;
+
+  const publicAnnouncement = await prisma.announcement.create({
+    data: {
+      title: "E2E public announcement",
+      body: "<p>A public update with an image and a document.</p>",
+      audience: "PUBLIC",
+      campusId: campus.id,
+      status: "PUBLISHED",
+      isPinned: true,
+      createdById: memberId,
+    },
+  });
+  publicAnnouncementId = publicAnnouncement.id;
+
+  const image = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-program-image-${Date.now()}`,
+      category: "PROGRAM_ATTACHMENT",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "image/png",
+      sizeBytes: 2048,
+      originalName: "E2E program image.png",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "image",
+      format: "png",
+      scopeCampusId: campus.id,
+      programId,
+    },
+  });
+  const pdf = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-program-pdf-${Date.now()}`,
+      category: "PROGRAM_ATTACHMENT",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "application/pdf",
+      sizeBytes: 4096,
+      originalName: "E2E program brief.pdf",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "raw",
+      format: "pdf",
+      scopeCampusId: campus.id,
+      programId,
+    },
+  });
+  const memberImage = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-member-image-${Date.now()}`,
+      category: "ANNOUNCEMENT_ATTACHMENT",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "image/png",
+      sizeBytes: 2048,
+      originalName: "E2E member image.png",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "image",
+      format: "png",
+      scopeCampusId: campus.id,
+      announcementId: memberAnnouncementId,
+    },
+  });
+  const memberPdf = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-member-pdf-${Date.now()}`,
+      category: "ANNOUNCEMENT_ATTACHMENT",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "application/pdf",
+      sizeBytes: 4096,
+      originalName: "E2E member brief.pdf",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "raw",
+      format: "pdf",
+      scopeCampusId: campus.id,
+      announcementId: memberAnnouncementId,
+    },
+  });
+  const publicImage = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-refine-public-image-${Date.now()}`,
+      category: "ANNOUNCEMENT_ATTACHMENT",
+      ownerId: memberId,
+      uploadedById: memberId,
+      visibility: "PUBLIC",
+      mimeType: "image/png",
+      sizeBytes: 2048,
+      originalName: "E2E public image.png",
+      secureUrl: `${baseURL}/nifes-logo.png`,
+      resourceType: "image",
+      format: "png",
+      scopeCampusId: campus.id,
+      announcementId: publicAnnouncementId,
+    },
+  });
+  fileIds.push(image.id, pdf.id, memberImage.id, memberPdf.id, publicImage.id);
+
+  const councilUser = await prisma.user.create({
+    data: {
+      name: "E2E Council President",
+      email: councilEmail,
+      emailVerified: true,
+      campusId: campus.id,
+      department: "Electrical Engineering",
+      academicLevel: "500",
+      gender: "FEMALE",
+      phone: "+2348111111111",
+    },
+  });
+  councilUserId = councilUser.id;
+  const position = await prisma.campusLeadershipPosition.findFirstOrThrow({
+    where: { campusId: campus.id, key: "PRESIDENT" },
+  });
+  const assignment = await prisma.leadershipAssignment.create({
+    data: { positionId: position.id, userId: councilUserId },
+  });
+  leadershipAssignmentId = assignment.id;
+});
+
+test.afterAll(async () => {
+  await prisma.storedFile.deleteMany({ where: { id: { in: fileIds } } });
+  await prisma.announcement.deleteMany({ where: { id: { in: [memberAnnouncementId, publicAnnouncementId] } } });
+  await prisma.program.deleteMany({ where: { id: programId } });
+  await prisma.leadershipAssignment.deleteMany({ where: { id: leadershipAssignmentId } });
+  await prisma.user.deleteMany({ where: { id: { in: [memberId, councilUserId] } } });
+  await prisma.$disconnect();
+});
+
+async function loginAsMember(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.fill("#login-email", memberEmail);
+  await page.fill("input[name=password]", memberPassword);
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/dashboard*");
+}
+
+test("authentication uses a focused centred layout", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator('[data-auth-layout="centered"]')).toBeVisible();
+  await expect(page.locator(".auth-card")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show password" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to site" })).toBeVisible();
+});
+
+test("member portal separates its identity, shows compact updates and profile cards", async ({ page }) => {
+  await loginAsMember(page);
+
+  await expect(page.locator('[data-workspace="member"]')).toBeVisible();
+  await expect(page.locator(".app-theme--member")).toBeVisible();
+
+  await page.goto("/dashboard/announcements");
+  const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" });
+  await expect(update).toBeVisible();
+  await update.click();
+  await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
+  await expect(page.getByText("E2E member brief.pdf")).toBeVisible();
+
+  await page.goto("/units");
+  const viewGroup = page.getByRole("group", { name: `${unitName} member view` });
+  await expect(viewGroup).toBeVisible();
+  await viewGroup.getByRole("link", { name: "Grid view" }).click();
+  await expect(page).toHaveURL(/view=grid/);
+  await expect(viewGroup.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('[data-profile-card="grid"]').first()).toBeVisible();
+  await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/dashboard/programs");
+  const program = page.getByRole("link", { name: "E2E public program" });
+  await expect(program).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await program.click();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
+});
+
+test("member can enter unit administration and return to the member portal", async ({ page }) => {
+  await loginAsMember(page);
+
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+  await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
+  await expect(page.locator(".app-theme--admin")).toBeVisible();
+  await expect(page.getByText("Administration", { exact: true }).first()).toBeVisible();
+
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: "Member portal" }).click();
+  await page.waitForURL("**/dashboard");
+  await expect(page.locator('[data-workspace="member"]')).toBeVisible();
+});
+
+test("public content cards show uploaded media and compact leadership profiles", async ({ page }) => {
+  await page.goto("/announcements");
+  await expect(page.getByRole("link", { name: "Read update" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
+  await page.getByRole("link", { name: "Read update" }).first().click();
+  await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
+
+  await page.goto("/programs");
+  await expect(page.getByRole("link", { name: "View program" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await page.getByRole("link", { name: "View program" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E public program" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+
+  await page.goto("/leadership");
+  const profile = page.locator('[data-profile-card="leadership"]').filter({ hasText: "E2E Council President" }).first();
+  await expect(profile).toBeVisible();
+  await expect(profile.getByRole("link", { name: "Call E2E Council President" })).toBeVisible();
+  await expect(profile.getByRole("link", { name: "Email E2E Council President" })).toBeVisible();
+});
+
+test("administration surfaces uploaded media for content managers", async ({ page }) => {
+  test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+
+  await page.goto("/admin/super-login");
+  await page.locator("#super-username").fill(process.env.SAU ?? "");
+  await page.locator("#super-password").fill(process.env.SAP ?? "");
+  await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin" || url.pathname === "/admin/members");
+
+  await page.goto(`/admin/programs/${programId}`);
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
+
+  await page.goto("/admin/announcements");
+  await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
+});

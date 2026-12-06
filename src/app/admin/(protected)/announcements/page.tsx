@@ -2,6 +2,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { announcementStatusAction, createAnnouncementAction, deleteAnnouncementAction, updateAnnouncementAction } from "@/app/admin/actions";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
@@ -11,6 +12,7 @@ import { AnnouncementComposer } from "@/components/content/AnnouncementComposer"
 import { RichTextEditor } from "@/components/content/RichTextEditor";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { richTextToPlainText } from "@/lib/content/rich-text";
+import { attachmentSummaries } from "@/lib/content/attachments";
 
 function inputDate(date: Date | null): string {
   if (!date) return "";
@@ -127,9 +129,9 @@ export default async function AdminAnnouncements({
                       {announcement.programId ? " · linked to a program" : ""}
                     </p>
                     {announcement.files.length ? (
-                      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                        {announcement.files.map((file) => <li key={file.id}><a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-[var(--app-link)] hover:underline">{file.originalName}</a></li>)}
-                      </ul>
+                      <div className="mt-2 max-w-md">
+                        <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
+                      </div>
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">

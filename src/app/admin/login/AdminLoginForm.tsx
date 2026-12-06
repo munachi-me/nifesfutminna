@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { adminLoginAction, lookupAdminPositionsAction } from "./actions";
+import { PasswordField } from "@/components/auth/AuthFields";
 
 interface Position {
   assignmentId: string;
@@ -98,26 +99,14 @@ export function AdminLoginForm() {
         {lookupMessage ? <p className="mt-2 text-xs leading-5 text-slate-500">{lookupMessage}</p> : null}
       </div>
 
-      <div>
-        <label htmlFor="admin-password" className="auth-label">
-          Member account password
-        </label>
-        <input
-          id="admin-password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          className="auth-input mt-1"
-        />
-      </div>
+      <PasswordField id="admin-password" name="password" label="Member account password" autoComplete="current-password" />
 
       <button
         type="submit"
         disabled={!selected || pending}
-        className="w-full rounded-xl bg-[#c2186f] px-4 py-3 text-sm font-bold text-white hover:bg-[#a9145f] disabled:cursor-not-allowed disabled:opacity-60"
+        className="auth-submit disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Enter administration
+        {pending ? "Checking…" : "Enter administration"}
       </button>
       <p className="text-xs leading-5 text-slate-500">
         This page uses your existing member email and password. It does not create a second administrator account.

@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { AttachmentGallery } from "@/components/content/AttachmentGallery";
+import { Icon } from "@/components/dashboard/Icon";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { registerProgramAction } from "../../actions";
+import { attachmentSummaries } from "@/lib/content/attachments";
 
 function dateParts(date: Date): { day: string; month: string; year: string } {
   return {
@@ -56,6 +59,8 @@ export default async function MemberPrograms({
       unit: true,
       family: { include: { identity: true } },
       dcgGroup: true,
+      files: { where: { visibility: { not: "QUARANTINED" } } },
+      announcement: { select: { files: { where: { visibility: { not: "QUARANTINED" } } } } },
       registrations: { where: { userId: actor.id } },
       _count: { select: { registrations: true } },
     },
@@ -89,6 +94,9 @@ export default async function MemberPrograms({
             {programs.map((program) => {
               const date = dateParts(program.startsAt);
               const registeredAlready = program.registrations.length > 0;
+              const attachments = [...program.files, ...(program.announcement?.files ?? [])].filter(
+                (file, index, all) => all.findIndex((candidate) => candidate.id === file.id) === index,
+              );
               return (
                 <li key={program.id} className="border-b border-[var(--app-border)] p-4 last:border-b-0">
                   <div className="flex gap-3">
@@ -99,7 +107,10 @@ export default async function MemberPrograms({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h2 className="text-[14px] font-semibold text-[var(--app-text)]">{program.title}</h2>
+                          <Link href={`/dashboard/programs/${program.id}`} className="group inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
+                            {program.title}
+                            <Icon name="arrowRight" className="h-3 w-3 opacity-0 transition group-hover:opacity-100" />
+                          </Link>
                           <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">
                             {timeLabel(program.startsAt)} WAT · {date.year}{program.venue ? ` · ${program.venue}` : ""}
                           </p>
@@ -110,6 +121,11 @@ export default async function MemberPrograms({
                         {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"}
                       </p>
                       {program.description ? <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[var(--app-text-secondary)]">{richTextToPlainText(program.description, 260)}</p> : null}
+                      {attachments.length ? (
+                        <div className="mt-2">
+                          <AttachmentGallery files={attachmentSummaries(attachments)} variant="compact" tone="app" />
+                        </div>
+                      ) : null}
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
                         {program.capacity != null ? <span className="text-[var(--app-text-subtle)]">{program._count.registrations}/{program.capacity} registered</span> : null}
                         <a href={`/api/programs/${program.id}/calendar`} className="font-semibold text-[var(--app-link)] hover:underline">Add to calendar</a>

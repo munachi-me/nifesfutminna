@@ -5,6 +5,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { memberNavigation } from "@/lib/dashboard/navigation";
 import { hasAdministrativeAssignment } from "@/lib/rbac/authorize";
+import { listActiveAdminPositionsForUser } from "@/modules/administration/admin-positions";
 
 export const metadata: Metadata = { title: "Member portal" };
 
@@ -31,13 +32,20 @@ export default async function MemberLayout({ children }: { children: React.React
   if (!user.photoFileId) redirect("/complete-profile");
 
   const showAdmin = hasAdministrativeAssignment(actor);
+  const adminOptions = showAdmin ? await listActiveAdminPositionsForUser(actor.id) : [];
 
   return (
     <DashboardShell
       variant="member"
       nav={memberNavigation()}
       unreadCount={unreadCount}
-      showAdmin={showAdmin}
+      workspace={{
+        mode: "member",
+        label: "Member portal",
+        contextLabel: user.campus?.name ? `${user.campus.name} campus` : "Member account",
+        adminOptions: adminOptions.map((option) => ({ assignmentId: option.assignmentId, label: option.label })),
+        showMemberPortal: false,
+      }}
       user={{
         name: user.name,
         email: user.email,

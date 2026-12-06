@@ -6,7 +6,6 @@ import { SubmitButton } from "@/components/auth/AuthFields";
 import { auth } from "@/lib/auth/auth";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { resendVerificationAction, verifyEmailAction } from "../actions";
-import { AUTH_PHOTOS } from "@/content/media";
 
 const ERROR_MESSAGES: Record<string, string> = {
   EMAIL_REQUIRED: "Enter the email address you registered with.",
@@ -35,7 +34,6 @@ export default async function VerifyEmail({
 
   return (
     <AuthShell
-      photo={AUTH_PHOTOS.login}
       eyebrow="One last step"
       title="Verify your email."
       intro="Enter the 6-digit code we sent to your email address. This confirms the address belongs to you and opens your member dashboard."
