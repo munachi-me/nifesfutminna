@@ -16,6 +16,8 @@ export const DESIGNATION = {
   FYB_CORD: "FYB_CORD",
   UNIT_HEAD: "UNIT_HEAD",
   FAMILY_HEAD: "FAMILY_HEAD",
+  UNIT_EXECUTIVE: "UNIT_EXECUTIVE",
+  FAMILY_EXECUTIVE: "FAMILY_EXECUTIVE",
 } as const;
 
 export type DesignationKey = (typeof DESIGNATION)[keyof typeof DESIGNATION];
@@ -68,6 +70,8 @@ export const DESIGNATION_NAMES: Record<DesignationKey, string> = {
   FYB_CORD: "FYB Cord",
   UNIT_HEAD: "Unit Head",
   FAMILY_HEAD: "Family Head",
+  UNIT_EXECUTIVE: "Unit Executive",
+  FAMILY_EXECUTIVE: "Family Executive",
 };
 
 /** Positions that make up a campus Main House Executive Council (configurable). */

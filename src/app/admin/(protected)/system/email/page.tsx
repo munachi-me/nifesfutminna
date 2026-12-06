@@ -4,7 +4,9 @@ import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/compo
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { PendingButton } from "@/components/PendingButton";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import { retryEmailAction } from "@/app/admin/actions";
+import { clearEmailRecordsAction, retryEmailAction } from "@/app/admin/actions";
+import { canPurge } from "@/lib/rbac/authorize";
+import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 
 function maskEmail(email: string): string {
   const [local = "", domain] = email.split("@");
@@ -17,7 +19,7 @@ const STATUSES = ["QUEUED", "SENDING", "RETRYING", "SENT", "FAILED", "SKIPPED"] 
 export default async function EmailDeliveryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; retried?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; retried?: string; error?: string; cleared?: string; clearError?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
@@ -56,6 +58,8 @@ export default async function EmailDeliveryPage({
 
       {query.retried ? <Notice tone="success">Email retried successfully.</Notice> : null}
       {query.error ? <Notice tone="error">Retry failed ({query.error}).</Notice> : null}
+      {query.cleared ? <Notice tone="success">All email delivery records were cleared.</Notice> : null}
+      {query.clearError ? <Notice tone="error">Email records could not be cleared ({query.clearError}).</Notice> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Provider" value={<StatusBadge status={isEmailConfigured() ? "ACTIVE" : "DRAFT"} />} hint="Gmail SMTP" />
@@ -84,6 +88,22 @@ export default async function EmailDeliveryPage({
           <div className="flex items-end"><button className="btn-primary">Filter</button></div>
         </div>
       </form>
+
+      {canPurge(actor) ? (
+        <Card title="Clear email records" description="Super Administrator only. This permanently removes every sent-email delivery record, including retry state and provider responses.">
+          <form action={clearEmailRecordsAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <label className="field-label">
+              Reason
+              <input name="reason" required placeholder="Why are email records being cleared?" className="field" />
+            </label>
+            <label className="field-label">
+              Type {BULK_CLEANUP_CONFIRMATION} to confirm
+              <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
+            </label>
+            <PendingButton label="Clear all email records" pendingLabel="Clearing…" variant="danger" />
+          </form>
+        </Card>
+      ) : null}
 
       <Card title="Delivery by template" description="Template-level success and failure counts.">
         {templates.length === 0 ? <EmptyState message="No delivery records yet." /> : (

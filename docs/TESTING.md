@@ -17,7 +17,7 @@ npm run build
 | Campus isolation, unit/family scope, gender cords, status gates, tag-vs-permission, dual designations | `tests/unit/rbac.test.ts` |
 | Private file access and quarantine | `tests/unit/file-access.test.ts` |
 | Static QR window, duplicate check-in, correction audit | `tests/unit/attendance.test.ts` |
-| Announcement audiences and publishing authority | `tests/unit/announcements.test.ts` |
+| Announcement audiences, publishing authority and scoped deletion | `tests/unit/announcements.test.ts` |
 | Upload MIME/size validation, PDF allowance, audio/video rejection | `tests/unit/storage.test.ts` |
 | Membership rules (multiple units, cohort family, no self reassignment) | `tests/unit/membership-rules.test.ts` |
 | Gmail SMTP configuration defaults | `tests/unit/notifications.test.ts` |
@@ -44,11 +44,13 @@ The administrative assignment suite covers assigning a Unit Head position to an 
 
 The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
 
-The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
+The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
+
+The announcement delegation suite appoints a Unit announcement executive, proves they can delete only their own unit's announcement, revokes the appointment, proves removal from the unit ends the derived access, and covers the equivalent Family appointment.
 
 ## Browser and responsive coverage
 
-`tests/e2e/theme.spec.ts` verifies theme toggling, persistence across reloads and navigation, keyboard activation, public-site isolation, the mobile navigation drawer and the desktop sidebar collapse. It uses the environment Super Administrator and skips when `SAU`/`SAP` are not configured. Run it with the local environment loaded:
+`tests/e2e/theme.spec.ts` verifies theme toggling, persistence across reloads and navigation, keyboard activation, public-site isolation, the mobile navigation drawer and the desktop sidebar collapse. `tests/e2e/public-site.spec.ts` also checks the public routes, campus-separated `/leadership` page and mobile navigation. The theme test uses the environment Super Administrator and skips when `SAU`/`SAP` are not configured. Run it with the local environment loaded:
 
 ```bash
 npx dotenv -e .env.local -- npx playwright test tests/e2e/theme.spec.ts

@@ -15,6 +15,8 @@ const CAMPUS_ROLE_TITLES: Partial<Record<RoleKey, string>> = {
 const NON_MEMBER_ADMIN_ROLES = new Set<string>(Object.keys(CAMPUS_ROLE_TITLES));
 NON_MEMBER_ADMIN_ROLES.add("UNIT_HEAD");
 NON_MEMBER_ADMIN_ROLES.add("FAMILY_HEAD");
+NON_MEMBER_ADMIN_ROLES.add("UNIT_ANNOUNCEMENTS_EXECUTIVE");
+NON_MEMBER_ADMIN_ROLES.add("FAMILY_ANNOUNCEMENTS_EXECUTIVE");
 
 export interface AdminPositionOption {
   assignmentId: string;
@@ -54,6 +56,12 @@ export function adminPositionLabel(assignment: AssignmentWithScope): string {
   if (assignment.role.key === "FAMILY_HEAD" && assignment.family) {
     const fyb = assignment.family.identity.level === "500" ? " (FYB Cord)" : "";
     return `${assignment.family.identity.name} Family Head${fyb} — ${campus}`;
+  }
+  if (assignment.role.key === "UNIT_ANNOUNCEMENTS_EXECUTIVE" && assignment.unit) {
+    return `${assignment.unit.name} Announcement Executive — ${campus}`;
+  }
+  if (assignment.role.key === "FAMILY_ANNOUNCEMENTS_EXECUTIVE" && assignment.family) {
+    return `${assignment.family.identity.name} Announcement Executive — ${campus}`;
   }
   return assignment.role.key.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase());
 }

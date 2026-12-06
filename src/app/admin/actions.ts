@@ -53,6 +53,11 @@ import {
   type BulkCleanupDataset,
 } from "@/modules/system/bulk-cleanup.service";
 import {
+  appointFamilyAnnouncementExco,
+  appointUnitAnnouncementExco,
+  revokeAnnouncementExco,
+} from "@/modules/membership/announcement-exco.service";
+import {
   assignAdministrativePosition,
   revokeAdministrativeAssignment,
 } from "@/modules/administration/administrative-assignments.service";
@@ -181,6 +186,43 @@ export async function setMembershipStatusAction(form: FormData) {
   });
   revalidatePath("/admin");
   redirect(`${returnTo(form, "/admin")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function appointUnitAnnouncementExcoAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await appointUnitAnnouncementExco(actor, {
+    unitId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || undefined,
+  });
+  revalidatePath(`/admin/units/${unitId}`);
+  redirect(`${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "exco=1" : `error=${result.reason}`}`);
+}
+
+export async function appointFamilyAnnouncementExcoAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await appointFamilyAnnouncementExco(actor, {
+    familyId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || undefined,
+  });
+  revalidatePath(`/admin/families/${familyId}`);
+  redirect(`${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "exco=1" : `error=${result.reason}`}`);
+}
+
+export async function revokeAnnouncementExcoAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  const result = await revokeAnnouncementExco(actor, {
+    assignmentId: value(form, "assignmentId"),
+    reason: value(form, "reason") || "Announcement executive appointment ended",
+  });
+  revalidatePath("/admin");
+  redirect(`${returnTo(form, "/admin")}?${result.ok ? "excoRemoved=1" : `error=${result.reason}`}`);
 }
 
 export async function assignPositionAction(form: FormData) {
@@ -656,7 +698,9 @@ export async function bulkCleanupAction(form: FormData) {
     .map(([key, count]) =>
       key === "files"
         ? `${count} file${count === 1 ? "" : "s"} queued`
-        : `${count} ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`,
+        : key === "email"
+          ? `${count} email record${count === 1 ? "" : "s"}`
+          : `${count} ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`,
     )
     .join(", ");
   const linked = [
@@ -671,6 +715,41 @@ export async function bulkCleanupAction(form: FormData) {
   const summary = `Bulk cleanup completed. ${deleted || "No records matched"}.${linked ? ` Also removed ${linked}.` : ""}${storage}`;
   params.set("done", summary);
   redirect(`/admin/system/data-cleanup?${params.toString()}`);
+}
+
+async function quickCleanup(
+  actor: Awaited<ReturnType<typeof getAdminActor>>,
+  dataset: BulkCleanupDataset,
+  form: FormData,
+  redirectTo: string,
+) {
+  if (!actor) redirect("/admin/login");
+  const result = await performBulkCleanup(actor, {
+    datasets: [dataset],
+    filters: {},
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  });
+  revalidatePath(redirectTo);
+  redirect(`${redirectTo}?${result.ok ? "cleared=1" : `clearError=${result.reason}`}`);
+}
+
+export async function clearAuditLogsAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  await quickCleanup(actor, "auditLogs", form, "/admin/audit");
+}
+
+export async function clearEmailRecordsAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  await quickCleanup(actor, "email", form, "/admin/system/email");
+}
+
+export async function clearNotificationsAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+  await quickCleanup(actor, "notifications", form, "/admin/system/notifications");
 }
 
 export async function grantRoleAction(form: FormData) {

@@ -6,6 +6,7 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { announcementStatusAction, createAnnouncementAction, deleteAnnouncementAction, updateAnnouncementAction } from "@/app/admin/actions";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
+import { canDeleteAnnouncement } from "@/modules/announcements/announcement.rules";
 import { AnnouncementComposer } from "@/components/content/AnnouncementComposer";
 import { RichTextEditor } from "@/components/content/RichTextEditor";
 import { ExportLinks } from "@/components/reports/ExportLinks";
@@ -33,6 +34,15 @@ export default async function AdminAnnouncements({
   const campusIds = campusIdsFor(actor, ["announcements:manage"]);
   const unitIds = unitIdsFor(actor, ["announcements:manage"]);
   const familyIds = familyIdsFor(actor, ["announcements:manage"]);
+  const allowedAudiences = system
+    ? ["CAMPUS", "UNIT", "FAMILY", "DCG", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"]
+    : [
+        ...(campusIds.length ? ["CAMPUS", "PUBLIC"] : []),
+        ...(unitIds.length ? ["UNIT"] : []),
+        ...(familyIds.length ? ["FAMILY"] : []),
+        ...(campusIds.length ? ["DCG"] : []),
+      ];
+  const defaultAudience = allowedAudiences[0] ?? "CAMPUS";
   const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([
     listAnnouncementsForAdmin(actor),
     prisma.campus.findMany({ where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
@@ -87,6 +97,8 @@ export default async function AdminAnnouncements({
 
       <AnnouncementComposer
         action={createAnnouncementAction}
+        allowedAudiences={allowedAudiences}
+        defaultAudience={defaultAudience}
         campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
         units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
         families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
@@ -94,7 +106,7 @@ export default async function AdminAnnouncements({
         programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
       />
 
-      <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive when history matters; only the Super Administrator can permanently delete.">
+      <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive when history matters. You may permanently delete an announcement in your own unit or family; campus-wide, cross-campus and DCG announcements remain Super Administrator-only.">
         {announcements.length === 0 ? <EmptyState message="No announcements in your scope." /> : (
           <ul className="space-y-3">
             {announcements.map((announcement) => (
@@ -167,7 +179,15 @@ export default async function AdminAnnouncements({
                     </div>
                   </form>
                 </details>
-                {canDelete ? (
+                {canDelete || canDeleteAnnouncement(actor, {
+                  audience: announcement.audience as import("@/modules/announcements/announcement.rules").AnnouncementAudience,
+                  campusId: announcement.campusId,
+                  unitId: announcement.unitId,
+                  familyId: announcement.familyId,
+                  dcgGroupId: announcement.dcgGroupId,
+                  status: announcement.status as "DRAFT" | "PUBLISHED" | "ARCHIVED",
+                  expiresAt: announcement.expiresAt,
+                }) ? (
                   <form action={deleteAnnouncementAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
                     <input type="hidden" name="announcementId" value={announcement.id} />
                     <label className="field-label min-w-48 flex-1 text-xs">

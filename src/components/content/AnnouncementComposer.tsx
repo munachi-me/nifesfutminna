@@ -19,6 +19,8 @@ export function AnnouncementComposer({
   dcgGroups,
   programs = [],
   programId,
+  allowedAudiences = ["CAMPUS", "UNIT", "FAMILY", "DCG", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"],
+  defaultAudience = "CAMPUS",
 }: {
   action: (formData: FormData) => void | Promise<void>;
   campuses: ScopeOption[];
@@ -27,10 +29,21 @@ export function AnnouncementComposer({
   dcgGroups: ScopeOption[];
   programs?: ScopeOption[];
   programId?: string;
+  allowedAudiences?: string[];
+  defaultAudience?: string;
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [audience, setAudience] = useState("CAMPUS");
+  const [audience, setAudience] = useState(defaultAudience);
+  const audienceLabels: Record<string, string> = {
+    CAMPUS: "Campus",
+    UNIT: "Unit",
+    FAMILY: "Family",
+    DCG: "DCG",
+    PUBLIC: "Public visitors",
+    ALL_MEMBERS: "All NIFES members",
+    BOTH_CAMPUSES: "Both campuses",
+  };
   const [preview, setPreview] = useState(false);
 
   return (
@@ -87,13 +100,9 @@ export function AnnouncementComposer({
           <label className="field-label">
             Audience
             <select name="audience" required value={audience} onChange={(event) => setAudience(event.target.value)} className="field">
-              <option value="CAMPUS">Campus</option>
-              <option value="UNIT">Unit</option>
-              <option value="FAMILY">Family</option>
-              <option value="DCG">DCG</option>
-              <option value="PUBLIC">Public visitors</option>
-              <option value="ALL_MEMBERS">All NIFES members</option>
-              <option value="BOTH_CAMPUSES">Both campuses</option>
+              {allowedAudiences.map((value) => (
+                <option key={value} value={value}>{audienceLabels[value] ?? value}</option>
+              ))}
             </select>
           </label>
           <label className="field-label">

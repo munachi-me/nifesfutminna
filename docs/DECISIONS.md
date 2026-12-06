@@ -7,7 +7,8 @@
 - Better Auth email/password; no mandatory email verification; automatic general membership.
 - Designations/tags are identification only; permissions come from scoped role assignments.
 - General campus administration only for President, Vice-President, General Secretary and AGS.
-- Unit Head and Family Head access is resource-scoped; other executives get no administrative access.
+- Unit Head and Family Head access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit/Family Head.
+- The public `/leadership` page reads live campus council records and publishes current executives' name, position, phone, email and portrait.
 - Brothers Cord and Sisters and Welfare Cord access is gender-restricted and enforced server-side.
 - FYB Cord is the 500L Family Head, a dual designation on one person.
 - Sisters and Welfare Cord is one person with two designations.

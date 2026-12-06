@@ -8,6 +8,7 @@ const PUBLIC_ROUTES = [
   "/campuses",
   "/campuses/gk",
   "/campuses/bosso",
+  "/leadership",
   "/fellowship",
   "/fellowship/units",
   "/fellowship/families",

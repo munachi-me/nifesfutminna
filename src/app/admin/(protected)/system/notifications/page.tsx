@@ -1,17 +1,20 @@
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
-import { can } from "@/lib/rbac/authorize";
+import { can, canPurge } from "@/lib/rbac/authorize";
+import { PendingButton } from "@/components/PendingButton";
+import { clearNotificationsAction } from "@/app/admin/actions";
+import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 
 export default async function NotificationHistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; cleared?: string; clearError?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can inspect notification history.</Notice>;
-  const { q, category } = await searchParams;
+  const { q, category, cleared, clearError } = await searchParams;
 
   const where = {
     ...(category ? { category } : {}),
@@ -42,10 +45,27 @@ export default async function NotificationHistoryPage({
         title="Notification history"
         description="In-app notifications are independent of email delivery. This view shows what the platform recorded for members; it does not expose private message bodies beyond the notification text."
       />
+      {cleared ? <Notice tone="success">All in-app notifications were cleared.</Notice> : null}
+      {clearError ? <Notice tone="error">Notifications could not be cleared ({clearError}).</Notice> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <Stat label="Records shown" value={notifications.length} hint="Latest 200 matching notifications" />
         <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
       </div>
+      {canPurge(actor) ? (
+        <Card title="Clear notification records" description="Super Administrator only. This permanently removes every in-app notification for every member.">
+          <form action={clearNotificationsAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <label className="field-label">
+              Reason
+              <input name="reason" required placeholder="Why are notifications being cleared?" className="field" />
+            </label>
+            <label className="field-label">
+              Type {BULK_CLEANUP_CONFIRMATION} to confirm
+              <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
+            </label>
+            <PendingButton label="Clear all notifications" pendingLabel="Clearing…" variant="danger" />
+          </form>
+        </Card>
+      ) : null}
       <form action="/admin/system/notifications" className="surface-card rounded-2xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
           <label className="field-label">Search title or member<input name="q" defaultValue={q ?? ""} className="field" /></label>

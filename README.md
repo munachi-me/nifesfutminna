@@ -34,7 +34,7 @@ The seed is idempotent and never creates fake members.
 
 ## Structure
 
-- `src/app/(public)` — public site: home, about, beliefs, programs, campuses, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
+- `src/app/(public)` — public site: home, about, programs, campuses, live leadership, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
 - `src/app/(auth)` — login, registration, password reset.
 - `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
 - `src/components/dashboard` — shared member/admin shell, theme toggle and icon set. The authenticated UI supports light/dark themes; see `docs/UI_AND_THEMING.md`.
@@ -67,14 +67,16 @@ The seed is idempotent and never creates fake members.
 - Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
 - The Super Administrator uses `SAU`/`SAP` at `/admin/super-login`; it is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
-- Unit Heads administer only their unit; Family Heads administer only their family. Other unit/family executives get no administrative access.
+- Unit Heads administer only their unit; Family Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives get no administrative access.
 - Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
 - The FYB Cord is the 500L Family Head, represented as a dual designation on one person. It is never a separate appointment.
 - The Sisters and Welfare Cord is one person with two designations.
 - No central, sub-zonal or zonal structures exist.
 - Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
-- Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route.
+- The public `/leadership` page is generated from live campus council records and separates GK and Bosso.
+- The admin member directory and the member My Unit/My Family pages support List and Grid views.
+- Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 
 ## Documentation

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
+import { displayUserTag } from "@/lib/rbac/tag-display";
 import { updateProfileAction, uploadProfilePhotoAction } from "../actions";
 
 export default async function ProfilePage({
@@ -67,7 +68,7 @@ export default async function ProfilePage({
                 <div className="mt-2 flex flex-wrap gap-2">
                   {user.tags.map((tag) => (
                     <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-link)]">
-                      {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
+                      {displayUserTag(tag)}
                     </span>
                   ))}
                 </div>

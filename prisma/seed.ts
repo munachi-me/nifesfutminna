@@ -36,6 +36,8 @@ const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
   FYB_CORD: "FYB_CORD",
   UNIT_HEAD: "UNIT_HEAD",
   FAMILY_HEAD: "FAMILY_HEAD",
+  UNIT_EXECUTIVE: "CUSTOM",
+  FAMILY_EXECUTIVE: "CUSTOM",
 };
 
 async function main() {

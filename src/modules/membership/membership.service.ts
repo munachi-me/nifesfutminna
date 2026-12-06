@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
+import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
 import { canTransitionApplication, familyMatchesCohort } from "./membership.rules";
 import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
@@ -84,6 +85,12 @@ export async function leaveUnit(actor: Actor, unitId: string) {
   await prisma.unitMembership.update({
     where: { id: membership.id },
     data: { status: "LEFT", suspendedAt: new Date(), suspendedById: actor.id },
+  });
+  await revokeAnnouncementExcoForScope({
+    actor,
+    userId: actor.id,
+    unitId,
+    reason: "Member left the unit",
   });
   await recordAudit({ ...actorAuditFields(actor), action: "membership.unit.leave", entityType: "UnitMembership", entityId: membership.id });
   return { ok: true as const };
@@ -272,6 +279,14 @@ export async function reassignFamily(params: {
       create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE" },
     }),
   ]);
+  for (const familyId of [...new Set(previous.map((membership) => membership.familyId))]) {
+    await revokeAnnouncementExcoForScope({
+      actor: params.actor,
+      userId: params.userId,
+      familyId,
+      reason: `Family reassignment: ${params.reason}`,
+    });
+  }
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "membership.family.reassign",
@@ -511,6 +526,14 @@ export async function setMembershipStatus(params: {
         suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
       },
     });
+    if (params.status !== "ACTIVE") {
+      await revokeAnnouncementExcoForScope({
+        actor: params.actor,
+        userId: membership.userId,
+        unitId: membership.unitId,
+        reason: params.reason,
+      });
+    }
     await recordAudit({
       ...actorAuditFields(params.actor),
       action: "membership.unit.status",
@@ -537,6 +560,14 @@ export async function setMembershipStatus(params: {
       suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
     },
   });
+  if (params.status !== "ACTIVE") {
+    await revokeAnnouncementExcoForScope({
+      actor: params.actor,
+      userId: membership.userId,
+      familyId: membership.familyId,
+      reason: params.reason,
+    });
+  }
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "membership.family.status",

@@ -21,6 +21,7 @@
 ## Privacy
 
 - Phone and email are private. Contact details require `members:read.contact` in the correct campus scope.
+- The public `/leadership` page is a narrow, intentional exception: it publishes only the current Main House executives' name, position(s), phone, email and profile photo. It does not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
 - Members may see appropriate profile information: name, campus, department, level, family and unit memberships.
 - Attendance records are private to the member and authorized administrators.
 - GK and Bosso restricted records stay separated.

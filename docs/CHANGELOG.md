@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.3 — 2026-12-05 (member views, leadership page and announcement delegation)
+
+- Renamed the member pages to My Unit and My Family, listed every active member, and added a switcher for members with multiple units or families.
+- Added List and Grid member views to the admin member directory, My Unit and My Family.
+- Added announcement-only Unit/Family Executive appointments. Heads appoint a tag and scoped role; leaving, removal or reassignment ends the access automatically.
+- Allowed Unit/Family Heads and announcement executives to permanently delete announcements in their own scope; campus-wide and DCG announcements remain Super Administrator-only.
+- Added the public `/leadership` page with live GK and Bosso council cards, portraits, positions and published contact details.
+- Split sent-email records from in-app notifications in bulk cleanup, and added focused clear actions on the audit, email and notification pages.
+- Compacted member notification cards.
+- Added integration coverage for announcement delegation and negative deletion scope, plus public leadership e2e coverage.
+
 ## 0.4.2 — 2026-12-05 (bulk cleanup)
 
 - Added Super Administrator bulk cleanup for users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files.

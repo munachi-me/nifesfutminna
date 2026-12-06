@@ -7,6 +7,7 @@ const PUBLIC_PAGES = [
   ["/campuses", /Two campuses. One fellowship/i],
   ["/campuses/gk", /Gidan Kwano/i],
   ["/campuses/bosso", /Bosso/i],
+  ["/leadership", /The people serving/i],
   ["/fellowship", /A fellowship, not a crowd/i],
   ["/fellowship/units", /Every member has a place to serve/i],
   ["/fellowship/families", /A family that moves with your cohort/i],
@@ -100,6 +101,15 @@ test("mobile navigation exposes the public pages", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Open navigation menu").click();
   await expect(page.getByRole("link", { name: "Campuses", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Leadership", exact: true })).toBeVisible();
+});
+
+test("leadership page separates GK and Bosso and links campus details", async ({ page }) => {
+  await page.goto("/leadership");
+  await expect(page.getByRole("heading", { level: 2, name: "Gidan Kwano" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Bosso" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore GK campus →" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore Bosso campus →" })).toBeVisible();
 });
 
 test("service catalogue lists each service once", async ({ page }) => {

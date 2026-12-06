@@ -5,6 +5,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
+import { displayUserTag } from "@/lib/rbac/tag-display";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
 import { MEMBER_VISIBLE_ATTENDANCE_STATUS } from "@/modules/attendance/attendance.rules";
 
@@ -228,11 +229,11 @@ export default async function Dashboard({
                 <dd className="mt-0.5 font-semibold text-[var(--app-text)]">{user.campus?.name ?? "Not selected"}</dd>
               </div>
               <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Family</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">My family</dt>
                 <dd className="mt-0.5 font-semibold text-[var(--app-text)]">{family ? `${family.identity.name} (${family.identity.level}L)` : "No active family"}</dd>
               </div>
               <div className="rounded-xl bg-[var(--app-surface-muted)] px-3 py-2.5">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Units</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">My unit{user.unitMemberships.length === 1 ? "" : "s"}</dt>
                 <dd className="mt-1 flex flex-wrap gap-1.5">
                   {user.unitMemberships.length === 0 ? (
                     <span className="text-sm text-[var(--app-text-muted)]">No active units</span>
@@ -258,7 +259,7 @@ export default async function Dashboard({
                 <div className="mt-2 flex flex-wrap gap-2">
                   {user.tags.map((tag) => (
                     <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
-                      {tag.unit ? tag.unit.headDesignation : tag.family ? `${tag.family.identity.name} ${tag.tag.name}` : tag.tag.name}
+                      {displayUserTag(tag)}
                     </span>
                   ))}
                 </div>
