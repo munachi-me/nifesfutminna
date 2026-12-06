@@ -1,8 +1,19 @@
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { memberAttendanceWhere } from "@/modules/attendance/attendance.rules";
 import { checkInAction } from "../actions";
+
+function formatWhen(date: Date): string {
+  return date.toLocaleString("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Lagos",
+  });
+}
 
 export default async function AttendancePage({
   searchParams,
@@ -24,39 +35,52 @@ export default async function AttendancePage({
     <div className="space-y-5">
       <PageHeader
         eyebrow="Attendance"
-        title="Your check-in history"
+        title="Attendance"
         description="Attendance records are private to you and authorized administrators."
       />
       {checkedin === "1" ? <Notice tone="success">Check-in complete. Your attendance has been recorded.</Notice> : null}
       {error ? <Notice tone="error">Check-in failed ({error}).</Notice> : null}
 
-      <Card title="Check in with event code">
-        <form action={checkInAction} className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">
-            Event token
-            <input name="token" defaultValue={token ?? ""} required className="field font-mono text-xs sm:w-72" />
-          </label>
-          <button className="btn-primary">Check in</button>
-        </form>
-        <p className="mt-2 text-xs text-[var(--app-text-muted)]">
-          Scan the event QR code to open this page with the token filled in. The token stays the same for the whole event.
-        </p>
-      </Card>
+      <section className="app-panel" aria-labelledby="checkin-heading">
+        <div className="app-panel-header">
+          <div>
+            <h2 id="checkin-heading" className="app-panel-title">Check in with event code</h2>
+            <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Scan the event QR code or enter the token shown by the event host.</p>
+          </div>
+        </div>
+        <div className="app-panel-body">
+          <form action={checkInAction} className="flex flex-wrap items-end gap-2">
+            <label className="field-label min-w-0 flex-1 sm:max-w-sm">
+              Event token
+              <input name="token" defaultValue={token ?? ""} required className="field font-mono text-xs" />
+            </label>
+            <button className="btn-primary">Check in</button>
+          </form>
+          <p className="mt-2 text-[10px] leading-4 text-[var(--app-text-subtle)]">The token stays the same for the whole event.</p>
+        </div>
+      </section>
 
-      <Card title="My attendance history">
-        {records.length === 0 ? <EmptyState message="No attendance records yet." /> : (
-          <ul className="divide-y divide-[var(--app-border)] text-sm">
+      <section className="app-panel" aria-labelledby="history-heading">
+        <div className="app-panel-header">
+          <h2 id="history-heading" className="app-panel-title">Your history</h2>
+          <span className="text-[10px] text-[var(--app-text-subtle)]">{records.length} records</span>
+        </div>
+        {records.length === 0 ? (
+          <EmptyState title="No attendance records" message="Your check-ins will appear here." />
+        ) : (
+          <ul>
             {records.map((record) => (
-              <li key={record.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{record.session.program.title}</span>
-                <span className="text-[var(--app-text-muted)]">
-                  {record.createdAt.toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT · {record.markedVia.toLowerCase()}
-                </span>
+              <li key={record.id} className="app-list-row">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium text-[var(--app-text)]">{record.session.program.title}</p>
+                  <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">{formatWhen(record.createdAt)} WAT · {record.markedVia.toLowerCase()}</p>
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">{record.status.toLowerCase()}</span>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

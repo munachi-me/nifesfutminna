@@ -41,22 +41,22 @@ export default async function SystemRolesPage() {
       />
 
       <Card title="Role catalog" description="Configured role templates and the permissions they currently carry.">
-        <div className="grid gap-3 lg:grid-cols-2">
+        <ul className="divide-y divide-[var(--app-border)]">
           {roles.map((role) => (
-            <div key={role.id} className="rounded-xl border border-[var(--app-border)] p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--app-text)]">{ROLE_NAMES[role.key as keyof typeof ROLE_NAMES] ?? role.name}</p>
-                  <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--app-text-subtle)]">{role.key}</p>
+            <li key={role.id} className="flex items-start justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <p className="text-xs font-semibold text-[var(--app-text)]">{ROLE_NAMES[role.key as keyof typeof ROLE_NAMES] ?? role.name}</p>
+                  <p className="font-mono text-[9px] uppercase tracking-wide text-[var(--app-text-subtle)]">{role.key}</p>
                 </div>
-                <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-[10px] font-semibold text-[var(--app-text-muted)]">{role._count.assignments} active</span>
+                <p className="mt-0.5 line-clamp-1 text-[10px] leading-4 text-[var(--app-text-muted)]">
+                  {role.rolePerms.length === 0 ? "Identification only — no administrative permissions." : role.rolePerms.map((row) => row.permission.key).join(" · ")}
+                </p>
               </div>
-              <p className="mt-2 text-xs leading-5 text-[var(--app-text-muted)]">
-                {role.rolePerms.length === 0 ? "Identification only — no administrative permissions." : role.rolePerms.map((row) => row.permission.key).join(" · ")}
-              </p>
-            </div>
+              <span className="shrink-0 text-[10px] font-medium text-[var(--app-text-subtle)]">{role._count.assignments} active</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
 
       <Card title="Grant a role" description="Choose the member, role and exact scope. Scope is rechecked on every request.">
@@ -128,19 +128,19 @@ export default async function SystemRolesPage() {
 
       <Card title="Active assignments" description="Every live role assignment across the system.">
         {assignments.length === 0 ? <EmptyState message="No active role assignments." /> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-full">
+              <thead>
                 <tr>
-                  <th className="px-3 py-3">Member</th>
-                  <th className="px-3 py-3">Role</th>
-                  <th className="px-3 py-3">Scope</th>
-                  <th className="px-3 py-3">Gender</th>
-                  <th className="px-3 py-3">Granted</th>
-                  <th className="px-3 py-3">Action</th>
+                  <th>Member</th>
+                  <th>Role</th>
+                  <th>Scope</th>
+                  <th>Gender</th>
+                  <th>Granted</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--app-border)]">
+              <tbody>
                 {assignments.map((assignment) => {
                   const scope =
                     assignment.campus?.name ??
@@ -150,24 +150,24 @@ export default async function SystemRolesPage() {
                     "System";
                   return (
                     <tr key={assignment.id}>
-                      <td className="px-3 py-3">
+                      <td>
                         <p className="font-medium text-[var(--app-text-secondary)]">{assignment.user.name}</p>
-                        <p className="text-xs text-[var(--app-text-muted)]">{assignment.user.email}</p>
+                        <p className="text-[10px] text-[var(--app-text-muted)]">{assignment.user.email}</p>
                       </td>
-                      <td className="px-3 py-3 text-xs text-[var(--app-text-secondary)]">{ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}</td>
-                      <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{assignment.scopeType.toLowerCase()} · {scope}</td>
-                      <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{assignment.genderScope ?? "—"}</td>
-                      <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{assignment.effectiveFrom.toLocaleDateString("en-NG")}</td>
-                      <td className="px-3 py-3">
-                        <form action={revokeRoleAction} className="flex flex-wrap items-center gap-2">
+                      <td className="text-[11px] text-[var(--app-text-secondary)]">{ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}</td>
+                      <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.scopeType.toLowerCase()} · {scope}</td>
+                      <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.genderScope ?? "—"}</td>
+                      <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.effectiveFrom.toLocaleDateString("en-NG")}</td>
+                      <td className="text-right">
+                        <form action={revokeRoleAction} className="flex flex-wrap items-center justify-end gap-1.5">
                           <input type="hidden" name="assignmentId" value={assignment.id} />
-                          <input name="reason" required placeholder="Reason" className="w-32 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1.5 text-xs" />
+                          <input name="reason" required placeholder="Reason" className="w-28 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1 text-[11px]" />
                           <ConfirmSubmit
                             label="Revoke"
                             confirmLabel="Revoke access"
                             title="Revoke this role?"
                             description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. Historical records are retained.`}
-                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
                           />
                         </form>
                       </td>

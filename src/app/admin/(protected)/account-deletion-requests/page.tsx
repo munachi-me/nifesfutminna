@@ -41,7 +41,7 @@ export default async function AccountDeletionRequestsPage({
         ) : (
           <ul className="space-y-4">
             {pending.map((request) => (
-              <li key={request.id} className="rounded-2xl border border-slate-200 p-4">
+              <li key={request.id} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{request.user.name}</p>

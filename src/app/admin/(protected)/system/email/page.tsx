@@ -81,7 +81,7 @@ export default async function EmailDeliveryPage({
         </Card>
       ) : null}
 
-      <form action="/admin/system/email" className="surface-card rounded-2xl p-4">
+      <form action="/admin/system/email" className="surface-card rounded-xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
           <label className="field-label">Search recipient, subject or template<input name="q" defaultValue={query.q ?? ""} className="field" /></label>
           <label className="field-label">Status<select name="status" defaultValue={query.status ?? ""} className="field"><option value="">All statuses</option>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
@@ -90,7 +90,7 @@ export default async function EmailDeliveryPage({
       </form>
 
       {canPurge(actor) ? (
-        <details className="surface-card rounded-2xl p-4">
+        <details className="surface-card rounded-xl p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
             <span>
               <span className="text-sm font-semibold text-[var(--app-text)]">Clear email records</span>

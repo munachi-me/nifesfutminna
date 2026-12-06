@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+const memberEmail = `e2e-member-${Date.now()}@example.com`;
+const memberPassword = "E2ePassword123!";
+let memberId = "";
+let photoId = "";
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ request, baseURL }) => {
+  const response = await request.post("/api/auth/sign-up/email", {
+    headers: { origin: baseURL ?? "http://localhost:3000" },
+    data: { name: "E2E Member", email: memberEmail, password: memberPassword },
+  });
+  expect(response.ok()).toBeTruthy();
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+  memberId = user.id;
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
+  const photo = await prisma.storedFile.create({
+    data: {
+      storageKey: `e2e-avatar-${Date.now()}`,
+      category: "PROFILE_PHOTO",
+      ownerId: user.id,
+      uploadedById: user.id,
+      visibility: "PUBLIC",
+      mimeType: "image/jpeg",
+      sizeBytes: 1024,
+      originalName: "avatar.jpg",
+      secureUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+      scopeCampusId: campus.id,
+    },
+  });
+  photoId = photo.id;
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      emailVerified: true,
+      campusId: campus.id,
+      department: "Computer Engineering",
+      academicLevel: "400",
+      gender: "MALE",
+      photoFileId: photo.id,
+    },
+  });
+});
+
+test.afterAll(async () => {
+  if (photoId) await prisma.storedFile.deleteMany({ where: { id: photoId } });
+  if (memberId) await prisma.user.deleteMany({ where: { id: memberId } });
+  await prisma.$disconnect();
+});
+
+async function loginAsMember(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.fill("#login-email", memberEmail);
+  await page.fill("input[name=password]", memberPassword);
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/dashboard*");
+}
+
+async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
+  await page.goto("/admin/super-login");
+  await page.fill("#super-username", process.env.SAU ?? "");
+  await page.fill("#super-password", process.env.SAP ?? "");
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/admin/members*");
+}
+
+test("member portal has a focused shell and redesigned dashboard", async ({ page }) => {
+  await loginAsMember(page);
+
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening), E2E/ })).toBeVisible();
+  const sidebar = page.getByRole("navigation", { name: "Member portal navigation" });
+  await expect(sidebar.getByText("Your space")).toBeVisible();
+  await expect(sidebar.getByText("Community")).toBeVisible();
+  await expect(sidebar.getByText("Engage")).toBeVisible();
+  await expect(sidebar.getByText("Account", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+  await expect(page.locator("header").getByText("Overview", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/notifications");
+  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+
+  await page.goto("/dashboard/programs");
+  await expect(page.getByRole("heading", { name: "Programs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Past" })).toBeVisible();
+});
+
+test("Super Admin workspace uses the simplified control-centre shell", async ({ page }) => {
+  test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+  await loginAsSuperAdmin(page);
+  await page.goto("/admin");
+
+  await expect(page.locator("header").getByText("Overview", { exact: true }).first()).toBeVisible();
+  const sidebar = page.getByRole("navigation", { name: "Administration navigation" });
+  await expect(sidebar.getByText("Control centre", { exact: true }).first()).toBeVisible();
+  await expect(sidebar.getByText("People & organization")).toBeVisible();
+  await expect(sidebar.getByText("Programs & operations")).toBeVisible();
+  await expect(sidebar.getByText("System", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Account menu")).toBeVisible();
+  await expect(page.locator("header").getByRole("link", { name: /profile/i })).toHaveCount(0);
+
+  await page.goto("/admin/members");
+  await expect(page.locator("table.app-table")).toBeVisible();
+});

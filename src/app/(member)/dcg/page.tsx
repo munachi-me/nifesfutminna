@@ -1,6 +1,6 @@
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { joinDcgAction } from "../actions";
 
 export default async function DcgPage({
@@ -34,28 +34,41 @@ export default async function DcgPage({
       />
       {joined === "1" ? <Notice tone="success">You joined the DCG group.</Notice> : null}
       {error ? <Notice tone="error">Could not join ({error}).</Notice> : null}
+
       {user?.campus?.key !== "GK" ? (
-        <EmptyState message="DCG is not available on your campus." />
+        <div className="app-panel"><EmptyState message="DCG is not available on your campus." /></div>
       ) : groups.length === 0 ? (
-        <EmptyState message="No DCG cells configured yet." />
+        <div className="app-panel"><EmptyState title="No DCG cells yet" message="DCG cells will appear here once they are configured." /></div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {groups.map((group) => (
-            <Card key={group.id} title={group.name}>
-              <p className="text-sm text-[var(--app-text-muted)]">
-                {group.location ? `${group.location} · ` : ""}{group._count.memberships} members
-              </p>
-              <div className="mt-3 text-sm">
-                {joinedIds.has(group.id) ? <span className="text-green-700">Member</span> : (
+        <section className="app-panel" aria-label="DCG groups">
+          <div className="app-panel-header">
+            <div>
+              <h2 className="app-panel-title">DCG cells</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Join the cell closest to your location.</p>
+            </div>
+            <span className="text-[10px] text-[var(--app-text-subtle)]">{groups.length} cells</span>
+          </div>
+          <ul>
+            {groups.map((group) => (
+              <li key={group.id} className="app-list-row">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[var(--app-text)]">{group.name}</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">
+                    {group.location ? `${group.location} · ` : ""}{group._count.memberships} member{group._count.memberships === 1 ? "" : "s"}
+                  </p>
+                </div>
+                {joinedIds.has(group.id) ? (
+                  <span className="text-[11px] font-semibold text-emerald-700">Member</span>
+                ) : (
                   <form action={joinDcgAction}>
                     <input type="hidden" name="groupId" value={group.id} />
-                    <button className="btn-primary px-3 py-2 text-xs">Join cell</button>
+                    <button className="btn-secondary px-2.5 py-1 text-[11px]">Join cell</button>
                   </form>
                 )}
-              </div>
-            </Card>
-          ))}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

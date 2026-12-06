@@ -140,10 +140,10 @@ export default async function SettingsPage({
                   width={72}
                   height={72}
                   unoptimized
-                  className="h-18 w-18 rounded-2xl object-cover ring-1 ring-slate-200"
+                  className="h-18 w-18 rounded-xl object-cover ring-1 ring-slate-200"
                 />
               ) : (
-                <div className="grid h-18 w-18 place-items-center rounded-2xl bg-slate-100 text-sm font-bold text-slate-400">Photo</div>
+                <div className="grid h-18 w-18 place-items-center rounded-xl bg-slate-100 text-sm font-bold text-slate-400">Photo</div>
               )}
               <form action={uploadProfilePhotoAction} encType="multipart/form-data" className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="returnTo" value="/settings" />

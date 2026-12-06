@@ -53,7 +53,7 @@ export default async function DeletedAccountsPage({
         <Stat label="Active directories" value="Protected" hint="DEACTIVATED accounts are excluded server-side" />
       </div>
 
-      <form action="/admin/deleted-accounts" className="surface-card rounded-2xl p-4">
+      <form action="/admin/deleted-accounts" className="surface-card rounded-xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
           <label className="field-label">Account reference<input name="q" defaultValue={q ?? ""} placeholder="Account reference" className="field" /></label>
           <label className="field-label">Campus<select name="campus" defaultValue={campus ?? ""} className="field"><option value="">All campuses</option>{campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

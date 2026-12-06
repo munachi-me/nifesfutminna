@@ -67,7 +67,7 @@ export default async function UnitsPage({
     return `/units?${params.toString()}`;
   };
   const memberCard = (membership: (typeof selectedMembers)[number]) => (
-    <article key={membership.id} className="rounded-2xl border border-[var(--app-border)] p-4 sm:p-5">
+    <article key={membership.id} className="rounded-xl border border-[var(--app-border)] p-4 sm:p-5">
       <div className="flex items-start gap-4">
         <MemberAvatar
           name={membership.user.name}
