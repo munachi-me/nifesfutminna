@@ -24,7 +24,7 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 
 | Academic level | Family |
 |---|---|
-| 100L | Fresher |
+| 100L | Shalom |
 | 200L | Parah |
 | 300L | Rehoboth |
 | 400L | Glory |

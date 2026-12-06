@@ -1,5 +1,6 @@
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
+import { PublicProgramCard } from "@/components/public/PublicProgramCard";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
@@ -16,22 +17,17 @@ export const metadata = pageMetadata({
   path: "/programs",
 });
 
-function formatDateTime(date: Date) {
-  return new Intl.DateTimeFormat("en-NG", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Lagos",
-  }).format(date);
-}
-
 export default async function PublicPrograms() {
   const now = new Date();
   const programs = await prisma.program.findMany({
     where: { visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
-    include: { campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+    include: {
+      campus: true,
+      unit: true,
+      family: { include: { identity: true } },
+      dcgGroup: true,
+      files: { where: { visibility: "PUBLIC" } },
+    },
     orderBy: { startsAt: "asc" },
     take: 50,
   });
@@ -65,21 +61,9 @@ export default async function PublicPrograms() {
               action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
             />
           ) : (
-            <div className="mt-8 border-t border-[#111016]/15">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {programs.map((program) => (
-                <article key={program.id} className="grid gap-3 border-b border-[#111016]/15 py-5 sm:grid-cols-[11rem_1fr] sm:gap-8">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{formatDateTime(program.startsAt)}</p>
-                    <p className="mt-1 text-xs text-[#6c6570]">{program.venue ?? "Venue to be announced"}</p>
-                  </div>
-                  <div>
-                    <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
-                    {program.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5661]">{richTextToPlainText(program.description, 500)}</p> : null}
-                    <p className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6c6570]">
-                      {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES"} · {program.scope.toLowerCase()}
-                    </p>
-                  </div>
-                </article>
+                <PublicProgramCard key={program.id} program={program} />
               ))}
             </div>
           )}

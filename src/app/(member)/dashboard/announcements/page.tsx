@@ -1,7 +1,7 @@
-import { RichText } from "@/components/content/RichText";
+import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/dashboard/Icon";
 import { getCurrentActor } from "@/lib/auth/server";
-import { richTextToPlainText } from "@/lib/content/rich-text";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
 
 function audienceLabel(audience: string): string {
@@ -23,50 +23,56 @@ export default async function MemberAnnouncements() {
       {announcements.length === 0 ? (
         <EmptyState title="No announcements yet" message="Updates for your audience will appear here." />
       ) : (
-        <section className="app-panel" aria-label="Announcement feed">
-          {announcements.map((announcement) => {
-            const preview = richTextToPlainText(announcement.body, 260);
-            const isLong = announcement.body.length > preview.length;
-            return (
-              <article key={announcement.id} className="app-feed-item">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[var(--app-text-subtle)]">
-                  <span className="font-semibold uppercase tracking-wide text-[var(--app-text-muted)]">NIFES FUTMinna</span>
-                  <span aria-hidden>·</span>
-                  <span>{audienceLabel(announcement.audience)}</span>
-                  <span aria-hidden>·</span>
-                  <time dateTime={announcement.createdAt.toISOString()}>
-                    {announcement.createdAt.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" })}
-                  </time>
-                  {announcement.isPinned ? (
-                    <span className="rounded border border-[var(--app-border)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--app-text-muted)]">Pinned</span>
-                  ) : null}
-                </div>
-                <h2 className="mt-1.5 text-[15px] font-semibold leading-6 text-[var(--app-text)]">{announcement.title}</h2>
-                {isLong ? (
-                  <>
-                    <p className="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">{preview}…</p>
-                    <details className="mt-2 group">
-                      <summary className="cursor-pointer list-none text-[11px] font-semibold text-[var(--app-link)] hover:underline">Read full announcement</summary>
-                      <div className="mt-3 text-sm leading-6 text-[var(--app-text-secondary)]"><RichText value={announcement.body} /></div>
-                    </details>
-                  </>
-                ) : (
-                  <div className="mt-2 text-sm leading-6 text-[var(--app-text-secondary)]"><RichText value={announcement.body} /></div>
-                )}
-                {announcement.files.length ? (
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {announcement.files.map((file) => (
-                      <li key={file.id}>
-                        <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="inline-flex rounded-md border border-[var(--app-border)] px-2 py-1 text-[11px] font-medium text-[var(--app-link)] hover:bg-[var(--app-surface-muted)]">
-                          {file.originalName}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </article>
-            );
-          })}
+        <section className="app-panel overflow-hidden" aria-label="Announcement feed">
+          <div className="app-panel-header">
+            <p className="app-panel-title">Latest updates</p>
+            <span className="text-[10px] text-[var(--app-text-subtle)]">{announcements.length} announcement{announcements.length === 1 ? "" : "s"}</span>
+          </div>
+          <ul>
+            {announcements.map((announcement) => {
+              const documentCount = announcement.files.filter((file) => !file.mimeType.startsWith("image/")).length;
+              return (
+                <li key={announcement.id}>
+                  <Link
+                    href={`/dashboard/announcements/${announcement.id}`}
+                    className="app-announcement-row group"
+                    aria-label={`Open announcement: ${announcement.title}`}
+                  >
+                    {announcement.isPinned ? (
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]" title="Pinned announcement">
+                        <Icon name="pin" className="h-3 w-3" />
+                      </span>
+                    ) : (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--app-text-subtle)]" aria-hidden />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-[var(--app-text)] group-hover:text-[var(--app-link)]">{announcement.title}</span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--app-text-subtle)] sm:hidden">
+                        <time dateTime={announcement.createdAt.toISOString()}>{announcement.createdAt.toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" })}</time>
+                        <span aria-hidden>·</span>
+                        <span>{audienceLabel(announcement.audience)}</span>
+                      </span>
+                    </span>
+                    {announcement.files.length ? (
+                      <span className="hidden items-center gap-1 text-[10px] font-medium text-[var(--app-text-muted)] sm:inline-flex" title={`${announcement.files.length} attachment${announcement.files.length === 1 ? "" : "s"}`}>
+                        <Icon name="paperclip" className="h-3 w-3" />
+                        {announcement.files.length}
+                      </span>
+                    ) : null}
+                    {documentCount ? (
+                      <span className="hidden text-[10px] font-medium text-[var(--app-text-subtle)] md:inline">{documentCount} doc{documentCount === 1 ? "" : "s"}</span>
+                    ) : null}
+                    <time className="hidden shrink-0 text-[10px] font-medium text-[var(--app-text-subtle)] sm:block" dateTime={announcement.createdAt.toISOString()}>
+                      {announcement.createdAt.toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "Africa/Lagos" })}
+                    </time>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--app-text-subtle)] transition group-hover:bg-[var(--app-surface-muted)] group-hover:text-[var(--app-text)]" aria-hidden>
+                      <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
     </div>

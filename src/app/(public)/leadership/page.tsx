@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
@@ -7,7 +6,7 @@ import { CAMPUS_PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
 import { getPublicCouncil } from "@/modules/leadership/public-council.service";
-import { phoneHref } from "@/modules/leadership/leadership.rules";
+import { MemberProfileCard } from "@/components/MemberProfileCard";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +15,6 @@ export const metadata = pageMetadata({
   description: "Meet the current Main House Executive Councils at NIFES FUTMinna GK and Bosso campuses.",
   path: "/leadership",
 });
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 export default async function LeadershipPage() {
   const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
@@ -74,56 +64,22 @@ export default async function LeadershipPage() {
               {council.members.length === 0 ? (
                 <EmptyState compact title="Council details will be shared soon." message="Current leadership records are being updated." />
               ) : (
-                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {council.members.map((member) => (
-                    <article
+                    <MemberProfileCard
                       key={member.userId}
-                      className="flex flex-col rounded-3xl border border-[#111016]/15 bg-[#faf7f0] p-6 shadow-[0_18px_40px_-32px_rgba(17,16,22,0.55)]"
-                    >
-                      <div className="flex items-center gap-5">
-                        {member.photoUrl ? (
-                          <Image
-                            src={member.photoUrl}
-                            alt={`${member.name} portrait`}
-                            width={112}
-                            height={112}
-                            unoptimized
-                            className="h-24 w-24 rounded-2xl object-cover ring-1 ring-[#111016]/10 sm:h-28 sm:w-28"
-                          />
-                        ) : (
-                          <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-[#111016] font-display text-2xl font-extrabold text-white sm:h-28 sm:w-28">
-                            {initials(member.name)}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{member.name}</h3>
-                          <p className="mt-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
-                            {member.positions.join(" · ")}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-6 space-y-2 border-t border-[#111016]/10 pt-5 text-base">
-                        {member.phone ? (
-                          <a href={phoneHref(member.phone)} className="block font-semibold text-[#111016] hover:text-[#c2186f]">
-                            {member.phone}
-                          </a>
-                        ) : null}
-                        {member.email ? (
-                          <a href={`mailto:${member.email}`} className="block break-all text-xs font-semibold text-[#5c5661] hover:text-[#c2186f]">
-                            {member.email}
-                          </a>
-                        ) : null}
-                        {!member.phone && !member.email ? (
-                          <p className="text-xs text-[#6c6570]">Contact through the campus office.</p>
-                        ) : null}
-                        {member.department || member.academicLevel ? (
-                          <p className="text-xs text-[#6c6570]">
-                            {[member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ")}
-                          </p>
-                        ) : null}
-                      </div>
-                    </article>
+                      variant="leadership"
+                      member={{
+                        id: member.userId,
+                        name: member.name,
+                        photoUrl: member.photoUrl,
+                        roles: member.positions,
+                        department: member.department,
+                        academicLevel: member.academicLevel,
+                        phone: member.phone,
+                        email: member.email,
+                      }}
+                    />
                   ))}
                 </div>
               )}

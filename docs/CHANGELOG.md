@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.8 — 2026-12-06 (100L family name)
+
+- Renamed the 100L family to **Shalom** across seed data, public content and documentation.
+- Added a migration that renames the existing `FamilyIdentity` record without changing campus family groups or memberships.
+
 ## 0.4.7 — 2026-12-06 (reminders, follow-up, cohort rollover and certificates)
 
 - Raised the Server Action body limit to 6 MB so 5 MB profile photos no longer fail with a 1 MB error. This stays under Netlify's synchronous function payload limit.
@@ -70,7 +75,7 @@
 
 ## 0.3.1 — 2026-12-05 (reference data update)
 
-- Renamed the 100L family from its temporary placeholder to **Fresher** across seed data, public content and documentation.
+- Named the 100L family, replacing its temporary placeholder; the current name is **Shalom** (renamed in 0.4.8) across seed data, public content and documentation.
 - Renamed the **Press/Media** unit to **Press** while retaining the Press Cord head designation and the internal `PRESS_MEDIA` key.
 - Reset operational data while preserving campuses, units, families, leadership positions, roles, permissions, tags, service types and system settings.
 

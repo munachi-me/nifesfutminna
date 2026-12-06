@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { adminLogoutAction } from "@/app/admin/login/actions";
+import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminContextAction } from "@/app/workspace-actions";
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
@@ -29,6 +30,20 @@ export interface DashboardUser {
   contextLabel?: string | null;
   campus?: string | null;
   imageUrl?: string | null;
+}
+
+export interface WorkspaceOption {
+  assignmentId: string;
+  label: string;
+}
+
+export interface DashboardWorkspace {
+  mode: "member" | "admin";
+  label: string;
+  contextLabel?: string | null;
+  adminOptions: WorkspaceOption[];
+  currentAssignmentId?: string | null;
+  showMemberPortal: boolean;
 }
 
 function initials(name: string): string {
@@ -61,8 +76,7 @@ export function DashboardShell({
   nav,
   user,
   unreadCount,
-  showAdmin = false,
-  showMemberPortal = true,
+  workspace,
   isSuperAdmin = false,
   notificationsHref = "/notifications",
   children,
@@ -71,8 +85,7 @@ export function DashboardShell({
   nav: DashboardNavGroup[];
   user: DashboardUser;
   unreadCount: number;
-  showAdmin?: boolean;
-  showMemberPortal?: boolean;
+  workspace?: DashboardWorkspace;
   isSuperAdmin?: boolean;
   notificationsHref?: string | null;
   children: React.ReactNode;
@@ -125,13 +138,14 @@ export function DashboardShell({
   const areaLabel = variant === "admin" ? "Administration" : "Member portal";
   const homeHref = variant === "admin" ? "/admin" : "/dashboard";
   const logout = variant === "admin" ? adminLogoutAction : logoutAction;
-  const showPortalLink = variant === "admin" ? showMemberPortal : showAdmin;
-  const portalHref = variant === "admin" ? "/dashboard" : "/admin/login";
-  const portalLabel = variant === "admin" ? "Member portal" : "Administration";
   const showProfileLinks = !isSuperAdmin;
+  const workspaceMode = workspace?.mode ?? variant;
+  const adminOptions = workspace?.adminOptions ?? [];
+  const hasWorkspaceSwitch = workspaceMode === "admin" || adminOptions.length > 0;
+  const workspaceIcon = workspaceMode === "admin" ? "shield" : "workspace";
 
   return (
-    <div className="app-theme min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]">
+    <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
       <a href="#app-main" className="app-skip-link">
         Skip to content
       </a>
@@ -173,6 +187,66 @@ export function DashboardShell({
             <Icon name="close" />
           </button>
         </div>
+
+        {workspace ? (
+          <div className={`shrink-0 border-b border-[var(--app-sidebar-border)] p-2 ${collapsed ? "lg:px-1" : ""}`}>
+            {hasWorkspaceSwitch ? (
+              <details className="app-workspace group/workspace">
+                <summary className={`app-workspace-trigger ${collapsed ? "lg:justify-center lg:px-1" : ""}`} aria-label="Workspace switcher">
+                  <span className="app-workspace-icon grid h-7 w-7 shrink-0 place-items-center rounded-md">
+                    <Icon name={workspaceIcon} className="h-3.5 w-3.5" />
+                  </span>
+                  <span className={`min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}`}>
+                    <span className="block truncate text-[11px] font-semibold text-[var(--app-sidebar-text)]">{workspace.label}</span>
+                    <span className="block truncate text-[9px] text-[var(--app-sidebar-muted)]">{workspace.contextLabel ?? "Switch workspace"}</span>
+                  </span>
+                  <Icon name="chevron" className={`h-3 w-3 shrink-0 rotate-90 text-[var(--app-sidebar-kicker)] ${collapsed ? "lg:hidden" : ""}`} />
+                </summary>
+                <div className={`app-workspace-menu ${collapsed ? "app-workspace-menu-collapsed" : ""}`}>
+                  <p className="px-3 pb-1 pt-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">Workspaces</p>
+                  {workspaceMode === "member" ? (
+                    <span className="app-menu-item bg-[var(--app-surface-muted)]">
+                      <Icon name="workspace" className="h-4 w-4" /> Member portal
+                      <Icon name="check" className="ml-auto h-3.5 w-3.5" />
+                    </span>
+                  ) : workspace.showMemberPortal ? (
+                    <form action={returnToMemberWorkspaceAction}>
+                      <button type="submit" className="app-menu-item w-full text-left">
+                        <Icon name="workspace" className="h-4 w-4" /> Member portal
+                      </button>
+                    </form>
+                  ) : null}
+                  {adminOptions.map((option) => {
+                    const active = workspaceMode === "admin" && workspace.currentAssignmentId === option.assignmentId;
+                    return (
+                      <form key={option.assignmentId} action={workspaceMode === "admin" ? switchAdminContextAction : enterAdminWorkspaceAction}>
+                        <input type="hidden" name="assignmentId" value={option.assignmentId} />
+                        <button type="submit" className={`app-menu-item w-full text-left ${active ? "bg-[var(--app-surface-muted)]" : ""}`}>
+                          <Icon name="shield" className="h-4 w-4 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                          {active ? <Icon name="check" className="h-3.5 w-3.5 shrink-0" /> : null}
+                        </button>
+                      </form>
+                    );
+                  })}
+                  {workspaceMode === "member" && adminOptions.length === 0 ? (
+                    <p className="px-3 py-2 text-[11px] leading-5 text-[var(--app-text-muted)]">No administrative assignment is active on this account.</p>
+                  ) : null}
+                </div>
+              </details>
+            ) : (
+              <div className={`flex items-center gap-2 rounded-md px-1.5 py-1.5 ${collapsed ? "lg:justify-center" : ""}`}>
+                <span className="app-workspace-icon grid h-7 w-7 shrink-0 place-items-center rounded-md">
+                  <Icon name={workspaceIcon} className="h-3.5 w-3.5" />
+                </span>
+                <span className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+                  <span className="block truncate text-[11px] font-semibold text-[var(--app-sidebar-text)]">{workspace.label}</span>
+                  <span className="block truncate text-[9px] text-[var(--app-sidebar-muted)]">{workspace.contextLabel ?? areaLabel}</span>
+                </span>
+              </div>
+            )}
+          </div>
+        ) : null}
 
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-3" aria-label={`${areaLabel} navigation`}>
           {nav.map((group, groupIndex) => (
@@ -248,11 +322,6 @@ export function DashboardShell({
                   <Icon name="settings" className="h-4 w-4" /> System tools
                 </Link>
               )}
-              {showPortalLink ? (
-                <Link href={portalHref} className="app-menu-item" onClick={() => setMobileOpen(false)}>
-                  <Icon name={variant === "admin" ? "user" : "shield"} className="h-4 w-4" /> {portalLabel}
-                </Link>
-              ) : null}
               <form action={logout}>
                 <button type="submit" className="app-menu-item app-menu-danger w-full text-left">
                   <Icon name="logout" className="h-4 w-4" /> Log out
@@ -265,59 +334,113 @@ export function DashboardShell({
 
       <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${collapsed ? "lg:pl-16" : "lg:pl-64"}`}>
         <header className="app-topbar sticky top-0 z-30 border-b backdrop-blur-xl">
-          <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-7">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="app-icon-button lg:hidden"
-              aria-label="Open navigation"
-              aria-controls="app-navigation"
-              aria-expanded={mobileOpen}
-            >
-              <Icon name="menu" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              className="app-icon-button hidden lg:inline-flex"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-pressed={collapsed}
-            >
-              <Icon name="panel" />
-            </button>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[var(--app-text)]">{pageTitle}</p>
-              <p className="hidden truncate text-[10px] font-medium text-[var(--app-text-subtle)] sm:block">{areaLabel}</p>
-            </div>
-
-            <ThemeToggle />
-
-            {notificationsHref ? (
-              <Link
-                href={notificationsHref}
-                className="app-icon-button relative"
-                aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          {variant === "admin" ? (
+            <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-6">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="app-icon-button lg:hidden"
+                aria-label="Open navigation"
+                aria-controls="app-navigation"
+                aria-expanded={mobileOpen}
               >
-                <Icon name="bell" />
-                {unreadCount > 0 ? (
-                  <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded bg-[var(--app-accent)] px-1 text-[9px] font-bold leading-4 text-white">
-                    {unreadCount > 9 ? "9+" : unreadCount}
-                  </span>
-                ) : null}
-              </Link>
-            ) : null}
-          </div>
+                <Icon name="menu" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                className="app-icon-button hidden lg:inline-flex"
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-pressed={collapsed}
+              >
+                <Icon name="panel" />
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">
+                  <span className="truncate">Administration</span>
+                  <span aria-hidden>/</span>
+                  <span className="truncate text-[var(--app-text-muted)]">{workspace?.contextLabel ?? "Workspace"}</span>
+                </div>
+                <p className="truncate text-[13px] font-semibold text-[var(--app-text)]">{pageTitle}</p>
+              </div>
+
+              <form action="/admin/members" className="app-admin-search hidden md:flex" role="search">
+                <Icon name="search" className="h-3.5 w-3.5" />
+                <input name="q" placeholder="Search members" aria-label="Search members" />
+                <kbd className="app-kbd">↵</kbd>
+              </form>
+
+              <ThemeToggle />
+              {notificationsHref ? (
+                <Link
+                  href={notificationsHref}
+                  className="app-icon-button relative"
+                  aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                >
+                  <Icon name="bell" />
+                  {unreadCount > 0 ? (
+                    <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded bg-[var(--app-accent)] px-1 text-[9px] font-bold leading-4 text-white">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  ) : null}
+                </Link>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-7">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="app-icon-button lg:hidden"
+                aria-label="Open navigation"
+                aria-controls="app-navigation"
+                aria-expanded={mobileOpen}
+              >
+                <Icon name="menu" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                className="app-icon-button hidden lg:inline-flex"
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-pressed={collapsed}
+              >
+                <Icon name="panel" />
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[var(--app-text)]">{pageTitle}</p>
+                <p className="hidden truncate text-[10px] font-medium text-[var(--app-text-subtle)] sm:block">Member portal</p>
+              </div>
+
+              <ThemeToggle />
+              {notificationsHref ? (
+                <Link
+                  href={notificationsHref}
+                  className="app-icon-button relative"
+                  aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                >
+                  <Icon name="bell" />
+                  {unreadCount > 0 ? (
+                    <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded bg-[var(--app-accent)] px-1 text-[9px] font-bold leading-4 text-white">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  ) : null}
+                </Link>
+              ) : null}
+            </div>
+          )}
         </header>
 
-        <main id="app-main" className="app-content mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-5 lg:px-7 lg:py-7">
+        <main id="app-main" className={`app-content mx-auto w-full flex-1 px-4 py-6 sm:px-5 lg:px-7 lg:py-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
           {children}
         </main>
 
         <QueryToasts />
 
         <footer className="app-footer border-t">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-1.5 px-4 py-3 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-7">
+          <div className={`mx-auto flex w-full flex-col gap-1.5 px-4 py-3 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
             <p>© {new Date().getFullYear()} NIFES FUTMinna</p>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/">Public website</Link>

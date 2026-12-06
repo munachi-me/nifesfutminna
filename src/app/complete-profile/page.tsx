@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { SubmitButton } from "@/components/auth/AuthFields";
-import { AUTH_PHOTOS } from "@/content/media";
 import { auth } from "@/lib/auth/auth";
 import { prisma } from "@/lib/db/client";
 import { uploadProfilePhotoAction } from "./actions";
@@ -37,7 +36,6 @@ export default async function CompleteProfile({
 
   return (
     <AuthShell
-      photo={AUTH_PHOTOS.register}
       eyebrow="One required step"
       title="Add your profile photo."
       intro="Every NIFES FUTMinna member needs a clear profile photo. Unit and family leaders use it to recognise you, and it appears on your member cards."

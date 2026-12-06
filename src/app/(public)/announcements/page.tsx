@@ -1,8 +1,8 @@
-import { RichText } from "@/components/content/RichText";
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
+import { PublicAnnouncementCard } from "@/components/public/PublicAnnouncementCard";
 import { PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
@@ -14,15 +14,6 @@ export const metadata = pageMetadata({
   description: "Public announcements from NIFES FUTMinna across Gidan Kwano and Bosso campuses.",
   path: "/announcements",
 });
-
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("en-NG", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Lagos",
-  }).format(date);
-}
 
 export default async function PublicAnnouncements() {
   const now = new Date();
@@ -58,26 +49,9 @@ export default async function PublicAnnouncements() {
               action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
             />
           ) : (
-            <div className="border-t border-[#111016]/15">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {announcements.map((announcement) => (
-                <article key={announcement.id} className="grid gap-4 border-b border-[#111016]/15 py-7 sm:grid-cols-[11rem_1fr] sm:gap-8">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{announcement.campus?.name ?? "NIFES FUTMinna"}</p>
-                    <time className="mt-1 block text-xs text-[#6c6570]" dateTime={announcement.createdAt.toISOString()}>{formatDate(announcement.createdAt)}</time>
-                    {announcement.isPinned ? (
-                      <span className="mt-2 inline-block rounded-full bg-[#f7dce9] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#a3145c]">Pinned</span>
-                    ) : null}
-                  </div>
-                  <div>
-                    <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016] sm:text-3xl">{announcement.title}</h2>
-                    <div className="mt-3 text-[#5c5661]"><RichText value={announcement.body} className="rich-text text-sm leading-7 sm:text-base sm:leading-8" /></div>
-                    {announcement.files.length ? (
-                      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                        {announcement.files.map((file) => <li key={file.id}><a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="public-link">{file.originalName}</a></li>)}
-                      </ul>
-                    ) : null}
-                  </div>
-                </article>
+                <PublicAnnouncementCard key={announcement.id} announcement={announcement} />
               ))}
             </div>
           )}

@@ -115,7 +115,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="app-page-header flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {eyebrow ? (
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">{eyebrow}</p>

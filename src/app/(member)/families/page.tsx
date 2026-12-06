@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
-import { MemberAvatar } from "@/components/MemberAvatar";
+import { MemberProfileCard } from "@/components/MemberProfileCard";
+import { IconButton } from "@/components/ui/IconButton";
 import { applyToFamilyAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
@@ -66,37 +67,15 @@ export default async function FamiliesPage({
     params.set("view", nextView);
     return `/families?${params.toString()}`;
   };
-  const memberCard = (membership: (typeof selectedMembers)[number]) => (
-    <article key={membership.id} className="rounded-xl border border-[var(--app-border)] p-4 sm:p-5">
-      <div className="flex items-start gap-4">
-        <MemberAvatar
-          name={membership.user.name}
-          src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null}
-          size="lg"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-base font-semibold text-[var(--app-text)]">
-              {membership.user.name}
-              {membership.user.id === user.id ? (
-                <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
-                  You
-                </span>
-              ) : null}
-            </p>
-            <span className="shrink-0 rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--app-text-secondary)]">
-              {roleLabel(membership.role)}
-            </span>
-          </div>
-          <p className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">
-            {[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null]
-              .filter(Boolean)
-              .join(" · ") || "Profile details not set"}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
+  const memberProfile = (membership: (typeof selectedMembers)[number]) => ({
+    id: membership.user.id,
+    name: membership.user.name,
+    photoUrl: membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null,
+    roles: [roleLabel(membership.role)],
+    department: membership.user.department,
+    academicLevel: membership.user.academicLevel,
+    isCurrentUser: membership.user.id === user.id,
+  });
 
   return (
     <div className="space-y-5">
@@ -104,14 +83,6 @@ export default async function FamiliesPage({
         eyebrow="Community"
         title="My family"
         description="See every member of your family. Family membership follows your cohort and requires Family Head approval. Family reassignment is handled by authorized leadership."
-        actions={
-          selectedFamily ? (
-            <div className="flex rounded-lg border border-[var(--app-border)] p-0.5" role="group" aria-label="Member view">
-              <Link href={viewHref("list")} aria-pressed={layout === "list"} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${layout === "list" ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]"}`}>List</Link>
-              <Link href={viewHref("grid")} aria-pressed={layout === "grid"} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${layout === "grid" ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]"}`}>Grid</Link>
-            </div>
-          ) : null
-        }
       />
       {applied === "1" ? <Notice tone="success">Your family application was sent to the Family Head for review.</Notice> : null}
       {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
@@ -123,7 +94,7 @@ export default async function FamiliesPage({
             return (
               <Link
                 key={membership.id}
-                href={`/families?family=${membership.familyId}`}
+                href={`/families?family=${membership.familyId}&view=${layout}`}
                 role="tab"
                 aria-selected={active}
                 className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
@@ -144,36 +115,21 @@ export default async function FamiliesPage({
           <Card
             title={`${selectedFamily.identity.name} family members`}
             description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedFamily.identity.level}L cohort`}
+            action={
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--app-border)] p-0.5" role="group" aria-label={`${selectedFamily.identity.name} family member view`}>
+                <IconButton icon="list" label="List view" href={viewHref("list")} current={layout === "list"} className={layout === "list" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
+                <IconButton icon="grid" label="Grid view" href={viewHref("grid")} current={layout === "grid"} className={layout === "grid" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
+              </div>
+            }
           >
             {selectedMembers.length === 0 ? (
               <EmptyState message="No active family members yet." />
             ) : layout === "grid" ? (
-              <div className="grid gap-4 sm:grid-cols-2">{selectedMembers.map(memberCard)}</div>
+              <div className="grid gap-2 sm:grid-cols-2">{selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="grid" />)}</div>
             ) : (
-              <ul className="divide-y divide-[var(--app-border)]">
-                {selectedMembers.map((membership) => (
-                  <li key={membership.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--app-text)]">
-                        {membership.user.name}
-                        {membership.user.id === user.id ? (
-                          <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
-                            You
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-                        {[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null]
-                          .filter(Boolean)
-                          .join(" · ") || "Profile details not set"}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--app-text-secondary)]">
-                      {roleLabel(membership.role)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-1.5">
+                {selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="compact" />)}
+              </div>
             )}
           </Card>
 

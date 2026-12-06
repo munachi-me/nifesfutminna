@@ -269,7 +269,7 @@ export const UNITS = [
 ] as const;
 
 export const FAMILIES = [
-  { level: "100L", name: "Fresher", note: "The 100L cohort family." },
+  { level: "100L", name: "Shalom", note: "The 100L cohort family." },
   { level: "200L", name: "Parah", note: "A campus-specific family group for the 200L cohort." },
   { level: "300L", name: "Rehoboth", note: "A campus-specific family group for the 300L cohort." },
   { level: "400L", name: "Glory", note: "A campus-specific family group for the 400L cohort." },
