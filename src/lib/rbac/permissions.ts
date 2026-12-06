@@ -67,6 +67,8 @@ export const ROLE_KEYS = [
   "CAMPUS_BROTHERS_CORD",
   "UNIT_HEAD",
   "FAMILY_HEAD",
+  "UNIT_ANNOUNCEMENTS_EXECUTIVE",
+  "FAMILY_ANNOUNCEMENTS_EXECUTIVE",
   "MEMBER",
 ] as const;
 
@@ -145,6 +147,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]>
   CAMPUS_BROTHERS_CORD: ["members:read.brothers", "members:manage.brothers"],
   UNIT_HEAD: UNIT_HEAD_PERMISSIONS,
   FAMILY_HEAD: FAMILY_HEAD_PERMISSIONS,
+  // Appointment by the Unit/Family Head. Announcements only; no member,
+  // program, attendance, finance or organizational administration.
+  UNIT_ANNOUNCEMENTS_EXECUTIVE: ["announcements:manage"],
+  FAMILY_ANNOUNCEMENTS_EXECUTIVE: ["announcements:manage"],
   MEMBER: [],
 };
 
@@ -160,6 +166,8 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   CAMPUS_BROTHERS_CORD: "Brothers Cord",
   UNIT_HEAD: "Unit Head",
   FAMILY_HEAD: "Family Head",
+  UNIT_ANNOUNCEMENTS_EXECUTIVE: "Unit Announcement Executive",
+  FAMILY_ANNOUNCEMENTS_EXECUTIVE: "Family Announcement Executive",
   MEMBER: "Member",
 };
 

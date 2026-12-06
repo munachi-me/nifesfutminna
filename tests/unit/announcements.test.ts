@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPublishAnnouncement, canViewAnnouncement } from "@/modules/announcements/announcement.rules";
+import { canDeleteAnnouncement, canPublishAnnouncement, canViewAnnouncement } from "@/modules/announcements/announcement.rules";
 import type { Actor } from "@/lib/rbac/authorize";
 
 const campusAdmin: Actor = {
@@ -72,5 +72,16 @@ describe("announcement publishing authority", () => {
   });
   it("unit head cannot publish to a family", () => {
     expect(canPublishAnnouncement(unitHead, scope({ audience: "FAMILY", familyId: "family-a" }))).toBe(false);
+  });
+});
+
+describe("announcement deletion authority", () => {
+  it("unit head deletes only announcements inside their unit", () => {
+    expect(canDeleteAnnouncement(unitHead, scope({ audience: "UNIT", unitId: "unit-a" }))).toBe(true);
+    expect(canDeleteAnnouncement(unitHead, scope({ audience: "UNIT", unitId: "unit-b" }))).toBe(false);
+    expect(canDeleteAnnouncement(unitHead, scope({ audience: "CAMPUS", unitId: null }))).toBe(false);
+  });
+  it("campus administrator cannot permanently delete campus announcements without system authority", () => {
+    expect(canDeleteAnnouncement(campusAdmin, scope())).toBe(false);
   });
 });

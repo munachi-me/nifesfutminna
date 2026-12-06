@@ -6,9 +6,11 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import {
+  appointFamilyAnnouncementExcoAction,
   assignFamilyHeadAction,
   decideFamilyApplicationAction,
   reassignFamilyAction,
+  revokeAnnouncementExcoAction,
   setMembershipStatusAction,
   updateFamilyAction,
 } from "@/app/admin/actions";
@@ -18,12 +20,12 @@ export default async function FamilyAdmin({
   searchParams,
 }: {
   params: Promise<{ familyId: string }>;
-  searchParams: Promise<{ decided?: string; assigned?: string; reassigned?: string; updated?: string; error?: string }>;
+  searchParams: Promise<{ decided?: string; assigned?: string; reassigned?: string; updated?: string; exco?: string; excoRemoved?: string; error?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   const { familyId } = await params;
-  const { error } = await searchParams;
+  const { error, exco, excoRemoved } = await searchParams;
 
   const family = await prisma.campusFamily.findUnique({
     where: { id: familyId },
@@ -63,6 +65,21 @@ export default async function FamilyAdmin({
   const canDecide = can(actor, "families:membership.decide", { familyId: family.id }) || can(actor, "families:membership.decide", { campusId: family.campusId });
   const canManage = can(actor, "families:manage", { familyId: family.id }) || can(actor, "families:manage", { campusId: family.campusId });
   const canReassign = can(actor, "families:reassign", { familyId: family.id }) || can(actor, "families:reassign", { campusId: family.campusId });
+  const now = new Date();
+  const announcementExcos = await prisma.roleAssignment.findMany({
+    where: {
+      familyId: family.id,
+      role: { key: "FAMILY_ANNOUNCEMENTS_EXECUTIVE" },
+      effectiveFrom: { lte: now },
+      OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+    },
+    include: { user: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  const excoUserIds = new Set(announcementExcos.map((assignment) => assignment.userId));
+  const excoCandidates = family.memberships.filter(
+    (membership) => membership.role !== "HEAD" && !excoUserIds.has(membership.user.id),
+  );
 
   return (
     <div className="space-y-6">
@@ -73,6 +90,8 @@ export default async function FamilyAdmin({
         actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
       />
       {error ? <Notice tone="error">That family change could not be completed ({error}).</Notice> : null}
+      {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this family&apos;s announcements.</Notice> : null}
+      {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
       {canManage ? (
         <Card title="Family configuration" description="Family identity follows its student cohort. Update the description or active state; do not create a second identity.">
           <form action={updateFamilyAction} className="grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -162,6 +181,69 @@ export default async function FamilyAdmin({
           ))}
         </ul>
       </Card>
+
+      {canManage ? (
+        <Card
+          title="Announcement executives"
+          description="Appoint a family executive tag with announcement-only administration. They can create, update and delete announcements for this family; they receive no member, program, attendance or other administrative access."
+        >
+          {announcementExcos.length > 0 ? (
+            <ul className="divide-y divide-[var(--app-border)] text-sm">
+              {announcementExcos.map((assignment) => (
+                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+                  <div>
+                    <p className="font-semibold text-[var(--app-text)]">{assignment.user.name}</p>
+                    <p className="text-xs text-[var(--app-text-muted)]">Family Executive · announcements only</p>
+                  </div>
+                  <form action={revokeAnnouncementExcoAction} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="assignmentId" value={assignment.id} />
+                    <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+                    <input
+                      name="reason"
+                      required
+                      placeholder="Reason"
+                      className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs"
+                    />
+                    <ConfirmSubmit
+                      label="Remove access"
+                      confirmLabel="Remove announcement access"
+                      title="Remove this announcement executive?"
+                      description={`${assignment.user.name} will no longer create, update or delete ${family.identity.name} Family announcements.`}
+                      className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    />
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--app-text-muted)]">No announcement executives appointed yet.</p>
+          )}
+          {excoCandidates.length > 0 ? (
+            <form action={appointFamilyAnnouncementExcoAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
+              <input type="hidden" name="familyId" value={family.id} />
+              <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+              <label className="field-label min-w-56 flex-1 text-xs">
+                Active family member
+                <select name="userId" required className="field mt-1 text-sm">
+                  <option value="">Select member</option>
+                  {excoCandidates.map((membership) => (
+                    <option key={membership.user.id} value={membership.user.id}>
+                      {membership.user.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field-label min-w-44 flex-1 text-xs">
+                Reason
+                <input name="reason" placeholder="Optional note" className="field mt-1 text-sm" />
+              </label>
+              <PendingButton label="Appoint announcement executive" pendingLabel="Appointing…" className="btn-primary" />
+            </form>
+          ) : (
+            <p className="mt-3 text-xs text-[var(--app-text-muted)]">Every eligible active member already holds this appointment.</p>
+          )}
+        </Card>
+      ) : null}
 
       {canReassign ? (
         <Card title="Reassign a member to another family">

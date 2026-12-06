@@ -11,7 +11,6 @@ vi.mock("@/modules/files/asset-cleanup.service", () => ({
 }));
 
 import {
-  deleteAnnouncement,
   deleteDcgGroup,
   deleteFamily,
   deleteMemberPermanently,
@@ -62,7 +61,6 @@ describe("permanent deletion authorization", () => {
     await expect(deleteDcgGroup(scopedAdmin, "dcg-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
     await expect(deleteUnit(scopedAdmin, "unit-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
     await expect(deleteFamily(scopedAdmin, "family-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
-    await expect(deleteAnnouncement(scopedAdmin, "announcement-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
     await expect(deleteProgram(scopedAdmin, "program-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
     await expect(deleteMemberPermanently(scopedAdmin, "member-1", "cleanup")).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
   });

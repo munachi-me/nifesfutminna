@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { canPurge } from "@/lib/rbac/authorize";
@@ -46,8 +47,13 @@ const DATASETS: Array<{ key: BulkCleanupDataset; label: string; description: str
   },
   {
     key: "notifications",
-    label: "Notifications and email records",
-    description: "In-app notifications and email delivery records in the selected scope.",
+    label: "In-app notifications",
+    description: "Member notification records in the selected scope.",
+  },
+  {
+    key: "email",
+    label: "Sent email records",
+    description: "Email delivery records, including retry state and provider responses, in the selected scope.",
   },
   {
     key: "files",
@@ -73,7 +79,7 @@ function formatCount(value: number): string {
 export default async function BulkCleanupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; from?: string; to?: string; done?: string; error?: string }>;
+  searchParams: Promise<{ campus?: string; from?: string; to?: string; dataset?: string; done?: string; error?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
@@ -90,6 +96,15 @@ export default async function BulkCleanupPage({
   const campusKey = params.campus?.trim().toUpperCase() ?? "";
   const from = params.from ?? "";
   const to = params.to ?? "";
+  const preselected = new Set((params.dataset ?? "").split(",").filter(Boolean));
+  const datasetHref = (dataset: BulkCleanupDataset) => {
+    const query = new URLSearchParams();
+    if (campusKey) query.set("campus", campusKey);
+    if (from) query.set("from", from);
+    if (to) query.set("to", to);
+    query.set("dataset", dataset);
+    return `/admin/system/data-cleanup?${query.toString()}#delete-selected`;
+  };
   const [campuses, preview] = await Promise.all([
     prisma.campus.findMany({ orderBy: { name: "asc" }, select: { key: true, name: true } }),
     previewBulkCleanup({ campusKey, from, to }),
@@ -156,9 +171,14 @@ export default async function BulkCleanupPage({
                     <p className="text-sm font-semibold text-[var(--app-text)]">{dataset.label}</p>
                     <p className="mt-0.5 text-xs leading-5 text-[var(--app-text-muted)]">{dataset.description}</p>
                   </div>
-                  <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-bold text-[var(--app-text-secondary)]">
-                    {formatCount(counts[dataset.key])}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-bold text-[var(--app-text-secondary)]">
+                      {formatCount(counts[dataset.key])}
+                    </span>
+                    <Link href={datasetHref(dataset.key)} className="text-xs font-semibold text-red-700 hover:underline">
+                      Clear this data set →
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -173,6 +193,7 @@ export default async function BulkCleanupPage({
             </p>
           </div>
 
+          <div id="delete-selected">
           <Card title="Delete selected records" description="The server re-checks Super Administrator authority, the filters and the confirmation phrase.">
             <form action={bulkCleanupAction} className="space-y-5">
               <input type="hidden" name="campus" value={campusKey} />
@@ -191,7 +212,7 @@ export default async function BulkCleanupPage({
                 </label>
                 {DATASETS.map((dataset) => (
                   <label key={dataset.key} className="flex items-start gap-3 rounded-xl border border-[var(--app-border)] p-3 text-sm">
-                    <input type="checkbox" name="dataset" value={dataset.key} className="mt-0.5 h-4 w-4" />
+                    <input type="checkbox" name="dataset" value={dataset.key} defaultChecked={preselected.has(dataset.key)} className="mt-0.5 h-4 w-4" />
                     <span>
                       {dataset.label}
                       <span className="mt-0.5 block text-xs text-[var(--app-text-muted)]">
@@ -225,6 +246,7 @@ export default async function BulkCleanupPage({
               </div>
             </form>
           </Card>
+          </div>
         </>
       ) : null}
     </div>

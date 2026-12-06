@@ -20,6 +20,7 @@ export const BULK_CLEANUP_DATASETS = [
   "announcements",
   "programs",
   "notifications",
+  "email",
   "files",
 ] as const;
 
@@ -71,6 +72,7 @@ function emptyCounts(): BulkCleanupCounts {
     announcements: 0,
     programs: 0,
     notifications: 0,
+    email: 0,
     files: 0,
   };
 }
@@ -195,11 +197,14 @@ function buildNotificationWhere(filters: BulkCleanupFilters): Prisma.Notificatio
   };
 }
 
-async function buildEmailWhere(filters: BulkCleanupFilters): Promise<Prisma.EmailDeliveryRecordWhereInput> {
+async function buildEmailWhere(
+  filters: BulkCleanupFilters,
+  client: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<Prisma.EmailDeliveryRecordWhereInput> {
   const base = dateOnly(filters);
   if (!filters.campusId) return base;
 
-  const users = await prisma.user.findMany({
+  const users = await client.user.findMany({
     where: { campusId: filters.campusId },
     select: { id: true, email: true },
   });
@@ -242,7 +247,8 @@ export async function previewBulkCleanup(input: BulkCleanupFilterInput): Promise
       dcgGroups,
       announcements,
       programs,
-      notifications: notifications + email,
+      notifications,
+      email,
       files,
     },
   };
@@ -321,32 +327,13 @@ export async function performBulkCleanup(
       }
 
       if (selected.has("notifications")) {
-        const notificationResult = await tx.notification.deleteMany({ where: buildNotificationWhere(filters) });
-        let emailResult = 0;
-        if (filters.campusId) {
-          const users = await tx.user.findMany({
-            where: { campusId: filters.campusId },
-            select: { id: true, email: true },
-          });
-          if (users.length > 0) {
-            emailResult = (
-              await tx.emailDeliveryRecord.deleteMany({
-                where: {
-                  ...dateOnly(filters),
-                  OR: [
-                    { relatedUserId: { in: users.map((user) => user.id) } },
-                    { toEmail: { in: users.map((user) => user.email) } },
-                  ],
-                },
-              })
-            ).count;
-          }
-        } else {
-          emailResult = (
-            await tx.emailDeliveryRecord.deleteMany({ where: dateOnly(filters) })
-          ).count;
-        }
-        deleted.notifications = notificationResult.count + emailResult;
+        deleted.notifications = (await tx.notification.deleteMany({ where: buildNotificationWhere(filters) })).count;
+      }
+
+      if (selected.has("email")) {
+        deleted.email = (
+          await tx.emailDeliveryRecord.deleteMany({ where: await buildEmailWhere(filters, tx) })
+        ).count;
       }
 
       if (selected.has("programs")) {

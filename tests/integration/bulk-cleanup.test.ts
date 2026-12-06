@@ -27,7 +27,7 @@ const superActor: Actor = {
 
 function cleanupInput(
   from: Date,
-  datasets: Array<"users" | "sessions" | "auditLogs" | "dcgGroups" | "announcements" | "notifications" | "files">,
+  datasets: Array<"users" | "sessions" | "auditLogs" | "dcgGroups" | "announcements" | "notifications" | "email" | "files">,
 ) {
   return {
     datasets,
@@ -51,6 +51,7 @@ suite("Super Administrator bulk cleanup", () => {
   let userId = "";
   let sessionId = "";
   let notificationId = "";
+  let emailId = "";
   let auditId = "";
   let fileId = "";
   let storageKey = "";
@@ -142,6 +143,18 @@ suite("Super Administrator bulk cleanup", () => {
     });
     notificationId = notification.id;
 
+    const email = await prisma.emailDeliveryRecord.create({
+      data: {
+        toEmail: user.email,
+        subject: `Bulk cleanup email ${suffix}`,
+        template: "bulk-cleanup-test",
+        relatedUserId: user.id,
+        dedupeKey: `bulk-cleanup-email-${suffix}`,
+        status: "SENT",
+      },
+    });
+    emailId = email.id;
+
     const audit = await prisma.auditLog.create({
       data: {
         actorId: userId,
@@ -162,6 +175,7 @@ suite("Super Administrator bulk cleanup", () => {
     await prisma.dcgGroup.deleteMany({ where: { id: dcgGroupId } });
     await prisma.session.deleteMany({ where: { id: sessionId } });
     await prisma.notification.deleteMany({ where: { id: notificationId } });
+    await prisma.emailDeliveryRecord.deleteMany({ where: { id: emailId } });
     await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.assetDeletionJob.deleteMany({ where: { storageKey } });
     await prisma.storedFile.deleteMany({ where: { id: fileId } });
@@ -229,6 +243,12 @@ suite("Super Administrator bulk cleanup", () => {
     const notifications = await performBulkCleanup(superActor, cleanupInput(thirdStart, ["notifications"]));
     expect(notifications.ok).toBe(true);
     await expect(prisma.notification.findUnique({ where: { id: notificationId } })).resolves.toBeNull();
+
+    const emails = await performBulkCleanup(superActor, cleanupInput(thirdStart, ["email"]));
+    expect(emails.ok).toBe(true);
+    if (!emails.ok) return;
+    expect(emails.deleted.email).toBeGreaterThanOrEqual(1);
+    await expect(prisma.emailDeliveryRecord.findUnique({ where: { id: emailId } })).resolves.toBeNull();
 
     const users = await performBulkCleanup(superActor, cleanupInput(thirdStart, ["users"]));
     expect(users.ok).toBe(true);

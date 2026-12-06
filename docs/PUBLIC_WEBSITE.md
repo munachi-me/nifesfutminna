@@ -11,6 +11,7 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/programs` | Public upcoming programs and the 13 local Cardinal Programs |
 | `/campuses` | GK and Bosso overview with Chapel of Grace locations |
 | `/campuses/[campusKey]` | Campus units, Main House council, public updates, location and President contact |
+| `/leadership` | Live GK and Bosso Main House Executive Council cards with photo, name, position and published contact details |
 | `/fellowship` | Fellowship life and the weekly rhythm |
 | `/fellowship/units` | The nine serving units |
 | `/fellowship/families` | Cohort families and the FYB Cord rule |
@@ -42,6 +43,8 @@ Both campuses meet at Chapel of Grace, FUT Minna. The contact and campus pages s
 
 The public campus President phone is resolved server-side from the current active `LeadershipAssignment` for the `PRESIDENT` position. It uses the assigned user's profile phone, requires an active user account and an assignment that has started and not ended. There is no publication-consent toggle. If the position is vacant, the assignment is inactive, the user is inactive or no phone is on file, the page shows a fallback to the official social media channels.
 
+`/leadership` is a live public projection of the current Main House Executive Councils. It reads campus leadership assignments, active Unit Heads and the current 500L Family Head (FYB Cord) directly from the database. Each card shows the person's current position(s), profile photo, phone and email. A super-administrator reassignment therefore appears on the public page immediately; no page content is edited by hand. The page is force-dynamic and separates GK and Bosso with campus anchors. Executive photos are delivered through `/api/leaders/[userId]/photo`, which only serves a profile photo while the user holds a current public leadership record. Contact details are published for official fellowship enquiries.
+
 ## Authentication screens
 
 `/login`, `/register`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names.
@@ -58,4 +61,4 @@ Passwords use an accessible show/hide control. Submit buttons report pending sta
 
 ## Tests
 
-`tests/unit/public-content.test.ts` verifies local content, the exact official social links, the confirmed weekly schedule, official vision/mission/core values and media source metadata; `tests/unit/service-catalog.test.ts` verifies that services provided by both campuses appear once; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, schedule and identity content, auth screens, campus directions and mobile navigation.
+`tests/unit/public-content.test.ts` verifies local content, the exact official social links, the confirmed weekly schedule, official vision/mission/core values and media source metadata; `tests/unit/service-catalog.test.ts` verifies that services provided by both campuses appear once; `tests/unit/leadership-contact.test.ts` covers active, vacant, missing-phone, inactive and campus-separation cases; `tests/e2e/public-site.spec.ts` checks public routes, redirects, official links, schedule and identity content, auth screens, campus directions, mobile navigation and the campus-separated leadership page.

@@ -1,0 +1,167 @@
+import { prisma } from "@/lib/db/client";
+
+export type PublicCouncilMember = {
+  userId: string;
+  name: string;
+  positions: string[];
+  phone: string | null;
+  email: string | null;
+  photoUrl: string | null;
+  department: string | null;
+  academicLevel: string | null;
+  sortOrder: number;
+};
+
+type CouncilUser = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string;
+  photoFileId: string | null;
+  department: string | null;
+  academicLevel: string | null;
+};
+
+function addMember(
+  members: Map<string, PublicCouncilMember>,
+  user: CouncilUser,
+  position: string,
+  sortOrder: number,
+) {
+  const existing = members.get(user.id);
+  if (existing) {
+    if (!existing.positions.includes(position)) existing.positions.push(position);
+    existing.sortOrder = Math.min(existing.sortOrder, sortOrder);
+    return;
+  }
+  members.set(user.id, {
+    userId: user.id,
+    name: user.name,
+    positions: [position],
+    phone: user.phone?.trim() || null,
+    email: user.email || null,
+    photoUrl: user.photoFileId ? `/api/leaders/${user.id}/photo` : null,
+    department: user.department,
+    academicLevel: user.academicLevel,
+    sortOrder,
+  });
+}
+
+/**
+ * Public projection of the current campus Main House council. It is read from
+ * live leadership, unit-head and 500L family-head records so an administrative
+ * reassignment appears immediately without editing page content.
+ */
+export async function getPublicCampusCouncil(campusId: string) {
+  const now = new Date();
+  const [campus, fybTerm] = await Promise.all([
+    prisma.campus.findUnique({
+      where: { id: campusId },
+      include: {
+        leadershipPositions: {
+          where: { isActive: true },
+          orderBy: { sortOrder: "asc" },
+          include: {
+            assignments: {
+              where: { effectiveFrom: { lte: now }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] },
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    phone: true,
+                    email: true,
+                    photoFileId: true,
+                    department: true,
+                    academicLevel: true,
+                    status: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        units: {
+          where: { isActive: true },
+          orderBy: { name: "asc" },
+          include: {
+            memberships: {
+              where: { role: "HEAD", status: "ACTIVE" },
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    phone: true,
+                    email: true,
+                    photoFileId: true,
+                    department: true,
+                    academicLevel: true,
+                    status: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.familyHeadTerm.findFirst({
+      where: { endedAt: null, family: { campusId, isActive: true, identity: { level: "500" } } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            email: true,
+            photoFileId: true,
+            department: true,
+            academicLevel: true,
+            status: true,
+          },
+        },
+        family: { include: { identity: true } },
+      },
+      orderBy: { startedAt: "desc" },
+    }),
+  ]);
+
+  if (!campus) return null;
+
+  const members = new Map<string, PublicCouncilMember>();
+  for (const position of campus.leadershipPositions) {
+    for (const assignment of position.assignments) {
+      if (assignment.user.status !== "ACTIVE") continue;
+      addMember(members, assignment.user, position.title, position.sortOrder);
+    }
+  }
+
+  let unitOrder = 100;
+  for (const unit of campus.units) {
+    for (const membership of unit.memberships) {
+      if (membership.user.status !== "ACTIVE") continue;
+      addMember(members, membership.user, `${unit.headDesignation} · ${unit.name}`, unitOrder);
+    }
+    unitOrder += 1;
+  }
+
+  if (fybTerm && fybTerm.user.status === "ACTIVE") {
+    addMember(
+      members,
+      fybTerm.user,
+      `FYB Cord · ${fybTerm.family.identity.name} Family Head`,
+      90,
+    );
+  }
+
+  return {
+    campus: { id: campus.id, key: campus.key, name: campus.name },
+    members: [...members.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+  };
+}
+
+export async function getPublicCouncil(campusIds: string[]) {
+  const councils = await Promise.all(campusIds.map((campusId) => getPublicCampusCouncil(campusId)));
+  return councils.filter((council): council is NonNullable<typeof council> => council !== null);
+}

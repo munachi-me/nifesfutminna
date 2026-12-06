@@ -25,6 +25,8 @@ The Super Administrator is an environment credential (`SAU`/`SAP`), not a `User`
 | `CAMPUS_BROTHERS_CORD` | CAMPUS, gender MALE | `members:read.brothers`, `members:manage.brothers` |
 | `UNIT_HEAD` | UNIT | Unit management, unit membership decisions, unit programs/announcements/attendance, scoped member read and private files |
 | `FAMILY_HEAD` | FAMILY | Family management, family membership decisions, family programs/announcements/attendance, scoped member read and private files |
+| `UNIT_ANNOUNCEMENTS_EXECUTIVE` | UNIT | `announcements:manage` only; appointed by the Unit Head |
+| `FAMILY_ANNOUNCEMENTS_EXECUTIVE` | FAMILY | `announcements:manage` only; appointed by the Family Head |
 | `MEMBER` | CAMPUS | No administrative permissions |
 
 The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private`, `audit:read` and `accounts:deletion.review`.
@@ -62,7 +64,9 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 
 - The Sisters and Welfare Cord is one person with both `SISTERS_CORD` and `WELFARE_CORD` tags.
 - The FYB Cord is the 500L Family Head. The same person holds `FAMILY_HEAD` and `FYB_CORD`; there is no separate appointment.
-- Unit Heads receive `UNIT_HEAD` and are members of the campus Main House Executive Council. Other unit executives receive no tag or access.
+- Unit Heads receive `UNIT_HEAD` and are members of the campus Main House Executive Council. Other unit executives receive no tag or access unless the Unit Head appoints them as a `UNIT_EXECUTIVE` with the announcement-only role.
+- Family Heads may appoint a `FAMILY_EXECUTIVE` with the family announcement-only role. This appointment does not grant member, program, attendance or other family administration.
+- Announcement executives receive only `announcements:manage` in their unit or family. The role is removed when they leave, are removed from, or are reassigned away from that unit/family.
 
 ## Administrative assignment authority
 
@@ -83,9 +87,9 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 
 ## Permanent deletion
 
-Permanent deletion of members, units, families, DCG cells, programs and announcements is reserved for the Super Administrator. A campus President, Unit Head or other scoped administrator cannot purge these records even when they can manage them normally. The server checks `system:manage` or an environment-backed Super Administrator session before any destructive write. Each deletion requires a reason and writes an audit entry.
+Permanent deletion of members, units, families, DCG cells and programs is reserved for the Super Administrator. Announcements have one narrow exception: the Super Administrator, or the Unit/Family Head or announcement executive responsible for that announcement's own unit/family, may permanently delete it. Campus-wide, cross-campus and DCG announcements remain Super Administrator-only. The server checks `system:manage`, an environment-backed Super Administrator session, or the announcement's exact unit/family scope before any destructive write. Each deletion requires a reason and writes an audit entry.
 
-Bulk cleanup at `/admin/system/data-cleanup` uses the same `canPurge` gate. It can remove users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files by campus and creation date/time. The server re-checks the selected filters and requires the exact phrase `DELETE SELECTED DATA`. Scoped administrators cannot use it.
+Bulk cleanup at `/admin/system/data-cleanup` uses the same `canPurge` gate. It can remove users, sessions, audit logs, DCG groups, announcements, programs, in-app notifications, sent-email records and stored files by campus and creation date/time. The audit log, email history and notification history pages also expose a Super Administrator-only clear action with the same reason and confirmation requirements. The server re-checks the selected filters and requires the exact phrase `DELETE SELECTED DATA`. Scoped administrators cannot use it.
 
 ## Account deletion review
 

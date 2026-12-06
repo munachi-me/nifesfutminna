@@ -44,9 +44,13 @@ They cannot read another campus's restricted records.
 
 Open `/admin/units/[unitId]`. You can manage your unit's membership applications, member records, announcements, programs, attendance and reports. You cannot open another unit's administrative data or manage the whole campus.
 
+Use **Announcement executives** on the unit page to appoint an active unit member as a `UNIT_EXECUTIVE`. The appointment adds the unit tag and an announcement-only role: the person can create, update and delete that unit's announcements but receives no member, program, attendance or other unit administration. Remove the appointment from the same card; it also ends automatically when the member leaves or is removed from the unit.
+
 ## Family Heads
 
 Open `/admin/families/[familyId]`. You can manage your family's applications, member information, announcements, programs, attendance and reports. You cannot access another family.
+
+Use **Announcement executives** on the family page to appoint an active family member as a `FAMILY_EXECUTIVE`. The appointment is announcement-only. Remove it from the same card; it also ends when the member is removed from or reassigned away from the family.
 
 ## Brothers Cord and Sisters and Welfare Cord
 
@@ -82,9 +86,9 @@ Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF e
 
 ## Permanent deletion
 
-Only the Super Administrator sees permanent delete controls. They are available for DCG cells, units, campus families, announcements, programs and individual member accounts. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Member and program deletion is irreversible; audit history is preserved.
+Only the Super Administrator sees permanent delete controls for DCG cells, units, campus families, programs and individual member accounts. Announcements are the one scoped exception: a Unit Head, Family Head or announcement executive can delete an announcement belonging to their own unit/family, while campus-wide, cross-campus and DCG announcements remain Super Administrator-only. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Deletion is irreversible; audit history is preserved.
 
-For bulk deletion, open **System → Bulk cleanup**. Filter by campus and creation date/time, preview matching counts, select data sets, enter a reason and type `DELETE SELECTED DATA`. This can clear users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files. Storage cleanup is queued through Cloudinary deletion jobs. See `docs/BULK_CLEANUP.md`.
+For bulk deletion, open **System → Bulk cleanup**. Filter by campus and creation date/time, preview matching counts, select data sets, enter a reason and type `DELETE SELECTED DATA`. This can clear users, sessions, audit logs, DCG groups, announcements, programs, in-app notifications, sent-email records and stored files. The audit log, email history and notification history pages also have focused clear buttons for their own records. Storage cleanup is queued through Cloudinary deletion jobs. See `docs/BULK_CLEANUP.md`.
 
 ## System administration
 

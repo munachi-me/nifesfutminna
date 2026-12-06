@@ -10,14 +10,25 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; view?: string; updated?: string; deleted?: string; error?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, deleted, error } = await searchParams;
+  const { q, campus, level, unit, family, view, deleted, error } = await searchParams;
+  const layout = view === "grid" ? "grid" : "list";
+  const viewHref = (nextView: "list" | "grid") => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (campus) params.set("campus", campus);
+    if (level) params.set("level", level);
+    if (unit) params.set("unit", unit);
+    if (family) params.set("family", family);
+    params.set("view", nextView);
+    return `/admin/members?${params.toString()}`;
+  };
   const canDelete = can(actor, "system:manage", {});
   const visibility = memberVisibility(actor);
   const campuses = await prisma.campus.findMany({
@@ -65,7 +76,23 @@ export default async function MembersPage({
         title="Members"
         description="Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-[var(--app-border)] p-0.5" role="group" aria-label="Member view">
+              <Link
+                href={viewHref("list")}
+                aria-pressed={layout === "list"}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${layout === "list" ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]"}`}
+              >
+                List
+              </Link>
+              <Link
+                href={viewHref("grid")}
+                aria-pressed={layout === "grid"}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${layout === "grid" ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]"}`}
+              >
+                Grid
+              </Link>
+            </div>
             <ExportLinks type="members" params={{ q, campus, unit, family, level }} />
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>
           </div>
@@ -75,6 +102,7 @@ export default async function MembersPage({
       {deleted ? <Notice tone="success">Member account permanently deleted. Personal file cleanup runs in the background.</Notice> : null}
 
       <form className="surface-card rounded-2xl p-4" action="/admin/members">
+        <input type="hidden" name="view" value={layout} />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <label className="field-label sm:col-span-2">
             Search
@@ -122,7 +150,7 @@ export default async function MembersPage({
         <EmptyState message="No member records match your access." />
       ) : (
         <>
-          <div className="surface-card hidden overflow-hidden rounded-2xl lg:block">
+          <div className={`surface-card overflow-hidden rounded-2xl ${layout === "list" ? "hidden lg:block" : "hidden"}`}>
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em]">
@@ -173,7 +201,7 @@ export default async function MembersPage({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+          <div className={`grid gap-3 sm:grid-cols-2 ${layout === "list" ? "lg:hidden" : ""}`}>
             {members.map((member) => {
               const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
               const canManage = canManageMember(member);

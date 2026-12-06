@@ -91,6 +91,22 @@ export function canPublishAnnouncement(actor: Actor, announcement: AnnouncementS
   }
 }
 
+/**
+ * Permanent deletion is available to the Super Administrator and to the
+ * announcement's own unit/family administrator. Campus-wide and cross-campus
+ * announcements remain Super Administrator-only.
+ */
+export function canDeleteAnnouncement(actor: Actor, announcement: AnnouncementScope): boolean {
+  if (can(actor, "system:manage", {})) return true;
+  if (announcement.audience === "UNIT" && announcement.unitId) {
+    return can(actor, "announcements:manage", { unitId: announcement.unitId });
+  }
+  if (announcement.audience === "FAMILY" && announcement.familyId) {
+    return can(actor, "announcements:manage", { familyId: announcement.familyId });
+  }
+  return false;
+}
+
 export function validateAnnouncementScope(announcement: AnnouncementScope): string | null {
   switch (announcement.audience) {
     case "CAMPUS":

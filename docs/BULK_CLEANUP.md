@@ -26,10 +26,13 @@ Dates use each record's `createdAt`, not an event date. The action also re-check
 | DCG groups | DCG groups, memberships, role assignments and tags. Linked programs and announcements are removed with the group. |
 | Announcements | Announcements in scope. Attachments are queued for storage cleanup. |
 | Programs | Programs with registrations, attendance sessions, records and corrections. Attachments are queued. A linked announcement is unlinked, not deleted, unless announcements are also selected. |
-| Notifications and email records | In-app notifications and email delivery records in scope. |
+| In-app notifications | Member notification records in scope. |
+| Sent email records | Email delivery records, including retry state and provider responses, in scope. |
 | Stored files | File metadata in scope. Cloudinary deletion jobs are queued first; the database row is removed only after Cloudinary confirms deletion. |
 
 `Select every data set` applies all of the above. The exact confirmation phrase is `DELETE SELECTED DATA`. A reason is mandatory.
+
+Each data-set row links to the delete form with that data set preselected. The audit log, email history and notification history pages also provide focused clear buttons for their own records. These use the same server-side `canPurge` check, reason and confirmation phrase.
 
 ## Safety behaviour
 
@@ -43,4 +46,4 @@ Dates use each record's `createdAt`, not an event date. The action also re-check
 ## Tests
 
 - `tests/unit/bulk-cleanup.test.ts` covers filter validation, the data-set list, confirmation, reason and authorization guards.
-- `tests/integration/bulk-cleanup.test.ts` covers previews, campus isolation, DCG dependency removal, sessions, audit logs, notifications and user deletion.
+- `tests/integration/bulk-cleanup.test.ts` covers previews, campus isolation, DCG dependency removal, sessions, audit logs, notifications, email records and user deletion.

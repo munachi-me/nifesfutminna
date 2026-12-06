@@ -40,8 +40,8 @@ export function memberNavigation(): DashboardNavGroup[] {
       label: "Community",
       items: [
         { label: "My memberships", href: "/dashboard/memberships", icon: "members" },
-        { label: "Units", href: "/units", icon: "units" },
-        { label: "Families", href: "/families", icon: "families" },
+        { label: "My unit", href: "/units", icon: "units" },
+        { label: "My family", href: "/families", icon: "families" },
         { label: "DCG", href: "/dcg", icon: "dcg" },
       ],
     },

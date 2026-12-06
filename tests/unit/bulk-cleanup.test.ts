@@ -70,6 +70,7 @@ describe("bulk cleanup filters", () => {
       "announcements",
       "programs",
       "notifications",
+      "email",
       "files",
     ]);
     expect(BULK_CLEANUP_CONFIRMATION).toBe("DELETE SELECTED DATA");

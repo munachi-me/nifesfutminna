@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { canPurge, type Actor } from "@/lib/rbac/authorize";
+import { canDeleteAnnouncement } from "@/modules/announcements/announcement.rules";
+import type { AnnouncementAudience } from "@/modules/announcements/announcement.rules";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
 import {
@@ -161,12 +163,24 @@ export async function deleteFamily(actor: Actor, familyId: string, reason: strin
 }
 
 export async function deleteAnnouncement(actor: Actor, announcementId: string, reason: string) {
-  if (!canPurge(actor)) return forbidden();
   const announcement = await prisma.announcement.findUnique({
     where: { id: announcementId },
     include: { files: true },
   });
   if (!announcement) return notFound();
+  if (
+    !canDeleteAnnouncement(actor, {
+      audience: announcement.audience as AnnouncementAudience,
+      campusId: announcement.campusId,
+      unitId: announcement.unitId,
+      familyId: announcement.familyId,
+      dcgGroupId: announcement.dcgGroupId,
+      status: announcement.status as "DRAFT" | "PUBLISHED" | "ARCHIVED",
+      expiresAt: announcement.expiresAt,
+    })
+  ) {
+    return forbidden();
+  }
 
   const detail = normalizedReason(reason);
   const jobIds = await prisma.$transaction(async (tx) => {
