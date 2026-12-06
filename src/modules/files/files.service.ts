@@ -167,15 +167,13 @@ async function streamFile(file: StoredFile, actor: Actor | null, decision: FileA
     .catch(() => undefined);
 
   if (!decision.granted) return new Response("Forbidden", { status: 403 });
-  if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
 
   const provider = getStorageProvider();
   if (file.visibility === "PUBLIC") {
-    return Response.redirect(
-      file.secureUrl ?? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format),
-      302,
-    );
+    const publicUrl = file.secureUrl ?? (isStorageConfigured() ? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format) : null);
+    if (publicUrl) return Response.redirect(publicUrl, 302);
   }
+  if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
 
   const upstream = await fetch(provider.privateDownloadUrl(file.storageKey, file.resourceType as "image" | "raw"));
   if (!upstream.ok || !upstream.body) return new Response("Storage error", { status: 502 });
