@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getAdminSessionView } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Stat } from "@/components/ui";
 import {
   can,
   campusIdsFor,
@@ -9,35 +8,6 @@ import {
   hasPermissionAssignment,
   unitIdsFor,
 } from "@/lib/rbac/authorize";
-
-function OverviewMetric({
-  label,
-  value,
-  hint,
-  href,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  href?: string;
-}) {
-  const content = (
-    <>
-      <p className="text-xs font-semibold text-[var(--app-text-muted)]">{label}</p>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-[var(--app-text)]">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">{hint}</p>
-      {href ? <span className="absolute right-4 top-4 text-sm text-[var(--app-text-subtle)]" aria-hidden>↗</span> : null}
-    </>
-  );
-  const className = "surface-card relative block rounded-2xl px-4 py-4 transition sm:px-5";
-  return href ? (
-    <Link href={href} className={`${className} hover:-translate-y-0.5 hover:border-[var(--app-brand-solid)]/30 hover:shadow-md`}>
-      {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
-  );
-}
 
 const CAMPUS_ADMIN_PERMISSIONS = [
   "members:read",
@@ -59,6 +29,31 @@ const CAMPUS_ADMIN_PERMISSIONS = [
   "accounts:deletion.review",
 ] as const;
 
+function Metric({ label, value, href, hint }: { label: string; value: number; href?: string; hint?: string }) {
+  const body = (
+    <>
+      <p className="app-metric-label">{label}</p>
+      <p className="app-metric-value">{value}</p>
+      {hint ? <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">{hint}</p> : null}
+    </>
+  );
+  return href ? (
+    <Link href={href} className="app-metric block transition-colors hover:border-[var(--app-border-strong)]">{body}</Link>
+  ) : (
+    <div className="app-metric">{body}</div>
+  );
+}
+
+function formatWhen(date: Date): string {
+  return date.toLocaleString("en-NG", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Lagos",
+  });
+}
+
 export default async function AdminOverview() {
   const session = await getAdminSessionView();
   if (!session) return null;
@@ -73,7 +68,7 @@ export default async function AdminOverview() {
   const canAudit = hasPermissionAssignment(actor, ["audit:read"]);
   const canReviewApplications = hasPermissionAssignment(actor, ["units:membership.decide", "families:membership.decide"]);
 
-  const [campuses, unitApplications, familyApplications, serviceRequests, deletionRequests, recentAudit, upcomingPrograms] = await Promise.all([
+  const [campuses, unitApplications, familyApplications, serviceRequests, deletionRequests, recentAudit, nextPrograms, upcomingProgramCount] = await Promise.all([
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
       include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
@@ -82,50 +77,35 @@ export default async function AdminOverview() {
     prisma.unitMembershipApplication.count({
       where: {
         status: "PENDING",
-        ...(system
-          ? {}
-          : {
-              OR: [
-                ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
-                ...(campusIds.length ? [{ unit: { campusId: { in: campusIds } } }] : []),
-              ],
-            }),
+        ...(system ? {} : { OR: [
+          ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
+          ...(campusIds.length ? [{ unit: { campusId: { in: campusIds } } }] : []),
+        ] }),
       },
     }),
     prisma.familyMembershipApplication.count({
       where: {
         status: "PENDING",
-        ...(system
-          ? {}
-          : {
-              OR: [
-                ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
-                ...(campusIds.length ? [{ family: { campusId: { in: campusIds } } }] : []),
-              ],
-            }),
+        ...(system ? {} : { OR: [
+          ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
+          ...(campusIds.length ? [{ family: { campusId: { in: campusIds } } }] : []),
+        ] }),
       },
     }),
     canServices
       ? prisma.serviceRequest.count({
           where: {
             status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
-            ...(system
-              ? {}
-              : {
-                  OR: [
-                    ...(unitIds.length ? [{ assignedUnitId: { in: unitIds } }] : []),
-                    ...(campusIds.length ? [{ serviceType: { unit: { campusId: { in: campusIds } } } }] : []),
-                  ],
-                }),
+            ...(system ? {} : { OR: [
+              ...(unitIds.length ? [{ assignedUnitId: { in: unitIds } }] : []),
+              ...(campusIds.length ? [{ serviceType: { unit: { campusId: { in: campusIds } } } }] : []),
+            ] }),
           },
         })
       : Promise.resolve(0),
     canDeletion
       ? prisma.accountDeletionRequest.count({
-          where: {
-            status: "PENDING",
-            ...(system ? {} : { user: { campusId: { in: campusIds.length ? campusIds : ["none"] } } }),
-          },
+          where: { status: "PENDING", ...(system ? {} : { user: { campusId: { in: campusIds.length ? campusIds : ["none"] } } }) },
         })
       : Promise.resolve(0),
     canAudit
@@ -136,19 +116,33 @@ export default async function AdminOverview() {
           take: 6,
         })
       : Promise.resolve([]),
+    prisma.program.findMany({
+      where: {
+        status: { in: ["SCHEDULED", "ONGOING"] },
+        startsAt: { gte: new Date() },
+        ...(system ? {} : { OR: [
+          ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
+          ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
+        ] }),
+      },
+      include: {
+        campus: { select: { key: true } },
+        unit: { select: { name: true } },
+        family: { select: { identity: { select: { name: true } } } },
+      },
+      orderBy: { startsAt: "asc" },
+      take: 5,
+    }),
     prisma.program.count({
       where: {
         status: { in: ["SCHEDULED", "ONGOING"] },
         startsAt: { gte: new Date() },
-        ...(system
-          ? {}
-          : {
-              OR: [
-                ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
-                ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
-                ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
-              ],
-            }),
+        ...(system ? {} : { OR: [
+          ...(campusIds.length ? [{ campusId: { in: campusIds } }] : []),
+          ...(unitIds.length ? [{ unitId: { in: unitIds } }] : []),
+          ...(familyIds.length ? [{ familyId: { in: familyIds } }] : []),
+        ] }),
       },
     }),
   ]);
@@ -156,14 +150,14 @@ export default async function AdminOverview() {
   const scopedUnits = unitIds.length
     ? await prisma.unit.findMany({
         where: { id: { in: unitIds } },
-        include: { campus: true, _count: { select: { memberships: true, applications: true } } },
+        include: { campus: true, _count: { select: { memberships: true } } },
         orderBy: { name: "asc" },
       })
     : [];
   const scopedFamilies = familyIds.length
     ? await prisma.campusFamily.findMany({
         where: { id: { in: familyIds } },
-        include: { campus: true, identity: true, _count: { select: { memberships: true, applications: true } } },
+        include: { campus: true, identity: true, _count: { select: { memberships: true } } },
         orderBy: { identity: { level: "asc" } },
       })
     : [];
@@ -177,192 +171,199 @@ export default async function AdminOverview() {
       ])
     : null;
 
-  const overviewMetrics = [
+  const actionItems = [
     ...(canReviewApplications
-      ? [{ label: "Membership applications", value: unitApplications + familyApplications, hint: "Waiting for your review", href: "/admin/applications" }]
+      ? [{ label: "Membership applications", value: unitApplications + familyApplications, href: "/admin/applications", detail: "Awaiting a decision" }]
       : []),
-    ...(canServices
-      ? [{ label: "Service requests", value: serviceRequests, hint: "Open in your scope", href: "/admin/services" }]
+    ...(canServices ? [{ label: "Service requests", value: serviceRequests, href: "/admin/services", detail: "Open in your scope" }] : []),
+    ...(canDeletion ? [{ label: "Deletion reviews", value: deletionRequests, href: "/admin/account-deletion-requests", detail: "Pending review" }] : []),
+    ...(hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])
+      ? [{ label: "Upcoming programs", value: upcomingProgramCount, href: "/admin/programs", detail: "Published in your scope" }]
       : []),
-    ...(canDeletion
-      ? [{ label: "Deletion reviews", value: deletionRequests, hint: "Awaiting a decision", href: "/admin/account-deletion-requests" }]
-      : []),
-    {
-      label: "Upcoming programs",
-      value: upcomingPrograms,
-      hint: "Published in your scope",
-      href: hasPermissionAssignment(actor, ["programs:manage", "programs:approve"]) ? "/admin/programs" : undefined,
-    },
+  ];
+
+  const scopeSummary = [
+    ...campuses.map((campus) => `${campus.name}: ${campus._count.members} members`),
+    ...(scopedUnits.length ? [`${scopedUnits.length} unit${scopedUnits.length === 1 ? "" : "s"}`] : []),
+    ...(scopedFamilies.length ? [`${scopedFamilies.length} famil${scopedFamilies.length === 1 ? "y" : "ies"}`] : []),
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="surface-card relative overflow-hidden rounded-2xl p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[var(--app-brand-soft)] blur-3xl" aria-hidden />
-        <div className="relative flex flex-wrap items-start justify-between gap-5">
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">
-              {session.isSuperAdmin ? "System administration" : "Administrative workspace"}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--app-text)] sm:text-3xl">Administration overview</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--app-text-muted)]">
-              You are working as <span className="font-semibold text-[var(--app-text-secondary)]">{session.roleLabel}</span>.
-              Actions and visible records are limited to your assigned campus, unit and family scope.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {campuses.map((campus) => (
-                <span key={campus.id} className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-secondary)] ring-1 ring-inset ring-[var(--app-border)]">
-                  {campus.name}
-                </span>
-              ))}
-              {scopedUnits.length > 0 ? (
-                <span className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
-                  {scopedUnits.length} assigned {scopedUnits.length === 1 ? "unit" : "units"}
-                </span>
-              ) : null}
-              {scopedFamilies.length > 0 ? (
-                <span className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
-                  {scopedFamilies.length} assigned {scopedFamilies.length === 1 ? "family" : "families"}
-                </span>
-              ) : null}
-              {campuses.length === 0 && scopedUnits.length === 0 && scopedFamilies.length === 0 ? (
-                <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">
-                  System-wide scope
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {canReviewApplications ? (
-              <Link href="/admin/applications" className="btn-primary">Review applications</Link>
-            ) : null}
-            <Link href="/admin/settings" className="btn-secondary">Settings</Link>
-          </div>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">
+            {session.isSuperAdmin ? "System control centre" : "Administrative workspace"}
+          </p>
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">Overview</h1>
+          <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
+            {session.roleLabel}{session.user?.campusName ? ` · ${session.user.campusName} campus` : ""}
+          </p>
         </div>
-      </section>
+        <div className="flex flex-wrap gap-2">
+          {canReviewApplications ? <Link href="/admin/applications" className="btn-primary">Review applications</Link> : null}
+          {system ? <Link href="/admin/system" className="btn-secondary">System workspace</Link> : null}
+        </div>
+      </header>
 
       {systemStats ? (
-        <section className="surface-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className="app-panel" aria-labelledby="health-heading">
+          <div className="app-panel-header">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">System-wide</p>
-              <h2 className="mt-1 text-lg font-semibold text-[var(--app-text)]">Platform health and access</h2>
+              <h2 id="health-heading" className="app-panel-title">Platform health</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">System-wide counts and operations.</p>
             </div>
-            <Link href="/admin/system" className="btn-primary">Open system workspace</Link>
+            <Link href="/admin/system" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Open system workspace</Link>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Active members" value={systemStats[0]} hint="Across both campuses" />
-            <Stat label="Live assignments" value={systemStats[1]} hint="Administrative roles" />
-            <Stat label="Unresolved alerts" value={systemStats[2]} hint="Needs review" />
-            <Stat label="Failed emails" value={systemStats[3]} hint="Delivery records" />
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/admin/system/roles" className="btn-secondary">Role assignments</Link>
-            <Link href="/admin/system/access" className="btn-secondary">Access review</Link>
-            <Link href="/admin/system/storage" className="btn-secondary">Storage</Link>
-            <Link href="/admin/system/email" className="btn-secondary">Email</Link>
-            <Link href="/admin/system/alerts" className="btn-secondary">Alerts</Link>
+          <div className="grid grid-cols-2 gap-3 p-4 xl:grid-cols-4">
+            <Metric label="Active members" value={systemStats[0]} hint="Across both campuses" />
+            <Metric label="Live assignments" value={systemStats[1]} hint="Administrative roles" />
+            <Metric label="Unresolved alerts" value={systemStats[2]} hint="Needs review" href="/admin/system/alerts" />
+            <Metric label="Failed emails" value={systemStats[3]} hint="Delivery records" href="/admin/system/email" />
           </div>
         </section>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {overviewMetrics.map((metric) => (
-          <OverviewMetric key={metric.label} {...metric} />
-        ))}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {actionItems.map((item) => <Metric key={item.label} {...item} />)}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-5">
-          {campuses.length > 0 ? (
-            <Card title="Your campuses" description="Restricted member records stay within their campus.">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {campuses.map((campus) => (
-                  <Link
-                    key={campus.id}
-                    href={`/admin/campus/${campus.key.toLowerCase()}`}
-                    className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition hover:border-[var(--app-brand-solid)]/40 hover:bg-[var(--app-brand-soft)]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
-                        <p className="mt-1 text-xs text-[var(--app-text-muted)]">
-                          {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families
-                        </p>
-                      </div>
-                      <span className="text-[var(--app-text-subtle)]" aria-hidden>→</span>
-                    </div>
-                  </Link>
-                ))}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-4">
+          <section className="app-panel" aria-labelledby="queue-heading">
+            <div className="app-panel-header">
+              <div>
+                <h2 id="queue-heading" className="app-panel-title">Action queue</h2>
+                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Items that need a decision or follow-up.</p>
               </div>
-            </Card>
-          ) : null}
-
-          {campuses.length === 0 && scopedUnits.length === 0 && scopedFamilies.length === 0 ? (
-            <Card title="Administrative scope"><EmptyState message="No campus, unit or family assignments are available in this workspace." /></Card>
-          ) : null}
-
-          {scopedUnits.length > 0 ? (
-            <Card title="Units you administer" description="Only your assigned units are listed.">
-              <ul className="divide-y divide-[var(--app-border)]">
-                {scopedUnits.map((unit) => (
-                  <li key={unit.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                    <Link href={`/admin/units/${unit.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">{unit.name}</Link>
-                    <span className="text-xs text-[var(--app-text-muted)]">{unit.campus.key} · {unit._count.memberships} members · {unit._count.applications} applications</span>
+            </div>
+            {actionItems.length === 0 ? (
+              <div className="app-empty">No action areas are available in your current scope.</div>
+            ) : (
+              <ul>
+                {actionItems.map((item) => (
+                  <li key={item.label} className="app-list-row">
+                    <div className="min-w-0 flex-1">
+                      <Link href={item.href} className="text-[13px] font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{item.label}</Link>
+                      <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">{item.detail}</p>
+                    </div>
+                    <span className={`text-sm font-semibold ${item.value > 0 ? "text-[var(--app-text)]" : "text-[var(--app-text-subtle)]"}`}>{item.value}</span>
+                    <Link href={item.href} className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Open</Link>
                   </li>
                 ))}
               </ul>
-            </Card>
-          ) : null}
+            )}
+          </section>
 
-          {scopedFamilies.length > 0 ? (
-            <Card title="Families you administer" description="Family Heads manage only their own family.">
-              <ul className="divide-y divide-[var(--app-border)]">
-                {scopedFamilies.map((family) => (
-                  <li key={family.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                    <Link href={`/admin/families/${family.id}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
-                      {family.identity.name} ({family.identity.level}L)
-                    </Link>
-                    <span className="text-xs text-[var(--app-text-muted)]">{family.campus.key} · {family._count.memberships} members · {family._count.applications} applications</span>
+          <section className="app-panel" aria-labelledby="programs-heading">
+            <div className="app-panel-header">
+              <h2 id="programs-heading" className="app-panel-title">Upcoming programs</h2>
+              <Link href="/admin/programs" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">All programs</Link>
+            </div>
+            {nextPrograms.length === 0 ? (
+              <div className="app-empty">No upcoming programs in your scope.</div>
+            ) : (
+              <ul>
+                {nextPrograms.map((program) => (
+                  <li key={program.id} className="app-list-row">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold text-[var(--app-text)]">{program.title}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">
+                        {formatWhen(program.startsAt)} WAT · {program.unit?.name ?? program.family?.identity.name ?? program.campus?.key ?? "Campus"}
+                      </p>
+                    </div>
+                    <Link href={`/admin/attendance?program=${program.id}`} className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Attendance</Link>
                   </li>
                 ))}
               </ul>
-            </Card>
-          ) : null}
+            )}
+          </section>
 
           {canAudit ? (
-            <Card title="Recent administrative activity" action={<Link href="/admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Audit log</Link>}>
+            <section className="app-panel" aria-labelledby="activity-heading">
+              <div className="app-panel-header">
+                <h2 id="activity-heading" className="app-panel-title">Recent activity</h2>
+                <Link href="/admin/audit" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Audit log</Link>
+              </div>
               {recentAudit.length === 0 ? (
-                <EmptyState message="No recent activity in your scope." />
+                <div className="app-empty">No recent activity in your scope.</div>
               ) : (
-                <ul className="divide-y divide-[var(--app-border)]">
+                <ul>
                   {recentAudit.map((entry) => (
-                    <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-sm">
-                      <span className="text-[var(--app-text-secondary)]">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</span>
-                      <span className="text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? "System"} · {entry.createdAt.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos" })}</span>
+                    <li key={entry.id} className="app-list-row">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] text-[var(--app-text-secondary)]">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</p>
+                        <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">{entry.actor?.name ?? "System"}</p>
+                      </div>
+                      <span className="shrink-0 text-[10px] text-[var(--app-text-subtle)]">{entry.createdAt.toISOString().slice(0, 10)}</span>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </section>
           ) : null}
         </div>
 
-        <aside className="space-y-5">
-          <Card title="Quick actions">
-            <div className="grid gap-2">
-              {hasPermissionAssignment(actor, ["announcements:manage"]) ? <Link href="/admin/announcements" className="btn-secondary justify-start">Publish an announcement</Link> : null}
-              {hasPermissionAssignment(actor, ["programs:manage"]) ? <Link href="/admin/programs" className="btn-secondary justify-start">Create a program</Link> : null}
-              {hasPermissionAssignment(actor, ["attendance:manage"]) ? <Link href="/admin/attendance" className="btn-secondary justify-start">Open attendance</Link> : null}
-              {hasPermissionAssignment(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) ? <Link href="/admin/members" className="btn-secondary justify-start">Find a member</Link> : null}
+        <aside className="space-y-4">
+          <section className="app-panel">
+            <div className="app-panel-header"><h2 className="app-panel-title">Your scope</h2></div>
+            <div className="app-panel-body space-y-3">
+              {scopeSummary.length ? (
+                <ul className="space-y-1.5 text-xs text-[var(--app-text-secondary)]">
+                  {scopeSummary.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              ) : (
+                <p className="text-xs text-[var(--app-text-muted)]">System-wide scope.</p>
+              )}
+              <p className="border-t border-[var(--app-border)] pt-3 text-[10px] leading-4 text-[var(--app-text-subtle)]">
+                Access is checked on the server for every action. A title identifies a role; it does not grant access.
+              </p>
             </div>
-          </Card>
+          </section>
 
-          <Card title="Scope reminder">
-            <p className="text-sm leading-6 text-[var(--app-text-muted)]">
-              Campus, unit and family access is checked for every action. A title identifies your role; it does not grant access by itself.
-            </p>
-          </Card>
+          <section className="app-panel">
+            <div className="app-panel-header"><h2 className="app-panel-title">Quick actions</h2></div>
+            <div className="grid gap-1 p-2">
+              {hasPermissionAssignment(actor, ["announcements:manage"]) ? <Link href="/admin/announcements" className="app-menu-item">Publish announcement</Link> : null}
+              {hasPermissionAssignment(actor, ["programs:manage"]) ? <Link href="/admin/programs" className="app-menu-item">Create program</Link> : null}
+              {hasPermissionAssignment(actor, ["attendance:manage"]) ? <Link href="/admin/attendance" className="app-menu-item">Open attendance</Link> : null}
+              {hasPermissionAssignment(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) ? <Link href="/admin/members" className="app-menu-item">Find a member</Link> : null}
+            </div>
+          </section>
+
+          {campuses.length > 0 ? (
+            <section className="app-panel">
+              <div className="app-panel-header"><h2 className="app-panel-title">Campuses</h2></div>
+              <ul>
+                {campuses.map((campus) => (
+                  <li key={campus.id} className="app-list-row">
+                    <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="min-w-0 flex-1 text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{campus.name}</Link>
+                    <span className="text-[10px] text-[var(--app-text-subtle)]">{campus._count.members} members</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {scopedUnits.length > 0 || scopedFamilies.length > 0 ? (
+            <section className="app-panel">
+              <div className="app-panel-header"><h2 className="app-panel-title">Assigned groups</h2></div>
+              <ul>
+                {scopedUnits.map((unit) => (
+                  <li key={unit.id} className="app-list-row">
+                    <Link href={`/admin/units/${unit.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{unit.name}</Link>
+                    <span className="text-[10px] text-[var(--app-text-subtle)]">{unit._count.memberships} members</span>
+                  </li>
+                ))}
+                {scopedFamilies.map((family) => (
+                  <li key={family.id} className="app-list-row">
+                    <Link href={`/admin/families/${family.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{family.identity.name} ({family.identity.level}L)</Link>
+                    <span className="text-[10px] text-[var(--app-text-subtle)]">{family._count.memberships} members</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>

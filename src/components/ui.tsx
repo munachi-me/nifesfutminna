@@ -17,17 +17,17 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className={`surface-card rounded-2xl p-5 sm:p-6 ${className}`}>
+    <section id={id} className={`surface-card rounded-xl ${className}`}>
       {title || action ? (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3">
           <div className="min-w-0">
-            {title ? <h2 className="text-[15px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
-            {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--app-text-muted)]">{description}</p> : null}
+            {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
+            {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       ) : null}
-      {children}
+      <div className={title || action ? "p-4" : "p-4"}>{children}</div>
     </section>
   );
 }
@@ -51,16 +51,16 @@ export function CardInteractive({
   href?: string;
   onClick?: () => void;
 }) {
-  const baseClass = `surface-card card-interactive rounded-2xl p-5 sm:p-6 ${className}`;
+  const baseClass = `surface-card card-interactive rounded-xl p-4 ${className}`;
 
   if (href) {
     return (
       <a id={id} href={href} className={baseClass}>
         {title || action ? (
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              {title ? <h2 className="text-[15px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
-              {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--app-text-muted)]">{description}</p> : null}
+              {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
+              {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
             </div>
             {action ? <div className="shrink-0">{action}</div> : null}
           </div>
@@ -74,10 +74,10 @@ export function CardInteractive({
     return (
       <button id={id} type="button" onClick={onClick} className={baseClass}>
         {title || action ? (
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              {title ? <h2 className="text-[15px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
-              {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--app-text-muted)]">{description}</p> : null}
+              {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
+              {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
             </div>
             {action ? <div className="shrink-0">{action}</div> : null}
           </div>
@@ -115,14 +115,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--app-accent-text)]">{eyebrow}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--app-text)] sm:text-[28px]">{title}</h1>
+        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">{title}</h1>
         {description ? (
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -132,11 +132,10 @@ export function PageHeader({
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="surface-card relative overflow-hidden rounded-2xl px-4 py-4">
-      <span className="absolute inset-x-0 top-0 h-0.5 bg-[var(--app-brand-solid)]/70" aria-hidden />
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{label}</p>
-      <p className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--app-text)]">{value}</p>
-      {hint ? <p className="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">{hint}</p> : null}
+    <div className="app-metric">
+      <p className="app-metric-label">{label}</p>
+      <p className="app-metric-value">{value}</p>
+      {hint ? <p className="mt-0.5 text-[11px] leading-4 text-[var(--app-text-muted)]">{hint}</p> : null}
     </div>
   );
 }
@@ -168,11 +167,11 @@ export function StatusBadge({ status }: { status: string }) {
   const normalized = status.toUpperCase();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ring-1 ring-inset ${
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${
         STATUS_STYLES[normalized] ?? "bg-slate-100 text-slate-700 ring-slate-200"
       }`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      <span className="h-1 w-1 rounded-full bg-current" aria-hidden />
       {normalized.replaceAll("_", " ").toLowerCase()}
     </span>
   );
@@ -190,10 +189,10 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-muted)] px-4 py-6 text-sm text-[var(--app-text-muted)]">
-      {icon ? <div className="mb-3 flex justify-center text-[var(--app-text-subtle)]">{icon}</div> : null}
-      {title ? <p className="font-semibold text-[var(--app-text-secondary)]">{title}</p> : null}
-      <p className={title ? "mt-1 leading-6" : "leading-6"}>{message}</p>
+    <div className="app-empty">
+      {icon ? <div className="mb-2 flex justify-center text-[var(--app-text-subtle)]">{icon}</div> : null}
+      {title ? <p className="text-xs font-semibold text-[var(--app-text-secondary)]">{title}</p> : null}
+      <p className={title ? "mt-0.5 leading-5" : "leading-5"}>{message}</p>
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
@@ -239,7 +238,7 @@ export function Notice({
   };
 
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-6 ${styles[tone]} ${className}`}>
+    <p role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs leading-5 ${styles[tone]} ${className}`}>
       {icons[tone]}
       <span className="flex-1">{children}</span>
     </p>
@@ -261,7 +260,7 @@ export function LoadingSkeleton({ className = "", variant = "text" }: { classNam
 
 export function LoadingCard({ className = "", lines = 3 }: { className?: string; lines?: number }) {
   return (
-    <div className={`surface-card rounded-2xl p-5 sm:p-6 ${className}`} aria-busy="true">
+    <div className={`surface-card rounded-xl p-4 ${className}`} aria-busy="true">
       <div className="space-y-3">
         <LoadingSkeleton variant="text" className="w-1/3" />
         {Array.from({ length: lines }, (_, i) => (
@@ -329,7 +328,7 @@ export function Button({
   size?: "sm" | "md" | "lg";
   loading?: boolean;
 }) {
-  const baseStyles = "inline-flex items-center justify-center font-semibold transition rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]";
+  const baseStyles = "inline-flex items-center justify-center font-semibold transition rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
   const variants = {
     primary: "btn-primary",
@@ -341,8 +340,8 @@ export function Button({
 
   const sizes = {
     sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2.5 text-sm",
-    lg: "px-6 py-3 text-base",
+    md: "px-3.5 py-2 text-sm",
+    lg: "px-5 py-2.5 text-sm",
   };
 
   return (

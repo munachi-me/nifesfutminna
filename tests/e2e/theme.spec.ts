@@ -5,7 +5,7 @@ async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
   await page.fill("#super-username", process.env.SAU ?? "");
   await page.fill("#super-password", process.env.SAP ?? "");
   await page.click("button[type=submit]");
-  await page.waitForURL("**/admin/members");
+  await page.waitForURL("**/admin/members*");
 }
 
 test("authenticated theme persists across navigation and reloads", async ({ page }) => {
@@ -15,7 +15,7 @@ test("authenticated theme persists across navigation and reloads", async ({ page
   await page.goto("/admin");
   await page.evaluate(() => window.scrollTo(0, 0));
 
-  const toggle = page.getByRole("button", { name: "Switch between light and dark theme" });
+  const toggle = page.getByRole("button", { name: /Switch to (dark|light) theme/ });
   await expect(toggle).toBeVisible();
 
   await toggle.click();
@@ -39,7 +39,7 @@ test("theme toggle is keyboard accessible and the public site stays light", asyn
 
   await loginAsSuperAdmin(page);
   await page.goto("/admin");
-  const toggle = page.getByRole("button", { name: "Switch between light and dark theme" });
+  const toggle = page.getByRole("button", { name: /Switch to (dark|light) theme/ });
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

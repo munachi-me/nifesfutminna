@@ -47,7 +47,7 @@ export default async function AuditPage({
       {query.clearError ? <Notice tone="error">Audit history could not be cleared ({query.clearError}).</Notice> : null}
 
       {canPurge(actor) ? (
-        <details className="surface-card rounded-2xl p-4">
+        <details className="surface-card rounded-xl p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
             <span>
               <span className="text-sm font-semibold text-[var(--app-text)]">Clear audit history</span>

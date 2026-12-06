@@ -184,7 +184,7 @@ export default async function BulkCleanupPage({
             </ul>
           </Card>
 
-          <div className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-900">
+          <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-900">
             <p className="font-bold">This action is permanent.</p>
             <p className="mt-1">
               Export anything you need first. Users cannot sign in after their account is removed, and deleted audit history cannot be

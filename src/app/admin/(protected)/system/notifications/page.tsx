@@ -52,7 +52,7 @@ export default async function NotificationHistoryPage({
         <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
       </div>
       {canPurge(actor) ? (
-        <details className="surface-card rounded-2xl p-4">
+        <details className="surface-card rounded-xl p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
             <span>
               <span className="text-sm font-semibold text-[var(--app-text)]">Clear notification records</span>
@@ -77,7 +77,7 @@ export default async function NotificationHistoryPage({
           </form>
         </details>
       ) : null}
-      <form action="/admin/system/notifications" className="surface-card rounded-2xl p-4">
+      <form action="/admin/system/notifications" className="surface-card rounded-xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
           <label className="field-label">Search title or member<input name="q" defaultValue={q ?? ""} className="field" /></label>
           <label className="field-label">Category<select name="category" defaultValue={category ?? ""} className="field"><option value="">All categories</option>{categories.map((row) => <option key={row.category} value={row.category}>{row.category}</option>)}</select></label>

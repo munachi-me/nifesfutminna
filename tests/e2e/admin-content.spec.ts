@@ -33,8 +33,13 @@ test("super administrator content editors open without document replacement erro
 
   await page.goto("/admin/programs");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const editProgram = page.getByText("Edit program details", { exact: true }).first();
+  if (await editProgram.count()) {
+    await editProgram.click();
+    await expect(page.getByLabel("Title").first()).toBeVisible();
+  } else {
+    await expect(page.getByText("No programs in your scope.")).toBeVisible();
+  }
 
   await page.goto("/admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

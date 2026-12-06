@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 const SIZE_CLASSES = {
+  xs: "h-8 w-8 rounded-md text-[10px]",
   sm: "h-12 w-12 rounded-xl text-sm",
   md: "h-20 w-20 rounded-2xl text-lg",
   lg: "h-24 w-24 rounded-2xl text-xl",

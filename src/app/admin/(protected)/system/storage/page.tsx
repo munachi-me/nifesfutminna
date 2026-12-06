@@ -120,7 +120,7 @@ export default async function StoragePage({
         </Card>
       </div>
 
-      <form action="/admin/system/storage" className="surface-card rounded-2xl p-4">
+      <form action="/admin/system/storage" className="surface-card rounded-xl p-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
           <label className="field-label">Search filename, key or owner<input name="q" defaultValue={query.q ?? ""} className="field" /></label>
           <label className="field-label">Category<select name="category" defaultValue={query.category ?? ""} className="field"><option value="">All categories</option>{categories.map((row) => <option key={row.category} value={row.category}>{row.category.replaceAll("_", " ").toLowerCase()}</option>)}</select></label>

@@ -1,17 +1,31 @@
+import Link from "next/link";
+import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { registerProgramAction } from "../../actions";
+
+function dateParts(date: Date): { day: string; month: string; year: string } {
+  return {
+    day: date.toLocaleDateString("en-NG", { day: "2-digit", timeZone: "Africa/Lagos" }),
+    month: date.toLocaleDateString("en-NG", { month: "short", timeZone: "Africa/Lagos" }).toUpperCase(),
+    year: date.toLocaleDateString("en-NG", { year: "numeric", timeZone: "Africa/Lagos" }),
+  };
+}
+
+function timeLabel(date: Date): string {
+  return date.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
+}
 
 export default async function MemberPrograms({
   searchParams,
 }: {
-  searchParams: Promise<{ registered?: string; error?: string }>;
+  searchParams: Promise<{ registered?: string; error?: string; view?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { registered, error } = await searchParams;
+  const { registered, error, view } = await searchParams;
+  const past = view === "past";
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -25,17 +39,19 @@ export default async function MemberPrograms({
   const unitIds = user.unitMemberships.map((m) => m.unitId);
   const familyIds = user.familyMemberships.map((m) => m.familyId);
   const dcgIds = user.dcgMemberships.map((m) => m.dcgGroupId);
+  const audience = {
+    OR: [
+      { scope: "CAMPUS" as const, campusId: user.campusId ?? "none" },
+      { scope: "UNIT" as const, unitId: { in: unitIds.length ? unitIds : ["none"] } },
+      { scope: "FAMILY" as const, familyId: { in: familyIds.length ? familyIds : ["none"] } },
+      { scope: "DCG" as const, dcgGroupId: { in: dcgIds.length ? dcgIds : ["none"] } },
+    ],
+  };
 
   const programs = await prisma.program.findMany({
-    where: {
-      status: { in: ["SCHEDULED", "ONGOING"] },
-      OR: [
-        { scope: "CAMPUS", campusId: user.campusId ?? "none" },
-        { scope: "UNIT", unitId: { in: unitIds.length ? unitIds : ["none"] } },
-        { scope: "FAMILY", familyId: { in: familyIds.length ? familyIds : ["none"] } },
-        { scope: "DCG", dcgGroupId: { in: dcgIds.length ? dcgIds : ["none"] } },
-      ],
-    },
+    where: past
+      ? { ...audience, OR: undefined, AND: [{ OR: audience.OR }, { OR: [{ startsAt: { lt: new Date() } }, { status: { in: ["COMPLETED", "CANCELLED"] } }] }] }
+      : { ...audience, status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } },
     include: {
       unit: true,
       family: { include: { identity: true } },
@@ -43,7 +59,7 @@ export default async function MemberPrograms({
       registrations: { where: { userId: actor.id } },
       _count: { select: { registrations: true } },
     },
-    orderBy: { startsAt: "asc" },
+    orderBy: { startsAt: past ? "desc" : "asc" },
     take: 100,
   });
 
@@ -51,43 +67,71 @@ export default async function MemberPrograms({
     <div className="space-y-5">
       <PageHeader
         eyebrow="Programs"
-        title="Gather, grow and serve"
+        title="Programs"
         description="Campus, unit, family and DCG programs available to you."
       />
-      {registered === "1" ? <Notice tone="success">You’re registered. We’ll see you there.</Notice> : null}
+      {registered === "1" ? <Notice tone="success">You are registered. We will see you there.</Notice> : null}
       {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}
-      <div className="space-y-3">
-        {programs.length === 0 ? <EmptyState message="No upcoming programs for you yet." /> : programs.map((program) => (
-          <Card key={program.id} title={program.title}>
-            <p className="text-sm text-[var(--app-text-muted)]">
-              {program.scope.toLowerCase()} · {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"} ·{" "}
-              {program.startsAt.toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT
-              {program.venue ? ` · ${program.venue}` : ""}
-            </p>
-            {program.description ? <p className="mt-1 line-clamp-3 text-sm text-[var(--app-text-secondary)]">{richTextToPlainText(program.description, 320)}</p> : null}
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--app-text-muted)]">
-              <span>{program.visibility === "PUBLIC" ? "Public" : "Members"}</span>
-              {program.capacity != null ? <span>{program._count.registrations}/{program.capacity} registered</span> : null}
-              <a
-                href={`/api/programs/${program.id}/calendar`}
-                className="font-semibold text-[var(--app-link)] hover:underline"
-              >
-                Add to calendar
-              </a>
-              {program.requiresRegistration ? (
-                program.registrations.length > 0 ? (
-                  <span className="text-green-700">Registered</span>
-                ) : (
-                  <form action={registerProgramAction}>
-                    <input type="hidden" name="programId" value={program.id} />
-                    <button className="rounded-lg bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--app-brand-solid-hover)]">Register</button>
-                  </form>
-                )
-              ) : null}
-            </div>
-          </Card>
-        ))}
-      </div>
+
+      <section className="app-panel" aria-label="Programs">
+        <div className="app-panel-header">
+          <div className="flex items-center gap-1">
+            <Link href="/dashboard/programs" aria-current={!past ? "page" : undefined} className={`rounded-md px-2.5 py-1 text-xs font-medium ${!past ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>Upcoming</Link>
+            <Link href="/dashboard/programs?view=past" aria-current={past ? "page" : undefined} className={`rounded-md px-2.5 py-1 text-xs font-medium ${past ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>Past</Link>
+          </div>
+          <span className="text-[10px] text-[var(--app-text-subtle)]">{programs.length} program{programs.length === 1 ? "" : "s"}</span>
+        </div>
+
+        {programs.length === 0 ? (
+          <EmptyState title={past ? "No past programs" : "No upcoming programs"} message={past ? "Completed programs will appear here." : "When a campus or group program is published, you will find it here."} />
+        ) : (
+          <ul>
+            {programs.map((program) => {
+              const date = dateParts(program.startsAt);
+              const registeredAlready = program.registrations.length > 0;
+              return (
+                <li key={program.id} className="border-b border-[var(--app-border)] p-4 last:border-b-0">
+                  <div className="flex gap-3">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-[var(--app-border)] bg-[var(--app-surface-muted)] text-center leading-none">
+                      <span className="block text-sm font-bold text-[var(--app-text)]">{date.day}</span>
+                      <span className="mt-0.5 block text-[8px] font-bold tracking-wide text-[var(--app-text-muted)]">{date.month}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h2 className="text-[14px] font-semibold text-[var(--app-text)]">{program.title}</h2>
+                          <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">
+                            {timeLabel(program.startsAt)} WAT · {date.year}{program.venue ? ` · ${program.venue}` : ""}
+                          </p>
+                        </div>
+                        <StatusBadge status={program.status} />
+                      </div>
+                      <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-[var(--app-text-subtle)]">
+                        {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"}
+                      </p>
+                      {program.description ? <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[var(--app-text-secondary)]">{richTextToPlainText(program.description, 260)}</p> : null}
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
+                        {program.capacity != null ? <span className="text-[var(--app-text-subtle)]">{program._count.registrations}/{program.capacity} registered</span> : null}
+                        <a href={`/api/programs/${program.id}/calendar`} className="font-semibold text-[var(--app-link)] hover:underline">Add to calendar</a>
+                        {!past && program.requiresRegistration ? (
+                          registeredAlready ? (
+                            <span className="font-semibold text-emerald-700">Registered</span>
+                          ) : (
+                            <form action={registerProgramAction}>
+                              <input type="hidden" name="programId" value={program.id} />
+                              <button className="btn-primary px-2.5 py-1 text-[11px]">Register</button>
+                            </form>
+                          )
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
