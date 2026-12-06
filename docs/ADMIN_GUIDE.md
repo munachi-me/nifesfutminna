@@ -60,6 +60,26 @@ Your access is limited by gender and campus. Brothers Cord handles brothers' rec
 
 Open a session for a program, display the one static QR code, and close the session when the event ends. Manual marking is the fallback. Corrections require `attendance:correct`, a reason and an audit record.
 
+Open **Attendance → Follow-up** to see active members who did not check in for a selected session. The list ranks members by consecutive absences across the last six sessions of the same program. Use it for pastoral follow-up, not discipline. An excused record counts as attendance for the streak calculation.
+
+## Cohort promotion
+
+Campus administrators with both `members:manage` and `families:reassign` can open **Cohort promotion**. Choose a campus, current level and target level. The preview shows every active member who would move, their current family and the target family. Family Heads with active terms are skipped so their family is not orphaned.
+
+Applying the promotion requires a reason and the exact phrase `PROMOTE COHORT`. The action updates each member's academic level, marks the old family membership `LEFT` and creates or reactivates the target family membership. Historical family membership rows are retained. The whole change is audited as `cohort.promote`.
+
+## Training records and certificates
+
+Open **Training records** to issue a completion record for a member. Enter the training title yourself; the Cardinal Programs are reference names, not a fixed list. A completion can optionally link to a program and carries a completion date and notes.
+
+Each record receives a unique certificate code. The member can download a PDF from **My certificates**, and anyone with the code can verify it at `/certificates/[code]`. PDF downloads are restricted to the member and authorised campus administrators. Issuing a certificate is audited.
+
+## Program reminders and calendar
+
+The scheduled maintenance cron sends in-app and email reminders for programs starting within 24 hours and again within 2 hours. Members can disable program notifications in Settings. Reminder dispatches are idempotent: the same member receives each reminder kind once per program.
+
+Members can add a program to Google Calendar, Apple Calendar or another calendar app from the member programs page. The download is an `.ics` file and requires an authenticated member who is eligible for that program.
+
 ## Services
 
 External requests arrive from the public service form. The relevant unit reviews and authorized leadership approves. Status history is retained.

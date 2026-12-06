@@ -26,6 +26,8 @@
 
 ## Programs and announcements
 
+- `ProgramReminder` — one row per program, member and reminder kind (`24H` or `2H`). The unique key makes reminder dispatch idempotent.
+- `TrainingCompletion` — member, optional program, free-text training title, completion date, notes, issuer and a unique certificate code.
 - `Program` — campus/unit/family/DCG scope, free-text title, status, schedule, capacity.
 - `ProgramRegistration`.
 - `Announcement` — audience (`PUBLIC`, `ALL_MEMBERS`, `BOTH_CAMPUSES`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), free-text title/content, pinned, expiry, publication status, attachments and an optional one-to-one `programId`. Rich text is stored sanitized; rendering sanitizes legacy rows again.

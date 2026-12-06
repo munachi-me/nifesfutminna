@@ -40,6 +40,8 @@ import {
 } from "@/modules/system/purge.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
+import { promoteCohort } from "@/modules/membership/cohort.service";
+import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
 import { retryAssetDeletionJobs } from "@/modules/files/asset-cleanup.service";
@@ -843,4 +845,53 @@ export async function revokeAdministrativeAssignmentAction(form: FormData) {
   });
   revalidatePath(`/admin/members/${userId}`);
   redirect(`/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
+}
+
+export async function promoteCohortAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+
+  const campusKey = value(form, "campusKey");
+  const fromLevel = value(form, "fromLevel");
+  const toLevel = value(form, "toLevel");
+  const query = new URLSearchParams({ campus: campusKey, from: fromLevel, to: toLevel });
+  const result = await promoteCohort(actor, {
+    campusKey,
+    fromLevel,
+    toLevel,
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  });
+
+  if (!result.ok) {
+    query.set("error", result.reason);
+    redirect(`/admin/cohorts?${query.toString()}`);
+  }
+
+  revalidatePath("/admin/cohorts");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/families");
+  query.set("promoted", String(result.promoted));
+  query.set("skipped", String(result.skipped));
+  query.set("family", result.targetFamily);
+  redirect(`/admin/cohorts?${query.toString()}`);
+}
+
+export async function issueTrainingCompletionAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+
+  const completedAtRaw = value(form, "completedAt");
+  const result = await issueTrainingCompletion(actor, {
+    userId: value(form, "userId"),
+    programId: optional(form, "programId"),
+    title: value(form, "title"),
+    completedAt: completedAtRaw ? new Date(`${completedAtRaw}T12:00:00`) : undefined,
+    notes: optional(form, "notes"),
+  });
+
+  if (!result.ok) redirect(`/admin/training?error=${encodeURIComponent(result.reason)}`);
+  revalidatePath("/admin/training");
+  revalidatePath("/dashboard/certificates");
+  redirect(`/admin/training?issued=${encodeURIComponent(result.certificateCode)}`);
 }

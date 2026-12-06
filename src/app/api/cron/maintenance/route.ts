@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { recordStorageUsage } from "@/modules/files/files.service";
+import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
 
 /**
  * Scheduled maintenance: expires attendance windows and records storage usage.
@@ -19,6 +20,8 @@ export async function GET(request: NextRequest) {
     data: { status: "EXPIRED" },
   });
 
+  const reminders = await sendProgramReminders({ now }).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+
   let storage: "recorded" | "not_configured" | "failed" = "recorded";
   try {
     await recordStorageUsage();
@@ -26,5 +29,5 @@ export async function GET(request: NextRequest) {
     storage = String((error as Error).message).includes("STORAGE_NOT_CONFIGURED") ? "not_configured" : "failed";
   }
 
-  return NextResponse.json({ ok: true, expiredSessions: expired.count, storage });
+  return NextResponse.json({ ok: true, expiredSessions: expired.count, reminders, storage });
 }

@@ -1,0 +1,117 @@
+import Link from "next/link";
+import { getAdminActor } from "@/lib/auth/admin-server";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
+import { issueTrainingCompletionAction } from "@/app/admin/actions";
+import { listCompletionsForAdmin } from "@/modules/training/training.service";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  TITLE_REQUIRED: "Enter the training or programme title.",
+  MEMBER_NOT_FOUND: "Choose a valid member.",
+  MEMBER_CAMPUS_REQUIRED: "That member has no campus assigned.",
+  FORBIDDEN: "You do not have permission to issue certificates for that member.",
+  PROGRAM_NOT_FOUND: "That program no longer exists.",
+  INVALID_DATE: "Enter a valid completion date.",
+};
+
+export default async function TrainingRecordsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ issued?: string; error?: string }>;
+}) {
+  const actor = await getAdminActor();
+  if (!actor) return null;
+  if (!hasPermissionAssignment(actor, ["members:manage"]) && !can(actor, "system:manage", {})) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have training-record access.</p>;
+  }
+
+  const { issued, error } = await searchParams;
+  const system = can(actor, "system:manage", {});
+  const campusIds = campusIdsFor(actor, ["members:manage"]);
+  const [members, programs, completions] = await Promise.all([
+    prisma.user.findMany({
+      where: { status: "ACTIVE", ...(system ? {} : { campusId: { in: campusIds.length ? campusIds : ["none"] } }) },
+      select: { id: true, name: true, campus: { select: { name: true } } },
+      orderBy: { name: "asc" },
+      take: 1000,
+    }),
+    prisma.program.findMany({ select: { id: true, title: true }, orderBy: { startsAt: "desc" }, take: 100 }),
+    listCompletionsForAdmin(actor),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Programs"
+        title="Training records and certificates"
+        description="Record completion for Discipleship, Leadership, Bible and other training. Each record gets a verifiable certificate code."
+      />
+
+      {issued ? (
+        <Notice tone="success">
+          Certificate issued: <span className="font-mono font-bold">{issued}</span>.{" "}
+          <Link className="font-semibold underline" href={`/certificates/${issued}`}>Open verification page</Link>
+        </Notice>
+      ) : null}
+      {error ? <Notice tone="error">{ERROR_MESSAGES[error] ?? `Could not issue certificate (${error}).`}</Notice> : null}
+
+      <Card title="Issue a completion record" description="Choose a member and enter the training title yourself. Cardinal Programs are reference names, not a fixed list.">
+        <form action={issueTrainingCompletionAction} className="grid gap-3 sm:grid-cols-2">
+          <label className="field-label">
+            Member
+            <select name="userId" required className="field">
+              <option value="">Select member</option>
+              {members.map((member) => <option key={member.id} value={member.id}>{member.name} · {member.campus?.name ?? "No campus"}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Linked program (optional)
+            <select name="programId" className="field">
+              <option value="">No linked program</option>
+              {programs.map((program) => <option key={program.id} value={program.id}>{program.title}</option>)}
+            </select>
+          </label>
+          <label className="field-label sm:col-span-2">
+            Training / programme title
+            <input name="title" required placeholder="e.g. Discipleship Training 2026" className="field" />
+          </label>
+          <label className="field-label">
+            Completed on
+            <input name="completedAt" type="date" className="field" />
+          </label>
+          <label className="field-label">
+            Notes (optional)
+            <input name="notes" className="field" />
+          </label>
+          <div className="sm:col-span-2">
+            <button className="btn-primary">Issue certificate</button>
+          </div>
+        </form>
+      </Card>
+
+      <Card title="Recent certificates" description="Download links are restricted to the member and authorised campus administrators.">
+        {completions.length === 0 ? <EmptyState message="No training completions recorded yet." /> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-[var(--app-text-subtle)]">
+                <tr><th className="px-2 py-2">Member</th><th className="px-2 py-2">Training</th><th className="px-2 py-2">Completed</th><th className="px-2 py-2">Code</th><th className="px-2 py-2"></th></tr>
+              </thead>
+              <tbody>
+                {completions.map((completion) => (
+                  <tr key={completion.id} className="border-t border-[var(--app-border)]">
+                    <td className="px-2 py-2 font-medium text-[var(--app-text)]">{completion.user.name}<span className="block text-xs text-[var(--app-text-muted)]">{completion.user.campus?.name ?? "No campus"}</span></td>
+                    <td className="px-2 py-2 text-[var(--app-text-muted)]">{completion.title}{completion.program ? <span className="block text-xs">{completion.program.title}</span> : null}</td>
+                    <td className="px-2 py-2 text-[var(--app-text-muted)]">{completion.completedAt.toISOString().slice(0, 10)}</td>
+                    <td className="px-2 py-2 font-mono text-xs text-[var(--app-text-muted)]">{completion.certificateCode}</td>
+                    <td className="px-2 py-2 text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/api/certificates/${completion.certificateCode}`}>PDF</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

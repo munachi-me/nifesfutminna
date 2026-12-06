@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.7 — 2026-12-06 (reminders, follow-up, cohort rollover and certificates)
+
+- Raised the Server Action body limit to 6 MB so 5 MB profile photos no longer fail with a 1 MB error. This stays under Netlify's synchronous function payload limit.
+- Added idempotent program reminders within 24 hours and 2 hours of a program, sent through in-app notifications and email.
+- Added `.ics` calendar downloads for eligible members.
+- Added an attendance follow-up page that lists non-attendees and ranks consecutive absences across recent sessions of the same program.
+- Added a preview-first cohort promotion tool that updates academic level and family membership while preserving old family memberships as `LEFT`.
+- Added training completion records, verifiable certificate codes, member certificate downloads and public certificate verification.
+- Added unit and integration coverage for reminders, attendance streaks and certificates.
+
 ## 0.4.6 — 2026-12-06 (required profile photo)
 
 - Registration now requires a profile picture (JPG, PNG or WebP, maximum 5 MB) before the account is created.

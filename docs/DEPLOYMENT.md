@@ -40,6 +40,14 @@ Set every required variable from `.env.example` in Netlify. Keep production secr
 - `PRIMARY_DOMAIN`
 - `CRON_SECRET`
 
+## Scheduled maintenance
+
+Call `/api/cron/maintenance` with `Authorization: Bearer $CRON_SECRET` on a schedule. Run it hourly so the 2-hour program reminder window is not missed. The same job expires attendance windows, records storage usage and sends idempotent program reminders.
+
+## Upload size limits
+
+`next.config.ts` sets the Server Action body limit to `6mb` so a 5 MB profile photo fits with multipart overhead. Netlify's synchronous function payload limit is 6 MB; do not raise the Server Action limit above that without changing the hosting model. Cloudinary credentials remain server-only.
+
 ## Authentication
 
 - `BETTER_AUTH_URL` must match the deployed origin.

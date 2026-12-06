@@ -72,7 +72,10 @@ The seed is idempotent and never creates fake members.
 - The FYB Cord is the 500L Family Head, represented as a dual designation on one person. It is never a separate appointment.
 - The Sisters and Welfare Cord is one person with two designations.
 - No central, sub-zonal or zonal structures exist.
-- Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database.
+- Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database. The attendance follow-up page ranks non-attendees by consecutive absences.
+- Program reminders are idempotent and run from the maintenance cron at the 24-hour and 2-hour windows. Members can download `.ics` calendar entries.
+- Cohort promotion is preview-first, requires `PROMOTE COHORT`, and preserves old family memberships as `LEFT`.
+- Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
 - The public `/leadership` page is generated from live campus council records and separates GK and Bosso.
 - The admin member directory and the member My Unit/My Family pages support List and Grid views.

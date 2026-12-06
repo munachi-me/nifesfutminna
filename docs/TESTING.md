@@ -52,6 +52,8 @@ The announcement delegation suite appoints a Unit announcement executive, proves
 
 The email verification suite creates unverified users, generates a Better Auth email OTP, verifies the account with the valid code, and proves a wrong code leaves `emailVerified` false.
 
+The program-reminder suite proves reminder-window classification, ICS escaping, and idempotent dispatch through the database unique key. The training-certificate suite proves certificate-code generation, PDF creation, owner/administrator download rules and verifiable completion records.
+
 The member-photo suite proves unauthenticated requests are rejected, shared-unit and shared-family members are allowed, and an unrelated member receives `403`. The bulk cleanup suite also proves that selecting one audit entry deletes only that entry and leaves the others intact.
 
 ## Browser and responsive coverage

@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Registration and profile-photo Server Actions accept images up to 5 MB.
+    // Netlify's synchronous function payload limit is 6 MB, so keep this at 6mb.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com" }],
   },
