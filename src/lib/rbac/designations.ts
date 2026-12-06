@@ -101,7 +101,7 @@ export const UNITS = [
 
 /** Current family/cohort configuration. */
 export const FAMILIES = [
-  { name: "Fresher", level: "100", isPlaceholder: false },
+  { name: "Shalom", level: "100", isPlaceholder: false },
   { name: "Parah", level: "200", isPlaceholder: false },
   { name: "Rehoboth", level: "300", isPlaceholder: false },
   { name: "Glory", level: "400", isPlaceholder: false },

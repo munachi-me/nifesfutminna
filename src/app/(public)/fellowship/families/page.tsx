@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Families",
   description:
-    "The cohort-family system at NIFES FUTMinna: Fresher, Parah, Rehoboth, Glory, Beacon and the FYB Cord rule.",
+    "The cohort-family system at NIFES FUTMinna: Shalom, Parah, Rehoboth, Glory, Beacon and the FYB Cord rule.",
   path: "/fellowship/families",
 });
 
