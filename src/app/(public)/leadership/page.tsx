@@ -74,36 +74,36 @@ export default async function LeadershipPage() {
               {council.members.length === 0 ? (
                 <EmptyState compact title="Council details will be shared soon." message="Current leadership records are being updated." />
               ) : (
-                <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {council.members.map((member) => (
                     <article
                       key={member.userId}
-                      className="flex flex-col rounded-2xl border border-[#111016]/15 bg-[#faf7f0] p-5 shadow-[0_18px_40px_-32px_rgba(17,16,22,0.55)]"
+                      className="flex flex-col rounded-3xl border border-[#111016]/15 bg-[#faf7f0] p-6 shadow-[0_18px_40px_-32px_rgba(17,16,22,0.55)]"
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-5">
                         {member.photoUrl ? (
                           <Image
                             src={member.photoUrl}
                             alt={`${member.name} portrait`}
-                            width={72}
-                            height={72}
+                            width={112}
+                            height={112}
                             unoptimized
-                            className="h-[72px] w-[72px] rounded-2xl object-cover ring-1 ring-[#111016]/10"
+                            className="h-24 w-24 rounded-2xl object-cover ring-1 ring-[#111016]/10 sm:h-28 sm:w-28"
                           />
                         ) : (
-                          <div className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-2xl bg-[#111016] font-display text-xl font-extrabold text-white">
+                          <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-[#111016] font-display text-2xl font-extrabold text-white sm:h-28 sm:w-28">
                             {initials(member.name)}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{member.name}</h3>
-                          <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
+                          <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">{member.name}</h3>
+                          <p className="mt-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
                             {member.positions.join(" · ")}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mt-5 space-y-2 border-t border-[#111016]/10 pt-4 text-sm">
+                      <div className="mt-6 space-y-2 border-t border-[#111016]/10 pt-5 text-base">
                         {member.phone ? (
                           <a href={phoneHref(member.phone)} className="block font-semibold text-[#111016] hover:text-[#c2186f]">
                             {member.phone}

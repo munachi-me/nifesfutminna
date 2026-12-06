@@ -4,7 +4,7 @@
 
 - One platform, one database, two campuses: GK and Bosso. DCG at GK only.
 - No central, sub-zonal or zonal structures.
-- Better Auth email/password; no mandatory email verification; automatic general membership.
+- Better Auth email/password with a 6-digit email verification code for new accounts; automatic general membership. Existing accounts are grandfathered at deployment. Password reset remains link-based.
 - Designations/tags are identification only; permissions come from scoped role assignments.
 - General campus administration only for President, Vice-President, General Secretary and AGS.
 - Unit Head and Family Head access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit/Family Head.

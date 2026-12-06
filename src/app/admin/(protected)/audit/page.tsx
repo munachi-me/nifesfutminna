@@ -6,11 +6,12 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 
 export default async function AuditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cleared?: string; clearError?: string }>;
+  searchParams: Promise<{ cleared?: string; deleted?: string; clearError?: string }>;
 }) {
   const actor = await getAdminActor();
   if (!actor) return null;
@@ -38,23 +39,55 @@ export default async function AuditPage({
         description="Sensitive administrative actions are recorded with actor, scope and before/after data."
         actions={<ExportLinks type="audit" />}
       />
-      {query.cleared ? <Notice tone="success">Audit history cleared. The cleanup itself was recorded as a new audit entry.</Notice> : null}
+      {query.cleared ? (
+        <Notice tone="success">
+          {query.deleted ?? "0"} audit {(query.deleted ?? "0") === "1" ? "entry" : "entries"} cleared. The cleanup itself was recorded as a new audit entry.
+        </Notice>
+      ) : null}
       {query.clearError ? <Notice tone="error">Audit history could not be cleared ({query.clearError}).</Notice> : null}
 
       {canPurge(actor) ? (
-        <Card title="Clear audit history" description="Super Administrator only. This permanently removes every audit entry, then writes one new entry recording the cleanup.">
-          <form action={clearAuditLogsAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <details className="surface-card rounded-2xl p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="text-sm font-semibold text-[var(--app-text)]">Clear audit history</span>
+              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
+                Super Administrator only. Select rows below, use a date range, or leave both empty to clear every entry.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+              Destructive
+            </span>
+          </summary>
+          <form
+            id="audit-cleanup-form"
+            action={clearAuditLogsAction}
+            className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end"
+          >
+            <label className="field-label">
+              From
+              <input type="datetime-local" name="from" className="field" />
+            </label>
+            <label className="field-label">
+              Until
+              <input type="datetime-local" name="to" className="field" />
+            </label>
             <label className="field-label">
               Reason
-              <input name="reason" required placeholder="Why is the audit history being cleared?" className="field" />
+              <input name="reason" required placeholder="Why is audit history being cleared?" className="field" />
             </label>
             <label className="field-label">
-              Type {BULK_CLEANUP_CONFIRMATION} to confirm
+              Type {BULK_CLEANUP_CONFIRMATION}
               <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
             </label>
-            <PendingButton label="Clear all audit logs" pendingLabel="Clearing…" variant="danger" />
+            <div className="flex items-end xl:col-span-4">
+              <PendingButton label="Delete matching audit logs" pendingLabel="Clearing…" variant="danger" />
+            </div>
+            <p className="text-xs leading-5 text-[var(--app-text-muted)] sm:col-span-2 xl:col-span-4">
+              Checked rows take precedence over the date range. With no checked rows and no dates, every audit entry is removed.
+            </p>
           </form>
-        </Card>
+        </details>
       ) : null}
 
       {logs.length === 0 ? <EmptyState message="No audit entries in your scope." /> : (
@@ -63,6 +96,11 @@ export default async function AuditPage({
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
+                  {canPurge(actor) ? (
+                    <th className="p-2">
+                      <SelectAllCheckbox name="auditId" label="Select all audit entries on this page" />
+                    </th>
+                  ) : null}
                   <th className="p-2">When</th>
                   <th className="p-2">Actor</th>
                   <th className="p-2">Action</th>
@@ -73,6 +111,11 @@ export default async function AuditPage({
               <tbody className="divide-y divide-slate-100">
                 {logs.map((log) => (
                   <tr key={log.id}>
+                    {canPurge(actor) ? (
+                      <td className="p-2">
+                        <input type="checkbox" name="auditId" value={log.id} form="audit-cleanup-form" aria-label={`Select audit entry ${log.action}`} className="h-4 w-4" />
+                      </td>
+                    ) : null}
                     <td className="p-2 text-xs">{log.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
                     <td className="p-2 text-xs">{log.actor?.name ?? log.actorLabel ?? log.actorType}</td>
                     <td className="p-2 font-mono text-xs">{log.action}</td>

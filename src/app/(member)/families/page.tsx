@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { applyToFamilyAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
@@ -42,7 +43,7 @@ export default async function FamiliesPage({
             headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
             memberships: {
               where: { status: "ACTIVE" },
-              include: { user: { select: { id: true, name: true, department: true, academicLevel: true } } },
+              include: { user: { select: { id: true, name: true, department: true, academicLevel: true, photoFileId: true } } },
             },
           },
         })
@@ -66,26 +67,33 @@ export default async function FamiliesPage({
     return `/families?${params.toString()}`;
   };
   const memberCard = (membership: (typeof selectedMembers)[number]) => (
-    <article key={membership.id} className="rounded-xl border border-[var(--app-border)] p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--app-text)]">
-            {membership.user.name}
-            {membership.user.id === user.id ? (
-              <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
-                You
-              </span>
-            ) : null}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">
+    <article key={membership.id} className="rounded-2xl border border-[var(--app-border)] p-4 sm:p-5">
+      <div className="flex items-start gap-4">
+        <MemberAvatar
+          name={membership.user.name}
+          src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null}
+          size="lg"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-base font-semibold text-[var(--app-text)]">
+              {membership.user.name}
+              {membership.user.id === user.id ? (
+                <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
+                  You
+                </span>
+              ) : null}
+            </p>
+            <span className="shrink-0 rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--app-text-secondary)]">
+              {roleLabel(membership.role)}
+            </span>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">
             {[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null]
               .filter(Boolean)
               .join(" · ") || "Profile details not set"}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--app-text-secondary)]">
-          {roleLabel(membership.role)}
-        </span>
       </div>
     </article>
   );
@@ -139,7 +147,7 @@ export default async function FamiliesPage({
             {selectedMembers.length === 0 ? (
               <EmptyState message="No active family members yet." />
             ) : layout === "grid" ? (
-              <div className="grid gap-3 sm:grid-cols-2">{selectedMembers.map(memberCard)}</div>
+              <div className="grid gap-4 sm:grid-cols-2">{selectedMembers.map(memberCard)}</div>
             ) : (
               <ul className="divide-y divide-[var(--app-border)]">
                 {selectedMembers.map((membership) => (

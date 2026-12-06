@@ -3,8 +3,8 @@
 ## Authentication
 
 - Better Auth email/password only. No social or phone login.
-- Registration does not require email verification; general membership activates automatically.
-- Password reset uses a single-use, time-limited email link.
+- Registration creates general membership automatically. New accounts receive a single-use 6-digit email verification code and cannot open the member dashboard until the code is accepted. Accounts created before this rule was introduced are grandfathered by migration.
+- Password reset uses a single-use, time-limited email link. It is deliberately separate from email verification.
 - Sessions are HTTP-only, SameSite=Lax, Secure in production and host-only.
 - Login rate limiting uses a sliding window with progressive delay; the current store is in-memory and should be replaced with a shared store before multi-instance deployment.
 
@@ -22,6 +22,7 @@
 
 - Phone and email are private. Contact details require `members:read.contact` in the correct campus scope.
 - The public `/leadership` page is a narrow, intentional exception: it publishes only the current Main House executives' name, position(s), phone, email and profile photo. It does not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
+- Profile photos stay private. `/api/members/[userId]/photo` returns a photo only to the owner, an administrator with `files:read.private` in the target campus, or a signed-in member who shares an active unit or family with the target. Quarantined files and inactive accounts are never served.
 - Members may see appropriate profile information: name, campus, department, level, family and unit memberships.
 - Attendance records are private to the member and authorized administrators.
 - GK and Bosso restricted records stay separated.

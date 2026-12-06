@@ -90,19 +90,30 @@ export default async function EmailDeliveryPage({
       </form>
 
       {canPurge(actor) ? (
-        <Card title="Clear email records" description="Super Administrator only. This permanently removes every sent-email delivery record, including retry state and provider responses.">
-          <form action={clearEmailRecordsAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <details className="surface-card rounded-2xl p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="text-sm font-semibold text-[var(--app-text)]">Clear email records</span>
+              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
+                Super Administrator only. Permanently removes sent-email records, retry state and provider responses.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+              Destructive
+            </span>
+          </summary>
+          <form action={clearEmailRecordsAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <label className="field-label">
               Reason
               <input name="reason" required placeholder="Why are email records being cleared?" className="field" />
             </label>
             <label className="field-label">
-              Type {BULK_CLEANUP_CONFIRMATION} to confirm
+              Type {BULK_CLEANUP_CONFIRMATION}
               <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
             </label>
             <PendingButton label="Clear all email records" pendingLabel="Clearing…" variant="danger" />
           </form>
-        </Card>
+        </details>
       ) : null}
 
       <Card title="Delivery by template" description="Template-level success and failure counts.">

@@ -196,6 +196,31 @@ suite("Super Administrator bulk cleanup", () => {
     expect(preview.counts.announcements).toBeGreaterThanOrEqual(1);
   });
 
+  it("deletes only explicitly selected audit entries", async () => {
+    const [selected, kept] = await Promise.all([
+      prisma.auditLog.create({
+        data: { action: "bulk_cleanup.selected", entityType: "System", entityId: suffix, reason: "Selected row" },
+      }),
+      prisma.auditLog.create({
+        data: { action: "bulk_cleanup.kept", entityType: "System", entityId: suffix, reason: "Unselected row" },
+      }),
+    ]);
+
+    const result = await performBulkCleanup(superActor, {
+      datasets: ["auditLogs"],
+      filters: { auditIds: [selected.id] },
+      reason: `Integration cleanup ${suffix}`,
+      confirmation: BULK_CLEANUP_CONFIRMATION,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.deleted.auditLogs).toBe(1);
+    await expect(prisma.auditLog.findUnique({ where: { id: selected.id } })).resolves.toBeNull();
+    await expect(prisma.auditLog.findUnique({ where: { id: kept.id } })).resolves.not.toBeNull();
+    await prisma.auditLog.delete({ where: { id: kept.id } });
+  });
+
   it("deletes GK announcements but leaves Bosso records", async () => {
     const result = await performBulkCleanup(superActor, cleanupInput(firstStart, ["announcements"]));
     expect(result.ok).toBe(true);

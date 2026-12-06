@@ -61,7 +61,7 @@ The seed is idempotent and never creates fake members.
 
 ## Product rules that must not regress
 
-- General membership activates automatically after registration. No email verification and no administrator approval.
+- General membership activates automatically after registration. New accounts must verify their email with a 6-digit code before the member dashboard opens. Accounts that existed before this rule was introduced are grandfathered. No administrator approval is required.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
 - Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
 - Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.

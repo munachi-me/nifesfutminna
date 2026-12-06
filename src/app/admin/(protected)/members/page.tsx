@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "@/app/admin/actions";
 import Link from "next/link";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { MemberAvatar } from "@/components/MemberAvatar";
 
 export default async function MembersPage({
   searchParams,
@@ -207,17 +208,24 @@ export default async function MembersPage({
               const canManage = canManageMember(member);
               const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
               return (
-                <article key={member.id} className="surface-card rounded-2xl p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
-                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
+                <article key={member.id} className="surface-card rounded-2xl p-5">
+                  <div className="flex items-start gap-4">
+                    <MemberAvatar
+                      name={member.name}
+                      src={can(actor, "files:read.private", { campusId: member.campusId }) && member.photoFileId ? `/api/members/${member.id}/photo` : null}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <Link href={`/admin/members/${member.id}`} className="text-base font-semibold text-[var(--app-link)] hover:underline">{member.name}</Link>
+                        <StatusBadge status={member.status} />
+                      </div>
+                      <p className="mt-1 text-sm text-[var(--app-text-muted)]">
                         {[member.campus?.key, member.academicLevel ? `${member.academicLevel}L` : null, contact ? member.email : "Contact restricted"].filter(Boolean).join(" · ")}
                       </p>
                     </div>
-                    <StatusBadge status={member.status} />
                   </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                  <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <dt className="font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Units</dt>
                       <dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.unitMemberships.map((m) => m.unit.name).join(", ") || "—"}</dd>
@@ -227,7 +235,7 @@ export default async function MembersPage({
                       <dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.familyMemberships.map((m) => m.family.identity.name).join(", ") || "—"}</dd>
                     </div>
                   </dl>
-                  <Link href={`/admin/members/${member.id}`} className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">
+                  <Link href={`/admin/members/${member.id}`} className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
                     {canManageAssignments ? "View / manage positions →" : "View member →"}
                   </Link>
                   {canManage ? statusForm(member, true) : null}

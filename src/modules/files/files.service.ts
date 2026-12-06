@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
+import type { StoredFile } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { canAccessFile } from "@/lib/files/file-access.rules";
+import { canAccessFile, type FileAccessDecision } from "@/lib/files/file-access.rules";
 import { can, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
@@ -153,23 +154,7 @@ async function canMemberReadContentFile(
   return false;
 }
 
-/** Authorization-gated retrieval. Private content is streamed by the server. */
-export async function retrieveFile(fileId: string, actor: Actor | null): Promise<Response> {
-  const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
-  if (!file) return new Response("Not found", { status: 404 });
-
-  let decision = canAccessFile(actor, {
-    visibility: file.visibility,
-    ownerId: file.ownerId,
-    scopeCampusId: file.scopeCampusId,
-    scopeUnitId: file.scopeUnitId,
-    scopeFamilyId: file.scopeFamilyId,
-  });
-  if (!decision.granted && actor && (file.announcementId || file.programId)) {
-    const audienceGranted = await canMemberReadContentFile(actor, file);
-    if (audienceGranted) decision = { granted: true };
-  }
-
+async function streamFile(file: StoredFile, actor: Actor | null, decision: FileAccessDecision): Promise<Response> {
   await prisma.fileAccessAudit
     .create({
       data: {
@@ -202,6 +187,70 @@ export async function retrieveFile(fileId: string, actor: Actor | null): Promise
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+/** Authorization-gated retrieval. Private content is streamed by the server. */
+export async function retrieveFile(fileId: string, actor: Actor | null): Promise<Response> {
+  const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
+  if (!file) return new Response("Not found", { status: 404 });
+
+  let decision = canAccessFile(actor, {
+    visibility: file.visibility,
+    ownerId: file.ownerId,
+    scopeCampusId: file.scopeCampusId,
+    scopeUnitId: file.scopeUnitId,
+    scopeFamilyId: file.scopeFamilyId,
+  });
+  if (!decision.granted && actor && (file.announcementId || file.programId)) {
+    const audienceGranted = await canMemberReadContentFile(actor, file);
+    if (audienceGranted) decision = { granted: true };
+  }
+
+  return streamFile(file, actor, decision);
+}
+
+/**
+ * Profile photos are private by default. A signed-in member may view another
+ * member's photo only when they share an active unit or family, or when they
+ * hold the private-file permission for the target campus.
+ */
+export async function retrieveMemberPhoto(targetUserId: string, actor: Actor | null): Promise<Response> {
+  if (!actor) return new Response("Unauthorized", { status: 401 });
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    select: {
+      id: true,
+      photoFileId: true,
+      campusId: true,
+      status: true,
+      unitMemberships: { where: { status: "ACTIVE" }, select: { unitId: true } },
+      familyMemberships: { where: { status: "ACTIVE" }, select: { familyId: true } },
+    },
+  });
+  if (!target?.photoFileId || target.status !== "ACTIVE") return new Response("Not found", { status: 404 });
+
+  let allowed = target.id === actor.id || can(actor, "files:read.private", { campusId: target.campusId });
+  if (!allowed) {
+    const viewer = await prisma.user.findUnique({
+      where: { id: actor.id },
+      select: {
+        unitMemberships: { where: { status: "ACTIVE" }, select: { unitId: true } },
+        familyMemberships: { where: { status: "ACTIVE" }, select: { familyId: true } },
+      },
+    });
+    const viewerUnits = new Set(viewer?.unitMemberships.map((membership) => membership.unitId) ?? []);
+    const viewerFamilies = new Set(viewer?.familyMemberships.map((membership) => membership.familyId) ?? []);
+    allowed =
+      target.unitMemberships.some((membership) => viewerUnits.has(membership.unitId)) ||
+      target.familyMemberships.some((membership) => viewerFamilies.has(membership.familyId));
+  }
+
+  if (!allowed) return new Response("Forbidden", { status: 403 });
+
+  const file = await prisma.storedFile.findUnique({ where: { id: target.photoFileId } });
+  if (!file || file.visibility === "QUARANTINED") return new Response("Not found", { status: 404 });
+  return streamFile(file, actor, { granted: true });
 }
 
 export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string; jobId?: string }> {

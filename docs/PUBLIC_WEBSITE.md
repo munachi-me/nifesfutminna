@@ -21,7 +21,7 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/services` | Available service types, grouped by name with campus coverage |
 | `/services/request` | No-account service request form |
 | `/contact` | GK and Bosso locations, directions, weekly schedule, campus President phones, email and social links |
-| `/login`, `/register`, `/forgot-password`, `/reset-password` | Member authentication screens with the shared public-facing auth shell |
+| `/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password`, `/reset-password` | Member authentication screens with the shared public-facing auth shell |
 | `/privacy`, `/terms` | Public policy pages |
 
 The former national About pages (`/about/vision-mission`, `/about/core-values`, `/about/beliefs`, `/about/philosophy`, `/about/history`) redirect permanently to `/about`. The national vision, mission and core values are summarised on `/about`; national doctrine, philosophy and history are linked rather than reproduced.
@@ -47,7 +47,7 @@ The public campus President phone is resolved server-side from the current activ
 
 ## Authentication screens
 
-`/login`, `/register`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names.
+`/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names. `/verify-email` accepts the 6-digit code sent after registration and includes a resend action with spam-folder guidance. `/complete-profile` requires a profile photo before the member dashboard opens.
 
 Passwords use an accessible show/hide control. Submit buttons report pending state through `useFormStatus`. Error and success notices use `role="alert"` or `role="status"` as appropriate. Auth pages are marked `noindex, nofollow`.
 

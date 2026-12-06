@@ -20,7 +20,8 @@ export function normalizeGender(value: string | null | undefined): "MALE" | "FEM
 
 /**
  * Completes a Better Auth sign-up. General membership is active immediately:
- * no administrator approval and no email verification gate.
+ * no administrator approval. The member dashboard still requires the email
+ * verification code sent by Better Auth.
  */
 export async function completeRegistration(params: {
   userId: string;
