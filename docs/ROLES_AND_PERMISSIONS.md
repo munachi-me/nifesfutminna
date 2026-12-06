@@ -85,6 +85,8 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 
 Permanent deletion of members, units, families, DCG cells, programs and announcements is reserved for the Super Administrator. A campus President, Unit Head or other scoped administrator cannot purge these records even when they can manage them normally. The server checks `system:manage` or an environment-backed Super Administrator session before any destructive write. Each deletion requires a reason and writes an audit entry.
 
+Bulk cleanup at `/admin/system/data-cleanup` uses the same `canPurge` gate. It can remove users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files by campus and creation date/time. The server re-checks the selected filters and requires the exact phrase `DELETE SELECTED DATA`. Scoped administrators cannot use it.
+
 ## Account deletion review
 
 Account deletion is a request workflow, never an immediate self-service delete. Members can request deletion and withdraw a pending request from `/settings`. A reviewer must hold `accounts:deletion.review` in the member's campus, or `system:manage`; self-review is rejected. Approval anonymises the account, ends live assignments and memberships, removes sessions and credentials, and preserves the audit trail.

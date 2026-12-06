@@ -139,6 +139,7 @@ export default async function SystemOverviewPage() {
                 ["Reports & exports", "/admin/reports", "Scoped CSV, Excel and PDF reports"],
                 ["Deleted accounts", "/admin/deleted-accounts", "Anonymised historical records"],
                 ["Maintenance", "/admin/system/maintenance", "Snapshots and scheduled tasks"],
+                ["Bulk cleanup", "/admin/system/data-cleanup", "Clear operational data by campus and date"],
               ] as const).map(([label, href, hint]) => (
                 <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>

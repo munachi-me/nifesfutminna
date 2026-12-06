@@ -48,6 +48,11 @@ import { recordAudit } from "@/modules/audit/audit.service";
 import { actorAuditFields } from "@/lib/rbac/actor";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
 import {
+  BULK_CLEANUP_DATASETS,
+  performBulkCleanup,
+  type BulkCleanupDataset,
+} from "@/modules/system/bulk-cleanup.service";
+import {
   assignAdministrativePosition,
   revokeAdministrativeAssignment,
 } from "@/modules/administration/administrative-assignments.service";
@@ -607,6 +612,65 @@ export async function reconcileFybAction() {
   const result = await reconcileFybCordDesignations(actor);
   revalidatePath("/admin");
   redirect(`/admin/leadership?${result.ok ? "reconciled=1" : `error=${result.reason}`}`);
+}
+
+export async function bulkCleanupAction(form: FormData) {
+  const actor = await getAdminActor();
+  if (!actor) redirect("/admin/login");
+
+  const selectAll = value(form, "selectAll") === "1";
+  const datasets = selectAll
+    ? [...BULK_CLEANUP_DATASETS]
+    : (form.getAll("dataset").map((item) => String(item)) as BulkCleanupDataset[]);
+  const campus = value(form, "campus");
+  const from = value(form, "from");
+  const to = value(form, "to");
+  const result = await performBulkCleanup(actor, {
+    datasets,
+    filters: { campusKey: campus, from, to },
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  });
+
+  const params = new URLSearchParams();
+  if (campus) params.set("campus", campus);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+
+  if (!result.ok) {
+    params.set("error", result.reason);
+    redirect(`/admin/system/data-cleanup?${params.toString()}`);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/system");
+  revalidatePath("/admin/system/data-cleanup");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/programs");
+  revalidatePath("/admin/announcements");
+  revalidatePath("/admin/dcg");
+  revalidatePath("/admin/audit");
+
+  const deleted = Object.entries(result.deleted)
+    .filter(([, count]) => count > 0)
+    .map(([key, count]) =>
+      key === "files"
+        ? `${count} file${count === 1 ? "" : "s"} queued`
+        : `${count} ${key.replace(/([A-Z])/g, " $1").toLowerCase()}`,
+    )
+    .join(", ");
+  const linked = [
+    result.related.programs ? `${result.related.programs} linked program${result.related.programs === 1 ? "" : "s"}` : "",
+    result.related.announcements
+      ? `${result.related.announcements} linked announcement${result.related.announcements === 1 ? "" : "s"}`
+      : "",
+  ].filter(Boolean).join(", ");
+  const storage = result.storage
+    ? ` Storage: ${result.storage.succeeded} confirmed, ${result.storage.failed} failed, ${result.storage.remaining} remaining.`
+    : "";
+  const summary = `Bulk cleanup completed. ${deleted || "No records matched"}.${linked ? ` Also removed ${linked}.` : ""}${storage}`;
+  params.set("done", summary);
+  redirect(`/admin/system/data-cleanup?${params.toString()}`);
 }
 
 export async function grantRoleAction(form: FormData) {

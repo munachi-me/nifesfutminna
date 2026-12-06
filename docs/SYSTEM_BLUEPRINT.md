@@ -73,6 +73,10 @@ Roles, profile tags, permissions, campus scope, resource scope and gender restri
 
 Every administrative action checks the authenticated actor, active role/designation, campus scope, resource ownership, gender restriction and the specific permission. Enforcement is server-side.
 
+## System maintenance
+
+The Super Administrator can preview and bulk-clear operational data by campus and record creation date/time: users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files. Bulk cleanup requires a reason and the exact confirmation phrase `DELETE SELECTED DATA`, writes a `system.bulk_cleanup` audit entry and queues Cloudinary deletion jobs. It is separate from ordinary campus administration.
+
 ## Programs and announcements
 
 The Cardinal Programs are reference names, not an enum or mandatory dropdown:
