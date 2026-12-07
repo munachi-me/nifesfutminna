@@ -6,11 +6,13 @@ import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } 
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { openSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 export default async function AdminAttendance({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; program?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; program?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -18,18 +20,32 @@ export default async function AdminAttendance({
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }
-  const { error, program } = await searchParams;
+  const { campus: campusKey, error, program } = await searchParams;
 
-  const sessions = await listSessionsForActor(actor);
+  const campusContext = await resolveCampusContext(actor, ["attendance:manage", "attendance:mark", "attendance:correct"], campusKey);
+  const selectedCampus = campusContext.selected;
+  const sessions = await listSessionsForActor(actor, { campusId: selectedCampus?.id });
   const campusIds = campusIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const unitIds = unitIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const familyIds = familyIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const programs = await prisma.program.findMany({
-    where: can(actor, "attendance:manage", {}) ? {} : {
-      OR: [
-        { campusId: { in: campusIds.length ? campusIds : ["none"] } },
-        { unitId: { in: unitIds.length ? unitIds : ["none"] } },
-        { familyId: { in: familyIds.length ? familyIds : ["none"] } },
+    where: {
+      AND: [
+        ...(can(actor, "attendance:manage", {}) ? [] : [{
+          OR: [
+            { campusId: { in: campusIds.length ? campusIds : ["none"] } },
+            { unitId: { in: unitIds.length ? unitIds : ["none"] } },
+            { familyId: { in: familyIds.length ? familyIds : ["none"] } },
+          ],
+        }]),
+        ...(selectedCampus ? [{
+          OR: [
+            { campusId: selectedCampus.id },
+            { unit: { campusId: selectedCampus.id } },
+            { family: { campusId: selectedCampus.id } },
+            { dcgGroup: { campusId: selectedCampus.id } },
+          ],
+        }] : []),
       ],
     },
     include: {
@@ -53,6 +69,13 @@ export default async function AdminAttendance({
             <ExportLinks type="attendance" params={{ program }} />
           </div>
         }
+      />
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/attendance`}
+        params={{ program }}
+        canSwitch={campusContext.canSwitch}
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
@@ -91,7 +114,7 @@ export default async function AdminAttendance({
       </Card>
 
       <Card title="Sessions">
-        {sessions.length === 0 ? <EmptyState message="No attendance sessions in your scope." /> : (
+        {sessions.length === 0 ? <EmptyState message="No attendance sessions in this campus context." /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[900px]">
               <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th><th className="text-right">Actions</th></tr></thead>

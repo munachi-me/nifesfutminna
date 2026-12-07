@@ -305,9 +305,20 @@ export async function listPublicAnnouncements() {
 }
 
 /** Admin list limited to the actor's scopes. */
-export async function listAnnouncementsForAdmin(actor: Actor) {
+export async function listAnnouncementsForAdmin(actor: Actor, options: { campusId?: string | null } = {}) {
+  const campusFilter = options.campusId
+    ? {
+        OR: [
+          { campusId: options.campusId },
+          { unit: { campusId: options.campusId } },
+          { family: { campusId: options.campusId } },
+          { dcgGroup: { campusId: options.campusId } },
+        ],
+      }
+    : {};
   if (can(actor, "announcements:manage", {})) {
     return prisma.announcement.findMany({
+      where: campusFilter,
       include: {
         files: true,
         campus: { select: { key: true, name: true } },
@@ -331,13 +342,18 @@ export async function listAnnouncementsForAdmin(actor: Actor) {
   if (campusIds.length === 0 && unitIds.length === 0 && familyIds.length === 0) return [];
   return prisma.announcement.findMany({
     where: {
-      OR: [
-        { campusId: { in: campusIds } },
-        { unitId: { in: unitIds } },
-        { familyId: { in: familyIds } },
-        { unit: { campusId: { in: campusIds } } },
-        { family: { campusId: { in: campusIds } } },
-        { campusId: null, audience: "PUBLIC" },
+      AND: [
+        {
+          OR: [
+            { campusId: { in: campusIds } },
+            { unitId: { in: unitIds } },
+            { familyId: { in: familyIds } },
+            { unit: { campusId: { in: campusIds } } },
+            { family: { campusId: { in: campusIds } } },
+            { campusId: null, audience: "PUBLIC" },
+          ],
+        },
+        campusFilter,
       ],
     },
     include: {

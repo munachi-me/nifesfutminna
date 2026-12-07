@@ -5,6 +5,8 @@ import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
+import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { memberPositions } from "@/modules/members/member-positions";
 import {
   appointFamilyAnnouncementExcoAction,
   assignFamilyHeadAction,
@@ -24,6 +26,7 @@ export default async function FamilyAdmin({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { familyId } = await params;
   const { error, exco, excoRemoved } = await searchParams;
 
@@ -53,7 +56,18 @@ export default async function FamilyAdmin({
 
   const candidates = await prisma.user.findMany({
     where: { campusId: family.campusId, academicLevel: family.academicLevel, status: "ACTIVE" },
-    select: { id: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      department: true,
+      photoFileId: true,
+      unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
+      familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+      leadershipAssignments: {
+        where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+        select: { position: { select: { key: true, title: true } } },
+      },
+    },
     orderBy: { name: "asc" },
     take: 500,
   });
@@ -79,6 +93,18 @@ export default async function FamilyAdmin({
   const excoUserIds = new Set(announcementExcos.map((assignment) => assignment.userId));
   const excoCandidates = family.memberships.filter(
     (membership) => membership.role !== "HEAD" && !excoUserIds.has(membership.user.id),
+  );
+  const pickerMembers: PickerMember[] = candidates.map((candidate) => ({
+    id: candidate.id,
+    name: candidate.name,
+    campusKey: family.campus.key,
+    academicLevel: family.academicLevel,
+    department: candidate.department,
+    photoUrl: candidate.photoFileId ? `/api/members/${candidate.id}/photo` : null,
+    positions: memberPositions(candidate),
+  }));
+  const excoPickerMembers: PickerMember[] = pickerMembers.filter((member) =>
+    excoCandidates.some((membership) => membership.user.id === member.id),
   );
 
   return (
@@ -118,11 +144,8 @@ export default async function FamilyAdmin({
         {canManage ? (
           <form action={assignFamilyHeadAction} className="mt-2 flex flex-wrap items-end gap-2">
             <input type="hidden" name="familyId" value={family.id} />
-            <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
-            <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
-              <option value="">Select forum member</option>
-              {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
-            </select>
+            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+            <MemberCombobox members={pickerMembers} label="Family Head" placeholder="Search member in this level" required />
             <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Forum Head</button>
           </form>
         ) : null}
@@ -139,13 +162,13 @@ export default async function FamilyAdmin({
                     <form action={decideFamilyApplicationAction}>
                       <input type="hidden" name="applicationId" value={application.id} />
                       <input type="hidden" name="decision" value="APPROVED" />
-                      <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+                      <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                       <button className="text-xs text-green-700 hover:underline">Approve</button>
                     </form>
                     <form action={decideFamilyApplicationAction}>
                       <input type="hidden" name="applicationId" value={application.id} />
                       <input type="hidden" name="decision" value="REJECTED" />
-                      <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+                      <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                       <button className="text-xs text-red-600 hover:underline">Reject</button>
                     </form>
                   </div>
@@ -166,7 +189,7 @@ export default async function FamilyAdmin({
                   <input type="hidden" name="kind" value="family" />
                   <input type="hidden" name="membershipId" value={membership.id} />
                   <input type="hidden" name="status" value="REMOVED" />
-                  <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+                  <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                   <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs" />
                   <ConfirmSubmit
                     label="Remove"
@@ -197,7 +220,7 @@ export default async function FamilyAdmin({
                   </div>
                   <form action={revokeAnnouncementExcoAction} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="assignmentId" value={assignment.id} />
-                    <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+                    <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                     <input
                       name="reason"
                       required
@@ -221,17 +244,10 @@ export default async function FamilyAdmin({
           {excoCandidates.length > 0 ? (
             <form action={appointFamilyAnnouncementExcoAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
               <input type="hidden" name="familyId" value={family.id} />
-              <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
+              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
               <label className="field-label min-w-56 flex-1 text-xs">
                 Active family member
-                <select name="userId" required className="field mt-1 text-sm">
-                  <option value="">Select member</option>
-                  {excoCandidates.map((membership) => (
-                    <option key={membership.user.id} value={membership.user.id}>
-                      {membership.user.name}
-                    </option>
-                  ))}
-                </select>
+                <MemberCombobox members={excoPickerMembers} label="Active family member" placeholder="Search active family member" required />
               </label>
               <label className="field-label min-w-44 flex-1 text-xs">
                 Reason

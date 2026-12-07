@@ -1,0 +1,146 @@
+import Link from "next/link";
+import { getCurrentActor } from "@/lib/auth/server";
+import { EmptyState, PageHeader } from "@/components/ui";
+import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { PositionBadges } from "@/components/app/PositionBadges";
+import { filterHref } from "@/lib/filters";
+import { memberPositions } from "@/modules/members/member-positions";
+import { directoryFilterOptions, listDirectoryMembers } from "@/modules/members/member-directory.service";
+
+const LEVELS = ["100", "200", "300", "400", "500"];
+
+export default async function MemberDirectoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; family?: string; unit?: string; page?: string }>;
+}) {
+  const actor = await getCurrentActor();
+  if (!actor) return null;
+  const params = await searchParams;
+
+  const allOptions = await directoryFilterOptions();
+  const requestedCampus = allOptions.campuses.find((campus) => campus.key.toLowerCase() === params.campus?.toLowerCase());
+  const options = await directoryFilterOptions(requestedCampus?.id);
+  const family = options.families.find((item) => item.id === params.family);
+  const unit = options.units.find((item) => item.id === params.unit);
+  const page = Number(params.page ?? "1");
+  const { members, total, pageCount } = await listDirectoryMembers({
+    q: params.q,
+    campusId: requestedCampus?.id,
+    academicLevel: LEVELS.includes(params.level ?? "") ? params.level : undefined,
+    familyId: family?.id,
+    unitId: unit?.id,
+    page: Number.isFinite(page) ? page : 1,
+  });
+
+  const activeFilters = [
+    params.q ? { key: "q", label: `Search: ${params.q}`, href: filterHref("/directory", params, { q: undefined, page: undefined }) } : null,
+    requestedCampus ? { key: "campus", label: `${requestedCampus.key} Campus`, href: filterHref("/directory", params, { campus: undefined, family: undefined, unit: undefined, page: undefined }) } : null,
+    params.level ? { key: "level", label: `${params.level}L`, href: filterHref("/directory", params, { level: undefined, page: undefined }) } : null,
+    family ? { key: "family", label: family.identity.name, href: filterHref("/directory", params, { family: undefined, page: undefined }) } : null,
+    unit ? { key: "unit", label: unit.name, href: filterHref("/directory", params, { unit: undefined, page: undefined }) } : null,
+  ].filter((item): item is { key: string; label: string; href: string } => Boolean(item));
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Community"
+        title="Member directory"
+        description="Discover active NIFES FUTMinna members across GK and Bosso. Contact details, attendance and administrative records remain private."
+        actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{total} members</span>}
+      />
+
+      <FilterBar action="/directory">
+        <FilterSearch defaultValue={params.q} placeholder="Search by member name" label="Search member name" />
+        <FilterSelect name="campus" label="Campus" defaultValue={requestedCampus?.key.toLowerCase() ?? ""}>
+          <option value="">All campuses</option>
+          {allOptions.campuses.map((campus) => <option key={campus.id} value={campus.key.toLowerCase()}>{campus.key} Campus</option>)}
+        </FilterSelect>
+        <FilterSelect name="level" label="Academic level" defaultValue={params.level ?? ""}>
+          <option value="">All levels</option>
+          {LEVELS.map((level) => <option key={level} value={level}>{level}L</option>)}
+        </FilterSelect>
+        <FilterPopover label="More filters" activeCount={[params.family, params.unit].filter(Boolean).length}>
+          <label className="field-label text-xs">
+            Family
+            <select name="family" defaultValue={family?.id ?? ""} className="field mt-1">
+              <option value="">All families</option>
+              {options.families.map((item) => (
+                <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L{requestedCampus && item.campus.key !== requestedCampus.key ? ` · ${item.campus.key}` : ""})</option>
+              ))}
+            </select>
+          </label>
+          <label className="field-label text-xs">
+            Unit
+            <select name="unit" defaultValue={unit?.id ?? ""} className="field mt-1">
+              <option value="">All units</option>
+              {options.units.map((item) => (
+                <option key={item.id} value={item.id}>{item.name}{requestedCampus && item.campus.key !== requestedCampus.key ? ` · ${item.campus.key}` : ""}</option>
+              ))}
+            </select>
+          </label>
+        </FilterPopover>
+        <FilterResultCount count={total} noun="members" />
+      </FilterBar>
+
+      <FilterChips items={activeFilters} clearHref="/directory" />
+
+      {members.length === 0 ? (
+        <EmptyState message="No active members match these filters." />
+      ) : (
+        <div className="app-panel overflow-hidden">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[1040px]">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Campus</th>
+                  <th>Level</th>
+                  <th>Family</th>
+                  <th>Unit</th>
+                  <th>Position</th>
+                  <th>Department</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((member) => {
+                  const positions = memberPositions(member);
+                  const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
+                  const units = member.unitMemberships.map((membership) => membership.unit.name);
+                  return (
+                    <tr key={member.id}>
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
+                          <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                        </div>
+                      </td>
+                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
+                      <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
+                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
+                      <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
+                      <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
+                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
+                      <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {pageCount > 1 ? (
+            <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border)] px-3 py-2.5" aria-label="Directory pagination">
+              <span className="text-[11px] text-[var(--app-text-muted)]">Page {Math.min(page, pageCount)} of {pageCount}</span>
+              <div className="flex gap-2">
+                {page > 1 ? <Link href={filterHref("/directory", params, { page: String(page - 1) })} className="btn-secondary px-3 py-1.5 text-xs">Previous</Link> : null}
+                {page < pageCount ? <Link href={filterHref("/directory", params, { page: String(page + 1) })} className="btn-secondary px-3 py-1.5 text-xs">Next</Link> : null}
+              </div>
+            </nav>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}

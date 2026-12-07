@@ -117,6 +117,14 @@ export async function listMembers(
       campus: true,
       unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
       familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
+      familyHeadTerms: {
+        where: { endedAt: null },
+        include: { family: { include: { identity: true } } },
+      },
+      leadershipAssignments: {
+        where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+        include: { position: { select: { key: true, title: true } } },
+      },
       tags: { include: { tag: true } },
     },
     orderBy: { createdAt: "desc" },

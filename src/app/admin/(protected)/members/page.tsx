@@ -2,13 +2,20 @@ import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { listMembers, memberVisibility } from "@/modules/members/member.service";
+import { listMembers } from "@/modules/members/member.service";
 import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { RowActionMenu } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
+import { PositionBadges } from "@/components/app/PositionBadges";
+import { filterHref } from "@/lib/filters";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
+import { memberPositions } from "@/modules/members/member-positions";
+
+const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"] as const;
 
 export default async function MembersPage({
   searchParams,
@@ -18,24 +25,43 @@ export default async function MembersPage({
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
-  if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
+  if (!hasPermissionAssignment(actor, [...MEMBER_PERMISSIONS])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
   const { q, campus, level, unit, family, deleted, error } = await searchParams;
   const canDelete = can(actor, "system:manage", {});
-  const visibility = memberVisibility(actor);
-  const campuses = await prisma.campus.findMany({
-    where: visibility.allCampuses ? {} : { id: { in: visibility.campusIds.length ? visibility.campusIds : ["none"] } },
-    orderBy: { name: "asc" },
-  });
+  const campusContext = await resolveCampusContext(actor, [...MEMBER_PERMISSIONS], campus);
+  const selectedCampus = campusContext.selected;
+  const scopedUnitIds = unitIdsFor(actor, [...MEMBER_PERMISSIONS]);
+  const scopedFamilyIds = familyIdsFor(actor, [...MEMBER_PERMISSIONS]);
+
   const [members, filterUnits, filterFamilies] = await Promise.all([
-    listMembers(actor, { search: q, campusId: campus, unitId: unit, familyId: family, academicLevel: level, take: 200 }),
-    unitIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]).length
-      ? prisma.unit.findMany({ where: { id: { in: unitIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) } }, select: { id: true, name: true }, orderBy: { name: "asc" } })
-      : Promise.resolve([]),
-    familyIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]).length
-      ? prisma.campusFamily.findMany({ where: { id: { in: familyIdsFor(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) } }, select: { id: true, academicLevel: true, identity: { select: { name: true } } }, orderBy: { academicLevel: "asc" } })
-      : Promise.resolve([]),
+    listMembers(actor, {
+      search: q,
+      campusId: selectedCampus?.id,
+      unitId: unit,
+      familyId: family,
+      academicLevel: level,
+      take: 200,
+    }),
+    prisma.unit.findMany({
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(scopedUnitIds.length ? { id: { in: scopedUnitIds } } : {}),
+      },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(scopedFamilyIds.length ? { id: { in: scopedFamilyIds } } : {}),
+      },
+      select: { id: true, academicLevel: true, identity: { select: { name: true } } },
+      orderBy: { academicLevel: "asc" },
+    }),
   ]);
 
   function canManageMember(member: (typeof members)[number]) {
@@ -62,17 +88,23 @@ export default async function MembersPage({
     );
   }
 
-  const activeFilters = [q, campus, level, unit, family].filter(Boolean).length;
+  const query = { q, campus: selectedCampus?.key.toLowerCase(), level, unit, family };
+  const activeFilters = [
+    q ? { key: "q", label: `Search: ${q}`, href: filterHref(`${base}/members`, query, { q: undefined }) } : null,
+    level ? { key: "level", label: `${level}L`, href: filterHref(`${base}/members`, query, { level: undefined }) } : null,
+    unit ? { key: "unit", label: filterUnits.find((item) => item.id === unit)?.name ?? "Unit", href: filterHref(`${base}/members`, query, { unit: undefined }) } : null,
+    family ? { key: "family", label: filterFamilies.find((item) => item.id === family)?.identity.name ?? "Family", href: filterHref(`${base}/members`, query, { family: undefined }) } : null,
+  ].filter((item): item is { key: string; label: string; href: string } => Boolean(item));
 
   return (
     <div className="space-y-4">
       <PageHeader
         eyebrow="People"
         title="Members"
-        description="Contact details require a separate permission. Brothers and Sisters cords only see their authorized gender records."
+        description="Campus context controls the records and assignment candidates. Contact details require a separate permission."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ExportLinks type="members" params={{ q, campus, unit, family, level }} />
+            <ExportLinks type="members" params={{ q, campus: selectedCampus?.id, unit, family, level }} />
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>
           </div>
         }
@@ -80,98 +112,94 @@ export default async function MembersPage({
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
       {deleted ? <Notice tone="success">Member account permanently deleted. Personal file cleanup runs in the background.</Notice> : null}
 
-      <form className="app-panel p-2" action={`${base}/members`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="relative min-w-[220px] flex-1">
-            <span className="sr-only">Search members</span>
-            <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--app-text-subtle)]" />
-            <input name="q" defaultValue={q ?? ""} placeholder="Search name or email" className="field pl-8" />
-          </label>
-          <label>
-            <span className="sr-only">Campus</span>
-            <select name="campus" defaultValue={campus ?? ""} className="field w-auto min-w-32">
-              <option value="">All campuses</option>
-              {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">Academic level</span>
-            <select name="level" defaultValue={level ?? ""} className="field w-auto">
-              <option value="">All levels</option>
-              {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
-            </select>
-          </label>
-          <details className="relative">
-            <summary className="btn-secondary cursor-pointer list-none px-3 py-2 text-xs [&::-webkit-details-marker]:hidden">More filters{activeFilters > 2 ? ` (${activeFilters})` : ""}</summary>
-            <div className="absolute right-0 z-30 mt-2 grid w-64 gap-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-popover)] p-3 shadow-xl">
-              {filterUnits.length > 0 ? (
-                <label className="field-label text-xs">
-                  Unit
-                  <select name="unit" defaultValue={unit ?? ""} className="field mt-1">
-                    <option value="">All units</option>
-                    {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
-                </label>
-              ) : null}
-              {filterFamilies.length > 0 ? (
-                <label className="field-label text-xs">
-                  Forum
-                  <select name="family" defaultValue={family ?? ""} className="field mt-1">
-                    <option value="">All forums</option>
-                    {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L)</option>)}
-                  </select>
-                </label>
-              ) : null}
-              <button className="btn-primary px-3 py-1.5 text-xs">Apply filters</button>
-            </div>
-          </details>
-          <button type="submit" className="btn-secondary px-3 py-2 text-xs">Filter</button>
-          {activeFilters > 0 ? <Link href={`${base}/members`} className="text-xs font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]">Clear</Link> : null}
-        </div>
-      </form>
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/members`}
+        params={{ q, level, unit, family }}
+        canSwitch={campusContext.canSwitch}
+      />
 
-      {members.length === 0 ? (
-        <EmptyState message="No member records match your access." />
+      <FilterBar action={`${base}/members`}>
+        <input type="hidden" name="campus" value={selectedCampus?.key.toLowerCase() ?? ""} />
+        <FilterSearch defaultValue={q} placeholder="Search member name or email" label="Search members" />
+        <FilterSelect name="level" label="Academic level" defaultValue={level ?? ""}>
+          <option value="">All levels</option>
+          {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
+        </FilterSelect>
+        <FilterPopover label="More filters" activeCount={[unit, family].filter(Boolean).length}>
+          {filterUnits.length > 0 ? (
+            <label className="field-label text-xs">
+              Unit
+              <select name="unit" defaultValue={unit ?? ""} className="field mt-1">
+                <option value="">All units</option>
+                {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {filterFamilies.length > 0 ? (
+            <label className="field-label text-xs">
+              Family
+              <select name="family" defaultValue={family ?? ""} className="field mt-1">
+                <option value="">All families</option>
+                {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L)</option>)}
+              </select>
+            </label>
+          ) : null}
+        </FilterPopover>
+        <button type="submit" className="btn-secondary app-filter-trigger">Apply</button>
+        <FilterResultCount count={members.length} noun="members" />
+      </FilterBar>
+
+      <FilterChips items={activeFilters} clearHref={filterHref(`${base}/members`, { campus: selectedCampus?.key.toLowerCase() })} />
+
+      {!selectedCampus ? (
+        <EmptyState message="No campus is available in your administrative scope." />
+      ) : members.length === 0 ? (
+        <EmptyState message="No member records match these filters." />
       ) : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
-            <table className="app-table min-w-[1120px]">
+            <table className="app-table min-w-[1040px]">
               <thead>
                 <tr>
-                  <th>Member</th>
+                  <th>Name</th>
                   <th>Campus</th>
-                  <th>Department</th>
                   <th>Level</th>
-                  <th>Units</th>
-                  <th>Forum</th>
-                  <th>Status</th>
-                  <th>Contact</th>
+                  <th>Family</th>
+                  <th>Unit</th>
+                  <th>Position</th>
+                  <th>Department</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {members.map((member) => {
-                  const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
                   const canManage = canManageMember(member);
                   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
+                  const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
+                  const families = member.familyMemberships.map((m) => `${m.family.identity.name} (${m.family.academicLevel}L)`);
+                  const units = member.unitMemberships.map((m) => m.unit.name);
                   return (
                     <tr key={member.id}>
                       <td>
                         <div className="flex items-center gap-2.5">
-                          <MemberAvatar name={member.name} src={can(actor, "files:read.private", { campusId: member.campusId }) && member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
+                          <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
                             <Link href={`${base}/members/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
-                            {contact ? <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-muted)]">{member.email}</p> : null}
+                            <div className="mt-0.5 flex items-center gap-2">
+                              <StatusBadge status={member.status} />
+                              {contact ? <span className="truncate text-[10px] text-[var(--app-text-subtle)]">{member.email}</span> : null}
+                            </div>
                           </div>
                         </div>
                       </td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
-                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
-                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{member.unitMemberships.map((m) => m.unit.name).join(", ") || "—"}</td>
-                      <td className="max-w-[130px] truncate text-[11px] text-[var(--app-text-muted)]">{member.familyMemberships.map((m) => `${m.family.identity.name}${m.family.academicLevel ? ` (${m.family.academicLevel}L)` : ""}`).join(", ") || "—"}</td>
-                      <td><StatusBadge status={member.status} /></td>
-                      <td className="text-[11px] text-[var(--app-text-muted)]">{contact ? member.phone ?? "No phone" : "Restricted"}</td>
+                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
+                      <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
+                      <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
+                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <Link href={`${base}/members/${member.id}`} role="menuitem" className="app-menu-item">

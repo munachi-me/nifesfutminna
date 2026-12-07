@@ -21,6 +21,7 @@ export function AnnouncementComposer({
   programId,
   allowedAudiences = ["CAMPUS", "UNIT", "FAMILY", "DCG", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"],
   defaultAudience = "CAMPUS",
+  defaultCampusId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   campuses: ScopeOption[];
@@ -31,6 +32,7 @@ export function AnnouncementComposer({
   programId?: string;
   allowedAudiences?: string[];
   defaultAudience?: string;
+  defaultCampusId?: string;
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -107,7 +109,7 @@ export function AnnouncementComposer({
           </label>
           <label className="field-label">
             Campus
-            <select name="campusId" className="field">
+            <select name="campusId" className="field" defaultValue={defaultCampusId ?? ""}>
               <option value="">Not applicable</option>
               {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
             </select>

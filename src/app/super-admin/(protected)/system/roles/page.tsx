@@ -5,19 +5,54 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ROLE_KEYS, ROLE_NAMES } from "@/lib/rbac/permissions";
 import { grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
+import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { memberPositions } from "@/modules/members/member-positions";
+import { CampusTabs } from "@/components/app/CampusTabs";
 
-export default async function SystemRolesPage() {
+export default async function SystemRolesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ campus?: string }>;
+}) {
   await requireSuperAdmin();
+  const { campus: campusKey } = await searchParams;
+  const campusFilterKey = campusKey?.toUpperCase();
 
   const [users, campuses, units, families, dcgGroups, roles, assignments] = await Promise.all([
-    prisma.user.findMany({ where: { status: "ACTIVE" }, select: { id: true, name: true, email: true }, orderBy: { name: "asc" }, take: 1000 }),
+    prisma.user.findMany({
+      where: { status: "ACTIVE", ...(campusFilterKey ? { campus: { key: campusFilterKey } } : {}) },
+      select: {
+        id: true,
+        name: true,
+        campus: { select: { key: true } },
+        academicLevel: true,
+        department: true,
+        photoFileId: true,
+        unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
+        familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+        leadershipAssignments: {
+          where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+          select: { position: { select: { key: true, title: true } } },
+        },
+      },
+      orderBy: { name: "asc" },
+      take: 1000,
+    }),
     prisma.campus.findMany({ orderBy: { name: "asc" } }),
     prisma.unit.findMany({ where: { isActive: true }, include: { campus: { select: { key: true } } }, orderBy: [{ campus: { name: "asc" } }, { name: "asc" }] }),
     prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: { select: { key: true } } }, orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }] }),
     prisma.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     prisma.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
     prisma.roleAssignment.findMany({
-      where: { effectiveUntil: null },
+      where: {
+        effectiveUntil: null,
+        ...(campusFilterKey ? { OR: [
+          { campus: { key: campusFilterKey } },
+          { unit: { campus: { key: campusFilterKey } } },
+          { family: { campus: { key: campusFilterKey } } },
+          { dcgGroup: { campus: { key: campusFilterKey } } },
+        ] } : {}),
+      },
       include: {
         user: { select: { name: true, email: true } },
         role: true,
@@ -31,6 +66,17 @@ export default async function SystemRolesPage() {
     }),
   ]);
 
+  const selectedCampus = campuses.find((campus) => campus.key === campusFilterKey);
+  const pickerMembers: PickerMember[] = users.map((user) => ({
+    id: user.id,
+    name: user.name,
+    campusKey: user.campus?.key ?? null,
+    academicLevel: user.academicLevel,
+    department: user.department,
+    photoUrl: user.photoFileId ? `/api/members/${user.id}/photo` : null,
+    positions: memberPositions(user),
+  }));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -38,6 +84,16 @@ export default async function SystemRolesPage() {
         title="Role assignments"
         description="Grant or revoke scoped administrative roles. Tags identify people; only role permissions grant access. The environment Super Administrator cannot be granted to a member account."
       />
+
+      <CampusTabs
+        campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
+        selectedKey={selectedCampus?.key}
+        basePath="/super-admin/system/roles"
+        canSwitch
+        includeAll
+        allLabel="All campuses"
+      />
+      <p className="text-xs text-[var(--app-text-muted)]">{assignments.length} active assignment{assignments.length === 1 ? "" : "s"} in this context.</p>
 
       <Card title="Role catalog" description="Configured role templates and the permissions they currently carry.">
         <ul className="divide-y divide-[var(--app-border)]">
@@ -60,13 +116,9 @@ export default async function SystemRolesPage() {
 
       <Card title="Grant a role" description="Choose the member, role and exact scope. Scope is rechecked on every request.">
         <form action={grantRoleAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="field-label xl:col-span-2">
-            Member
-            <select name="userId" required className="field">
-              <option value="">Select member</option>
-              {users.map((user) => <option key={user.id} value={user.id}>{user.name} ({user.email})</option>)}
-            </select>
-          </label>
+          <div className="xl:col-span-2">
+            <MemberCombobox members={pickerMembers} label="Member" placeholder="Search member by name" required />
+          </div>
           <label className="field-label">
             Role
             <select name="roleKey" required className="field">
@@ -85,7 +137,7 @@ export default async function SystemRolesPage() {
           </label>
           <label className="field-label">
             Campus
-            <select name="campusId" className="field">
+            <select name="campusId" className="field" defaultValue={selectedCampus?.id ?? ""}>
               <option value="">Not applicable</option>
               {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
             </select>

@@ -7,6 +7,8 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { clearEmailRecordsAction, retryEmailAction } from "@/app/admin/actions";
 import { canPurge } from "@/lib/rbac/authorize";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { filterHref } from "@/lib/filters";
 
 function maskEmail(email: string): string {
   const [local = "", domain] = email.split("@");
@@ -80,13 +82,23 @@ export default async function EmailDeliveryPage({
         </Card>
       ) : null}
 
-      <form action="/super-admin/system/email" className="surface-card rounded-xl p-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
-          <label className="field-label">Search recipient, subject or template<input name="q" defaultValue={query.q ?? ""} className="field" /></label>
-          <label className="field-label">Status<select name="status" defaultValue={query.status ?? ""} className="field"><option value="">All statuses</option>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
-          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
-        </div>
-      </form>
+      <FilterBar action="/super-admin/system/email">
+        <FilterSearch defaultValue={query.q} placeholder="Search recipient, subject or template" label="Search email delivery records" />
+        <FilterSelect name="status" label="Delivery status" defaultValue={query.status ?? ""}>
+          <option value="">All statuses</option>
+          {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={recent.length} noun="records" />
+      </FilterBar>
+
+      <FilterChips
+        items={[
+          ...(query.q ? [{ key: "q", label: `Search: ${query.q}`, href: filterHref("/super-admin/system/email", { q: query.q, status: query.status }, { q: undefined }) }] : []),
+          ...(query.status ? [{ key: "status", label: query.status, href: filterHref("/super-admin/system/email", { q: query.q, status: query.status }, { status: undefined }) }] : []),
+        ]}
+        clearHref="/super-admin/system/email"
+      />
 
       {canPurge(actor) ? (
         <details className="surface-card rounded-xl p-4">

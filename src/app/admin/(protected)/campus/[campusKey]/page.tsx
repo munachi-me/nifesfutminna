@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
+import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { memberPositions } from "@/modules/members/member-positions";
 import {
   assignFamilyHeadAction,
   assignPositionAction,
@@ -56,8 +58,21 @@ export default async function CampusAdmin({
       orderBy: { academicLevel: "asc" },
     }),
     prisma.user.findMany({
-      where: { campusId: campus.id, status: { in: ["ACTIVE", "GRADUATED"] } },
-      select: { id: true, name: true, gender: true, academicLevel: true },
+      where: { campusId: campus.id, status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        gender: true,
+        academicLevel: true,
+        department: true,
+        photoFileId: true,
+        unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
+        familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+        leadershipAssignments: {
+          where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+          select: { position: { select: { key: true, title: true } } },
+        },
+      },
       orderBy: { name: "asc" },
       take: 500,
     }),
@@ -76,6 +91,16 @@ export default async function CampusAdmin({
     campus.key === "GK" ? prisma.dcgGroup.findMany({ where: { campusId: campus.id }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 
+  const returnTo = `${base}/campus/${campus.key.toLowerCase()}`;
+  const pickerMembers: PickerMember[] = members.map((member) => ({
+    id: member.id,
+    name: member.name,
+    campusKey: campus.key,
+    academicLevel: member.academicLevel,
+    department: member.department,
+    photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
+    positions: memberPositions(member),
+  }));
   const canManageLeadership = can(actor, "leadership:manage", { campusId: campus.id });
   const canManageUnits = can(actor, "units:manage", { campusId: campus.id });
   const canManageFamilies = can(actor, "families:manage", { campusId: campus.id });
@@ -105,7 +130,7 @@ export default async function CampusAdmin({
                   <form action={removePositionAction}>
                     <input type="hidden" name="campusId" value={campus.id} />
                     <input type="hidden" name="positionKey" value={position.key} />
-                    <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
+                    <input type="hidden" name="returnTo" value={returnTo} />
                     <button className="text-xs text-red-600 hover:underline">End appointment</button>
                   </form>
                 ) : null}
@@ -114,17 +139,19 @@ export default async function CampusAdmin({
                 <form action={assignPositionAction} className="mt-2 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="campusId" value={campus.id} />
                   <input type="hidden" name="positionKey" value={position.key} />
-                  <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
-                  <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-xs">
-                    <option value="">Select member</option>
-                    {members
-                      .filter((member) =>
-                        position.key === "BROTHERS_CORD" ? member.gender === "MALE" : position.key === "SISTERS_WELFARE_CORD" ? member.gender === "FEMALE" : true,
-                      )
-                      .map((member) => (
-                        <option key={member.id} value={member.id}>{member.name}{member.academicLevel ? ` (${member.academicLevel}L)` : ""}</option>
-                      ))}
-                  </select>
+                  <input type="hidden" name="returnTo" value={returnTo} />
+                  <MemberCombobox
+                    members={pickerMembers.filter((member) =>
+                      position.key === "BROTHERS_CORD"
+                        ? members.find((row) => row.id === member.id)?.gender === "MALE"
+                        : position.key === "SISTERS_WELFARE_CORD"
+                          ? members.find((row) => row.id === member.id)?.gender === "FEMALE"
+                          : true,
+                    )}
+                    label="Member"
+                    placeholder="Search member"
+                    required
+                  />
                   <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs text-white">Assign</button>
                 </form>
               ) : null}
@@ -150,11 +177,8 @@ export default async function CampusAdmin({
                 {canManageUnits ? (
                   <form action={assignUnitHeadAction} className="mt-1 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="unitId" value={unit.id} />
-                    <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
-                    <select name="userId" required className="rounded-md border border-slate-300 p-1 text-xs">
-                      <option value="">Set Unit Head</option>
-                      {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-                    </select>
+                    <input type="hidden" name="returnTo" value={returnTo} />
+                    <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
                     <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
                   </form>
                 ) : null}
@@ -180,13 +204,13 @@ export default async function CampusAdmin({
                 {canManageFamilies ? (
                   <form action={assignFamilyHeadAction} className="mt-1 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="familyId" value={family.id} />
-                    <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
-                    <select name="userId" required className="rounded-md border border-slate-300 p-1 text-xs">
-                      <option value="">Set Forum Head</option>
-                      {members.filter((member) => member.academicLevel === family.academicLevel).map((member) => (
-                        <option key={member.id} value={member.id}>{member.name}</option>
-                      ))}
-                    </select>
+                    <input type="hidden" name="returnTo" value={returnTo} />
+                    <MemberCombobox
+                      members={pickerMembers.filter((member) => member.academicLevel === family.academicLevel)}
+                      label="Family Head"
+                      placeholder="Search member in this level"
+                      required
+                    />
                     <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
                   </form>
                 ) : null}
@@ -208,13 +232,13 @@ export default async function CampusAdmin({
                       <form action={decideUnitApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="APPROVED" />
-                        <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
                         <button className="text-xs text-green-700 hover:underline">Approve</button>
                       </form>
                       <form action={decideUnitApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="REJECTED" />
-                        <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
                         <button className="text-xs text-red-600 hover:underline">Reject</button>
                       </form>
                     </div>
@@ -236,13 +260,13 @@ export default async function CampusAdmin({
                       <form action={decideFamilyApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="APPROVED" />
-                        <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
                         <button className="text-xs text-green-700 hover:underline">Approve</button>
                       </form>
                       <form action={decideFamilyApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="REJECTED" />
-                        <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
                         <button className="text-xs text-red-600 hover:underline">Reject</button>
                       </form>
                     </div>

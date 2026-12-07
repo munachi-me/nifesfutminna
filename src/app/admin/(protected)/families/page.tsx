@@ -6,16 +6,18 @@ import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment } from "@/lib/
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteFamilyAction } from "@/app/admin/actions";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 export default async function AdminFamiliesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; deleted?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
-  const { error, deleted } = await searchParams;
+  const { campus: campusKey, error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["families:manage", "families:membership.decide", "families:head.assign"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have forum administration access.</p>;
   }
@@ -24,8 +26,14 @@ export default async function AdminFamiliesPage({
   const canDelete = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, ["families:manage", "families:membership.decide", "families:head.assign"]);
   const familyIds = familyIdsFor(actor, ["families:manage", "families:membership.decide", "families:head.assign"]);
+  const campusContext = await resolveCampusContext(actor, ["families:manage", "families:membership.decide", "families:head.assign"], campusKey);
+  const selectedCampus = campusContext.selected;
   const families = await prisma.campusFamily.findMany({
-    where: system ? { isActive: true } : { isActive: true, OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+    where: {
+      isActive: true,
+      ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+      ...(system ? {} : { OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+    },
     include: {
       campus: true,
       identity: true,
@@ -43,9 +51,10 @@ export default async function AdminFamiliesPage({
         description={`${families.length} campus forum ${families.length === 1 ? "record" : "records"} in your scope. A forum keeps its identity when its level advances.`}
         actions={<ExportLinks type="families" />}
       />
+      <CampusTabs campuses={campusContext.campuses} selectedKey={selectedCampus?.key} basePath={`${base}/families`} canSwitch={campusContext.canSwitch} />
       {error ? <Notice tone="error">{error === "HAS_DEPENDENCIES" ? "This forum still has programs, announcements or files. Remove those first, or deactivate it instead." : error === "FORBIDDEN" ? "Only the Super Administrator can permanently delete a forum." : `That forum could not be deleted (${error}).`}</Notice> : null}
       {deleted ? <Notice tone="success">Forum deleted.</Notice> : null}
-      {families.length === 0 ? <EmptyState message="No forums in your administrative scope." /> : (
+      {families.length === 0 ? <EmptyState message="No forums in this campus context." /> : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">

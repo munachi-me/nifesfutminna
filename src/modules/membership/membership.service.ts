@@ -324,6 +324,7 @@ export async function assignFamilyHead(params: {
   }
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_MEMBER" };
   if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
   if (user.academicLevel !== family.academicLevel) return { ok: false as const, reason: "FORUM_MISMATCH" };
 
@@ -435,6 +436,7 @@ export async function assignUnitHead(params: {
   }
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_MEMBER" };
   if (user.campusId !== unit.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
 
   const unitHeadRole = await prisma.role.findUnique({ where: { key: "UNIT_HEAD" } });

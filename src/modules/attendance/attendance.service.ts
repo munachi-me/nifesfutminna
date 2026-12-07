@@ -330,9 +330,22 @@ export function checkInUrl(token: string): string {
   return `${base.replace(/\/$/, "")}/attendance/check-in?token=${encodeURIComponent(token)}`;
 }
 
-export async function listSessionsForActor(actor: Actor) {
+export async function listSessionsForActor(actor: Actor, options: { campusId?: string | null } = {}) {
+  const campusFilter = options.campusId
+    ? {
+        program: {
+          OR: [
+            { campusId: options.campusId },
+            { unit: { campusId: options.campusId } },
+            { family: { campusId: options.campusId } },
+            { dcgGroup: { campusId: options.campusId } },
+          ],
+        },
+      }
+    : {};
   if (can(actor, "attendance:manage", {})) {
     return prisma.attendanceSession.findMany({
+      where: campusFilter,
       orderBy: { createdAt: "desc" },
       take: 100,
       include: {
@@ -358,13 +371,18 @@ export async function listSessionsForActor(actor: Actor) {
     .map((a) => a.familyId as string);
   return prisma.attendanceSession.findMany({
     where: {
-      program: {
-        OR: [
-          { campusId: { in: campusIds } },
-          { unitId: { in: unitIds } },
-          { familyId: { in: familyIds } },
-        ],
-      },
+      AND: [
+        {
+          program: {
+            OR: [
+              { campusId: { in: campusIds } },
+              { unitId: { in: unitIds } },
+              { familyId: { in: familyIds } },
+            ],
+          },
+        },
+        campusFilter,
+      ],
     },
     orderBy: { createdAt: "desc" },
     take: 100,

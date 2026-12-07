@@ -5,6 +5,8 @@ import { can, canPurge } from "@/lib/rbac/authorize";
 import { PendingButton } from "@/components/PendingButton";
 import { clearNotificationsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { filterHref } from "@/lib/filters";
 
 export default async function NotificationHistoryPage({
   searchParams,
@@ -76,13 +78,22 @@ export default async function NotificationHistoryPage({
           </form>
         </details>
       ) : null}
-      <form action="/super-admin/system/notifications" className="surface-card rounded-xl p-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
-          <label className="field-label">Search title or member<input name="q" defaultValue={q ?? ""} className="field" /></label>
-          <label className="field-label">Category<select name="category" defaultValue={category ?? ""} className="field"><option value="">All categories</option>{categories.map((row) => <option key={row.category} value={row.category}>{row.category}</option>)}</select></label>
-          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
-        </div>
-      </form>
+      <FilterBar action="/super-admin/system/notifications">
+        <FilterSearch defaultValue={q} placeholder="Search title or member" label="Search notifications" />
+        <FilterSelect name="category" label="Notification category" defaultValue={category ?? ""}>
+          <option value="">All categories</option>
+          {categories.map((row) => <option key={row.category} value={row.category}>{row.category}</option>)}
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={notifications.length} noun="records" />
+      </FilterBar>
+      <FilterChips
+        items={[
+          ...(q ? [{ key: "q", label: `Search: ${q}`, href: filterHref("/super-admin/system/notifications", { q, category }, { q: undefined }) }] : []),
+          ...(category ? [{ key: "category", label: category, href: filterHref("/super-admin/system/notifications", { q, category }, { category: undefined }) }] : []),
+        ]}
+        clearHref="/super-admin/system/notifications"
+      />
       <Card title="Notification records" description="Read timestamps are shown only to the system administrator.">
         {notifications.length === 0 ? <EmptyState message="No notifications match this filter." /> : (
           <div className="overflow-x-auto">

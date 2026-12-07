@@ -6,16 +6,18 @@ import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rb
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteUnitAction } from "@/app/admin/actions";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 export default async function AdminUnitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; deleted?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
-  const { error, deleted } = await searchParams;
+  const { campus: campusKey, error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have unit administration access.</p>;
   }
@@ -24,8 +26,14 @@ export default async function AdminUnitsPage({
   const canDelete = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, ["units:manage", "units:membership.decide"]);
   const unitIds = unitIdsFor(actor, ["units:manage", "units:membership.decide"]);
+  const campusContext = await resolveCampusContext(actor, ["units:manage", "units:membership.decide"], campusKey);
+  const selectedCampus = campusContext.selected;
   const units = await prisma.unit.findMany({
-    where: system ? { isActive: true } : { isActive: true, OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+    where: {
+      isActive: true,
+      ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+      ...(system ? {} : { OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+    },
     include: {
       campus: true,
       memberships: { where: { role: "HEAD", status: "ACTIVE" }, include: { user: { select: { name: true } } } },
@@ -42,9 +50,10 @@ export default async function AdminUnitsPage({
         description={`${units.length} campus unit ${units.length === 1 ? "record" : "records"} in your scope. Each unit has a Unit Head and a campus-specific membership.`}
         actions={<ExportLinks type="units" />}
       />
+      <CampusTabs campuses={campusContext.campuses} selectedKey={selectedCampus?.key} basePath={`${base}/units`} canSwitch={campusContext.canSwitch} />
       {error ? <Notice tone="error">{error === "HAS_DEPENDENCIES" ? "This unit still has programs, announcements, service requests or files. Remove those first, or deactivate it instead." : error === "FORBIDDEN" ? "Only the Super Administrator can permanently delete a unit." : `That unit could not be deleted (${error}).`}</Notice> : null}
       {deleted ? <Notice tone="success">Unit deleted.</Notice> : null}
-      {units.length === 0 ? <EmptyState message="No units in your administrative scope." /> : (
+      {units.length === 0 ? <EmptyState message="No units in this campus context." /> : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
