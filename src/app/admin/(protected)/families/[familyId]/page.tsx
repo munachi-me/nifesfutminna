@@ -6,6 +6,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { memberPositions } from "@/modules/members/member-positions";
 import {
   appointFamilyAnnouncementExcoAction,
@@ -136,19 +137,41 @@ export default async function FamilyAdmin({
         </Card>
       ) : null}
 
-      <Card title="Forum Head">
-        <p className="text-sm">Current: {family.headTerms[0]?.user.name ?? "Vacant"}</p>
-        {family.academicLevel === "500" && family.headTerms[0] ? (
-          <p className="mt-1 text-xs text-slate-500">This person also holds the FYB Cord designation. It is the same appointment, not a second person.</p>
-        ) : null}
-        {canManage ? (
-          <form action={assignFamilyHeadAction} className="mt-2 flex flex-wrap items-end gap-2">
-            <input type="hidden" name="familyId" value={family.id} />
-            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-            <MemberCombobox members={pickerMembers} label="Family Head" placeholder="Search member in this level" required />
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Forum Head</button>
-          </form>
-        ) : null}
+      <Card
+        title="Forum Head"
+        description={family.academicLevel === "500" ? "The 500L Forum Head also holds the FYB Cord designation on this same person and appointment." : "The Forum Head receives scoped administrative access to this family only."}
+      >
+        {(() => {
+          const head = family.headTerms[0];
+          return (
+            <div className="app-assignment-list">
+              <div className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <p className="app-assignment-name">{head?.user.name ?? "Vacant"}</p>
+                  <p className="app-assignment-meta">
+                    {head
+                      ? `${family.academicLevel}L${family.academicLevel === "500" ? " · FYB Cord" : ""}`
+                      : "No holder"}
+                  </p>
+                </div>
+                <span className="app-assignment-position"><span className="app-position-badge">Family Head</span></span>
+                <span className="app-assignment-meta">{family.campus.key}</span>
+                {canManage ? (
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
+                      <form action={assignFamilyHeadAction} className="space-y-2 p-2">
+                        <input type="hidden" name="familyId" value={family.id} />
+                        <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                        <MemberCombobox members={pickerMembers} label="Family Head" placeholder="Search member in this level" required />
+                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Set Forum Head</button>
+                      </form>
+                    </RowActionMenu>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          );
+        })()}
       </Card>
 
       <Card title={`Pending applications (${family.applications.length})`}>
@@ -208,73 +231,72 @@ export default async function FamilyAdmin({
       {canManage ? (
         <Card
           title="Announcement executives"
-          description="Appoint a family executive tag with announcement-only administration. They can create, update and delete announcements for this family; they receive no member, program, attendance or other administrative access."
+          description="Announcement-only administration for this family. They receive no member, program, attendance or other administrative access."
+          action={excoCandidates.length > 0 ? (
+            <RowActionMenu label="Appoint announcement executive">
+              <form action={appointFamilyAnnouncementExcoAction} className="space-y-2 p-2">
+                <input type="hidden" name="familyId" value={family.id} />
+                <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                <MemberCombobox members={excoPickerMembers} label="Active family member" placeholder="Search active family member" required />
+                <input name="reason" placeholder="Optional note" className="field text-xs" />
+                <button className="btn-primary w-full px-2 py-1.5 text-xs">Appoint executive</button>
+              </form>
+            </RowActionMenu>
+          ) : null}
         >
           {announcementExcos.length > 0 ? (
-            <ul className="divide-y divide-[var(--app-border)] text-sm">
+            <ul className="app-assignment-list text-sm">
               {announcementExcos.map((assignment) => (
-                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
-                  <div>
-                    <p className="font-semibold text-[var(--app-text)]">{assignment.user.name}</p>
-                    <p className="text-xs text-[var(--app-text-muted)]">Family Executive · announcements only</p>
+                <li key={assignment.id} className="app-assignment-row">
+                  <div className="app-assignment-person">
+                    <p className="app-assignment-name">{assignment.user.name}</p>
+                    <p className="app-assignment-meta">Family Executive · announcements only</p>
                   </div>
-                  <form action={revokeAnnouncementExcoAction} className="flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="assignmentId" value={assignment.id} />
-                    <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                    <input
-                      name="reason"
-                      required
-                      placeholder="Reason"
-                      className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs"
-                    />
-                    <ConfirmSubmit
-                      label="Remove access"
-                      confirmLabel="Remove announcement access"
-                      title="Remove this announcement executive?"
-                      description={`${assignment.user.name} will no longer create, update or delete ${family.identity.name} Family announcements.`}
-                      className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
-                    />
-                  </form>
+                  <span className="app-assignment-position"><span className="app-position-badge">Announcement executive</span></span>
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Manage ${assignment.user.name} announcement access`}>
+                      <div data-row-menu-keep-open>
+                        <form action={revokeAnnouncementExcoAction} className="space-y-2 p-2">
+                          <input type="hidden" name="assignmentId" value={assignment.id} />
+                          <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                          <input name="reason" required placeholder="Reason" className="field text-xs" />
+                          <ConfirmSubmit
+                            label="Remove access"
+                            confirmLabel="Remove announcement access"
+                            title="Remove this announcement executive?"
+                            description={`${assignment.user.name} will no longer create, update or delete ${family.identity.name} Family announcements.`}
+                            className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          />
+                        </form>
+                      </div>
+                    </RowActionMenu>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-sm text-[var(--app-text-muted)]">No announcement executives appointed yet.</p>
           )}
-          {excoCandidates.length > 0 ? (
-            <form action={appointFamilyAnnouncementExcoAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
-              <input type="hidden" name="familyId" value={family.id} />
-              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-              <label className="field-label min-w-56 flex-1 text-xs">
-                Active family member
-                <MemberCombobox members={excoPickerMembers} label="Active family member" placeholder="Search active family member" required />
-              </label>
-              <label className="field-label min-w-44 flex-1 text-xs">
-                Reason
-                <input name="reason" placeholder="Optional note" className="field mt-1 text-sm" />
-              </label>
-              <PendingButton label="Appoint announcement executive" pendingLabel="Appointing…" className="btn-primary" />
-            </form>
-          ) : (
+          {excoCandidates.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--app-text-muted)]">Every eligible active member already holds this appointment.</p>
-          )}
+          ) : null}
         </Card>
       ) : null}
 
       {canReassign ? (
         <Card title="Reassign a member to another family">
-          <p className="text-xs text-slate-500">Family reassignment is an authorized administrative process. Forum match and campus scope are enforced.</p>
+          <p className="text-xs text-[var(--app-text-muted)]">Family reassignment is an authorized administrative process. Forum match and campus scope are enforced.</p>
           <form action={reassignFamilyAction} className="mt-2 flex flex-wrap items-end gap-2">
-            <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
+            <select name="userId" required className="field mt-0 w-full sm:w-56">
               <option value="">Select member</option>
               {family.memberships.map((membership) => <option key={membership.user.id} value={membership.user.id}>{membership.user.name}</option>)}
             </select>
-            <select name="familyId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
+            <select name="familyId" required className="field mt-0 w-full sm:w-56">
               <option value="">Target family</option>
               {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.academicLevel}L)</option>)}
             </select>
-            <input name="reason" required placeholder="Reason" className="rounded-md border border-slate-300 p-1.5 text-sm" />
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Reassign</button>
+            <input name="reason" required placeholder="Reason" className="field mt-0 w-full sm:w-48" />
+            <button className="btn-primary px-3 py-1.5 text-sm">Reassign</button>
           </form>
         </Card>
       ) : null}

@@ -23,6 +23,7 @@ type Placement = "top" | "bottom";
 export function RowActionMenu({ label = "More actions", children }: { label?: string; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [themeClass, setThemeClass] = useState("app-theme");
   const [position, setPosition] = useState({
     top: 0,
     left: 0,
@@ -56,6 +57,11 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
 
   const openMenu = useCallback(() => {
     clearCloseTimer();
+    const theme = triggerRef.current?.closest(".app-theme");
+    const classes = theme
+      ? Array.from(theme.classList).filter((name) => name === "app-theme" || name.startsWith("app-theme--"))
+      : ["app-theme"];
+    setThemeClass(classes.join(" "));
     setMounted(true);
     window.requestAnimationFrame(() => setVisible(true));
   }, [clearCloseTimer]);
@@ -196,27 +202,31 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
       </span>
       {mounted
         ? createPortal(
-            <div
-              ref={menuRef}
-              id={menuId}
-              role="menu"
-              aria-label={label}
-              tabIndex={-1}
-              data-state={visible ? "open" : "closed"}
-              data-placement={position.placement}
-              className="app-row-action-menu"
-              style={{
-                top: position.top,
-                left: position.left,
-                width: position.width,
-                maxHeight: position.maxHeight,
-              }}
-              onKeyDown={onMenuKeyDown}
-              onClick={(event) => {
-                if ((event.target as HTMLElement).closest("a,button")) closeMenu(true);
-              }}
-            >
-              {children}
+            <div className={themeClass}>
+              <div
+                ref={menuRef}
+                id={menuId}
+                role="menu"
+                aria-label={label}
+                tabIndex={-1}
+                data-state={visible ? "open" : "closed"}
+                data-placement={position.placement}
+                className="app-row-action-menu"
+                style={{
+                  top: position.top,
+                  left: position.left,
+                  width: position.width,
+                  maxHeight: position.maxHeight,
+                }}
+                onKeyDown={onMenuKeyDown}
+                onClick={(event) => {
+                  const target = event.target as HTMLElement;
+                  if (target.closest("[data-row-menu-keep-open]")) return;
+                  if (target.closest("a,button")) closeMenu(true);
+                }}
+              >
+                {children}
+              </div>
             </div>,
             document.body,
           )

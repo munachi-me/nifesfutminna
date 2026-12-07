@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import {
   listAssignablePositions,
   listAssignmentHistory,
@@ -157,37 +158,41 @@ export default async function MemberAdministrationPage({
             You cannot grant or remove your own administrative privileges. Another authorized administrator must do it.
           </p>
         ) : null}
-        <div className="mt-4 space-y-3">
-          {activeAssignments.length === 0 ? <p className="text-sm text-slate-500">No active administrative positions.</p> : null}
+        <div className="mt-3 app-assignment-list">
+          {activeAssignments.length === 0 ? <p className="py-3 text-sm text-[var(--app-text-muted)]">No active administrative positions.</p> : null}
           {activeAssignments.map((assignment) => (
-            <div key={assignment.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold">{assignment.label}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {assignment.campusKey ?? "Campus"} · since {formatDate(assignment.effectiveFrom)}
-                    {assignment.grantedByName ? ` · granted by ${assignment.grantedByName}` : ""}
-                  </p>
-                  <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                    {assignment.permissions.join(" · ") || "No permissions"}
-                  </p>
-                </div>
-                {!isSelf ? (
-                  <form action={revokeAdministrativeAssignmentAction} className="flex items-center gap-2">
-                    <input type="hidden" name="userId" value={member.id} />
-                    <input type="hidden" name="assignmentId" value={assignment.id} />
-                    <input
-                      name="reason"
-                      required
-                      placeholder="Reason for removal"
-                      className="w-48 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-                    />
-                    <button type="submit" className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
-                      Remove
-                    </button>
-                  </form>
-                ) : null}
+            <div key={assignment.id} className="app-assignment-row">
+              <div className="app-assignment-person">
+                <p className="app-assignment-name">{member.name}</p>
+                <p className="app-assignment-meta">
+                  Since {formatDate(assignment.effectiveFrom)}
+                  {assignment.grantedByName ? ` · granted by ${assignment.grantedByName}` : ""}
+                </p>
               </div>
+              <span className="app-assignment-position">
+                <span className="app-position-badge" title={assignment.permissions.join(" · ") || "No permissions"}>
+                  {assignment.label}
+                </span>
+              </span>
+              <span className="app-assignment-meta">
+                {assignment.campusKey ?? "Campus"}
+                {assignment.unitName ? ` · ${assignment.unitName}` : ""}
+                {assignment.familyName ? ` · ${assignment.familyName}` : ""}
+              </span>
+              {!isSelf ? (
+                <div className="app-assignment-actions">
+                  <RowActionMenu label={`Manage ${assignment.label}`}>
+                    <form action={revokeAdministrativeAssignmentAction} className="space-y-2 p-2">
+                      <input type="hidden" name="userId" value={member.id} />
+                      <input type="hidden" name="assignmentId" value={assignment.id} />
+                      <input name="reason" required placeholder="Reason for removal" className="field text-xs" />
+                      <button type="submit" className="w-full rounded-md bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+                        Remove position
+                      </button>
+                    </form>
+                  </RowActionMenu>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

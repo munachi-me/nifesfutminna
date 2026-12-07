@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { can } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
@@ -115,72 +116,89 @@ export default async function CampusAdmin({
       {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
 
-      <Card title="Main House Executive Council">
-        <div className="space-y-3">
-          {council.map((position) => (
-            <div key={position.id} className="rounded-md border border-slate-100 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium">{position.title}</p>
-                  <p className="text-xs text-slate-500">
-                    {position.assignments.map((a) => a.user.name).join(", ") || "Vacant"}
-                  </p>
+      <Card title="Main House Executive Council" description="One compact row per holder. Vacant positions stay visible and assignable without expanding the page.">
+        {council.length === 0 ? <EmptyState message="No council positions configured." /> : (
+          <div className="app-assignment-list">
+            {council.flatMap((position) => {
+              const holders = position.assignments.length > 0 ? position.assignments : [null];
+              return holders.map((assignment, index) => (
+                <div key={`${position.id}-${assignment?.id ?? `vacant-${index}`}`} className="app-assignment-row">
+                  <div className="app-assignment-person">
+                    <p className="app-assignment-name">{assignment?.user.name ?? "Vacant"}</p>
+                    <p className="app-assignment-meta">
+                      {assignment
+                        ? [assignment.user.academicLevel ? `${assignment.user.academicLevel}L` : null, assignment.user.gender ? assignment.user.gender.toLowerCase() : null]
+                            .filter(Boolean)
+                            .join(" · ") || "No profile details"
+                        : "No holder"}
+                    </p>
+                  </div>
+                  <span className="app-assignment-position"><span className="app-position-badge">{position.title}</span></span>
+                  <span className="app-assignment-meta">{campus.key}</span>
+                  {canManageLeadership ? (
+                    <div className="app-assignment-actions">
+                      <RowActionMenu label={`Manage ${position.title}`}>
+                        <form action={assignPositionAction} className="space-y-2 p-2">
+                          <input type="hidden" name="campusId" value={campus.id} />
+                          <input type="hidden" name="positionKey" value={position.key} />
+                          <input type="hidden" name="returnTo" value={returnTo} />
+                          <MemberCombobox
+                            members={pickerMembers.filter((member) =>
+                              position.key === "BROTHERS_CORD"
+                                ? members.find((row) => row.id === member.id)?.gender === "MALE"
+                                : position.key === "SISTERS_WELFARE_CORD"
+                                  ? members.find((row) => row.id === member.id)?.gender === "FEMALE"
+                                  : true,
+                            )}
+                            label="Eligible member"
+                            placeholder="Search member"
+                            required
+                          />
+                          <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                        </form>
+                        {assignment ? (
+                          <form action={removePositionAction} className="space-y-2 p-2">
+                            <input type="hidden" name="campusId" value={campus.id} />
+                            <input type="hidden" name="positionKey" value={position.key} />
+                            <input type="hidden" name="returnTo" value={returnTo} />
+                            <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
+                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">End appointment</button>
+                          </form>
+                        ) : null}
+                      </RowActionMenu>
+                    </div>
+                  ) : null}
                 </div>
-                {canManageLeadership && position.assignments.length > 0 ? (
-                  <form action={removePositionAction}>
-                    <input type="hidden" name="campusId" value={campus.id} />
-                    <input type="hidden" name="positionKey" value={position.key} />
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <button className="text-xs text-red-600 hover:underline">End appointment</button>
-                  </form>
-                ) : null}
-              </div>
-              {canManageLeadership ? (
-                <form action={assignPositionAction} className="mt-2 flex flex-wrap items-end gap-2">
-                  <input type="hidden" name="campusId" value={campus.id} />
-                  <input type="hidden" name="positionKey" value={position.key} />
-                  <input type="hidden" name="returnTo" value={returnTo} />
-                  <MemberCombobox
-                    members={pickerMembers.filter((member) =>
-                      position.key === "BROTHERS_CORD"
-                        ? members.find((row) => row.id === member.id)?.gender === "MALE"
-                        : position.key === "SISTERS_WELFARE_CORD"
-                          ? members.find((row) => row.id === member.id)?.gender === "FEMALE"
-                          : true,
-                    )}
-                    label="Member"
-                    placeholder="Search member"
-                    required
-                  />
-                  <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-xs text-white">Assign</button>
-                </form>
-              ) : null}
-            </div>
-          ))}
-          {council.length === 0 ? <EmptyState message="No council positions configured." /> : null}
-        </div>
-        <p className="mt-3 text-xs text-slate-400">
+              ));
+            })}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-[var(--app-text-subtle)]">
           Unit Heads also sit on the council; they are assigned on each unit page. The 500L Forum Head holds the FYB Cord designation on the forum page.
         </p>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Units">
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="app-assignment-list text-sm">
             {units.map((unit) => (
-              <li key={unit.id} className="py-2">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--app-link)] hover:underline" href={`${base}/units/${unit.id}`}>{unit.name}</a>
-                  <span className="text-xs text-slate-500">{unit._count.memberships} members · {unit._count.applications} applications</span>
+              <li key={unit.id} className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <a className="app-assignment-name text-[var(--app-link)] hover:underline" href={`${base}/units/${unit.id}`}>{unit.name}</a>
+                  <p className="app-assignment-meta">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit._count.memberships} members · {unit._count.applications} applications</p>
                 </div>
-                <p className="text-xs text-slate-500">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit.headDesignation}</p>
+                <span className="app-assignment-position"><span className="app-position-badge">{unit.headDesignation}</span></span>
                 {canManageUnits ? (
-                  <form action={assignUnitHeadAction} className="mt-1 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="unitId" value={unit.id} />
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                    <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
-                  </form>
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Assign ${unit.headDesignation}`}>
+                      <form action={assignUnitHeadAction} className="space-y-2 p-2">
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
+                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                      </form>
+                    </RowActionMenu>
+                  </div>
                 ) : null}
               </li>
             ))}
@@ -188,31 +206,36 @@ export default async function CampusAdmin({
         </Card>
 
         <Card title="Forums">
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="app-assignment-list text-sm">
             {families.map((family) => (
-              <li key={family.id} className="py-2">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--app-link)] hover:underline" href={`${base}/families/${family.id}`}>
+              <li key={family.id} className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <a className="app-assignment-name text-[var(--app-link)] hover:underline" href={`${base}/families/${family.id}`}>
                     {family.identity.name} ({family.academicLevel}L)
                   </a>
-                  <span className="text-xs text-slate-500">{family._count.memberships} members · {family._count.applications} applications</span>
+                  <p className="app-assignment-meta">
+                    Head: {family.headTerms[0]?.user.name ?? "Vacant"}
+                    {family.academicLevel === "500" && family.headTerms[0] ? " · FYB Cord" : ""}
+                    {" · "}{family._count.memberships} members · {family._count.applications} applications
+                  </p>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Head: {family.headTerms[0]?.user.name ?? "Vacant"}
-                  {family.academicLevel === "500" && family.headTerms[0] ? " · FYB Cord" : ""}
-                </p>
+                <span className="app-assignment-position"><span className="app-position-badge">{family.identity.name} Family Head</span></span>
                 {canManageFamilies ? (
-                  <form action={assignFamilyHeadAction} className="mt-1 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="familyId" value={family.id} />
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <MemberCombobox
-                      members={pickerMembers.filter((member) => member.academicLevel === family.academicLevel)}
-                      label="Family Head"
-                      placeholder="Search member in this level"
-                      required
-                    />
-                    <button className="text-xs text-[var(--app-link)] hover:underline">Assign</button>
-                  </form>
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
+                      <form action={assignFamilyHeadAction} className="space-y-2 p-2">
+                        <input type="hidden" name="familyId" value={family.id} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <MemberCombobox
+                          members={pickerMembers.filter((member) => member.academicLevel === family.academicLevel)}
+                          label="Family Head"
+                          placeholder="Search member in this level"
+                          required
+                        />
+                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                      </form>
+                    </RowActionMenu>
+                  </div>
                 ) : null}
               </li>
             ))}

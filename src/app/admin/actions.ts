@@ -631,7 +631,11 @@ export async function deleteMemberAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const result = await deleteMemberPermanently(actor, value(form, "userId"), value(form, "reason"));
   revalidatePath("/admin/members");
-  workspaceRedirect(actor, `/admin/members?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+  const cleanupPending = result.ok && (result.cleanup?.failed ?? 0) > 0;
+  workspaceRedirect(
+    actor,
+    `/admin/members?${result.ok ? `deleted=1${cleanupPending ? "&cleanup=pending" : ""}` : `error=${result.reason}`}`,
+  );
 }
 
 export async function setAccountStatusAction(form: FormData) {
@@ -829,7 +833,11 @@ export async function reviewAccountDeletionAction(form: FormData) {
     note: optional(form, "note") ?? undefined,
   });
   revalidatePath("/admin/account-deletion-requests");
-  workspaceRedirect(actor, `/admin/account-deletion-requests?${result.ok ? "decided=1" : `error=${result.reason}`}`);
+  const cleanupPending = result.ok && (result.cleanup?.failed ?? 0) > 0;
+  workspaceRedirect(
+    actor,
+    `/admin/account-deletion-requests?${result.ok ? `decided=1${cleanupPending ? "&cleanup=pending" : ""}` : `error=${result.reason}`}`,
+  );
 }
 
 
