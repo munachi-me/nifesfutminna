@@ -53,12 +53,13 @@ export async function notify(params: NotifyParams): Promise<void> {
     if (!user?.email) return;
     await sendTemplatedEmail({
       to: user.email,
-      template: params.category.toLowerCase(),
-      rendered: {
-        subject: params.title,
-        text: `${params.body}\n\nNIFES FUTMinna`,
-        html: `<p>${params.body.replace(/[<>&]/g, "")}</p>`,
-      },
+      template: `notification-${params.category.toLowerCase()}`,
+      rendered: emailTemplates.notification({
+        title: params.title,
+        body: params.body,
+        category: params.category,
+        link: params.link,
+      }),
       options: {
         category: params.category,
         relatedUserId: params.userId,
@@ -126,7 +127,7 @@ export async function notifyWelcome(params: { userId: string; name: string; emai
     data: {
       userId: params.userId,
       title: "Welcome to NIFES FUTMinna",
-      body: "Your account has been created. Enter the verification code sent to your email to open your member dashboard. After verification you can apply to units and your forum family.",
+      body: "Your account has been created. Enter the 6-digit verification code sent to your email to open your member dashboard. After verification you can apply to units and your forum family.",
       category: "SYSTEM",
     },
   });

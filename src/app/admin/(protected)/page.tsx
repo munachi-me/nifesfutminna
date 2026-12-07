@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminSessionView } from "@/lib/auth/admin-server";
+import { getOrdinaryAdminSessionView } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import {
   can,
@@ -55,7 +55,7 @@ function formatWhen(date: Date): string {
 }
 
 export default async function AdminOverview() {
-  const session = await getAdminSessionView();
+  const session = await getOrdinaryAdminSessionView();
   if (!session) return null;
   const actor = session.actor;
 
@@ -162,15 +162,6 @@ export default async function AdminOverview() {
       })
     : [];
 
-  const systemStats = system
-    ? await Promise.all([
-        prisma.user.count({ where: { status: "ACTIVE" } }),
-        prisma.roleAssignment.count({ where: { effectiveUntil: null } }),
-        prisma.adminAlert.count({ where: { acknowledgedAt: null } }),
-        prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-      ])
-    : null;
-
   const actionItems = [
     ...(canReviewApplications
       ? [{ label: "Membership applications", value: unitApplications + familyApplications, href: "/admin/applications", detail: "Awaiting a decision" }]
@@ -193,7 +184,7 @@ export default async function AdminOverview() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">
-            {session.isSuperAdmin ? "System control centre" : "Administrative workspace"}
+            Administrative workspace
           </p>
           <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">Overview</h1>
           <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
@@ -202,27 +193,9 @@ export default async function AdminOverview() {
         </div>
         <div className="flex flex-wrap gap-2">
           {canReviewApplications ? <Link href="/admin/applications" className="btn-primary">Review applications</Link> : null}
-          {system ? <Link href="/admin/system" className="btn-secondary">System workspace</Link> : null}
         </div>
       </header>
 
-      {systemStats ? (
-        <section className="app-panel" aria-labelledby="health-heading">
-          <div className="app-panel-header">
-            <div>
-              <h2 id="health-heading" className="app-panel-title">Platform health</h2>
-              <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">System-wide counts and operations.</p>
-            </div>
-            <Link href="/admin/system" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Open system workspace</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 p-4 xl:grid-cols-4">
-            <Metric label="Active members" value={systemStats[0]} hint="Across both campuses" />
-            <Metric label="Live assignments" value={systemStats[1]} hint="Administrative roles" />
-            <Metric label="Unresolved alerts" value={systemStats[2]} hint="Needs review" href="/admin/system/alerts" />
-            <Metric label="Failed emails" value={systemStats[3]} hint="Delivery records" href="/admin/system/email" />
-          </div>
-        </section>
-      ) : null}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {actionItems.map((item) => <Metric key={item.label} {...item} />)}

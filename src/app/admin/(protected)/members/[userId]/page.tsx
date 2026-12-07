@@ -6,7 +6,7 @@ import {
   revokeAdministrativeAssignmentAction,
   setAccountStatusAction,
 } from "@/app/admin/actions";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -44,8 +44,9 @@ export default async function MemberAdministrationPage({
   params: Promise<{ userId: string }>;
   searchParams: Promise<{ assigned?: string; revoked?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) notFound();
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { userId } = await params;
   const query = await searchParams;
 
@@ -91,7 +92,7 @@ export default async function MemberAdministrationPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/admin/members" className="text-xs font-semibold text-[var(--app-link)] hover:underline">
+        <Link href={`${base}/members`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">
           ← Back to members
         </Link>
       </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
@@ -12,8 +12,9 @@ export default async function AdminUnitsPage({
 }: {
   searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have unit administration access.</p>;
@@ -59,7 +60,7 @@ export default async function AdminUnitsPage({
                     <td>{unit._count.applications}</td>
                     <td className="text-right">
                       <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
-                        <Link href={`/admin/units/${unit.id}`} role="menuitem" className="app-menu-item">Manage unit</Link>
+                        <Link href={`${base}/units/${unit.id}`} role="menuitem" className="app-menu-item">Manage unit</Link>
                         {canDelete ? (
                           <form action={deleteUnitAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="unitId" value={unit.id} />

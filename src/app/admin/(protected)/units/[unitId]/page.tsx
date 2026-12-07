@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -21,7 +21,7 @@ export default async function UnitAdmin({
   params: Promise<{ unitId: string }>;
   searchParams: Promise<{ decided?: string; assigned?: string; updated?: string; exco?: string; excoRemoved?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   const { unitId } = await params;
   const { error, exco, excoRemoved } = await searchParams;

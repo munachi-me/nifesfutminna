@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getCurrentActor } from "@/lib/auth/server";
 import { buildCertificatePdf } from "@/modules/training/certificate-pdf";
 import { canDownloadCompletion, findCompletionByCode } from "@/modules/training/training.service";
@@ -9,7 +9,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ co
   const completion = await findCompletionByCode(code);
   if (!completion) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
-  const actor = (await getAdminActor()) ?? (await getCurrentActor());
+  const actor = (await getWorkspaceActor()) ?? (await getCurrentActor());
   if (!(await canDownloadCompletion(actor, completion))) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }

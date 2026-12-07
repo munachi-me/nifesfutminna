@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
@@ -12,7 +12,7 @@ export default async function AdminServices({
 }: {
   searchParams: Promise<{ updated?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["services:manage", "services:review"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;

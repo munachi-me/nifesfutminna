@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
-import { getAdminActor } from "@/lib/auth/admin-server";
-import { can } from "@/lib/rbac/authorize";
+import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 
 const TABS = [
@@ -19,10 +17,7 @@ const TABS = [
 ];
 
 export default async function SystemLayout({ children }: { children: React.ReactNode }) {
-  const actor = await getAdminActor();
-  if (!actor) redirect("/admin/login");
-  if (!can(actor, "system:manage", {})) redirect("/admin");
-
+  await requireSuperAdmin();
   return (
     <div className="space-y-5">
       <SettingsTabs tabs={TABS} />

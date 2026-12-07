@@ -2,6 +2,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 import { cookies } from "next/headers";
 
 export const SUPER_ADMIN_COOKIE = "nifes_super_admin";
+export const SUPER_ADMIN_COOKIE_PATH = "/";
 export const SUPER_ADMIN_SESSION_SECONDS = 8 * 60 * 60;
 
 interface SuperAdminConfig {
@@ -101,7 +102,7 @@ export async function setSuperAdminSession(): Promise<boolean> {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    path: "/",
+    path: SUPER_ADMIN_COOKIE_PATH,
     maxAge: SUPER_ADMIN_SESSION_SECONDS,
   });
   return true;
@@ -118,5 +119,11 @@ export async function getSuperAdminSession(now: number = Date.now()): Promise<Su
 
 export async function clearSuperAdminSession(): Promise<void> {
   const jar = await cookies();
-  jar.delete(SUPER_ADMIN_COOKIE);
+  jar.set(SUPER_ADMIN_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: SUPER_ADMIN_COOKIE_PATH,
+    maxAge: 0,
+  });
 }

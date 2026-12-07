@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -24,7 +24,7 @@ export default async function AdminAnnouncements({
 }: {
   searchParams: Promise<{ error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;

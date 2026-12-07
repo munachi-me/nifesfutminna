@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
@@ -22,7 +22,7 @@ export default async function ForumsPage({
 }: {
   searchParams: Promise<{ campus?: string; from?: string; to?: string; family?: string; error?: string; promoted?: string; skipped?: string; forums?: string; incoming?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
 
   const params = await searchParams;

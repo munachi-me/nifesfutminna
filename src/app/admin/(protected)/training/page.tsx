@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
@@ -20,7 +20,7 @@ export default async function TrainingRecordsPage({
 }: {
   searchParams: Promise<{ issued?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["members:manage"]) && !can(actor, "system:manage", {})) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have training-record access.</p>;

@@ -58,6 +58,13 @@ suite("email verification codes", () => {
     createdUserIds.push(user.id);
     expect(user.emailVerified).toBe(false);
 
+    const emailRecord = await prisma.emailDeliveryRecord.findFirst({
+      where: { toEmail: email, template: "email-verification" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(emailRecord?.subject).toContain("verification code");
+    expect(emailRecord?.textBody).toBeNull();
+
     await expect(
       auth.api.signInEmail({
         body: { email, password: "CorrectHorseBattery1" },

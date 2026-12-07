@@ -7,7 +7,6 @@ import { prisma } from "@/lib/db/client";
 import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
 import { uploadFile, validateUpload } from "@/modules/files/files.service";
 import { clearAdminContext } from "@/lib/auth/admin-context";
-import { clearSuperAdminSession } from "@/lib/auth/super-admin";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 
 
@@ -98,8 +97,8 @@ export async function registerAction(form: FormData) {
   if (storedUser.id !== userId) {
     if (!storedUser.emailVerified) {
       await auth.api
-        .sendVerificationEmail({
-          body: { email, callbackURL: "/verify-email/success" },
+        .sendVerificationOTP({
+          body: { email, type: "email-verification" },
           headers: requestHeaders,
         })
         .catch(() => undefined);
@@ -154,13 +153,11 @@ export async function loginAction(form: FormData) {
     redirect("/login?error=INVALID_CREDENTIALS");
   }
   await clearAdminContext();
-  await clearSuperAdminSession();
   redirect("/dashboard?welcome=1");
 }
 
 export async function logoutAction() {
   await clearAdminContext();
-  await clearSuperAdminSession();
   try {
     await auth.api.signOut({ headers: await headers() });
   } catch {
@@ -217,7 +214,6 @@ export async function verifyEmailAction(form: FormData) {
   }
 
   await clearAdminContext();
-  await clearSuperAdminSession();
   redirect("/dashboard?verified=1");
 }
 
@@ -243,8 +239,8 @@ export async function resendVerificationAction(form: FormData) {
   }
   if (user) {
     await auth.api
-      .sendVerificationEmail({
-        body: { email, callbackURL: "/verify-email/success" },
+      .sendVerificationOTP({
+        body: { email, type: "email-verification" },
         headers: await headers(),
       })
       .catch(() => undefined);

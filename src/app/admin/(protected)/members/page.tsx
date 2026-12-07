@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listMembers, memberVisibility } from "@/modules/members/member.service";
@@ -15,8 +15,9 @@ export default async function MembersPage({
 }: {
   searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   if (!hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
@@ -79,7 +80,7 @@ export default async function MembersPage({
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
       {deleted ? <Notice tone="success">Member account permanently deleted. Personal file cleanup runs in the background.</Notice> : null}
 
-      <form className="app-panel p-2" action="/admin/members">
+      <form className="app-panel p-2" action={`${base}/members`}>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-[220px] flex-1">
             <span className="sr-only">Search members</span>
@@ -125,7 +126,7 @@ export default async function MembersPage({
             </div>
           </details>
           <button type="submit" className="btn-secondary px-3 py-2 text-xs">Filter</button>
-          {activeFilters > 0 ? <Link href="/admin/members" className="text-xs font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]">Clear</Link> : null}
+          {activeFilters > 0 ? <Link href={`${base}/members`} className="text-xs font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]">Clear</Link> : null}
         </div>
       </form>
 
@@ -159,7 +160,7 @@ export default async function MembersPage({
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={can(actor, "files:read.private", { campusId: member.campusId }) && member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
-                            <Link href={`/admin/members/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                            <Link href={`${base}/members/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                             {contact ? <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-muted)]">{member.email}</p> : null}
                           </div>
                         </div>
@@ -173,11 +174,11 @@ export default async function MembersPage({
                       <td className="text-[11px] text-[var(--app-text-muted)]">{contact ? member.phone ?? "No phone" : "Restricted"}</td>
                       <td className="text-right">
                         <RowActionMenu label={`Actions for ${member.name}`}>
-                          <Link href={`/admin/members/${member.id}`} role="menuitem" className="app-menu-item">
+                          <Link href={`${base}/members/${member.id}`} role="menuitem" className="app-menu-item">
                             {canManageAssignments ? "View / manage positions" : "View member"}
                           </Link>
                           {canManage ? <div className="border-t border-[var(--app-border)]">{statusForm(member)}</div> : null}
-                          {canDelete ? <Link href={`/admin/members/${member.id}#delete-member`} role="menuitem" className="app-menu-item app-menu-danger">Delete member</Link> : null}
+                          {canDelete ? <Link href={`${base}/members/${member.id}#delete-member`} role="menuitem" className="app-menu-item app-menu-danger">Delete member</Link> : null}
                         </RowActionMenu>
                       </td>
                     </tr>

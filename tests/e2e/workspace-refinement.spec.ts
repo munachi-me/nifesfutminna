@@ -292,6 +292,61 @@ test("member can enter unit administration and return to the member portal", asy
   await expect(page.locator('[data-workspace="member"]')).toBeVisible();
 });
 
+test("ordinary administration cannot enter Super Administrator routes", async ({ page }) => {
+  await loginAsMember(page);
+
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto("/super-admin");
+  await expect(page).toHaveURL(/\/super-admin\/login$/);
+
+  await page.goto("/admin/system");
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("row action menu floats without shifting rows and closes accessibly", async ({ page }) => {
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+  await page.goto("/admin/units");
+
+  const trigger = page.getByRole("button", { name: /Actions for Prayer/ }).first();
+  await expect(trigger).toBeVisible();
+  const row = trigger.locator("xpath=ancestor::tr");
+  const before = await row.boundingBox();
+  expect(before).not.toBeNull();
+
+  await trigger.click();
+  const menu = page.getByRole("menu", { name: /Actions for Prayer/ }).first();
+  await expect(menu).toBeVisible();
+  expect(await menu.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
+  const after = await row.boundingBox();
+  expect(after?.height).toBe(before?.height);
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.locator("h1").first().click();
+  await expect(menu).toBeHidden();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  const box = await menu.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(812);
+  expect((await row.boundingBox())?.height).toBe(before?.height);
+});
+
 test("public content cards show uploaded media and compact leadership profiles", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/announcements");
@@ -302,9 +357,10 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("link", { name: "Open image E2E public image.png" })).toBeVisible();
 
   await page.goto("/programs");
-  await expect(page.getByRole("link", { name: "View program" }).first()).toBeVisible();
+  const programCard = page.locator("article").filter({ hasText: "E2E public program" }).first();
+  await expect(programCard.getByRole("link", { name: "View program" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
-  await page.getByRole("link", { name: "View program" }).first().click();
+  await programCard.getByRole("link", { name: "View program" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E public program" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
 

@@ -2,15 +2,41 @@ import {
   emailButton,
   emailCodeBlock,
   emailDivider,
+  emailAppUrl,
+  emailLandingUrl,
   emailParagraph,
+  emailUrl,
   escapeHtml,
   renderEmailLayout,
+  stripHtml,
 } from "./layout";
+import { SITE } from "@/content/site";
 
 export interface RenderedEmail {
   subject: string;
   text: string;
   html: string;
+}
+
+type NotificationEmailCategory = "MEMBERSHIP" | "PROGRAM" | "ANNOUNCEMENT" | "SERVICE" | "SECURITY" | "SYSTEM";
+
+const CATEGORY_LABELS: Record<NotificationEmailCategory, string> = {
+  MEMBERSHIP: "Membership update",
+  PROGRAM: "Program update",
+  ANNOUNCEMENT: "Announcement",
+  SERVICE: "Service request",
+  SECURITY: "Account security",
+  SYSTEM: "Account notice",
+};
+
+function safeName(value: string): string {
+  const name = value.trim() || "there";
+  return name.length > 80 ? `${name.slice(0, 77)}…` : name;
+}
+
+function safeSubject(value: string): string {
+  const subject = value.replace(/\s+/g, " ").trim() || "NIFES FUTMinna";
+  return subject.length > 140 ? `${subject.slice(0, 137)}…` : subject;
 }
 
 function render(
@@ -37,11 +63,13 @@ function render(
     ...(options.code ? ["", `Verification code: ${options.code}`] : []),
     ...(options.cta ? ["", `${options.cta.label}: ${options.cta.url}`] : []),
     "",
-    "NIFES FUTMinna · Gidan Kwano and Bosso campuses",
+    SITE.legalName,
+    "Gidan Kwano and Bosso campuses",
+    `${emailAppUrl()} · ${SITE.email}`,
   ].join("\n");
 
   return {
-    subject: options.subject ?? title,
+    subject: safeSubject(options.subject ?? title),
     text,
     html: renderEmailLayout({
       title,
@@ -56,43 +84,27 @@ function render(
 export const emailTemplates = {
   welcome: (name: string) =>
     render(
-      `Welcome, ${name}`,
+      "Welcome to NIFES FUTMinna",
       [
-        "Your NIFES FUTMinna account has been created.",
-        "Enter the 6-digit verification code we sent to your email to open your member dashboard. If you did not see the code, check your spam or promotions folder, then request a new code from the verification page.",
+        `Hello, ${safeName(name)}.`,
+        "Your NIFES FUTMinna account has been created. General membership is active immediately.",
+        "Enter the 6-digit verification code sent to your email to open your member dashboard. If you did not see the code, check your spam or promotions folder, then request a new code from the verification page.",
         "After verification you can apply to units, join your forum family and register for programs.",
       ],
       {
         subject: "Welcome to NIFES FUTMinna — verify your email",
-        preheader: "Your account is ready. Verify your email to open the member dashboard.",
+        preheader: "Your account is ready. Enter the verification code to open the member dashboard.",
         eyebrow: "Welcome",
         footerNote: "You received this email because an account was created with this address. If this was not you, contact the NIFES FUTMinna team.",
       },
     ),
 
-  verificationLink: (name: string, url: string, expiresMinutes = 60) =>
-    render(
-      `Verify your email, ${name}`,
-      [
-        "Welcome to NIFES FUTMinna. Confirm this email address to open your member dashboard.",
-        `This verification link expires in ${expiresMinutes} minutes and can only be used once.`,
-        "If the link has expired, request a new one from the verification page.",
-        "If you did not create a NIFES FUTMinna account, you can ignore this message.",
-      ],
-      {
-        subject: "Verify your NIFES FUTMinna email",
-        preheader: "Confirm your email address to open the member dashboard.",
-        eyebrow: "Email verification",
-        cta: { label: "Verify email", url },
-        footerNote: "For your security, this link is single-use and expires. NIFES FUTMinna will never ask you to share it.",
-      },
-    ),
-
   verificationCode: (name: string, code: string, expiresMinutes = 10) =>
     render(
-      `Verify your email, ${name}`,
+      "Verify your email",
       [
-        "Welcome to NIFES FUTMinna. Use the verification code below to confirm this email address and open your member dashboard.",
+        `Hello, ${safeName(name)}.`,
+        "Use the verification code below to confirm this email address and open your member dashboard.",
         `The code expires in ${expiresMinutes} minutes. Do not share it with anyone.`,
         "If you did not see this email, check your spam or promotions folder. You can request a new code from the verification page if the code has expired.",
         "If you did not create a NIFES FUTMinna account, you can ignore this message. No account changes will be made without the code.",
@@ -106,56 +118,63 @@ export const emailTemplates = {
       },
     ),
 
-  membershipDecision: (kind: "Unit" | "Family", decision: string, reason?: string) =>
+  membershipDecision: (kind: "Unit" | "Family", decision: string, reason?: string, link = "/dashboard/memberships") =>
     render(
       `${kind} application ${decision.toLowerCase()}`,
       [
         `Your ${kind.toLowerCase()} membership application was ${decision.toLowerCase()}.`,
         ...(reason ? [`Reason: ${reason}`] : []),
-        "You can review your membership status from the member dashboard.",
+        "Review your membership status in the member dashboard.",
       ],
       {
         preheader: `Your ${kind.toLowerCase()} application was ${decision.toLowerCase()}.`,
         eyebrow: "Membership update",
+        cta: { label: "Open membership", url: emailLandingUrl(link) },
+        footerNote: "Membership decisions are also recorded in your member dashboard.",
       },
     ),
 
-  announcement: (title: string, body: string) =>
+  announcement: (title: string, body: string, link = "/dashboard/announcements") =>
     render(
       title,
-      [body, "Open the member dashboard for the full announcement and any attachments."],
+      [stripHtml(body), "Open the member dashboard for the full announcement and any attachments."],
       {
         subject: title,
-        preheader: body.slice(0, 140),
+        preheader: stripHtml(body).slice(0, 140),
         eyebrow: "Announcement",
+        cta: { label: "Read announcement", url: emailLandingUrl(link) },
       },
     ),
 
-  serviceUpdate: (status: string, details: string) =>
+  serviceUpdate: (status: string, details: string, link = "/dashboard/services") =>
     render(
       `Service request ${status.toLowerCase().replaceAll("_", " ")}`,
-      [details, "You can follow the request from the member dashboard."],
+      [stripHtml(details), "You can follow the request from the member dashboard."],
       {
-        preheader: details.slice(0, 140),
+        preheader: stripHtml(details).slice(0, 140),
         eyebrow: "Service request",
+        cta: { label: "View request", url: emailLandingUrl(link) },
       },
     ),
 
-  security: (message: string) =>
+  security: (message: string, link = "/settings/security") =>
     render(
       "Security notice",
       [
-        message,
+        stripHtml(message),
         "If you do not recognise this activity, reset your password immediately and contact the NIFES FUTMinna team.",
       ],
       {
-        preheader: message.slice(0, 140),
+        preheader: stripHtml(message).slice(0, 140),
         eyebrow: "Account security",
+        cta: { label: "Review security settings", url: emailLandingUrl(link) },
+        footerNote: "Security notices are sent even when other email preferences are disabled.",
       },
     ),
 
-  passwordReset: (url: string) =>
-    render(
+  passwordReset: (url: string) => {
+    const safeUrl = emailUrl(url);
+    return render(
       "Reset your NIFES FUTMinna password",
       [
         "We received a request to reset the password for your NIFES FUTMinna member account.",
@@ -167,11 +186,33 @@ export const emailTemplates = {
         subject: "Reset your NIFES FUTMinna password",
         preheader: "Use the secure link to choose a new password. The link expires shortly.",
         eyebrow: "Password reset",
-        cta: { label: "Reset password", url },
-        extraHtml: `${emailDivider()}${emailParagraph(url, { muted: true, small: true })}`,
+        cta: { label: "Reset password", url: safeUrl },
+        extraHtml: `${emailDivider()}${emailParagraph(safeUrl, { muted: true, small: true })}`,
         footerNote: "For your security, do not forward this email. If you did not request a reset, no action is needed.",
       },
-    ),
+    );
+  },
+
+  notification: (input: {
+    title: string;
+    body: string;
+    category: NotificationEmailCategory;
+    link?: string;
+    ctaLabel?: string;
+  }) => {
+    const body = stripHtml(input.body) || "Open the platform for the full details.";
+    return render(
+      input.title,
+      [body, input.link ? "Sign in to the platform to view the full details and next steps." : "No action is required unless you need to review the update."],
+      {
+        subject: input.title,
+        preheader: body.slice(0, 140),
+        eyebrow: CATEGORY_LABELS[input.category] ?? "Account notice",
+        cta: input.link ? { label: input.ctaLabel ?? "Open NIFES FUTMinna", url: emailLandingUrl(input.link) } : undefined,
+        footerNote: "You are receiving this because of your NIFES FUTMinna account or a request you submitted.",
+      },
+    );
+  },
 };
 
 export { MAX_EMAIL_HTML_BYTES } from "./layout";

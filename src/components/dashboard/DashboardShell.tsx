@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { adminLogoutAction } from "@/app/admin/login/actions";
+import { superAdminLogoutAction } from "@/app/super-admin/login/actions";
 import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminContextAction } from "@/app/workspace-actions";
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
@@ -166,7 +167,7 @@ export function DashboardShell({
   const pageTitle = activeItem?.label ?? titleFromPath(pathname);
   const areaLabel = variant === "admin" ? "Administration" : "Member portal";
   const homeHref = variant === "admin" ? "/admin" : "/dashboard";
-  const logout = variant === "admin" ? adminLogoutAction : logoutAction;
+  const logout = variant === "admin" ? (isSuperAdmin ? superAdminLogoutAction : adminLogoutAction) : logoutAction;
   const showProfileLinks = !isSuperAdmin;
   const workspaceMode = workspace?.mode ?? variant;
   const adminOptions = workspace?.adminOptions ?? [];
@@ -357,7 +358,7 @@ export function DashboardShell({
                   </Link>
                 </>
               ) : (
-                <Link href={isSuperAdmin ? "/super-admin" : "/admin/system"} className="app-menu-item" onClick={closeMobileNavigation}>
+                <Link href={isSuperAdmin ? "/super-admin" : "/admin/settings"} className="app-menu-item" onClick={closeMobileNavigation}>
                   <Icon name="settings" className="h-4 w-4" /> System tools
                 </Link>
               )}

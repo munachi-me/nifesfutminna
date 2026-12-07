@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
@@ -17,8 +17,9 @@ export default async function SessionDetail({
   params: Promise<{ sessionId: string }>;
   searchParams: Promise<{ closed?: string; marked?: string; corrected?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { sessionId } = await params;
   const { closed, marked, corrected, error } = await searchParams;
 
@@ -72,7 +73,7 @@ export default async function SessionDetail({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ExportLinks type="attendance" params={{ session: session.id }} />
-          <Link href={`/admin/programs/${session.programId}`} className="btn-secondary text-xs">Open program</Link>
+          <Link href={`${base}/programs/${session.programId}`} className="btn-secondary text-xs">Open program</Link>
         </div>
       </div>
       {closed ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Session closed.</p> : null}

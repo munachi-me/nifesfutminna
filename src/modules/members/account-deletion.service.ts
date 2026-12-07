@@ -83,6 +83,7 @@ export async function requestAccountDeletion(actor: Actor, reason?: string) {
         body: `${user.name} has requested deletion of their account. Review the request in account administration.`,
         category: "SYSTEM",
         link: "/admin/account-deletion-requests",
+        email: true,
       }),
     ),
   );

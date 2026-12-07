@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -18,8 +18,9 @@ export default async function AdminPrograms({
 }: {
   searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
@@ -131,8 +132,8 @@ export default async function AdminPrograms({
                         className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                       />
                     </form>
-                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/programs/${program.id}`}>Open program</Link>
-                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/attendance?program=${program.id}`}>Attendance</Link>
+                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/programs/${program.id}`}>Open program</Link>
+                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance?program=${program.id}`}>Attendance</Link>
                   </div>
                 </div>
 

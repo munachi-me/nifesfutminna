@@ -225,6 +225,18 @@ suite("member-based administrative assignments", () => {
     expect(result).toEqual({ ok: false, reason: "SUPER_ADMIN_IS_ENVIRONMENT_ONLY" });
   });
 
+  it("stops resolving an assignment when the member account is suspended", async () => {
+    const assignment = await prisma.roleAssignment.findFirstOrThrow({
+      where: { userId: presidentId, effectiveUntil: null },
+    });
+    await prisma.user.update({ where: { id: presidentId }, data: { status: "SUSPENDED" } });
+    try {
+      expect(await getActiveAdminAssignment(presidentId, assignment.id)).toBeNull();
+    } finally {
+      await prisma.user.update({ where: { id: presidentId }, data: { status: "ACTIVE" } });
+    }
+  });
+
   it("does not grant a unit-head role to a member without an active assignment", () => {
     expect(memberActor.assignments).toHaveLength(0);
   });

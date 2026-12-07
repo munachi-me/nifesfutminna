@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, PageHeader } from "@/components/ui";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
-import { isStorageConfigured } from "@/lib/storage";
 
 export default async function AdminSettingsPage() {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
 
   const system = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, [
@@ -26,15 +26,13 @@ export default async function AdminSettingsPage() {
     include: { _count: { select: { members: true, units: true, campusFamilies: true, programs: true } } },
     orderBy: { name: "asc" },
   });
-  const storage = system ? await prisma.storageUsageSnapshot.findFirst({ orderBy: { capturedAt: "desc" } }) : null;
 
   const tabs = [
-    { label: "Overview", href: "/admin/settings" },
+    { label: "Overview", href: `${base}/settings` },
     ...(hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system
-      ? [{ label: "Account deletion", href: "/admin/account-deletion-requests" }]
+      ? [{ label: "Account deletion", href: `${base}/account-deletion-requests` }]
       : []),
-    ...(hasPermissionAssignment(actor, ["audit:read"]) ? [{ label: "Audit log", href: "/admin/audit" }] : []),
-    ...(system ? [{ label: "System", href: "/admin/system" }] : []),
+    ...(hasPermissionAssignment(actor, ["audit:read"]) ? [{ label: "Audit log", href: `${base}/audit` }] : []),
   ];
 
   return (
@@ -60,7 +58,7 @@ export default async function AdminSettingsPage() {
                       {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
                     </p>
                   </div>
-                  <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
+                  <Link href={`${base}/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                     Open campus
                   </Link>
                 </li>
@@ -72,17 +70,17 @@ export default async function AdminSettingsPage() {
         <Card title="Membership settings" description="Unit and family configuration stays under their respective administrators.">
           <div className="space-y-3 text-sm">
             {hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"]) ? (
-              <Link href="/admin/units" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+              <Link href={`${base}/units`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Unit configuration and members <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["families:manage", "families:membership.decide", "families:head.assign"]) ? (
-              <Link href="/admin/families" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+              <Link href={`${base}/families`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Family configuration and members <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["leadership:manage"]) ? (
-              <Link href="/admin/leadership" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+              <Link href={`${base}/leadership`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Main House Executive Council <span aria-hidden>→</span>
               </Link>
             ) : null}
@@ -96,8 +94,8 @@ export default async function AdminSettingsPage() {
           <div className="space-y-3 text-sm text-slate-600">
             <p>QR codes are bound to a single attendance session and remain unchanged for that event. Duplicate check-ins are rejected, and corrections are audited.</p>
             <div className="flex flex-wrap gap-3">
-              {hasPermissionAssignment(actor, ["programs:manage"]) ? <Link href="/admin/programs" className="btn-secondary">Program settings</Link> : null}
-              {hasPermissionAssignment(actor, ["attendance:manage"]) ? <Link href="/admin/attendance" className="btn-secondary">Attendance settings</Link> : null}
+              {hasPermissionAssignment(actor, ["programs:manage"]) ? <Link href={`${base}/programs`} className="btn-secondary">Program settings</Link> : null}
+              {hasPermissionAssignment(actor, ["attendance:manage"]) ? <Link href={`${base}/attendance`} className="btn-secondary">Attendance settings</Link> : null}
             </div>
           </div>
         </Card>
@@ -119,44 +117,18 @@ export default async function AdminSettingsPage() {
         <Card title="Account and access" description="Account status changes and role assignments are restricted to authorized administrators.">
           <div className="space-y-3 text-sm">
             {hasPermissionAssignment(actor, ["members:manage", "members:manage.brothers", "members:manage.sisters"]) ? (
-              <Link href="/admin/members" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+              <Link href={`${base}/members`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Member account status <span aria-hidden>→</span>
               </Link>
             ) : null}
             {hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system ? (
-              <Link href="/admin/account-deletion-requests" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+              <Link href={`${base}/account-deletion-requests`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                 Account deletion requests <span aria-hidden>→</span>
-              </Link>
-            ) : null}
-            {system ? (
-              <Link href="/admin/system" className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
-                Role assignments and system access <span aria-hidden>→</span>
               </Link>
             ) : null}
           </div>
         </Card>
 
-        {system ? (
-          <Card title="System status" description="Integration health only. Credentials are never shown in the interface.">
-            <dl className="space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500">File storage</dt>
-                <dd className="font-medium text-slate-900">{isStorageConfigured() ? "Configured" : "Not configured"}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500">Email</dt>
-                <dd className="font-medium text-slate-900">{isEmailConfigured() ? "Configured" : "Not configured"}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500">Last storage snapshot</dt>
-                <dd className="font-medium text-slate-900">{storage ? storage.capturedAt.toLocaleDateString("en-NG") : "No snapshot"}</dd>
-              </div>
-            </dl>
-            <Link href="/admin/system" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
-              Open system administration →
-            </Link>
-          </Card>
-        ) : null}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
@@ -35,8 +35,9 @@ export default async function AdminApplications({
 }: {
   searchParams: Promise<{ status?: string; error?: string; decided?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { status: rawStatus, error, decided } = await searchParams;
   const status = (STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as (typeof STATUSES)[number]) : "PENDING";
 
@@ -78,7 +79,7 @@ export default async function AdminApplications({
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1">
           {STATUSES.map((item) => (
-            <Link key={item} href={`/admin/applications?status=${item}`} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold capitalize ${status === item ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-muted)] hover:bg-[var(--app-surface-muted)]"}`}>
+            <Link key={item} href={`${base}/applications?status=${item}`} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold capitalize ${status === item ? "bg-[var(--app-brand-solid)] text-white" : "text-[var(--app-text-muted)] hover:bg-[var(--app-surface-muted)]"}`}>
               {item.toLowerCase()}
             </Link>
           ))}

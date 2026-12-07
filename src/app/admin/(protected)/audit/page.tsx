@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, canPurge } from "@/lib/rbac/authorize";
@@ -13,7 +13,7 @@ export default async function AuditPage({
 }: {
   searchParams: Promise<{ cleared?: string; deleted?: string; clearError?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   const query = await searchParams;
   const system = can(actor, "audit:read", {});

@@ -157,6 +157,7 @@ export async function notifyAudience(announcementId: string): Promise<void> {
     body: announcement.body.slice(0, 500),
     category: "ANNOUNCEMENT",
     link: "/dashboard/announcements",
+    email: true,
   });
 }
 

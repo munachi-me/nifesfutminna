@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
@@ -20,8 +20,9 @@ export default async function CampusAdmin({
   params: Promise<{ campusKey: string }>;
   searchParams: Promise<{ assigned?: string; decided?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { campusKey } = await params;
   const { assigned, decided, error } = await searchParams;
   const campus = await prisma.campus.findUnique({ where: { key: campusKey.toUpperCase() } });
@@ -142,7 +143,7 @@ export default async function CampusAdmin({
             {units.map((unit) => (
               <li key={unit.id} className="py-2">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--app-link)] hover:underline" href={`/admin/units/${unit.id}`}>{unit.name}</a>
+                  <a className="text-[var(--app-link)] hover:underline" href={`${base}/units/${unit.id}`}>{unit.name}</a>
                   <span className="text-xs text-slate-500">{unit._count.memberships} members · {unit._count.applications} applications</span>
                 </div>
                 <p className="text-xs text-slate-500">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit.headDesignation}</p>
@@ -167,7 +168,7 @@ export default async function CampusAdmin({
             {families.map((family) => (
               <li key={family.id} className="py-2">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <a className="text-[var(--app-link)] hover:underline" href={`/admin/families/${family.id}`}>
+                  <a className="text-[var(--app-link)] hover:underline" href={`${base}/families/${family.id}`}>
                     {family.identity.name} ({family.academicLevel}L)
                   </a>
                   <span className="text-xs text-slate-500">{family._count.memberships} members · {family._count.applications} applications</span>
@@ -258,7 +259,7 @@ export default async function CampusAdmin({
           <ul className="list-disc pl-5 text-sm">
             {dcgGroups.map((group) => <li key={group.id}>{group.name}{group.location ? ` — ${group.location}` : ""}</li>)}
           </ul>
-          <a href="/admin/dcg" className="mt-2 inline-block text-sm text-[var(--app-link)] hover:underline">Manage DCG →</a>
+          <a href={`${base}/dcg`} className="mt-2 inline-block text-sm text-[var(--app-link)] hover:underline">Manage DCG →</a>
         </Card>
       ) : null}
     </div>
