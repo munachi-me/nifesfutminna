@@ -53,18 +53,20 @@ export default async function NotificationsPage({
 
       <section className="app-panel" aria-label="Notifications">
         <div className="app-panel-header">
-          <div className="flex items-center gap-1">
+          <div className="app-campus-tabs" role="tablist" aria-label="Notification filter">
             <Link
               href="/notifications"
-              aria-current={!unreadOnly ? "page" : undefined}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium ${!unreadOnly ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
+              role="tab"
+              aria-selected={!unreadOnly}
+              className={`app-campus-tab ${!unreadOnly ? "app-campus-tab--active" : ""}`}
             >
               All ({totalCount})
             </Link>
             <Link
               href="/notifications?filter=unread"
-              aria-current={unreadOnly ? "page" : undefined}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium ${unreadOnly ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
+              role="tab"
+              aria-selected={unreadOnly}
+              className={`app-campus-tab ${unreadOnly ? "app-campus-tab--active" : ""}`}
             >
               Unread ({unreadCount})
             </Link>

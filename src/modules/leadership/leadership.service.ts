@@ -78,6 +78,7 @@ export async function assignCampusPosition(params: {
   if (!position || !position.isActive) return { ok: false as const, reason: "POSITION_NOT_FOUND" };
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
+  if (user.status !== "ACTIVE") return { ok: false as const, reason: "INACTIVE_MEMBER" };
   if (user.campusId !== params.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
   if (position.key === "BROTHERS_CORD" && user.gender !== "MALE") return { ok: false as const, reason: "GENDER_MISMATCH" };
   if (position.key === "SISTERS_WELFARE_CORD" && user.gender !== "FEMALE") {

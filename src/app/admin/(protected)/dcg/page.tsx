@@ -5,26 +5,33 @@ import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { can } from "@/lib/rbac/authorize";
 import { createDcgGroupAction, deleteDcgGroupAction, updateDcgGroupAction } from "@/app/admin/actions";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 export default async function AdminDcg({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; deleted?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const { error, deleted } = await searchParams;
-  const gk = await prisma.campus.findUnique({ where: { key: "GK" } });
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const { campus: campusKey, error, deleted } = await searchParams;
+  const campusContext = await resolveCampusContext(actor, ["dcg:manage"], campusKey);
+  const selectedCampus = campusContext.selected;
+  const gk = campusContext.campuses.find((campus) => campus.key === "GK") ?? await prisma.campus.findUnique({ where: { key: "GK" } });
   if (!gk) return <EmptyState message="GK campus is not configured." />;
-  const allowed = can(actor, "dcg:manage", { campusId: gk.id }) || can(actor, "system:manage");
+  const allowed = selectedCampus?.key === "GK" && (can(actor, "dcg:manage", { campusId: gk.id }) || can(actor, "system:manage"));
   const canDelete = can(actor, "system:manage", {});
-  if (!allowed) return <Notice tone="error">You do not have DCG management access.</Notice>;
+  if (!allowed && selectedCampus?.key === "GK") return <Notice tone="error">You do not have DCG management access.</Notice>;
 
-  const groups = await prisma.dcgGroup.findMany({
-    where: { campusId: gk.id },
-    include: { _count: { select: { memberships: true } } },
-    orderBy: { name: "asc" },
-  });
+  const groups = allowed
+    ? await prisma.dcgGroup.findMany({
+        where: { campusId: gk.id },
+        include: { _count: { select: { memberships: true } } },
+        orderBy: { name: "asc" },
+      })
+    : [];
 
   return (
     <div className="space-y-6">
@@ -33,6 +40,15 @@ export default async function AdminDcg({
         title="DCG administration"
         description="DCG is campus-based and currently operates at GK campus only. Groups can be renamed, relocated or deactivated without losing membership history."
       />
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/dcg`}
+        canSwitch={campusContext.canSwitch}
+      />
+      {selectedCampus?.key !== "GK" ? (
+        <EmptyState message="DCG currently operates at GK campus only. Bosso DCG records are not configured." />
+      ) : null}
       {error ? (
         <Notice tone="error">
           {error === "HAS_DEPENDENCIES"
@@ -44,7 +60,7 @@ export default async function AdminDcg({
       ) : null}
       {deleted ? <Notice tone="success">DCG cell deleted.</Notice> : null}
 
-      <Card title="Create a DCG cell" description="Use a clear cell name and location. Existing names are updated rather than duplicated.">
+      {selectedCampus?.key === "GK" ? <Card title="Create a DCG cell" description="Use a clear cell name and location. Existing names are updated rather than duplicated.">
         <form action={createDcgGroupAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="campusId" value={gk.id} />
           <label className="field-label min-w-56 flex-1">
@@ -57,9 +73,9 @@ export default async function AdminDcg({
           </label>
           <PendingButton label="Save cell" pendingLabel="Saving…" className="btn-primary" />
         </form>
-      </Card>
+      </Card> : null}
 
-      <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
+      {selectedCampus?.key === "GK" ? <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
         {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[780px]">
@@ -98,7 +114,7 @@ export default async function AdminDcg({
             </table>
           </div>
         )}
-      </Card>
+      </Card> : null}
     </div>
   );
 }

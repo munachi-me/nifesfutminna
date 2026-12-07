@@ -2,6 +2,8 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { filterHref } from "@/lib/filters";
 
 export default async function DeletedAccountsPage({
   searchParams,
@@ -50,13 +52,22 @@ export default async function DeletedAccountsPage({
         <Stat label="Active directories" value="Protected" hint="DEACTIVATED accounts are excluded server-side" />
       </div>
 
-      <form action="/super-admin/deleted-accounts" className="surface-card rounded-xl p-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
-          <label className="field-label">Account reference<input name="q" defaultValue={q ?? ""} placeholder="Account reference" className="field" /></label>
-          <label className="field-label">Campus<select name="campus" defaultValue={campus ?? ""} className="field"><option value="">All campuses</option>{campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
-        </div>
-      </form>
+      <FilterBar action="/super-admin/deleted-accounts">
+        <FilterSearch name="q" defaultValue={q} placeholder="Search account reference" label="Search anonymised accounts" />
+        <FilterSelect name="campus" label="Campus" defaultValue={campus ?? ""}>
+          <option value="">All campuses</option>
+          {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={users.length} noun="records" />
+      </FilterBar>
+      <FilterChips
+        items={[
+          ...(q ? [{ key: "q", label: `Reference: ${q}`, href: filterHref("/super-admin/deleted-accounts", { q, campus }, { q: undefined }) }] : []),
+          ...(campus ? [{ key: "campus", label: campuses.find((item) => item.id === campus)?.name ?? "Campus", href: filterHref("/super-admin/deleted-accounts", { q, campus }, { campus: undefined }) }] : []),
+        ]}
+        clearHref="/super-admin/deleted-accounts"
+      />
 
       <Card title="Anonymised records" description="Display labels are neutral. No email, phone, gender, department, level or location is exposed here.">
         {users.length === 0 ? <EmptyState message="No anonymised accounts match this filter." /> : (

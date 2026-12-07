@@ -7,6 +7,8 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { storageUsageAction, deleteStoredFileAction } from "@/app/admin/actions";
 import { getAssetCleanupSummary, listOrphanAssetCandidates } from "@/modules/files/asset-cleanup.service";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { filterHref } from "@/lib/filters";
 
 export default async function StoragePage({
   searchParams,
@@ -119,14 +121,27 @@ export default async function StoragePage({
         </Card>
       </div>
 
-      <form action="/super-admin/system/storage" className="surface-card rounded-xl p-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
-          <label className="field-label">Search filename, key or owner<input name="q" defaultValue={query.q ?? ""} className="field" /></label>
-          <label className="field-label">Category<select name="category" defaultValue={query.category ?? ""} className="field"><option value="">All categories</option>{categories.map((row) => <option key={row.category} value={row.category}>{row.category.replaceAll("_", " ").toLowerCase()}</option>)}</select></label>
-          <label className="field-label">Visibility<select name="visibility" defaultValue={query.visibility ?? ""} className="field"><option value="">All</option>{["PUBLIC", "PRIVATE", "QUARANTINED"].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
-        </div>
-      </form>
+      <FilterBar action="/super-admin/system/storage">
+        <FilterSearch defaultValue={query.q} placeholder="Search filename, key or owner" label="Search stored files" />
+        <FilterSelect name="category" label="File category" defaultValue={query.category ?? ""}>
+          <option value="">All categories</option>
+          {categories.map((row) => <option key={row.category} value={row.category}>{row.category.replaceAll("_", " ").toLowerCase()}</option>)}
+        </FilterSelect>
+        <FilterSelect name="visibility" label="File visibility" defaultValue={query.visibility ?? ""}>
+          <option value="">All visibility</option>
+          {["PUBLIC", "PRIVATE", "QUARANTINED"].map((value) => <option key={value} value={value}>{value}</option>)}
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={recent.length} noun="files" />
+      </FilterBar>
+      <FilterChips
+        items={[
+          ...(query.q ? [{ key: "q", label: `Search: ${query.q}`, href: filterHref("/super-admin/system/storage", { q: query.q, category: query.category, visibility: query.visibility }, { q: undefined }) }] : []),
+          ...(query.category ? [{ key: "category", label: query.category.replaceAll("_", " ").toLowerCase(), href: filterHref("/super-admin/system/storage", { q: query.q, category: query.category, visibility: query.visibility }, { category: undefined }) }] : []),
+          ...(query.visibility ? [{ key: "visibility", label: query.visibility, href: filterHref("/super-admin/system/storage", { q: query.q, category: query.category, visibility: query.visibility }, { visibility: undefined }) }] : []),
+        ]}
+        clearHref="/super-admin/system/storage"
+      />
 
       <Card title="Indexed assets" description="Ownership, related records and provider keys are stored in PostgreSQL. Deleting a file requires Cloudinary to confirm removal first.">
         {recent.length === 0 ? <EmptyState message="No files match this filter." /> : (

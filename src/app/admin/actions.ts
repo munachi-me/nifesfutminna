@@ -82,7 +82,7 @@ function workspacePath(actor: { isSuperAdmin: boolean }, path: string): string {
 }
 
 function workspaceRedirect(actor: { isSuperAdmin: boolean }, path: string): never {
-  workspaceRedirect(actor, workspacePath(actor, path));
+  redirect(workspacePath(actor, path));
 }
 
 function returnTo(form: FormData, fallback: string): string {

@@ -12,6 +12,8 @@ import { AnnouncementComposer } from "@/components/content/AnnouncementComposer"
 import { RichTextEditor } from "@/components/content/RichTextEditor";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { richTextToPlainText } from "@/lib/content/rich-text";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
 function inputDate(date: Date | null): string {
@@ -22,17 +24,20 @@ function inputDate(date: Date | null): string {
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { error, created, updated, deleted, attachmentFailures } = await searchParams;
+  const { campus: campusKey, error, created, updated, deleted, attachmentFailures } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const canDelete = can(actor, "system:manage", {});
+  const campusContext = await resolveCampusContext(actor, ["announcements:manage"], campusKey);
+  const selectedCampus = campusContext.selected;
   const campusIds = campusIdsFor(actor, ["announcements:manage"]);
   const unitIds = unitIdsFor(actor, ["announcements:manage"]);
   const familyIds = familyIdsFor(actor, ["announcements:manage"]);
@@ -46,19 +51,27 @@ export default async function AdminAnnouncements({
       ];
   const defaultAudience = allowedAudiences[0] ?? "CAMPUS";
   const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([
-    listAnnouncementsForAdmin(actor),
-    prisma.campus.findMany({ where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
+    listAnnouncementsForAdmin(actor, { campusId: selectedCampus?.id }),
+    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
     prisma.unit.findMany({
-      where: system ? { isActive: true } : { isActive: true, OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(system ? {} : { OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+      },
       include: { campus: true },
       orderBy: { name: "asc" },
     }),
     prisma.campusFamily.findMany({
-      where: system ? { isActive: true } : { isActive: true, OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(system ? {} : { OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+      },
       include: { identity: true, campus: true },
       orderBy: { academicLevel: "asc" },
     }),
-    prisma.dcgGroup.findMany({ where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } }, include: { campus: true }, orderBy: { name: "asc" } }),
+    prisma.dcgGroup.findMany({ where: { isActive: true, ...(selectedCampus ? { campusId: selectedCampus.id } : {}), ...(system ? {} : { campusId: { in: campusIds.length ? campusIds : ["none"] } }) }, include: { campus: true }, orderBy: { name: "asc" } }),
     prisma.program.findMany({
       where: {
         announcement: null,
@@ -91,6 +104,12 @@ export default async function AdminAnnouncements({
           </div>
         }
       />
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/announcements`}
+        canSwitch={campusContext.canSwitch}
+      />
       {error ? <Notice tone="error">That announcement change could not be saved ({error}).</Notice> : null}
       {created ? <Notice tone="success">Announcement created.</Notice> : null}
       {attachmentFailures ? <Notice tone="info">{attachmentFailures} attachment(s) could not be uploaded. The announcement was saved; retry the attachment upload from the post.</Notice> : null}
@@ -106,10 +125,11 @@ export default async function AdminAnnouncements({
         families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
         dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
         programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
+        defaultCampusId={selectedCampus?.id}
       />
 
-      <Card title="Announcements in your scope" description="Edit content or pin state without changing the audience. Archive when history matters. You may permanently delete an announcement in your own unit or family; campus-wide, cross-campus and DCG announcements remain Super Administrator-only.">
-        {announcements.length === 0 ? <EmptyState message="No announcements in your scope." /> : (
+      <Card title="Announcements in this campus context" description="Edit content or pin state without changing the audience. Archive when history matters. You may permanently delete an announcement in your own unit or family; campus-wide, cross-campus and DCG announcements remain Super Administrator-only.">
+        {announcements.length === 0 ? <EmptyState message="No announcements in this campus context." /> : (
           <ul className="space-y-3">
             {announcements.map((announcement) => (
               <li key={announcement.id} className="rounded-xl border border-[var(--app-border)] p-4">

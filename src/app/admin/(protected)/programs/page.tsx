@@ -8,6 +8,8 @@ import { approveProgramAction, cancelProgramAction, createProgramAction, deleteP
 import { ProgramComposer } from "@/components/content/ProgramComposer";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import Link from "next/link";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 function inputDate(date: Date): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -16,7 +18,7 @@ function inputDate(date: Date): string {
 export default async function AdminPrograms({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; deleted?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -24,7 +26,7 @@ export default async function AdminPrograms({
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
-  const { error, deleted } = await searchParams;
+  const { campus: campusKey, error, deleted } = await searchParams;
 
   const system = can(actor, "programs:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -32,6 +34,8 @@ export default async function AdminPrograms({
   const unitIds = unitIdsFor(actor, ["programs:manage"]);
   const familyIds = familyIdsFor(actor, ["programs:manage"]);
   const canCreate = hasPermissionAssignment(actor, ["programs:manage"]);
+  const campusContext = await resolveCampusContext(actor, ["programs:manage", "programs:approve"], campusKey);
+  const selectedCampus = campusContext.selected;
   const scopeFilter = system
     ? {}
     : {
@@ -44,7 +48,17 @@ export default async function AdminPrograms({
 
   const [programs, campuses, units, families, dcgGroups] = await Promise.all([
     prisma.program.findMany({
-      where: scopeFilter,
+      where: {
+        AND: [
+          scopeFilter,
+          ...(selectedCampus ? [{ OR: [
+            { campusId: selectedCampus.id },
+            { unit: { campusId: selectedCampus.id } },
+            { family: { campusId: selectedCampus.id } },
+            { dcgGroup: { campusId: selectedCampus.id } },
+          ] }] : []),
+        ],
+      },
       include: {
         campus: { select: { key: true, name: true } },
         unit: { include: { campus: { select: { key: true, name: true } } } },
@@ -55,18 +69,26 @@ export default async function AdminPrograms({
       orderBy: { startsAt: "desc" },
       take: 100,
     }),
-    prisma.campus.findMany({ where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
     prisma.unit.findMany({
-      where: system ? { isActive: true } : { isActive: true, OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(system ? {} : { OR: [...(unitIds.length ? [{ id: { in: unitIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+      },
       include: { campus: true },
       orderBy: { name: "asc" },
     }),
     prisma.campusFamily.findMany({
-      where: system ? { isActive: true } : { isActive: true, OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(system ? {} : { OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] }),
+      },
       include: { identity: true, campus: true },
       orderBy: { academicLevel: "asc" },
     }),
-    prisma.dcgGroup.findMany({ where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } }, include: { campus: true }, orderBy: { name: "asc" } }),
+    prisma.dcgGroup.findMany({ where: { isActive: true, ...(selectedCampus ? { campusId: selectedCampus.id } : {}), ...(system ? {} : { campusId: { in: campusIds.length ? campusIds : ["none"] } }) }, include: { campus: true }, orderBy: { name: "asc" } }),
   ]);
 
   return (
@@ -82,6 +104,12 @@ export default async function AdminPrograms({
           </div>
         }
       />
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/programs`}
+        canSwitch={campusContext.canSwitch}
+      />
       {error ? <Notice tone="error">That program change could not be saved ({error}).</Notice> : null}
       {deleted ? <Notice tone="success">Program deleted with its dependent registrations and attendance records. Attachment cleanup runs in the background.</Notice> : null}
 
@@ -92,11 +120,12 @@ export default async function AdminPrograms({
           units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
           families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
           dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
+          defaultCampusId={selectedCampus?.id}
         />
       ) : null}
 
-      <Card title="Programs in your scope" description="Edit details without changing the program's organizational scope.">
-        {programs.length === 0 ? <EmptyState message="No programs in your scope." /> : (
+      <Card title="Programs in this campus context" description="Edit details without changing the program's organizational scope.">
+        {programs.length === 0 ? <EmptyState message="No programs in this campus context." /> : (
           <ul className="space-y-3">
             {programs.map((program) => (
               <li key={program.id} className="rounded-xl border border-[var(--app-border)] p-4">

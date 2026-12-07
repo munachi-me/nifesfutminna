@@ -12,12 +12,14 @@ export function ProgramComposer({
   units,
   families,
   dcgGroups,
+  defaultCampusId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   campuses: ScopeOption[];
   units: ScopeOption[];
   families: ScopeOption[];
   dcgGroups: ScopeOption[];
+  defaultCampusId?: string;
 }) {
   const [linked, setLinked] = useState(true);
 
@@ -59,7 +61,7 @@ export function ProgramComposer({
         </label>
         <label className="field-label">
           Campus
-          <select name="campusId" className="field">
+          <select name="campusId" className="field" defaultValue={defaultCampusId ?? ""}>
             <option value="">Not applicable</option>
             {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
           </select>
