@@ -23,7 +23,7 @@ const ERROR_LABELS: Record<string, string> = {
   SELF_ASSIGN_FORBIDDEN: "You cannot grant yourself an additional administrative position.",
   SELF_REVOKE_FORBIDDEN: "You cannot remove your own administrative position.",
   ASSIGNMENT_FORBIDDEN: "That appointment requires campus President, Vice-President or Super Administrator authority.",
-  COHORT_MISMATCH: "That family is not the member's current academic cohort.",
+  FORUM_MISMATCH: "That family is not the member's current academic forum.",
   CAMPUS_MISMATCH: "The member and the position must belong to the same campus.",
   INVALID_POSITION: "Select a valid administrative position.",
   POSITION_NOT_FOUND: "That position no longer exists.",

@@ -2,23 +2,21 @@ import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
-import { MemberProfileCard } from "@/components/MemberProfileCard";
-import { IconButton } from "@/components/ui/IconButton";
+import { PersonRow } from "@/components/PersonRow";
 import { applyToFamilyAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
-  return role === "HEAD" ? "Family Head" : role === "EXECUTIVE" ? "Executive" : "Member";
+  return role === "HEAD" ? "Forum Head" : role === "EXECUTIVE" ? "Executive" : "Member";
 }
 
 export default async function FamiliesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ family?: string; view?: string; applied?: string; error?: string }>;
+  searchParams: Promise<{ family?: string; applied?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { family: requestedFamilyId, view, applied, error } = await searchParams;
-  const layout = view === "grid" ? "grid" : "list";
+  const { family: requestedFamilyId, applied, error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -34,7 +32,7 @@ export default async function FamiliesPage({
     activeMemberships.find((membership) => membership.familyId === requestedFamilyId) ?? activeMemberships[0] ?? null;
   const pendingApplication = user.familyApplications[0] ?? null;
 
-  const [selectedFamily, cohortFamily] = await Promise.all([
+  const [selectedFamily, forumFamily] = await Promise.all([
     selectedMembership
       ? prisma.campusFamily.findUnique({
           where: { id: selectedMembership.familyId },
@@ -50,7 +48,7 @@ export default async function FamiliesPage({
         })
       : Promise.resolve(null),
     prisma.campusFamily.findFirst({
-      where: { campusId: user.campusId ?? "none", identity: { level: user.academicLevel ?? "none" }, isActive: true },
+      where: { campusId: user.campusId ?? "none", academicLevel: user.academicLevel ?? "none", isActive: true },
       include: { identity: true },
     }),
   ]);
@@ -61,12 +59,6 @@ export default async function FamiliesPage({
         return order[a.role] - order[b.role] || a.user.name.localeCompare(b.user.name);
       })
     : [];
-  const viewHref = (nextView: "list" | "grid") => {
-    const params = new URLSearchParams();
-    if (selectedMembership) params.set("family", selectedMembership.familyId);
-    params.set("view", nextView);
-    return `/families?${params.toString()}`;
-  };
   const memberProfile = (membership: (typeof selectedMembers)[number]) => ({
     id: membership.user.id,
     name: membership.user.name,
@@ -81,20 +73,20 @@ export default async function FamiliesPage({
     <div className="space-y-5">
       <PageHeader
         eyebrow="Community"
-        title="My family"
-        description="See every member of your family. Family membership follows your cohort and requires Family Head approval. Family reassignment is handled by authorized leadership."
+        title="My forum"
+        description="See every member of your forum. Forum membership follows your academic level and requires Forum Head approval. Forum reassignment is handled by authorized leadership."
       />
-      {applied === "1" ? <Notice tone="success">Your family application was sent to the Family Head for review.</Notice> : null}
+      {applied === "1" ? <Notice tone="success">Your forum application was sent to the Forum Head for review.</Notice> : null}
       {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
 
       {activeMemberships.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="My families">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="My forums">
           {activeMemberships.map((membership) => {
             const active = membership.familyId === selectedMembership?.familyId;
             return (
               <Link
                 key={membership.id}
-                href={`/families?family=${membership.familyId}&view=${layout}`}
+                href={`/families?family=${membership.familyId}`}
                 role="tab"
                 aria-selected={active}
                 className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
@@ -113,74 +105,67 @@ export default async function FamiliesPage({
       {selectedFamily && selectedMembership ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card
-            title={`${selectedFamily.identity.name} family members`}
-            description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedFamily.identity.level}L cohort`}
-            action={
-              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--app-border)] p-0.5" role="group" aria-label={`${selectedFamily.identity.name} family member view`}>
-                <IconButton icon="list" label="List view" href={viewHref("list")} current={layout === "list"} className={layout === "list" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
-                <IconButton icon="grid" label="Grid view" href={viewHref("grid")} current={layout === "grid"} className={layout === "grid" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
-              </div>
-            }
+            title={`${selectedFamily.identity.name} forum members`}
+            description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedFamily.academicLevel}L forum`}
+
           >
             {selectedMembers.length === 0 ? (
-              <EmptyState message="No active family members yet." />
-            ) : layout === "grid" ? (
-              <div className="grid gap-2 sm:grid-cols-2">{selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="grid" />)}</div>
+              <EmptyState message="No active forum members yet." />
             ) : (
-              <div className="space-y-1.5">
-                {selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="compact" />)}
+              <div className="overflow-hidden rounded-lg border border-[var(--app-border)]">
+                {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} />)}
               </div>
             )}
           </Card>
 
-          <Card title="Your family" description="Your cohort identity and current Family Head.">
+          <Card title="Your forum" description="Your forum identity and current Forum Head.">
             <dl className="space-y-3 text-sm">
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Family</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt>
                 <dd className="mt-0.5 font-semibold text-[var(--app-text)]">
                   {selectedFamily.identity.name}
                   {selectedFamily.identity.isPlaceholder ? " (name pending)" : ""}
                 </dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Cohort</dt>
-                <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.identity.level}L · {selectedFamily.campus.name} campus</dd>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt>
+                <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.academicLevel}L · {selectedFamily.campus.name} campus</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Family Head</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum Head</dt>
                 <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.headTerms[0]?.user.name ?? "Not yet appointed"}</dd>
               </div>
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Your role</dt>
                 <dd className="mt-0.5 text-[var(--app-text-secondary)]">{roleLabel(selectedMembership.role)}</dd>
               </div>
-              {selectedFamily.identity.level === "500" && selectedFamily.headTerms[0] ? (
+              {selectedFamily.academicLevel === "500" && selectedFamily.headTerms[0] ? (
                 <p className="rounded-lg bg-[var(--app-brand-soft)] p-2 text-xs leading-5 text-[var(--app-brand-text)]">
-                  The Family Head also holds the FYB Cord designation. It is the same appointment.
+                  The Forum Head also holds the FYB Cord designation. It is the same appointment.
                 </p>
               ) : null}
             </dl>
           </Card>
         </div>
       ) : (
-        <Card title="You have not joined your family yet" description="Family membership is tied to your academic cohort.">
+        <Card title="You have not joined your forum yet" description="Forum membership is tied to your academic level.">
           {pendingApplication ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Your application to <strong>{pendingApplication.family.identity.name}</strong> is awaiting Family Head approval.
+              Your application to <strong>{pendingApplication.family.identity.name}</strong> is awaiting Forum Head approval.
             </div>
-          ) : cohortFamily ? (
+          ) : forumFamily ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--app-border)] p-3">
               <div>
-                <p className="text-sm font-semibold text-[var(--app-text)]">{cohortFamily.identity.name}</p>
-                <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{cohortFamily.identity.level}L cohort family</p>
+                <p className="text-sm font-semibold text-[var(--app-text)]">{forumFamily.identity.name}</p>
+                <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{forumFamily.academicLevel}L forum family</p>
               </div>
               <form action={applyToFamilyAction}>
-                <input type="hidden" name="familyId" value={cohortFamily.id} />
-                <button className="btn-primary px-3 py-2 text-xs">Apply to my cohort family</button>
+                <input type="hidden" name="familyId" value={forumFamily.id} />
+                <button className="btn-primary px-3 py-2 text-xs">Apply to my forum</button>
               </form>
             </div>
           ) : (
-            <EmptyState message="Your cohort family is not configured for this campus yet." />
+            <EmptyState message="Your forum family is not configured for this campus yet." />
           )}
         </Card>
       )}

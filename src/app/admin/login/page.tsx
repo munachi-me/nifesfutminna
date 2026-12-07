@@ -33,7 +33,7 @@ export default async function AdminLoginPage({
             </Link>
           </p>
           <p>
-            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/admin/super-login">
+            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/super-admin/login">
               Super Administrator login
             </Link>
           </p>

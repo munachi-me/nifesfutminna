@@ -107,7 +107,7 @@ export async function getPublicCampusCouncil(campusId: string) {
       },
     }),
     prisma.familyHeadTerm.findFirst({
-      where: { endedAt: null, family: { campusId, isActive: true, identity: { level: "500" } } },
+      where: { endedAt: null, family: { campusId, isActive: true, academicLevel: "500" } },
       include: {
         user: {
           select: {
@@ -150,7 +150,7 @@ export async function getPublicCampusCouncil(campusId: string) {
     addMember(
       members,
       fybTerm.user,
-      `FYB Cord · ${fybTerm.family.identity.name} Family Head`,
+      `FYB Cord · ${fybTerm.family.identity.name} Forum Head`,
       90,
     );
   }

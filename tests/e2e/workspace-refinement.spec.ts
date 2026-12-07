@@ -9,7 +9,6 @@ const councilEmail = `e2e-council-${Date.now()}@example.com`;
 
 let memberId = "";
 let councilUserId = "";
-let unitName = "";
 let programId = "";
 let memberAnnouncementId = "";
 let publicAnnouncementId = "";
@@ -29,7 +28,6 @@ test.beforeAll(async ({ request }) => {
   memberId = user.id;
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const unit = await prisma.unit.findFirstOrThrow({ where: { campusId: campus.id, key: "PRAYER" } });
-  unitName = unit.name;
   const role = await prisma.role.findUniqueOrThrow({ where: { key: "UNIT_HEAD" } });
 
   await prisma.user.update({
@@ -264,12 +262,8 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.getByText("E2E member brief.pdf")).toBeVisible();
 
   await page.goto("/units");
-  const viewGroup = page.getByRole("group", { name: `${unitName} member view` });
-  await expect(viewGroup).toBeVisible();
-  await viewGroup.getByRole("link", { name: "Grid view" }).click();
-  await expect(page).toHaveURL(/view=grid/);
-  await expect(viewGroup.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator('[data-profile-card="grid"]').first()).toBeVisible();
+  await expect(page.locator('[data-person-row="directory"]').first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Grid view" })).toHaveCount(0);
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
 
   await page.goto("/dashboard/programs");
@@ -315,25 +309,28 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
 
   await page.goto("/leadership");
-  const profile = page.locator('[data-profile-card="leadership"]').filter({ hasText: "E2E Council President" }).first();
+  await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
+  const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council President" }).first();
   await expect(profile).toBeVisible();
   await expect(profile.getByRole("link", { name: "Call E2E Council President" })).toBeVisible();
   await expect(profile.getByRole("link", { name: "Email E2E Council President" })).toBeVisible();
+  await page.getByRole("tab", { name: "Bosso Campus" }).click();
+  await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council President");
 });
 
 test("administration surfaces uploaded media for content managers", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
 
-  await page.goto("/admin/super-login");
+  await page.goto("/super-admin/login");
   await page.locator("#super-username").fill(process.env.SAU ?? "");
   await page.locator("#super-password").fill(process.env.SAP ?? "");
   await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
-  await page.waitForURL((url) => url.pathname === "/admin" || url.pathname === "/admin/members");
+  await page.waitForURL((url) => url.pathname === "/super-admin" || url.pathname === "/super-admin/members");
 
-  await page.goto(`/admin/programs/${programId}`);
+  await page.goto(`/super-admin/programs/${programId}`);
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 
-  await page.goto("/admin/announcements");
+  await page.goto("/super-admin/announcements");
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
 });

@@ -15,10 +15,10 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 | Designations separate from permissions | `Tag`, `UserTag`, `src/lib/rbac/designations.ts` |
 | Automatic general membership, email verification gate, no administrator approval | `src/modules/registration/registration.service.ts`, `src/lib/auth/auth.ts`, `User.status` default `ACTIVE`, `User.emailVerified` |
 | Unit and family applications with head approval | `membership.service.ts`, `UnitMembershipApplication`, `FamilyMembershipApplication` |
-| Five cohort families with separate campus groups | `FamilyIdentity`, `CampusFamily`, seed |
+| Five forum families with separate campus groups | `FamilyIdentity`, `CampusFamily`, seed |
 | Nine units per campus, TLH alias, Cord designations | `Unit`, `src/lib/rbac/designations.ts`, seed |
 | Main House positions configurable per campus | `CampusLeadershipPosition`, seed |
-| FYB Cord as dual designation of the 500L Family Head | `designationsForFamilyHead`, `leadership.service.ts` |
+| FYB Cord as dual designation of the 500L Forum Head | `designationsForFamilyHead`, `leadership.service.ts` |
 | Sisters and Welfare Cord as one person with two designations | `designationsForPosition`, seed |
 | Gender-restricted Brothers/Sisters access enforced server-side | `canReadMember`, `canManageMember`, `genderScope` |
 | Static event QR, active window, duplicate prevention, audited corrections | `AttendanceSession`, `AttendanceQrToken`, `AttendanceRecord`, `attendance.service.ts` |
@@ -61,9 +61,9 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 |---|---|
 | Central/zonal executive models, roles and program scopes | Removed. Only SYSTEM, CAMPUS, UNIT, FAMILY and DCG scopes remain. |
 | Student verification queue and follow-up secretary authority | Removed. General membership is automatic and no verification gate exists. |
-| Separate FYB Cord appointment | Replaced with a dual designation on the 500L Family Head. |
+| Separate FYB Cord appointment | Replaced with a dual designation on the 500L Forum Head. |
 | Sisters and Welfare Cord split or unrestricted | One person, two designations, gender-restricted permissions. |
-| `UNIT_EXEC`/`FAMILY_EXEC` roles with access | Removed. Only Unit Head and Family Head have scoped access. |
+| `UNIT_EXEC`/`FAMILY_EXEC` roles with access | Removed. Only Unit Head and Forum Head have scoped access. |
 | Google Drive storage | Removed; Cloudinary adapter and provider interface added. |
 | Resend/SMTP2GO email | Removed; Gmail SMTP provider added. Resend dependency uninstalled. |
 | Universal 1 MB upload cap | Not present; limits are configurable per type and PDFs may be larger. |
@@ -74,14 +74,14 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 
 ## E. Needs testing or live verification
 
-Automatic membership · unit/family approval · campus isolation · Unit Head and Family Head scope · Brothers/Sisters gender restrictions · general administrator limits · Main House tags · FYB dual designation · Sisters and Welfare dual designation · Cloudinary upload/delete/private access · Gmail send and failure handling · announcement audiences · static QR and duplicate prevention · service request workflow · Playwright journeys on a live deploy.
+Automatic membership · unit/family approval · campus isolation · Unit Head and Forum Head scope · Brothers/Sisters gender restrictions · general administrator limits · Main House tags · FYB dual designation · Sisters and Welfare dual designation · Cloudinary upload/delete/private access · Gmail send and failure handling · announcement audiences · static QR and duplicate prevention · service request workflow · Playwright journeys on a live deploy.
 
 Unit tests cover the access rules and pure workflows. The membership flow was also exercised against PostgreSQL with temporary records, then cleaned up.
 
 ## F. Decisions requiring the project owner
 
 1. Final upload limits. Defaults: images 5 MB, PDF 25 MB, other documents 15 MB.
-2. Who advances family cohort levels each session, and when.
+2. Who advances forum levels each session, and when.
 3. Retention periods for attendance, audit and service records.
 4. Whether device binding or additional attendance anti-sharing controls are required.
 5. Whether DCG administration is in the first public release.

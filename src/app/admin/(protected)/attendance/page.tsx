@@ -91,24 +91,24 @@ export default async function AdminAttendance({
 
       <Card title="Sessions">
         {sessions.length === 0 ? <EmptyState message="No attendance sessions in your scope." /> : (
-          <ul className="space-y-2 text-sm">
-            {sessions.map((session) => (
-              <li key={session.id} className="rounded-md border border-slate-100 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{session.title ?? session.program.title}</p>
-                    <p className="text-xs text-slate-500">
-                      {session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both campuses"} ·{" "}
-                      {session.status.toLowerCase()} · {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
-                      {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
-                    </p>
-                    <p className="text-xs text-slate-400">{session._count.records} check-ins · {session._count.corrections} corrections</p>
-                  </div>
-                  <a className="text-sm text-[var(--app-link)] hover:underline" href={`/admin/attendance/${session.id}`}>Open</a>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="app-table min-w-[900px]">
+              <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th><th className="text-right">Actions</th></tr></thead>
+              <tbody>
+                {sessions.map((session) => (
+                  <tr key={session.id}>
+                    <td className="font-semibold text-[var(--app-text)]">{session.title ?? session.program.title}</td>
+                    <td>{session.program.title}</td>
+                    <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
+                    <td className="text-[11px] text-[var(--app-text-muted)]">{session.windowStart.toISOString().slice(0, 16).replace("T", " ")} → {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}</td>
+                    <td>{session.status.toLowerCase()}</td>
+                    <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
+                    <td className="text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/attendance/${session.id}`}>Open session</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

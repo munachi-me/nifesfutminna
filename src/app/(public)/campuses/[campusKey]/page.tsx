@@ -136,7 +136,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
           </div>
           <div>
             <p className="max-w-2xl text-base leading-7 text-[#4d4852]">
-              {campus.name} is a student-led community with its own leadership, units and cohort families. The
+              {campus.name} is a student-led community with its own leadership, units and forum families. The
               fellowship is campus-specific, but the welcome is the same: come as you are.
             </p>
           </div>

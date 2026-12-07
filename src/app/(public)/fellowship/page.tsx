@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Fellowship",
-  description: "Weekly worship, Bible study, units, cohort families and Discipleship Cell Groups at NIFES FUTMinna.",
+  description: "Weekly worship, Bible study, units, forums and Discipleship Cell Groups at NIFES FUTMinna.",
   path: "/fellowship",
 });
 
@@ -22,11 +22,11 @@ const EXPRESSIONS = [
     body: "Nine teams, from Prayer to Technical, where gifts become service.",
   },
   {
-    title: "Families",
+    title: "Forums",
     href: "/fellowship/families",
     photoKey: "fellowship",
-    label: "Cohort care",
-    body: "Every student belongs to a family with their academic cohort.",
+    label: "Forum care",
+    body: "Every student belongs to a forum with their academic level.",
   },
   {
     title: "DCG",
@@ -84,7 +84,7 @@ export default function Fellowship() {
               <p className="eyebrow">Find your place</p>
               <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Three ways to belong.</h2>
             </div>
-            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">Start with a Sunday, then go deeper through a unit, family or DCG.</p>
+            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">Start with a Sunday, then go deeper through a unit, forum or DCG.</p>
           </div>
 
           <div className="mt-10 grid gap-5 lg:grid-cols-3">

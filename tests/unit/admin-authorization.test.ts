@@ -118,9 +118,9 @@ describe("administrator position labels and landing paths", () => {
         familyId: "f1",
         dcgGroupId: null,
         campus: { key: "GK", name: "Gidan Kwano" },
-        family: { identity: { name: "Beacon", level: "500" } },
+        family: { academicLevel: "500", identity: { name: "Beacon" } },
       }),
-    ).toBe("Beacon Family Head (FYB Cord) — GK Campus");
+    ).toBe("Beacon Forum Head (FYB Cord) — GK Campus");
   });
 
   it("lands scoped administrators on their own resource", () => {
@@ -140,7 +140,7 @@ describe("administrator position labels and landing paths", () => {
       adminLandingPath({
         assignmentId: "a2",
         roleKey: "FAMILY_HEAD",
-        label: "Parah Family Head",
+        label: "Parah Forum Head",
         scopeType: "FAMILY",
         campusId: "gk",
         unitId: null,

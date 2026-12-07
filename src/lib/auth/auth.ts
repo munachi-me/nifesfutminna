@@ -51,6 +51,17 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
+    expiresIn: 60 * 60,
+    async sendVerificationEmail({ user, url }) {
+      const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
+      const { emailTemplates } = await import("@/modules/notifications/templates");
+      await sendTemplatedEmail({
+        to: user.email,
+        template: "email-verification",
+        rendered: emailTemplates.verificationLink(user.name, url),
+        options: { category: "SECURITY", relatedUserId: user.id, storePayload: false },
+      });
+    },
   },
   user: {
     additionalFields: {
@@ -75,7 +86,7 @@ export const auth = betterAuth({
   },
   plugins: [
     emailOTP({
-      overrideDefaultEmailVerification: true,
+      overrideDefaultEmailVerification: false,
       otpLength: 6,
       expiresIn: 10 * 60,
       allowedAttempts: 5,

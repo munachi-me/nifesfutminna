@@ -10,7 +10,7 @@ const PUBLIC_PAGES = [
   ["/leadership", /The people serving/i],
   ["/fellowship", /A fellowship, not a crowd/i],
   ["/fellowship/units", /Every member has a place to serve/i],
-  ["/fellowship/families", /A family that moves with your cohort/i],
+  ["/fellowship/families", /A forum that moves with you/i],
   ["/fellowship/dcg", /Small enough to know you/i],
   ["/gallery", /The fellowship, in frames/i],
   ["/announcements", /What you need to know/i],
@@ -79,7 +79,7 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { level: 1, name: "Verify your email." })).toBeVisible();
   await expect(page.getByLabel("Verification code")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Resend code" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resend email" })).toBeVisible();
 
   await page.goto("/forgot-password");
   await expect(page.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeVisible();
@@ -115,9 +115,10 @@ test("mobile navigation exposes the public pages", async ({ page }) => {
 
 test("leadership page separates GK and Bosso and links campus details", async ({ page }) => {
   await page.goto("/leadership");
-  await expect(page.getByRole("heading", { level: 2, name: "Gidan Kwano" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Bosso" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: "Explore GK campus →" })).toBeVisible();
+  await page.getByRole("tab", { name: "Bosso Campus" }).click();
+  await expect(page.getByRole("tab", { name: "Bosso Campus" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: "Explore Bosso campus →" })).toBeVisible();
 });
 

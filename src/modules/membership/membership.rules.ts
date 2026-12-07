@@ -12,8 +12,8 @@ export function multipleUnitMembershipsAllowed(): boolean {
   return true;
 }
 
-/** A member belongs to the family of their cohort. */
-export function familyMatchesCohort(familyLevel: string, memberLevel: string | null | undefined): boolean {
+/** A member belongs to the family of their forum. */
+export function familyMatchesForum(familyLevel: string, memberLevel: string | null | undefined): boolean {
   return Boolean(memberLevel) && familyLevel === memberLevel;
 }
 

@@ -1,17 +1,29 @@
 # Changelog
 
+## 0.4.9 — 2026-12-07 (forum promotion, list-first UI and Super Admin namespace)
+
+- Renamed the family-facing product language to **forum** across member, admin, public and documentation surfaces.
+- Moved the academic level from the shared `FamilyIdentity` to each `CampusFamily`, so GK and Bosso advance independently. Added migration `20261207090000_forum_family_academic_level`.
+- Reworked forum promotion to advance the forum record and its members together. Forums are never renamed or merged, Forum Heads are not skipped, and a 100L **Freshers** forum is created when a campus has no 100L forum left.
+- Added `/admin/forums` and redirected `/admin/cohorts` to it. The promotion preview now lists affected forums and their resulting levels.
+- Replaced grid/profile-card directories with list-first tables and compact person rows. Added a portal-based row action menu so actions no longer change row height or overflow the table.
+- Added campus tabs to the public leadership page so only one campus council is displayed at a time.
+- Moved all Super Administrator surfaces under `/super-admin`, with `/super-admin/login`, `/super-admin` and wrappers for system tools. Old `/admin/super-login` links redirect safely.
+- Changed email verification to a link-first flow with `/verify-email/confirm` and `/verify-email/success`; the 6-digit code remains a fallback.
+- Added integration coverage for campus-isolated forum promotion and the FYB Cord dual designation.
+
 ## 0.4.8 — 2026-12-06 (100L family name)
 
 - Renamed the 100L family to **Shalom** across seed data, public content and documentation.
 - Added a migration that renames the existing `FamilyIdentity` record without changing campus family groups or memberships.
 
-## 0.4.7 — 2026-12-06 (reminders, follow-up, cohort rollover and certificates)
+## 0.4.7 — 2026-12-06 (reminders, follow-up, forum rollover and certificates)
 
 - Raised the Server Action body limit to 6 MB so 5 MB profile photos no longer fail with a 1 MB error. This stays under Netlify's synchronous function payload limit.
 - Added idempotent program reminders within 24 hours and 2 hours of a program, sent through in-app notifications and email.
 - Added `.ics` calendar downloads for eligible members.
 - Added an attendance follow-up page that lists non-attendees and ranks consecutive absences across recent sessions of the same program.
-- Added a preview-first cohort promotion tool that updates academic level and family membership while preserving old family memberships as `LEFT`.
+- Added a preview-first forum promotion tool that updates academic level and family membership while preserving old family memberships as `LEFT`.
 - Added training completion records, verifiable certificate codes, member certificate downloads and public certificate verification.
 - Added unit and integration coverage for reminders, attendance streaks and certificates.
 
@@ -45,7 +57,7 @@
 - Renamed the member pages to My Unit and My Family, listed every active member, and added a switcher for members with multiple units or families.
 - Added List and Grid member views to the admin member directory, My Unit and My Family.
 - Added announcement-only Unit/Family Executive appointments. Heads appoint a tag and scoped role; leaving, removal or reassignment ends the access automatically.
-- Allowed Unit/Family Heads and announcement executives to permanently delete announcements in their own scope; campus-wide and DCG announcements remain Super Administrator-only.
+- Allowed Unit/Forum Heads and announcement executives to permanently delete announcements in their own scope; campus-wide and DCG announcements remain Super Administrator-only.
 - Added the public `/leadership` page with live GK and Bosso council cards, portraits, positions and published contact details.
 - Split sent-email records from in-app notifications in bulk cleanup, and added focused clear actions on the audit, email and notification pages.
 - Compacted member notification cards.
@@ -61,7 +73,7 @@
 ## 0.4.1 — 2026-12-05 (campus grouping and editor fix)
 
 - Grouped the admin Units page into the nine canonical units, each showing its GK and Bosso group separately.
-- Grouped the admin Families page into the five cohort families, each showing its GK and Bosso group separately.
+- Grouped the admin Families page into the five forum families, each showing its GK and Bosso group separately.
 - Added campus labels to programs, announcements, attendance sessions, service requests and report summaries.
 - Fixed the rich text preview sanitizer so it processes the parsed body instead of replacing the document element.
 - Added a favicon and a regression test for the Super Administrator content editors.
@@ -120,7 +132,7 @@
 ## 0.2.3 — 2026-12-05 (administrator authentication separation)
 
 - Added a dedicated member-based administrator login at `/admin/login`: existing email/password, active position lookup, signed HTTP-only admin-context cookie and position-scoped redirect.
-- Added an environment-only Super Administrator login at `/admin/super-login` using `SAU`/`SAP`; no database administrator account is created.
+- Added an environment-only Super Administrator login at `/super-admin/login` using `SAU`/`SAP`; no database administrator account is created.
 - Moved protected admin pages under an `(protected)` route group; `/admin` now redirects unauthenticated visitors to `/admin/login`.
 - Added live admin-context revalidation so ending a role assignment removes access immediately.
 - Added member administration pages for assigning and revoking campus, unit and family positions, with tag/role/leadership synchronisation and history.

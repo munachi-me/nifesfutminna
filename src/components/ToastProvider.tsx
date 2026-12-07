@@ -59,7 +59,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   SUPER_ADMIN_IS_ENVIRONMENT_ONLY: "The Super Administrator is an environment account and cannot be granted here.",
   SELF_ASSIGN_FORBIDDEN: "You cannot grant yourself an additional administrative position.",
   SELF_REVOKE_FORBIDDEN: "You cannot remove your own administrative position.",
-  COHORT_MISMATCH: "That family is not the member's current academic cohort.",
+  FORUM_MISMATCH: "That family is not the member's current academic forum.",
   CAMPUS_MISMATCH: "The member and the position must belong to the same campus.",
   INVALID_POSITION: "Select a valid administrative position.",
   ALREADY_INACTIVE: "That assignment is already inactive.",

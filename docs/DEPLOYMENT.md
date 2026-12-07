@@ -55,7 +55,7 @@ Call `/api/cron/maintenance` with `Authorization: Bearer $CRON_SECRET` on a sche
 - Cookies are host-only; the public and app hosts share one deployment through `middleware.ts`.
 - Verify login, registration and password reset on the deployed HTTPS origin, not only locally.
 - Administrator login uses the member's existing email and password at `/admin/login`, then a selected position. No second database account is created.
-- The Super Administrator logs in at `/admin/super-login` with `SAU`/`SAP` from the environment. Changing those values invalidates existing Super Administrator cookies.
+- The Super Administrator logs in at `/super-admin/login` with `SAU`/`SAP` from the environment. Changing those values invalidates existing Super Administrator cookies.
 
 ## Checks before release
 

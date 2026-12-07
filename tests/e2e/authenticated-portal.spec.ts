@@ -62,11 +62,11 @@ async function loginAsMember(page: import("@playwright/test").Page) {
 }
 
 async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
-  await page.goto("/admin/super-login");
+  await page.goto("/super-admin/login");
   await page.fill("#super-username", process.env.SAU ?? "");
   await page.fill("#super-password", process.env.SAP ?? "");
   await page.click("button[type=submit]");
-  await page.waitForURL("**/admin/members*");
+  await page.waitForURL("**/super-admin/members*");
 }
 
 test("member portal has a focused shell and redesigned dashboard", async ({ page }) => {

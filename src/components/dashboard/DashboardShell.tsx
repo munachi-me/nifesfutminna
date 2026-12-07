@@ -62,7 +62,7 @@ function isActivePath(pathname: string, href: string): boolean {
 
 function titleFromPath(pathname: string): string {
   if (pathname === "/admin" || pathname === "/dashboard") return "Overview";
-  if (pathname === "/admin/system") return "Control centre";
+  if (pathname === "/admin/system" || pathname === "/super-admin") return "Control centre";
   const segment = pathname.split("/").filter(Boolean).pop();
   if (!segment) return "Overview";
   return segment
@@ -357,7 +357,7 @@ export function DashboardShell({
                   </Link>
                 </>
               ) : (
-                <Link href="/admin/system" className="app-menu-item" onClick={closeMobileNavigation}>
+                <Link href={isSuperAdmin ? "/super-admin" : "/admin/system"} className="app-menu-item" onClick={closeMobileNavigation}>
                   <Icon name="settings" className="h-4 w-4" /> System tools
                 </Link>
               )}

@@ -9,11 +9,11 @@ export default async function MaintenancePage() {
   const actor = await getAdminActor();
   if (!actor) return null;
 
-  const [orphanedFamilyPhotos, familyCohorts, fybFamilies, storageSnapshots, recentErrors] = await Promise.all([
+  const [orphanedFamilyPhotos, familyForums, fybFamilies, storageSnapshots, recentErrors] = await Promise.all([
     prisma.user.count({ where: { photoFileId: null, image: { not: null } } }),
     prisma.familyIdentity.count(),
     prisma.campusFamily.findMany({
-      where: { isActive: true, identity: { level: "500" } },
+      where: { isActive: true, academicLevel: "500" },
       include: {
         identity: true,
         campus: { select: { key: true } },
@@ -33,14 +33,14 @@ export default async function MaintenancePage() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Family cohorts" value={familyCohorts} hint="Each has a GK and Bosso group" />
-        <Stat label="500L family groups" value={fybFamilies.length} hint="GK and Bosso; the Family Head carries FYB Cord" />
+        <Stat label="Forums" value={familyForums} hint="Each has a GK and Bosso group" />
+        <Stat label="500L forum groups" value={fybFamilies.length} hint="GK and Bosso; the Forum Head carries FYB Cord" />
         <Stat label="Storage snapshots" value={storageSnapshots} />
         <Stat label="Photo fallback records" value={orphanedFamilyPhotos} hint="Legacy image field without file metadata" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="FYB Cord reconciliation" description="Ensures the 500L Family Head carries the FYB Cord dual designation without creating a second person or appointment.">
+        <Card title="FYB Cord reconciliation" description="Ensures the 500L Forum Head carries the FYB Cord dual designation without creating a second person or appointment.">
           <p className="text-sm leading-6 text-[var(--app-text-muted)]">
             {fybFamilies.length === 0
               ? "No active 500L families were found."

@@ -73,7 +73,7 @@ export default async function MemberPrograms({
       <PageHeader
         eyebrow="Programs"
         title="Programs"
-        description="Campus, unit, family and DCG programs available to you."
+        description="Campus, unit, forum and DCG programs available to you."
       />
       {registered === "1" ? <Notice tone="success">You are registered. We will see you there.</Notice> : null}
       {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}

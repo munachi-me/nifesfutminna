@@ -1145,29 +1145,9 @@ html[data-theme="dark"] .app-theme .app-content .bg-\[\#111016\] { background-co
    -------------------------------------------------------------------------- */
 
 .public-site {
-  --profile-surface: #faf7f0;
-  --profile-border: rgb(17 16 22 / 0.12);
-  --profile-text: #111016;
-  --profile-muted: #6c6570;
-  --profile-accent: #c2186f;
-  --profile-accent-soft: #f7dce9;
-  --profile-muted-bg: #f1ece2;
-  --profile-avatar-bg: #111016;
-  --profile-avatar-text: #ffffff;
-  --profile-ring: rgb(17 16 22 / 0.1);
 }
 
 .app-theme {
-  --profile-surface: var(--app-surface);
-  --profile-border: var(--app-border);
-  --profile-text: var(--app-text);
-  --profile-muted: var(--app-text-muted);
-  --profile-accent: var(--app-accent-text);
-  --profile-accent-soft: color-mix(in srgb, var(--app-accent) 12%, transparent);
-  --profile-muted-bg: var(--app-surface-muted);
-  --profile-avatar-bg: var(--app-brand-soft);
-  --profile-avatar-text: var(--app-brand-text);
-  --profile-ring: var(--app-border);
 }
 
 /* Member portal: warm, editorial and community-led. */
@@ -1438,30 +1418,6 @@ html[data-theme="dark"] .app-theme--admin {
 .app-icon-button-action:focus-visible .app-tooltip {
   opacity: 1;
   transform: translate(-50%, 0);
-}
-
-/* Profile cards */
-.profile-card {
-  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
-}
-.profile-card:hover {
-  border-color: color-mix(in srgb, var(--profile-accent) 30%, var(--profile-border));
-}
-.profile-contact {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border: 1px solid var(--profile-border);
-  border-radius: 6px;
-  padding: 0.25rem 0.45rem;
-  color: var(--profile-muted);
-  font-size: 10px;
-  font-weight: 650;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.profile-contact:hover {
-  background: var(--profile-muted-bg);
-  color: var(--profile-text);
 }
 
 /* Compact announcement rows */

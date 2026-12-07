@@ -1,6 +1,6 @@
 # Platform management
 
-`/admin/system` is the Super Administrator control centre and is linked from the admin shell. It is deliberately separate from campus Main House administration.
+`/super-admin/system` is the Super Administrator control centre and is linked from the admin shell. It is deliberately separate from campus Main House administration.
 
 ## Navigation groups
 
@@ -47,19 +47,19 @@ Program deletion removes its registrations and attendance sessions/records by ca
 
 ## Bulk cleanup
 
-`/admin/system/data-cleanup` is a Super Administrator-only reset tool. It previews counts for users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files, filtered by campus and record creation time. Selected data is deleted in one transaction, storage deletion is queued through Cloudinary jobs, and a `system.bulk_cleanup` audit entry records the filters and results. The exact confirmation phrase is `DELETE SELECTED DATA`. See `docs/BULK_CLEANUP.md`.
+`/super-admin/system/data-cleanup` is a Super Administrator-only reset tool. It previews counts for users, sessions, audit logs, DCG groups, announcements, programs, notifications and stored files, filtered by campus and record creation time. Selected data is deleted in one transaction, storage deletion is queued through Cloudinary jobs, and a `system.bulk_cleanup` audit entry records the filters and results. The exact confirmation phrase is `DELETE SELECTED DATA`. See `docs/BULK_CLEANUP.md`.
 
 ## Cleanup and health
 
-`/admin/system/cleanup` shows cleanup status counts, failed jobs, recent files and orphan candidates. Orphans are unreferenced files older than 24 hours; they are shown for review and are not automatically deleted. Super Administrators can retry failed jobs.
+`/super-admin/system/cleanup` shows cleanup status counts, failed jobs, recent files and orphan candidates. Orphans are unreferenced files older than 24 hours; they are shown for review and are not automatically deleted. Super Administrators can retry failed jobs.
 
 ## Email delivery
 
-`/admin/system/email` shows configuration status, delivery counters and recent `EmailDeliveryRecord` rows. The service retries bounded transient failures and records provider acceptance, attempts, next retry time and the last error. Retry actions are Super Administrator only.
+`/super-admin/system/email` shows configuration status, delivery counters and recent `EmailDeliveryRecord` rows. The service retries bounded transient failures and records provider acceptance, attempts, next retry time and the last error. Retry actions are Super Administrator only.
 
 ## Storage
 
-`/admin/system/storage` separates three facts:
+`/super-admin/system/storage` separates three facts:
 
 - Live Cloudinary usage from the provider API (when configured).
 - Indexed file metadata and total bytes tracked by this application.
@@ -69,4 +69,4 @@ Cloudinary's free plan is a shared monthly credit pool across storage, bandwidth
 
 ## Notifications
 
-`/admin/system/notifications` lists recent in-app notifications with recipient, category, read state and creation time. It is an operational view, not a second delivery channel.
+`/super-admin/system/notifications` lists recent in-app notifications with recipient, category, read state and creation time. It is an operational view, not a second delivery channel.

@@ -57,7 +57,7 @@ export default async function AdminSettingsPage() {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{campus.name}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families
+                      {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
                     </p>
                   </div>
                   <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
@@ -87,7 +87,7 @@ export default async function AdminSettingsPage() {
               </Link>
             ) : null}
             <p className="text-xs leading-5 text-slate-500">
-              General membership activates automatically. Unit and family membership decisions are recorded with reviewer and timestamp.
+              General membership activates automatically. Unit and forum membership decisions are recorded with reviewer and timestamp.
             </p>
           </div>
         </Card>

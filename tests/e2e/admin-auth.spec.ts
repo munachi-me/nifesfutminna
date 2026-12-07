@@ -10,7 +10,7 @@ test("protected administration redirects to the dedicated admin login", async ({
 });
 
 test("super administrator login is separate from the member login", async ({ page }) => {
-  await page.goto("/admin/super-login");
+  await page.goto("/super-admin/login");
   await expect(page.getByRole("heading", { level: 1, name: "Super Administrator." })).toBeVisible();
   await expect(page.getByLabel("Username")).toBeVisible();
   await expect(page.getByRole("link", { name: "Use the administrative login" })).toBeVisible();

@@ -158,7 +158,7 @@ export default async function AdminOverview() {
     ? await prisma.campusFamily.findMany({
         where: { id: { in: familyIds } },
         include: { campus: true, identity: true, _count: { select: { memberships: true } } },
-        orderBy: { identity: { level: "asc" } },
+        orderBy: { academicLevel: "asc" },
       })
     : [];
 
@@ -185,7 +185,7 @@ export default async function AdminOverview() {
   const scopeSummary = [
     ...campuses.map((campus) => `${campus.name}: ${campus._count.members} members`),
     ...(scopedUnits.length ? [`${scopedUnits.length} unit${scopedUnits.length === 1 ? "" : "s"}`] : []),
-    ...(scopedFamilies.length ? [`${scopedFamilies.length} famil${scopedFamilies.length === 1 ? "y" : "ies"}`] : []),
+    ...(scopedFamilies.length ? [`${scopedFamilies.length} forum${scopedFamilies.length === 1 ? "" : "s"}`] : []),
   ];
 
   return (
@@ -357,7 +357,7 @@ export default async function AdminOverview() {
                 ))}
                 {scopedFamilies.map((family) => (
                   <li key={family.id} className="app-list-row">
-                    <Link href={`/admin/families/${family.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{family.identity.name} ({family.identity.level}L)</Link>
+                    <Link href={`/admin/families/${family.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{family.identity.name} ({family.academicLevel}L)</Link>
                     <span className="text-[10px] text-[var(--app-text-subtle)]">{family._count.memberships} members</span>
                   </li>
                 ))}

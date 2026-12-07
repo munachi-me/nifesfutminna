@@ -14,7 +14,7 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 - Registration collects full name, email, password, phone, gender, campus, department, academic level, location and a required profile photo.
 - Matric number is optional.
 - Members can belong to multiple units. Unit membership requires Unit Head approval.
-- Members belong to the family for their cohort. Family membership requires Family Head approval.
+- Members belong to the family for their forum. Family membership requires Forum Head approval.
 - Pending or rejected unit/family applications never affect general membership.
 - Members can withdraw pending applications and leave units.
 - Graduates keep accounts and history but lose ordinary student/member privileges.
@@ -30,11 +30,11 @@ DCG operates at **GK only**. No central, sub-zonal or zonal executive structures
 | 400L | Glory |
 | 500L | Beacon |
 
-Family identities follow their cohorts as students progress. There are five cohort identities. Each identity has a separate GK group and Bosso group, so administrative views show five families with campus-specific groups rather than ten independent families.
+Family identities follow their forums as students progress. There are five forum identities. Each identity has a separate GK group and Bosso group, so administrative views show five families with campus-specific groups rather than ten independent families.
 
 ### FYB Cord
 
-The FYB Cord is the current 500L Family Head. Every Family Head becomes an FYB Cord when their cohort reaches 500L. The person remains the Family Head. This is a dual designation on one person and one family-head relationship. There is no separate FYB appointment, duplicate identity or second family-head record.
+The FYB Cord is the current 500L Forum Head. Every Forum Head becomes an FYB Cord when their forum reaches 500L. The person remains the Forum Head. This is a dual designation on one person and one family-head relationship. There is no separate FYB appointment, duplicate identity or second family-head record.
 
 ## Units
 
@@ -66,7 +66,7 @@ Roles, profile tags, permissions, campus scope, resource scope and gender restri
 
 - **General campus administrators:** President, Vice-President, General Secretary, AGS only.
 - **Unit Heads:** administer only their own unit.
-- **Family Heads:** administer only their own family.
+- **Forum Heads:** administer only their own family.
 - **Brothers Cord:** brothers' records only.
 - **Sisters and Welfare Cord:** sisters' records only.
 - **Super Administrator:** separate system-level technical administration. Never a substitute for campus leadership access.

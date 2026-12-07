@@ -47,7 +47,7 @@ export function designationsForPosition(positionKey: string): DesignationKey[] {
   }
 }
 
-/** The FYB Cord designation follows the 500L cohort's Family Head. */
+/** The FYB Cord designation follows the 500L forum's Family Head. */
 export function designationsForFamilyHead(familyLevel: string): DesignationKey[] {
   return familyLevel === "500" ? [DESIGNATION.FAMILY_HEAD, DESIGNATION.FYB_CORD] : [DESIGNATION.FAMILY_HEAD];
 }
@@ -69,7 +69,7 @@ export const DESIGNATION_NAMES: Record<DesignationKey, string> = {
   BROTHERS_CORD: "Brothers Cord",
   FYB_CORD: "FYB Cord",
   UNIT_HEAD: "Unit Head",
-  FAMILY_HEAD: "Family Head",
+  FAMILY_HEAD: "Forum Head",
   UNIT_EXECUTIVE: "Unit Executive",
   FAMILY_EXECUTIVE: "Family Executive",
 };
@@ -99,7 +99,7 @@ export const UNITS = [
   { key: "ACADEMIC", name: "Academic", headDesignation: "Academic Cord", alias: null },
 ] as const;
 
-/** Current family/cohort configuration. */
+/** Current family/forum configuration. */
 export const FAMILIES = [
   { name: "Shalom", level: "100", isPlaceholder: false },
   { name: "Parah", level: "200", isPlaceholder: false },

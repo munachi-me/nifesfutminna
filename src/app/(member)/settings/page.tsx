@@ -127,11 +127,11 @@ export default async function SettingsPage({
               </div>
             </form>
             <p className="mt-3 text-xs text-slate-500">
-              Changing your academic level does not automatically move you to another family. Family reassignment is handled by authorized leadership.
+              Changing your academic level does not automatically move you to another forum. Forum reassignment is handled by authorized leadership.
             </p>
           </Card>
 
-          <Card title="Profile photo" description="A clear photo helps unit and family leaders identify you.">
+          <Card title="Profile photo" description="A clear photo helps unit and forum leaders identify you.">
             <div className="flex flex-wrap items-center gap-4">
               {user.photoFileId ? (
                 <Image
@@ -289,7 +289,7 @@ export default async function SettingsPage({
 
           <Card title="Your data">
             <div className="space-y-3 text-sm leading-6 text-slate-600">
-              <p>Your contact details are visible only to you and authorized leaders. Other members can see your name, campus, department, level, family and unit memberships.</p>
+              <p>Your contact details are visible only to you and authorized leaders. Other members can see your name, campus, department, level, forum and unit memberships.</p>
               <p>Attendance records are private to you and authorized administrators. Historical operational records are kept when an account is deleted so reports remain accurate.</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3 text-xs">

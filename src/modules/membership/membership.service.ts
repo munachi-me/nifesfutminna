@@ -3,7 +3,7 @@ import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
-import { canTransitionApplication, familyMatchesCohort } from "./membership.rules";
+import { canTransitionApplication, familyMatchesForum } from "./membership.rules";
 import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
@@ -160,8 +160,8 @@ export async function applyToFamily(actor: Actor, familyId: string, note?: strin
   if (family.campusId !== actor.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
 
   const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { academicLevel: true } });
-  if (!familyMatchesCohort(family.identity.level, user?.academicLevel)) {
-    return { ok: false as const, reason: "COHORT_MISMATCH" };
+  if (!familyMatchesForum(family.academicLevel, user?.academicLevel)) {
+    return { ok: false as const, reason: "FORUM_MISMATCH" };
   }
 
   const activeMembership = await prisma.familyMembership.findFirst({
@@ -263,8 +263,8 @@ export async function reassignFamily(params: {
   const user = await prisma.user.findUnique({ where: { id: params.userId }, select: { campusId: true, academicLevel: true } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
   if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
-  if (!familyMatchesCohort(family.identity.level, user.academicLevel)) {
-    return { ok: false as const, reason: "COHORT_MISMATCH" };
+  if (!familyMatchesForum(family.academicLevel, user.academicLevel)) {
+    return { ok: false as const, reason: "FORUM_MISMATCH" };
   }
 
   const previous = await prisma.familyMembership.findMany({ where: { userId: params.userId, status: "ACTIVE" } });
@@ -325,7 +325,7 @@ export async function assignFamilyHead(params: {
   const user = await prisma.user.findUnique({ where: { id: params.userId } });
   if (!user) return { ok: false as const, reason: "NOT_FOUND" };
   if (user.campusId !== family.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
-  if (user.academicLevel !== family.identity.level) return { ok: false as const, reason: "COHORT_MISMATCH" };
+  if (user.academicLevel !== family.academicLevel) return { ok: false as const, reason: "FORUM_MISMATCH" };
 
   const current = await prisma.familyHeadTerm.findMany({ where: { familyId: params.familyId, endedAt: null } });
   const familyHeadRole = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
@@ -395,7 +395,7 @@ export async function assignFamilyHead(params: {
     userId: params.userId,
     familyId: params.familyId,
     campusId: family.campusId,
-    familyLevel: family.identity.level,
+    familyLevel: family.academicLevel,
     assignedById: actorUserId(params.actor),
   });
 
@@ -406,17 +406,17 @@ export async function assignFamilyHead(params: {
     action: "family.head.assign",
     entityType: "CampusFamily",
     entityId: params.familyId,
-    after: { userId: params.userId, fybCord: family.identity.level === "500" },
+    after: { userId: params.userId, fybCord: family.academicLevel === "500" },
     reason: params.reason,
   });
   await notify({
     userId: params.userId,
-    title: "Family Head appointment",
-    body: `You are now Family Head of ${family.identity.name}${family.identity.level === "500" ? " and FYB Cord" : ""}.`,
+    title: "Forum Head appointment",
+    body: `You are now Forum Head of ${family.identity.name}${family.academicLevel === "500" ? " and FYB Cord" : ""}.`,
     category: "MEMBERSHIP",
     email: true,
   });
-  return { ok: true as const, fybCord: family.identity.level === "500" };
+  return { ok: true as const, fybCord: family.academicLevel === "500" };
 }
 
 export async function assignUnitHead(params: {

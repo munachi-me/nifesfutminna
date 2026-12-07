@@ -7,10 +7,10 @@
 - Better Auth email/password with a 6-digit email verification code for new accounts; automatic general membership. Existing accounts are grandfathered at deployment. Password reset remains link-based.
 - Designations/tags are identification only; permissions come from scoped role assignments.
 - General campus administration only for President, Vice-President, General Secretary and AGS.
-- Unit Head and Family Head access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit/Family Head.
+- Unit Head and Forum Head access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit/Forum Head.
 - The public `/leadership` page reads live campus council records and publishes current executives' name, position, phone, email and portrait.
 - Brothers Cord and Sisters and Welfare Cord access is gender-restricted and enforced server-side.
-- FYB Cord is the 500L Family Head, a dual designation on one person.
+- FYB Cord is the 500L Forum Head, a dual designation on one person.
 - Sisters and Welfare Cord is one person with two designations.
 - Static QR per attendance session; no rotation.
 - Cloudinary storage; Gmail SMTP; no Resend or Google Drive.
@@ -20,7 +20,7 @@
 ## Open decisions requiring the project owner
 
 1. Final per-type upload limits (`MAX_IMAGE_MB=5`, `MAX_PDF_MB=25`, `MAX_DOC_MB=15` are defaults).
-2. Who advances family cohort levels each session, and when.
+2. Who advances forum levels each session, and when.
 3. Retention periods for attendance, audit and service records.
 4. Whether device binding or other attendance anti-sharing controls are required beyond the current event-bound token, active window, duplicate prevention and attempt logging.
 5. Whether DCG administration should be part of the first public release.

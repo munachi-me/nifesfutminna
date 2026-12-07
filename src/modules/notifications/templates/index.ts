@@ -60,13 +60,31 @@ export const emailTemplates = {
       [
         "Your NIFES FUTMinna account has been created.",
         "Enter the 6-digit verification code we sent to your email to open your member dashboard. If you did not see the code, check your spam or promotions folder, then request a new code from the verification page.",
-        "After verification you can apply to units, join your cohort family and register for programs.",
+        "After verification you can apply to units, join your forum family and register for programs.",
       ],
       {
         subject: "Welcome to NIFES FUTMinna — verify your email",
         preheader: "Your account is ready. Verify your email to open the member dashboard.",
         eyebrow: "Welcome",
         footerNote: "You received this email because an account was created with this address. If this was not you, contact the NIFES FUTMinna team.",
+      },
+    ),
+
+  verificationLink: (name: string, url: string, expiresMinutes = 60) =>
+    render(
+      `Verify your email, ${name}`,
+      [
+        "Welcome to NIFES FUTMinna. Confirm this email address to open your member dashboard.",
+        `This verification link expires in ${expiresMinutes} minutes and can only be used once.`,
+        "If the link has expired, request a new one from the verification page.",
+        "If you did not create a NIFES FUTMinna account, you can ignore this message.",
+      ],
+      {
+        subject: "Verify your NIFES FUTMinna email",
+        preheader: "Confirm your email address to open the member dashboard.",
+        eyebrow: "Email verification",
+        cta: { label: "Verify email", url },
+        footerNote: "For your security, this link is single-use and expires. NIFES FUTMinna will never ask you to share it.",
       },
     ),
 

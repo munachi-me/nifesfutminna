@@ -1,12 +1,12 @@
 # Bulk cleanup
 
-`/admin/system/data-cleanup` is a Super Administrator-only destructive tool. Use it when operational history has grown too large, when a test or launch cycle needs a clean slate, or when content must be cleared for a campus or time window.
+`/super-admin/system/data-cleanup` is a Super Administrator-only destructive tool. Use it when operational history has grown too large, when a test or launch cycle needs a clean slate, or when content must be cleared for a campus or time window.
 
 It is separate from normal archive, deactivate and single-record delete actions.
 
 ## Access
 
-The page and the server action both require `canPurge`: an active environment-backed Super Administrator session or an active `system:manage` assignment. Campus Presidents, Unit Heads and Family Heads cannot use bulk cleanup, even when they can manage records in their own scope.
+The page and the server action both require `canPurge`: an active environment-backed Super Administrator session or an active `system:manage` assignment. Campus Presidents, Unit Heads and Forum Heads cannot use bulk cleanup, even when they can manage records in their own scope.
 
 ## Filters
 

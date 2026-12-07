@@ -2,8 +2,7 @@ import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
-import { MemberProfileCard } from "@/components/MemberProfileCard";
-import { IconButton } from "@/components/ui/IconButton";
+import { PersonRow } from "@/components/PersonRow";
 import { applyToUnitAction, leaveUnitAction, withdrawUnitApplicationAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
@@ -13,12 +12,11 @@ function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
 export default async function UnitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ unit?: string; view?: string; applied?: string; left?: string; withdrawn?: string; error?: string }>;
+  searchParams: Promise<{ unit?: string; applied?: string; left?: string; withdrawn?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { unit: requestedUnitId, view, applied, left, withdrawn, error } = await searchParams;
-  const layout = view === "grid" ? "grid" : "list";
+  const { unit: requestedUnitId, applied, left, withdrawn, error } = await searchParams;
 
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
@@ -61,12 +59,6 @@ export default async function UnitsPage({
       })
     : [];
   const otherUnits = campusUnits.filter((unit) => !activeByUnit.has(unit.id));
-  const viewHref = (nextView: "list" | "grid") => {
-    const params = new URLSearchParams();
-    if (selectedMembership) params.set("unit", selectedMembership.unitId);
-    params.set("view", nextView);
-    return `/units?${params.toString()}`;
-  };
   const memberProfile = (membership: (typeof selectedMembers)[number]) => ({
     id: membership.user.id,
     name: membership.user.name,
@@ -102,7 +94,7 @@ export default async function UnitsPage({
                 return (
                   <Link
                     key={membership.id}
-                    href={`/units?unit=${membership.unitId}&view=${layout}`}
+                    href={`/units?unit=${membership.unitId}`}
                     role="tab"
                     aria-selected={active}
                     className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
@@ -123,28 +115,18 @@ export default async function UnitsPage({
               <Card
                 title={`${selectedUnit.name} members`}
                 description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedUnit.headDesignation}${selectedUnit.alias ? ` · ${selectedUnit.alias}` : ""}`}
-                action={
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-0.5 rounded-lg border border-[var(--app-border)] p-0.5" role="group" aria-label={`${selectedUnit.name} member view`}>
-                      <IconButton icon="list" label="List view" href={viewHref("list")} current={layout === "list"} className={layout === "list" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
-                      <IconButton icon="grid" label="Grid view" href={viewHref("grid")} current={layout === "grid"} className={layout === "grid" ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : ""} />
-                    </div>
-                    {selectedMembership.role !== "HEAD" ? (
-                      <form action={leaveUnitAction}>
-                        <input type="hidden" name="unitId" value={selectedUnit.id} />
-                        <button className="text-xs font-semibold text-red-600 hover:underline">Leave unit</button>
-                      </form>
-                    ) : null}
-                  </div>
-                }
+                action={selectedMembership.role !== "HEAD" ? (
+                  <form action={leaveUnitAction}>
+                    <input type="hidden" name="unitId" value={selectedUnit.id} />
+                    <button className="text-xs font-semibold text-red-600 hover:underline">Leave unit</button>
+                  </form>
+                ) : null}
               >
                 {selectedMembers.length === 0 ? (
                   <EmptyState message="No active members yet." />
-                ) : layout === "grid" ? (
-                  <div className="grid gap-2 sm:grid-cols-2">{selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="grid" />)}</div>
                 ) : (
-                  <div className="space-y-1.5">
-                    {selectedMembers.map((membership) => <MemberProfileCard key={membership.id} member={memberProfile(membership)} variant="compact" />)}
+                  <div className="overflow-hidden rounded-lg border border-[var(--app-border)]">
+                    {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} />)}
                   </div>
                 )}
               </Card>

@@ -19,9 +19,9 @@ Open `/admin/members`, choose a member, then open that member's administration p
 
 ## Super Administrator
 
-The Super Administrator is an environment credential, not a member account. Sign in at `/admin/super-login` with `SAU` and `SAP` from the deployment environment. Leave both unset to disable this login. The Super Administrator can review members, assign positions, manage roles and permissions, and read the audit log. The `SUPER_ADMIN` role cannot be granted to a member.
+The Super Administrator is an environment credential, not a member account. Sign in at `/super-admin/login` with `SAU` and `SAP` from the deployment environment. Leave both unset to disable this login. The Super Administrator can review members, assign positions, manage roles and permissions, and read the audit log. The `SUPER_ADMIN` role cannot be granted to a member.
 
-`/admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
+`/super-admin/system` is for trusted technical administration: roles and permissions, storage, backups, incidents, alerts and failed email deliveries. Super Administrator is not a substitute for campus leadership access.
 
 Records the Super Administrator creates (for example a DCG group, program, announcement or attendance session) are attributed to the system actor. Their creator/opener foreign key is null, and the audit log records `actorType: SYSTEM` with the `super_admin` label. Attendance corrections made by this identity display as "System administrator".
 
@@ -46,7 +46,7 @@ Open `/admin/units/[unitId]`. You can manage your unit's membership applications
 
 Use **Announcement executives** on the unit page to appoint an active unit member as a `UNIT_EXECUTIVE`. The appointment adds the unit tag and an announcement-only role: the person can create, update and delete that unit's announcements but receives no member, program, attendance or other unit administration. Remove the appointment from the same card; it also ends automatically when the member leaves or is removed from the unit.
 
-## Family Heads
+## Forum Heads
 
 Open `/admin/families/[familyId]`. You can manage your family's applications, member information, announcements, programs, attendance and reports. You cannot access another family.
 
@@ -62,11 +62,15 @@ Open a session for a program, display the one static QR code, and close the sess
 
 Open **Attendance → Follow-up** to see active members who did not check in for a selected session. The list ranks members by consecutive absences across the last six sessions of the same program. Use it for pastoral follow-up, not discipline. An excused record counts as attendance for the streak calculation.
 
-## Cohort promotion
+## Forum promotion
 
-Campus administrators with both `members:manage` and `families:reassign` can open **Cohort promotion**. Choose a campus, current level and target level. The preview shows every active member who would move, their current family and the target family. Family Heads with active terms are skipped so their family is not orphaned.
+Campus administrators with both `members:manage` and `families:reassign` can open **Forum promotion** at `/admin/forums`. Choose a campus, current level and target level, then optionally select one forum or preview all forums at that level.
 
-Applying the promotion requires a reason and the exact phrase `PROMOTE COHORT`. The action updates each member's academic level, marks the old family membership `LEFT` and creates or reactivates the target family membership. Historical family membership rows are retained. The whole change is audited as `cohort.promote`.
+The preview shows each affected forum, its current level, its resulting level and its members. Forum Heads are not skipped: they advance with their forum, so a 500L Forum Head remains the Forum Head and automatically holds the FYB Cord designation.
+
+Applying the promotion requires a reason and the exact phrase `PROMOTE FORUM`. The action updates the forum's `academicLevel` and each active member's academic level in one transaction. It does not rename, merge or duplicate a forum, and it does not create a new family membership. Forum identity, forum ID, Forum Head terms and membership history are preserved.
+
+Each campus advances independently because the academic level belongs to the campus forum record, not the shared family identity. When a campus has no 100L forum left after promotion, the system creates the incoming 100L **Freshers** forum. The whole change is audited as `forum.promote`.
 
 ## Training records and certificates
 
@@ -106,13 +110,13 @@ Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF e
 
 ## Permanent deletion
 
-Only the Super Administrator sees permanent delete controls for DCG cells, units, campus families, programs and individual member accounts. Announcements are the one scoped exception: a Unit Head, Family Head or announcement executive can delete an announcement belonging to their own unit/family, while campus-wide, cross-campus and DCG announcements remain Super Administrator-only. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Deletion is irreversible; audit history is preserved.
+Only the Super Administrator sees permanent delete controls for DCG cells, units, campus families, programs and individual member accounts. Announcements are the one scoped exception: a Unit Head, Forum Head or announcement executive can delete an announcement belonging to their own unit/family, while campus-wide, cross-campus and DCG announcements remain Super Administrator-only. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Deletion is irreversible; audit history is preserved.
 
 For bulk deletion, open **System → Bulk cleanup**. Filter by campus and creation date/time, preview matching counts, select data sets, enter a reason and type `DELETE SELECTED DATA`. This can clear users, sessions, audit logs, DCG groups, announcements, programs, in-app notifications, sent-email records and stored files. The audit log, email history and notification history pages also have focused clear buttons for their own records. Storage cleanup is queued through Cloudinary deletion jobs. See `docs/BULK_CLEANUP.md`.
 
 ## System administration
 
-`/admin/system` is reserved for the Super Administrator. It covers role and access review, files, email delivery, notifications, cleanup and health, deleted accounts, reports, alerts and maintenance. Campus administrators do not receive system administration through a Main House position.
+`/super-admin/system` is reserved for the Super Administrator. It covers role and access review, files, email delivery, notifications, cleanup and health, deleted accounts, reports, alerts and maintenance. Campus administrators do not receive system administration through a Main House position.
 
 ## Council and tags
 

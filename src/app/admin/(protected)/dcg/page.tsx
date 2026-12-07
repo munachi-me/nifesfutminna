@@ -2,7 +2,7 @@ import { getAdminActor } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
-import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { can } from "@/lib/rbac/authorize";
 import { createDcgGroupAction, deleteDcgGroupAction, updateDcgGroupAction } from "@/app/admin/actions";
 
@@ -61,55 +61,42 @@ export default async function AdminDcg({
 
       <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
         {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
-          <ul className="space-y-3">
-            {groups.map((group) => (
-              <li key={group.id} className="rounded-xl border border-[var(--app-border)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[var(--app-text)]">{group.name}</p>
-                      <StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} />
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--app-text-muted)]">{group.location ?? "Location not set"} · {group._count.memberships} members</p>
-                  </div>
-                </div>
-                <details className="mt-3 border-t border-[var(--app-border)] pt-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-[var(--app-link)]">Edit cell</summary>
-                  <form action={updateDcgGroupAction} className="mt-3 flex flex-wrap items-end gap-3">
-                    <input type="hidden" name="groupId" value={group.id} />
-                    <label className="field-label min-w-56 flex-1">
-                      Name
-                      <input name="name" required defaultValue={group.name} className="field" />
-                    </label>
-                    <label className="field-label min-w-56 flex-1">
-                      Location
-                      <input name="location" defaultValue={group.location ?? ""} className="field" />
-                    </label>
-                    <label className="flex items-center gap-2 pb-2 text-sm text-[var(--app-text-secondary)]">
-                      <input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active
-                    </label>
-                    <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
-                  </form>
-                </details>
-                {canDelete ? (
-                  <form action={deleteDcgGroupAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
-                    <input type="hidden" name="groupId" value={group.id} />
-                    <label className="field-label min-w-48 flex-1 text-xs">
-                      Deletion reason
-                      <input name="reason" required className="field mt-1 text-xs" />
-                    </label>
-                    <ConfirmSubmit
-                      label="Delete cell"
-                      confirmLabel="Delete permanently"
-                      title="Delete this DCG cell permanently?"
-                      description={`“${group.name}” and its ${group._count.memberships} membership record(s) will be removed. This cannot be undone.`}
-                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                    />
-                  </form>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="app-table min-w-[780px]">
+              <thead><tr><th>Cell</th><th>Location</th><th>Members</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+              <tbody>
+                {groups.map((group) => (
+                  <tr key={group.id}>
+                    <td className="font-semibold text-[var(--app-text)]">{group.name}</td>
+                    <td>{group.location ?? "Location not set"}</td>
+                    <td>{group._count.memberships}</td>
+                    <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
+                    <td className="text-right">
+                      <RowActionMenu label={`Actions for ${group.name}`}>
+                        <details>
+                          <summary className="app-menu-item cursor-pointer list-none">Edit cell</summary>
+                          <form action={updateDcgGroupAction} className="space-y-2 p-2">
+                            <input type="hidden" name="groupId" value={group.id} />
+                            <input name="name" required defaultValue={group.name} className="field text-xs" />
+                            <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
+                            <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active</label>
+                            <button className="btn-primary w-full px-2 py-1.5 text-xs">Save changes</button>
+                          </form>
+                        </details>
+                        {canDelete ? (
+                          <form action={deleteDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
+                            <input type="hidden" name="groupId" value={group.id} />
+                            <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
+                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">Delete permanently</button>
+                          </form>
+                        ) : null}
+                      </RowActionMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

@@ -563,20 +563,20 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
               ],
             },
         include: { campus: true, identity: true, _count: { select: { memberships: true } } },
-        orderBy: [{ campus: { name: "asc" } }, { identity: { level: "asc" } }],
+        orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }],
       });
       return {
         title: "Families report",
         columns: ["Family", "Level", "Campus", "Active", "Members"],
         rows: families.map((family) => [
           family.identity.name,
-          `${family.identity.level}L`,
+          `${family.academicLevel}L`,
           family.campus.name,
           family.isActive ? "Yes" : "No",
           family._count.memberships,
         ]),
         summary: [
-          `${new Set(families.map((family) => family.familyIdentityId)).size} family cohort(s) across ${new Set(families.map((family) => family.campusId)).size} campus(es).`,
+          `${new Set(families.map((family) => family.familyIdentityId)).size} family forum(s) across ${new Set(families.map((family) => family.campusId)).size} campus(es).`,
         ],
       };
     }

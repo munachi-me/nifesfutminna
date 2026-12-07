@@ -49,13 +49,13 @@ export default async function SystemOverviewPage() {
         eyebrow="System administration"
         title="System overview"
         description="System-wide health, access, operations and governance. This workspace is separate from campus leadership and uses the environment-authenticated Super Administrator identity."
-        actions={<Link href="/admin/system/settings" className="btn-secondary">System settings</Link>}
+        actions={<Link href="/super-admin/system/settings" className="btn-secondary">System settings</Link>}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Active members" value={activeMembers} hint="Accounts with active membership" />
         <Stat label="Active assignments" value={activeAssignments} hint="Live administrative roles" />
-        <Stat label="Pending applications" value={pendingApplications} hint="Unit and family requests" />
+        <Stat label="Pending applications" value={pendingApplications} hint="Unit and forum requests" />
         <Stat label="Pending deletions" value={pendingDeletion} hint="Awaiting review" />
         <Stat label="Cleanup failures" value={failedCleanup} hint="Cloudinary deletions requiring retry" />
         <Stat label="Anonymised accounts" value={anonymisedAccounts} hint="Retained only for historical references" />
@@ -66,11 +66,11 @@ export default async function SystemOverviewPage() {
           <Card title="Campus breakdown" description="Members, units and families across the fellowship.">
             <div className="grid gap-3 sm:grid-cols-2">
               {campuses.map((campus) => (
-                <Link key={campus.id} href={`/admin/campus/${campus.key.toLowerCase()}`} className="rounded-xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+                <Link key={campus.id} href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="rounded-xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
-                      <p className="mt-1 text-xs text-[var(--app-text-muted)]">{campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} families</p>
+                      <p className="mt-1 text-xs text-[var(--app-text-muted)]">{campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums</p>
                     </div>
                     <span className="text-[var(--app-text-subtle)]" aria-hidden>→</span>
                   </div>
@@ -102,10 +102,10 @@ export default async function SystemOverviewPage() {
                 <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Unresolved alerts</dt><dd className="font-semibold text-[var(--app-text)]">{alerts.length}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/admin/system/storage" className="btn-secondary">Storage</Link>
-                <Link href="/admin/system/email" className="btn-secondary">Email</Link>
-                <Link href="/admin/system/cleanup" className="btn-secondary">Cleanup</Link>
-                <Link href="/admin/system/alerts" className="btn-secondary">Alerts</Link>
+                <Link href="/super-admin/system/storage" className="btn-secondary">Storage</Link>
+                <Link href="/super-admin/system/email" className="btn-secondary">Email</Link>
+                <Link href="/super-admin/system/cleanup" className="btn-secondary">Cleanup</Link>
+                <Link href="/super-admin/system/alerts" className="btn-secondary">Alerts</Link>
               </div>
             </Card>
           </div>
@@ -131,15 +131,15 @@ export default async function SystemOverviewPage() {
           <Card title="Administrative workspace">
             <div className="grid gap-2">
               {([
-                ["Role assignments", "/admin/system/roles", "Grant and revoke scoped roles"],
-                ["Access review", "/admin/system/access", "Review active assignments"],
-                ["Storage", "/admin/system/storage", "Usage and recent files"],
-                ["Email delivery", "/admin/system/email", "Provider and delivery records"],
-                ["Cleanup & health", "/admin/system/cleanup", "Deletion jobs and reconciliation"],
-                ["Reports & exports", "/admin/reports", "Scoped CSV, Excel and PDF reports"],
+                ["Role assignments", "/super-admin/system/roles", "Grant and revoke scoped roles"],
+                ["Access review", "/super-admin/system/access", "Review active assignments"],
+                ["Storage", "/super-admin/system/storage", "Usage and recent files"],
+                ["Email delivery", "/super-admin/system/email", "Provider and delivery records"],
+                ["Cleanup & health", "/super-admin/system/cleanup", "Deletion jobs and reconciliation"],
+                ["Reports & exports", "/super-admin/reports", "Scoped CSV, Excel and PDF reports"],
                 ["Deleted accounts", "/admin/deleted-accounts", "Anonymised historical records"],
-                ["Maintenance", "/admin/system/maintenance", "Snapshots and scheduled tasks"],
-                ["Bulk cleanup", "/admin/system/data-cleanup", "Clear operational data by campus and date"],
+                ["Maintenance", "/super-admin/system/maintenance", "Snapshots and scheduled tasks"],
+                ["Bulk cleanup", "/super-admin/system/data-cleanup", "Clear operational data by campus and date"],
               ] as const).map(([label, href, hint]) => (
                 <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>
@@ -149,7 +149,7 @@ export default async function SystemOverviewPage() {
             </div>
           </Card>
 
-          <Card title="Unresolved alerts" description="Security and anomaly signals." action={<Link href="/admin/system/alerts" className="text-xs font-semibold text-[var(--app-link)] hover:underline">View all</Link>}>
+          <Card title="Unresolved alerts" description="Security and anomaly signals." action={<Link href="/super-admin/system/alerts" className="text-xs font-semibold text-[var(--app-link)] hover:underline">View all</Link>}>
             {alerts.length === 0 ? <EmptyState message="No unresolved alerts." /> : (
               <ul className="space-y-3">
                 {alerts.map((alert) => (

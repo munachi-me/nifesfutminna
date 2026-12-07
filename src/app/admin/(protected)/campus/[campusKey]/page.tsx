@@ -52,7 +52,7 @@ export default async function CampusAdmin({
         headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
         _count: { select: { memberships: true, applications: true } },
       },
-      orderBy: { identity: { level: "asc" } },
+      orderBy: { academicLevel: "asc" },
     }),
     prisma.user.findMany({
       where: { campusId: campus.id, status: { in: ["ACTIVE", "GRADUATED"] } },
@@ -132,7 +132,7 @@ export default async function CampusAdmin({
           {council.length === 0 ? <EmptyState message="No council positions configured." /> : null}
         </div>
         <p className="mt-3 text-xs text-slate-400">
-          Unit Heads also sit on the council; they are assigned on each unit page. The 500L Family Head holds the FYB Cord designation on the family page.
+          Unit Heads also sit on the council; they are assigned on each unit page. The 500L Forum Head holds the FYB Cord designation on the forum page.
         </p>
       </Card>
 
@@ -162,27 +162,27 @@ export default async function CampusAdmin({
           </ul>
         </Card>
 
-        <Card title="Families">
+        <Card title="Forums">
           <ul className="divide-y divide-slate-100 text-sm">
             {families.map((family) => (
               <li key={family.id} className="py-2">
                 <div className="flex flex-wrap justify-between gap-2">
                   <a className="text-[var(--app-link)] hover:underline" href={`/admin/families/${family.id}`}>
-                    {family.identity.name} ({family.identity.level}L)
+                    {family.identity.name} ({family.academicLevel}L)
                   </a>
                   <span className="text-xs text-slate-500">{family._count.memberships} members · {family._count.applications} applications</span>
                 </div>
                 <p className="text-xs text-slate-500">
                   Head: {family.headTerms[0]?.user.name ?? "Vacant"}
-                  {family.identity.level === "500" && family.headTerms[0] ? " · FYB Cord" : ""}
+                  {family.academicLevel === "500" && family.headTerms[0] ? " · FYB Cord" : ""}
                 </p>
                 {canManageFamilies ? (
                   <form action={assignFamilyHeadAction} className="mt-1 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="familyId" value={family.id} />
                     <input type="hidden" name="returnTo" value={`/admin/campus/${campus.key.toLowerCase()}`} />
                     <select name="userId" required className="rounded-md border border-slate-300 p-1 text-xs">
-                      <option value="">Set Family Head</option>
-                      {members.filter((member) => member.academicLevel === family.identity.level).map((member) => (
+                      <option value="">Set Forum Head</option>
+                      {members.filter((member) => member.academicLevel === family.academicLevel).map((member) => (
                         <option key={member.id} value={member.id}>{member.name}</option>
                       ))}
                     </select>

@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
-import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { CAMPUS_PHOTOS } from "@/content/media";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
 import { getPublicCouncil } from "@/modules/leadership/public-council.service";
-import { MemberProfileCard } from "@/components/MemberProfileCard";
+import { CampusLeadershipTabs } from "@/components/public/CampusLeadershipTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -16,75 +15,31 @@ export const metadata = pageMetadata({
   path: "/leadership",
 });
 
-export default async function LeadershipPage() {
+export default async function LeadershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ campus?: string }>;
+}) {
+  const { campus } = await searchParams;
   const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
   const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
-  const councils = await getPublicCouncil(ordered.map((campus) => campus.id));
+  const councils = await getPublicCouncil(ordered.map((item) => item.id));
+  const defaultCampus = ordered.some((item) => item.key.toLowerCase() === campus?.toLowerCase()) ? campus!.toUpperCase() : "GK";
 
   return (
     <>
       <PageHero
         eyebrow="Leadership"
         title="The people serving."
-        intro="The current Main House Executive Councils for the GK and Bosso campuses, including Unit Heads and the FYB Cord. This page reads live from the database, so leadership changes appear here immediately."
+        intro="The current Main House Executive Council for each campus, including Unit Heads and the FYB Cord. Choose a campus to see its leadership. This page reads live from the database."
         imageSrc={CAMPUS_PHOTOS.GK.src}
         imageAlt={CAMPUS_PHOTOS.GK.alt}
         imagePosition="center 35%"
       />
 
-      <section className="border-b border-[#111016]/15 bg-[#faf7f0]">
-        <Container className="flex flex-wrap items-center gap-3 py-5 text-sm">
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#6c6570]">Jump to</span>
-          {ordered.map((campus) => (
-            <a
-              key={campus.id}
-              href={`#${campus.key.toLowerCase()}`}
-              className="rounded-full border border-[#111016]/20 px-3 py-1.5 font-semibold text-[#111016] transition hover:border-[#c2186f] hover:text-[#c2186f]"
-            >
-              {campus.key} campus
-            </a>
-          ))}
-        </Container>
-      </section>
-
-      <div className="py-16 sm:py-20">
-        <Container className="space-y-20">
-          {councils.map((council) => (
-            <section key={council.campus.id} id={council.campus.key.toLowerCase()} className="scroll-mt-24">
-              <div className="flex flex-col gap-4 border-b border-[#111016]/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="eyebrow">{council.campus.key} campus</p>
-                  <h2 className="display-tight mt-3 text-4xl text-[#111016] sm:text-5xl">{council.campus.name}</h2>
-                </div>
-                <Link href={`/campuses/${council.campus.key.toLowerCase()}`} className="text-sm font-bold text-[#c2186f] hover:underline">
-                  Explore {council.campus.key === "GK" ? "GK" : council.campus.name} campus →
-                </Link>
-              </div>
-
-              {council.members.length === 0 ? (
-                <EmptyState compact title="Council details will be shared soon." message="Current leadership records are being updated." />
-              ) : (
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {council.members.map((member) => (
-                    <MemberProfileCard
-                      key={member.userId}
-                      variant="leadership"
-                      member={{
-                        id: member.userId,
-                        name: member.name,
-                        photoUrl: member.photoUrl,
-                        roles: member.positions,
-                        department: member.department,
-                        academicLevel: member.academicLevel,
-                        phone: member.phone,
-                        email: member.email,
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          ))}
+      <div className="py-12 sm:py-16">
+        <Container className="max-w-4xl">
+          <CampusLeadershipTabs councils={councils} defaultCampus={defaultCampus} />
         </Container>
       </div>
 

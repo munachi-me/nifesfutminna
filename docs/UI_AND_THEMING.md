@@ -38,8 +38,10 @@ The member inbox at `/notifications` uses compact rows to keep long histories sc
 - At `lg` and above, the sidebar is fixed and can collapse to icon width. The state is stored in `localStorage` under `nifes-sidebar-collapsed`.
 - Below `lg`, the sidebar becomes an off-canvas drawer opened from the top bar.
 - Member dashboards use a two-column layout on large screens and a single column on mobile.
-- Member and admin directories provide responsive list/card presentations where appropriate; tables retain horizontal scrolling when a table is the clearest representation.
-- Member unit and family pages support members with multiple affiliations through a tab switcher.
+- Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance render one record per row in a compact table with row action menus. Grid views and profile-card grids were removed.
+- The member-facing My Unit and My Forum pages list every active member and use tabs when a member has multiple affiliations.
+- Notification cards use compact rows rather than full-size cards, so a long notification history stays scannable.
+- Tables retain horizontal scrolling where a card layout is not appropriate.
 
 ## Accessibility
 

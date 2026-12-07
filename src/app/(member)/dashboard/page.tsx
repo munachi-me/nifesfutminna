@@ -88,7 +88,7 @@ export default async function Dashboard({
 
   const pendingApplications = [
     ...user.unitApplications.map((application) => ({ id: application.id, name: application.unit.name, type: "Unit", createdAt: application.createdAt })),
-    ...user.familyApplications.map((application) => ({ id: application.id, name: `${application.family.identity.name} family`, type: "Family", createdAt: application.createdAt })),
+    ...user.familyApplications.map((application) => ({ id: application.id, name: `${application.family.identity.name} forum`, type: "Forum", createdAt: application.createdAt })),
   ];
   const profileFields = [user.name, user.phone, user.gender, user.department, user.academicLevel, user.location];
   const profileComplete = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
@@ -121,7 +121,7 @@ export default async function Dashboard({
             <div className="app-panel-header">
               <div>
                 <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
-                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Campus, unit, family and DCG events in your feed.</p>
+                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Campus, unit, forum and DCG events in your feed.</p>
               </div>
               <Link href="/dashboard/programs" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
@@ -216,8 +216,8 @@ export default async function Dashboard({
                 <dd className="text-right font-medium text-[var(--app-text)]">{user.campus?.name ?? "Not selected"}</dd>
               </div>
               <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                <dt className="text-[var(--app-text-muted)]">Family</dt>
-                <dd className="text-right font-medium text-[var(--app-text)]">{family ? `${family.identity.name} · ${family.identity.level}L` : "Not assigned"}</dd>
+                <dt className="text-[var(--app-text-muted)]">Forum</dt>
+                <dd className="text-right font-medium text-[var(--app-text)]">{family ? `${family.identity.name} · ${family.academicLevel}L` : "Not assigned"}</dd>
               </div>
               <div className="flex items-start justify-between gap-3 px-4 py-2.5">
                 <dt className="text-[var(--app-text-muted)]">Units</dt>
