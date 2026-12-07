@@ -12,7 +12,8 @@ const SOFT_BG = "#f7f2e8";
 const BORDER = "#e5ded2";
 const MUTED = "#6c6570";
 const BODY_TEXT = "#3d3942";
-const PRODUCTION_URL = `https://${SITE.domain}`;
+const OFFICIAL_WEBSITE_URL = `https://${SITE.domain}`;
+const DEPLOYED_APP_URL = "https://nifesfutminna.vercel.app";
 
 function isLocalHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
@@ -22,12 +23,12 @@ function isLocalHost(hostname: string): boolean {
 /** Production-safe base URL for every link placed in an email. */
 export function emailAppUrl(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL ?? process.env.BETTER_AUTH_URL;
-  if (!configured) return PRODUCTION_URL;
+  if (!configured) return DEPLOYED_APP_URL;
   try {
     const url = new URL(configured);
-    return isLocalHost(url.hostname) ? PRODUCTION_URL : url.origin;
+    return isLocalHost(url.hostname) ? DEPLOYED_APP_URL : url.origin;
   } catch {
-    return PRODUCTION_URL;
+    return DEPLOYED_APP_URL;
   }
 }
 
@@ -153,7 +154,7 @@ export function renderEmailLayout(input: {
           <tr>
             <td class="email-pad" bgcolor="${SOFT_BG}" style="padding:18px 28px 22px;background:${SOFT_BG};border-top:1px solid ${BORDER}">
               <p style="margin:0 0 10px;font-family:${FONT_STACK};font-size:12px;line-height:1.65;color:${MUTED}">${escapeHtml(footerNote)}</p>
-              <p style="margin:0 0 4px;font-family:${FONT_STACK};font-size:12px;line-height:1.8;color:${MUTED}">${footerLink("nifesfutminna.com.ng", PRODUCTION_URL)} <span style="color:${BORDER}">·</span> ${footerLink(SITE.email, `mailto:${SITE.email}`)}</p>
+              <p style="margin:0 0 4px;font-family:${FONT_STACK};font-size:12px;line-height:1.8;color:${MUTED}">${footerLink("nifesfutminna.com.ng", OFFICIAL_WEBSITE_URL)} <span style="color:${BORDER}">·</span> ${footerLink(SITE.email, `mailto:${SITE.email}`)}</p>
               <p style="margin:0 0 8px;font-family:${FONT_STACK};font-size:12px;line-height:1.8;color:${MUTED}">${socials}</p>
               <p style="margin:0 0 4px;font-family:${FONT_STACK};font-size:12px;line-height:1.65;color:${MUTED}">${escapeHtml(SITE.legalName)}</p>
               <p style="margin:0;font-family:${FONT_STACK};font-size:12px;line-height:1.65;color:${MUTED}">Gidan Kwano and Bosso campuses</p>

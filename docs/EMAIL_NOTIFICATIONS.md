@@ -42,7 +42,7 @@ src/modules/notifications/
 - Gmail sending limits and deliverability limitations apply. High-volume announcements should be batched or deferred.
 - Every email uses the shared template system in `src/modules/notifications/templates/`. The layout is table-based, inline-styled and includes an Outlook fallback, a mobile media query, plain-text output, NIFES branding, contact details and official social links.
 - Verification emails contain a single-use code and no verification link. Password reset remains link-based.
-- Links in emails are normalised to the production domain. Localhost, `127.0.0.1` and `.local` hosts are replaced with `https://nifesfutminna.com.ng` by `emailUrl()` and `emailAppUrl()`.
+- Links in emails are normalised to the production domain. Localhost, `127.0.0.1` and `.local` hosts are replaced with `https://nifesfutminna.vercel.app` by `emailUrl()` and `emailAppUrl()`. The official chapter website link in the footer remains `https://nifesfutminna.com.ng`.
 - Notification calls-to-action use `emailLandingUrl()`, which strips internal record IDs and sends members to `/dashboard`, `/admin` or `/super-admin`.
 - Email HTML is kept below the 100 KB `MAX_EMAIL_HTML_BYTES` guard to avoid Gmail clipping. `tests/unit/email-templates.test.ts` checks the limit, escaping, long names, special characters, missing content, safe links and every notification category.
 

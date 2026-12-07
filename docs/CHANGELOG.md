@@ -3,7 +3,7 @@
 ## 0.5.0 — 2026-12-07 (email design system, code-only verification and action menu)
 
 - Rebuilt every outgoing email on one table-based, inline-styled template system with NIFES branding, responsive mobile rules, Outlook fallback, plain-text output, contact details and official social links.
-- Added `emailAppUrl()`, `emailUrl()` and `emailLandingUrl()` so every email link uses the production domain, never localhost, and notification calls-to-action do not expose internal record IDs.
+- Added `emailAppUrl()`, `emailUrl()` and `emailLandingUrl()` so every email link uses the deployed production app, never localhost, and notification calls-to-action do not expose internal record IDs. Localhost links are rewritten to `https://nifesfutminna.vercel.app`; the footer keeps the official `nifesfutminna.com.ng` website.
 - Routed membership, appointment, program, announcement, service, account-deletion, security and administrative notifications through the shared template system.
 - Email verification is code-only. Verification emails contain a single-use 6-digit OTP and no links; `/verify-email/confirm` and `/verify-email/success` were removed. OTP expiry, resend limits, rate limiting and single-use validation are unchanged.
 - Refined the floating row action menu with anchored absolute positioning, viewport-edge handling, transitions, keyboard navigation and clearer destructive states.
