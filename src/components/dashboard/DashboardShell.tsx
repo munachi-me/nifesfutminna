@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { adminLogoutAction } from "@/app/admin/login/actions";
 import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminContextAction } from "@/app/workspace-actions";
@@ -93,6 +93,9 @@ export function DashboardShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -101,14 +104,40 @@ export function DashboardShell({
   useEffect(() => {
     if (!mobileOpen) return;
     const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
-    };
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !sidebarRef.current) return;
+
+      const focusable = Array.from(
+        sidebarRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (!first || !last) {
+        event.preventDefault();
+        closeButtonRef.current?.focus();
+      } else if (event.shiftKey && (document.activeElement === first || !sidebarRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebarRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [mobileOpen]);
 
@@ -144,6 +173,11 @@ export function DashboardShell({
   const hasWorkspaceSwitch = workspaceMode === "admin" || adminOptions.length > 0;
   const workspaceIcon = workspaceMode === "admin" ? "shield" : "workspace";
 
+  function closeMobileNavigation() {
+    setMobileOpen(false);
+    menuButtonRef.current?.focus();
+  }
+
   return (
     <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
       <a href="#app-main" className="app-skip-link">
@@ -155,19 +189,22 @@ export function DashboardShell({
           type="button"
           className="fixed inset-0 z-40 bg-black/55 lg:hidden"
           aria-label="Close navigation"
-          onClick={() => setMobileOpen(false)}
+          onClick={closeMobileNavigation}
         />
       ) : null}
 
       <aside
         id="app-navigation"
+        ref={sidebarRef}
         aria-label={`${areaLabel} menu`}
         className={`app-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r transition-[transform,width] duration-200 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "lg:w-16" : "lg:w-64"}`}
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? true : undefined}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--app-sidebar-border)] px-3">
-          <Link href={homeHref} className="flex min-w-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
+          <Link href={homeHref} className="flex min-w-0 items-center gap-2.5" onClick={closeMobileNavigation}>
             <span className="app-logo grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md">
               <Image src="/nifes-logo.png" alt="" width={30} height={30} />
             </span>
@@ -179,9 +216,10 @@ export function DashboardShell({
             </span>
           </Link>
           <button
+            ref={closeButtonRef}
             type="button"
             className="app-icon-button lg:hidden"
-            onClick={() => setMobileOpen(false)}
+            onClick={closeMobileNavigation}
             aria-label="Close navigation"
           >
             <Icon name="close" />
@@ -211,7 +249,7 @@ export function DashboardShell({
                     </span>
                   ) : workspace.showMemberPortal ? (
                     <form action={returnToMemberWorkspaceAction}>
-                      <button type="submit" className="app-menu-item w-full text-left">
+                      <button type="submit" onClick={closeMobileNavigation} className="app-menu-item w-full text-left">
                         <Icon name="workspace" className="h-4 w-4" /> Member portal
                       </button>
                     </form>
@@ -221,7 +259,7 @@ export function DashboardShell({
                     return (
                       <form key={option.assignmentId} action={workspaceMode === "admin" ? switchAdminContextAction : enterAdminWorkspaceAction}>
                         <input type="hidden" name="assignmentId" value={option.assignmentId} />
-                        <button type="submit" className={`app-menu-item w-full text-left ${active ? "bg-[var(--app-surface-muted)]" : ""}`}>
+                        <button type="submit" onClick={closeMobileNavigation} className={`app-menu-item w-full text-left ${active ? "bg-[var(--app-surface-muted)]" : ""}`}>
                           <Icon name="shield" className="h-4 w-4 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">{option.label}</span>
                           {active ? <Icon name="check" className="h-3.5 w-3.5 shrink-0" /> : null}
@@ -270,6 +308,7 @@ export function DashboardShell({
                       className={`app-nav-link group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium transition ${
                         active ? "app-nav-link-active" : ""
                       } ${collapsed ? "lg:justify-center lg:px-2" : ""}`}
+                      onClick={closeMobileNavigation}
                     >
                       <Icon name={item.icon} className="h-4 w-4 shrink-0" />
                       <span className={`min-w-0 flex-1 truncate ${collapsed ? "lg:hidden" : ""}`}>{item.label}</span>
@@ -310,15 +349,15 @@ export function DashboardShell({
               </div>
               {showProfileLinks ? (
                 <>
-                  <Link href="/profile" className="app-menu-item" onClick={() => setMobileOpen(false)}>
+                  <Link href="/profile" className="app-menu-item" onClick={closeMobileNavigation}>
                     <Icon name="user" className="h-4 w-4" /> My profile
                   </Link>
-                  <Link href="/settings" className="app-menu-item" onClick={() => setMobileOpen(false)}>
+                  <Link href="/settings" className="app-menu-item" onClick={closeMobileNavigation}>
                     <Icon name="settings" className="h-4 w-4" /> Account settings
                   </Link>
                 </>
               ) : (
-                <Link href={isSuperAdmin ? "/super-admin" : "/admin/system"} className="app-menu-item" onClick={() => setMobileOpen(false)}>
+                <Link href={isSuperAdmin ? "/super-admin" : "/admin/system"} className="app-menu-item" onClick={closeMobileNavigation}>
                   <Icon name="settings" className="h-4 w-4" /> System tools
                 </Link>
               )}
@@ -338,6 +377,7 @@ export function DashboardShell({
             <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-6">
               <button
                 type="button"
+                ref={menuButtonRef}
                 onClick={() => setMobileOpen(true)}
                 className="app-icon-button lg:hidden"
                 aria-label="Open navigation"
@@ -391,6 +431,7 @@ export function DashboardShell({
             <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-7">
               <button
                 type="button"
+                ref={menuButtonRef}
                 onClick={() => setMobileOpen(true)}
                 className="app-icon-button lg:hidden"
                 aria-label="Open navigation"

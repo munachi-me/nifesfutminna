@@ -26,13 +26,14 @@ export default async function NotificationsPage({
   const { filter } = await searchParams;
   const unreadOnly = filter === "unread";
 
-  const [notifications, unreadCount] = await Promise.all([
+  const [notifications, unreadCount, totalCount] = await Promise.all([
     prisma.notification.findMany({
       where: { userId: actor.id, ...(unreadOnly ? { readAt: null } : {}) },
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
+    prisma.notification.count({ where: { userId: actor.id } }),
   ]);
 
   return (
@@ -58,17 +59,19 @@ export default async function NotificationsPage({
               aria-current={!unreadOnly ? "page" : undefined}
               className={`rounded-md px-2.5 py-1 text-xs font-medium ${!unreadOnly ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
             >
-              All
+              All ({totalCount})
             </Link>
             <Link
               href="/notifications?filter=unread"
               aria-current={unreadOnly ? "page" : undefined}
               className={`rounded-md px-2.5 py-1 text-xs font-medium ${unreadOnly ? "bg-[var(--app-surface-strong)] text-[var(--app-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
             >
-              Unread {unreadCount ? `(${unreadCount})` : ""}
+              Unread ({unreadCount})
             </Link>
           </div>
-          <span className="text-[10px] text-[var(--app-text-subtle)]">{notifications.length} shown</span>
+          <span className="text-[10px] text-[var(--app-text-subtle)]">
+            Showing {notifications.length} of {unreadOnly ? unreadCount : totalCount}
+          </span>
         </div>
 
         {notifications.length === 0 ? (
@@ -80,10 +83,17 @@ export default async function NotificationsPage({
                 <div className="flex gap-3 px-4 py-3 transition-colors hover:bg-[var(--app-surface-muted)]">
                   <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${notification.readAt ? "bg-transparent" : "bg-[var(--app-brand-solid)]"}`} aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <p className={`text-[13px] leading-5 ${notification.readAt ? "font-medium text-[var(--app-text-secondary)]" : "font-semibold text-[var(--app-text)]"}`}>
-                        {notification.title}
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <p className={`text-[13px] leading-5 ${notification.readAt ? "font-medium text-[var(--app-text-secondary)]" : "font-semibold text-[var(--app-text)]"}`}>
+                          {notification.title}
+                        </p>
+                        {!notification.readAt ? (
+                          <span className="rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
+                            Unread
+                          </span>
+                        ) : null}
+                      </div>
                       <time
                         dateTime={notification.createdAt.toISOString()}
                         title={notification.createdAt.toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
