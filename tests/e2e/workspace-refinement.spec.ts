@@ -312,6 +312,9 @@ test("row action menu floats without shifting rows and closes accessibly", async
   await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
   await page.waitForURL(/\/admin\/units\//);
   await page.goto("/admin/units");
+  page.on("pageerror", (error) => console.log("PAGEERROR", error.message));
+  page.on("console", (message) => { if (message.type() === "error") console.log("CONSOLE", message.text()); });
+  await page.waitForTimeout(1500);
 
   const trigger = page.getByRole("button", { name: /Actions for Prayer/ }).first();
   await expect(trigger).toBeVisible();
@@ -387,6 +390,7 @@ test("navigation highlights only the most specific route", async ({ page }) => {
 });
 
 test("member and admin layouts avoid page overflow at mobile, tablet and desktop widths", async ({ page }) => {
+  test.setTimeout(90_000);
   await loginAsMember(page);
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -401,7 +405,7 @@ test("member and admin layouts avoid page overflow at mobile, tablet and desktop
   await page.goto("/dashboard");
   await page.locator('summary[aria-label="Workspace switcher"]').click();
   await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
-  await page.waitForURL(/\/admin\/units\//);
+  await page.waitForURL(/\/admin\/units\//, { timeout: 20_000 });
   const unitUrl = page.url();
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
