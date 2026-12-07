@@ -20,7 +20,7 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
           },
         },
         { unitMemberships: { some: { role: "HEAD", status: "ACTIVE", unit: { isActive: true } } } },
-        { familyHeadTerms: { some: { endedAt: null, family: { identity: { level: "500" } } } } },
+        { familyHeadTerms: { some: { endedAt: null, family: { academicLevel: "500" } } } },
       ],
     },
     select: { photoFileId: true },

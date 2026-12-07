@@ -126,7 +126,7 @@ export async function deleteFamily(actor: Actor, familyId: string, reason: strin
     where: { id: familyId },
     include: {
       campus: { select: { key: true } },
-      identity: { select: { name: true, level: true } },
+      identity: { select: { name: true } },
       _count: { select: { memberships: true, applications: true, headTerms: true, programs: true, announcements: true } },
     },
   });
@@ -150,7 +150,7 @@ export async function deleteFamily(actor: Actor, familyId: string, reason: strin
     entityId: familyId,
     before: {
       identity: family.identity.name,
-      level: family.identity.level,
+      level: family.academicLevel,
       campus: family.campus.key,
       memberships: family._count.memberships,
       applications: family._count.applications,

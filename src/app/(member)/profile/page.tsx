@@ -55,7 +55,7 @@ export default async function ProfilePage({
                 <p className="mt-0.5 text-sm text-slate-500">{user.campus?.name ?? "Campus not set"} · {user.department ?? "Department not set"}</p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{user.academicLevel ? `${user.academicLevel}L` : "Level not set"}</span>
-                  {user.familyMemberships[0] ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{user.familyMemberships[0].family.identity.name} family</span> : null}
+                  {user.familyMemberships[0] ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{user.familyMemberships[0].family.identity.name} forum</span> : null}
                   {user.unitMemberships.map((membership) => (
                     <span key={membership.id} className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{membership.unit.name}</span>
                   ))}

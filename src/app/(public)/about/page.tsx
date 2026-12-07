@@ -35,7 +35,7 @@ export default function About() {
             <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Faith that meets campus life.</h2>
             <p className="mt-6 max-w-xl text-base leading-7 text-[#4d4852]">
               NIFES FUTMinna is a community of students learning to follow Jesus with their whole lives. We gather for
-              worship and teaching, grow in cohort families and units, and serve the campus in practical ways.
+              worship and teaching, grow in forum families and units, and serve the campus in practical ways.
             </p>
             <p className="mt-4 max-w-xl text-base leading-7 text-[#4d4852]">
               You do not need a church background or a polished story to belong here. Come as you are.

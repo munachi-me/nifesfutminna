@@ -165,7 +165,7 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   CAMPUS_SISTERS_WELFARE_CORD: "Sisters and Welfare Cord",
   CAMPUS_BROTHERS_CORD: "Brothers Cord",
   UNIT_HEAD: "Unit Head",
-  FAMILY_HEAD: "Family Head",
+  FAMILY_HEAD: "Forum Head",
   UNIT_ANNOUNCEMENTS_EXECUTIVE: "Unit Announcement Executive",
   FAMILY_ANNOUNCEMENTS_EXECUTIVE: "Family Announcement Executive",
   MEMBER: "Member",

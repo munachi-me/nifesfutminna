@@ -63,7 +63,7 @@ export default async function AdminPrograms({
     prisma.campusFamily.findMany({
       where: system ? { isActive: true } : { isActive: true, OR: [...(familyIds.length ? [{ id: { in: familyIds } }] : []), ...(campusIds.length ? [{ campusId: { in: campusIds } }] : [])] },
       include: { identity: true, campus: true },
-      orderBy: { identity: { level: "asc" } },
+      orderBy: { academicLevel: "asc" },
     }),
     prisma.dcgGroup.findMany({ where: system ? { isActive: true } : { isActive: true, campusId: { in: campusIds.length ? campusIds : ["none"] } }, include: { campus: true }, orderBy: { name: "asc" } }),
   ]);

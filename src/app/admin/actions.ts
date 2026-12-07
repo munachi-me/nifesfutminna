@@ -40,7 +40,7 @@ import {
 } from "@/modules/system/purge.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
-import { promoteCohort } from "@/modules/membership/cohort.service";
+import { promoteForums } from "@/modules/membership/forum.service";
 import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
@@ -847,34 +847,38 @@ export async function revokeAdministrativeAssignmentAction(form: FormData) {
   redirect(`/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
 }
 
-export async function promoteCohortAction(form: FormData) {
+export async function promoteForumAction(form: FormData) {
   const actor = await getAdminActor();
   if (!actor) redirect("/admin/login");
 
   const campusKey = value(form, "campusKey");
   const fromLevel = value(form, "fromLevel");
   const toLevel = value(form, "toLevel");
+  const familyId = value(form, "familyId") || null;
   const query = new URLSearchParams({ campus: campusKey, from: fromLevel, to: toLevel });
-  const result = await promoteCohort(actor, {
+  if (familyId) query.set("family", familyId);
+  const result = await promoteForums(actor, {
     campusKey,
     fromLevel,
     toLevel,
+    familyId,
     reason: value(form, "reason"),
     confirmation: value(form, "confirmation"),
   });
 
   if (!result.ok) {
     query.set("error", result.reason);
-    redirect(`/admin/cohorts?${query.toString()}`);
+    redirect(`/admin/forums?${query.toString()}`);
   }
 
-  revalidatePath("/admin/cohorts");
+  revalidatePath("/admin/forums");
   revalidatePath("/admin/members");
   revalidatePath("/admin/families");
   query.set("promoted", String(result.promoted));
   query.set("skipped", String(result.skipped));
-  query.set("family", result.targetFamily);
-  redirect(`/admin/cohorts?${query.toString()}`);
+  query.set("forums", result.families.map((forum) => forum.name).join(", "));
+  if (result.incomingForumCreated) query.set("incoming", "1");
+  redirect(`/admin/forums?${query.toString()}`);
 }
 
 export async function issueTrainingCompletionAction(form: FormData) {

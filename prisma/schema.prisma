@@ -377,11 +377,11 @@ model UnitMembershipApplication {
   @@index([userId])
 }
 
-// Family identity is cohort-level and stable; campus groups are separate rows.
+// Family identity is permanent; the academic level belongs to each campus group
+// so GK and Bosso can advance independently without renaming or merging families.
 model FamilyIdentity {
   id            String         @id @default(cuid())
   name          String         @unique
-  level         String // 100 | 200 | 300 | 400 | 500
   isPlaceholder Boolean        @default(false)
   createdAt     DateTime       @default(now())
   campusGroups  CampusFamily[]
@@ -391,6 +391,7 @@ model CampusFamily {
   id               String   @id @default(cuid())
   familyIdentityId String
   campusId         String
+  academicLevel    String // 100 | 200 | 300 | 400 | 500
   description      String?
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
@@ -406,7 +407,7 @@ model CampusFamily {
   userTags        UserTag[]
 
   @@unique([familyIdentityId, campusId])
-  @@index([campusId])
+  @@index([campusId, academicLevel])
 }
 
 enum FamilyMemberRole {
@@ -449,7 +450,7 @@ model FamilyMembershipApplication {
 }
 
 // The Family Head relationship is historical. The FYB Cord is not a separate
-// appointment: it is the active head of the family whose cohort is 500L.
+// appointment: it is the active head of the family whose forum is 500L.
 model FamilyHeadTerm {
   id            String    @id @default(cuid())
   familyId      String
@@ -648,16 +649,16 @@ model Program {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  campus             Campus?               @relation(fields: [campusId], references: [id])
-  unit               Unit?                 @relation(fields: [unitId], references: [id])
-  family             CampusFamily?         @relation(fields: [familyId], references: [id])
-  dcgGroup           DcgGroup?             @relation(fields: [dcgGroupId], references: [id])
-  registrations      ProgramRegistration[]
-  reminders          ProgramReminder[]
+  campus              Campus?               @relation(fields: [campusId], references: [id])
+  unit                Unit?                 @relation(fields: [unitId], references: [id])
+  family              CampusFamily?         @relation(fields: [familyId], references: [id])
+  dcgGroup            DcgGroup?             @relation(fields: [dcgGroupId], references: [id])
+  registrations       ProgramRegistration[]
+  reminders           ProgramReminder[]
   trainingCompletions TrainingCompletion[]
-  attendanceSessions AttendanceSession[]
-  files              StoredFile[]
-  announcement       Announcement?
+  attendanceSessions  AttendanceSession[]
+  files               StoredFile[]
+  announcement        Announcement?
 
   @@index([campusId, startsAt])
   @@index([scope, status])

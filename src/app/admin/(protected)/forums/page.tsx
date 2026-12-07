@@ -1,0 +1,174 @@
+import { getAdminActor } from "@/lib/auth/admin-server";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { can } from "@/lib/rbac/authorize";
+import { FORUM_CONFIRMATION, FORUM_LEVELS, previewForumPromotion } from "@/modules/membership/forum.service";
+import { promoteForumAction } from "@/app/admin/actions";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  CAMPUS_REQUIRED: "Choose GK or Bosso.",
+  INVALID_FROM_LEVEL: "Choose a valid current level.",
+  INVALID_TO_LEVEL: "Choose a valid target level.",
+  TARGET_MUST_BE_HIGHER: "The target level must be higher than the current level.",
+  SOURCE_FORUM_NOT_FOUND: "No active forum is currently at that level on this campus.",
+  FORBIDDEN: "You do not have permission to promote forums on that campus.",
+  REASON_REQUIRED: "Enter a reason for the promotion.",
+  CONFIRMATION_REQUIRED: `Type ${FORUM_CONFIRMATION} exactly.`,
+  NO_ELIGIBLE_MEMBERS: "No active members were found in the selected forum.",
+};
+
+export default async function ForumsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ campus?: string; from?: string; to?: string; family?: string; error?: string; promoted?: string; skipped?: string; forums?: string; incoming?: string }>;
+}) {
+  const actor = await getAdminActor();
+  if (!actor) return null;
+
+  const params = await searchParams;
+  const campuses = (await prisma.campus.findMany({ orderBy: { name: "asc" } })).filter(
+    (campus) => actor.isSuperAdmin || (can(actor, "members:manage", { campusId: campus.id }) && can(actor, "families:reassign", { campusId: campus.id })),
+  );
+
+  if (campuses.length === 0) {
+    return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have permission to promote forums.</p>;
+  }
+
+  const campusKey = (params.campus ?? campuses[0]?.key ?? "").toUpperCase();
+  const campus = campuses.find((item) => item.key === campusKey) ?? campuses[0]!;
+  const fromLevel = params.from ?? "100";
+  const toLevel = params.to ?? String(Math.min(Number(fromLevel) + 100, 500));
+  const familyId = params.family || null;
+  const sourceForums = await prisma.campusFamily.findMany({
+    where: { campusId: campus.id, isActive: true, academicLevel: fromLevel },
+    include: { identity: true, _count: { select: { memberships: { where: { status: "ACTIVE" } } } } },
+    orderBy: { identity: { name: "asc" } },
+  });
+  const preview = campusKey ? await previewForumPromotion(actor, { campusKey, fromLevel, toLevel, familyId }) : null;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Membership"
+        title="Forum promotion"
+        description="Advance a forum and its members to the next academic level. The forum keeps its identity, ID, head and membership history."
+      />
+
+      {params.promoted ? (
+        <Notice tone="success">
+          Promoted {params.promoted} member(s) in {params.forums ?? "the selected forum"} from {fromLevel}L to {toLevel}L.
+          {params.incoming === "1" ? " The incoming 100L forum, Freshers, is now available." : ""}
+          {params.skipped && params.skipped !== "0" ? ` ${params.skipped} member(s) were skipped.` : ""}
+        </Notice>
+      ) : null}
+      {params.error ? <Notice tone="error">{ERROR_MESSAGES[params.error] ?? `Promotion failed (${params.error}).`}</Notice> : null}
+
+      <Card title="Choose the forum" description="Preview first. Nothing changes until you confirm.">
+        <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
+          <label className="field-label">
+            Campus
+            <select name="campus" defaultValue={campusKey} className="field">
+              {campuses.map((item) => <option key={item.id} value={item.key}>{item.name}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Current level
+            <select name="from" defaultValue={fromLevel} className="field">
+              {FORUM_LEVELS.slice(0, -1).map((level) => <option key={level} value={level}>{level}L</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Target level
+            <select name="to" defaultValue={toLevel} className="field">
+              {FORUM_LEVELS.map((level) => <option key={level} value={level}>{level}L</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Forum
+            <select name="family" defaultValue={familyId ?? ""} className="field">
+              <option value="">All forums at this level</option>
+              {sourceForums.map((forum) => (
+                <option key={forum.id} value={forum.id}>{forum.identity.name} ({forum.academicLevel}L · {forum._count.memberships} members)</option>
+              ))}
+            </select>
+          </label>
+          <button className="btn-primary">Preview forum</button>
+        </form>
+      </Card>
+
+      {preview && !preview.ok ? <Notice tone="error">{ERROR_MESSAGES[preview.reason] ?? `Preview failed (${preview.reason}).`}</Notice> : null}
+
+      {preview?.ok ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Card title="Campus" description="Promotion scope"><p className="text-lg font-black text-[var(--app-text)]">{preview.campus.name}</p></Card>
+            <Card title="Forums affected" description="Identity is preserved"><p className="text-lg font-black text-[var(--app-text)]">{preview.families.map((forum) => forum.name).join(", ")}</p></Card>
+            <Card title="Members" description="Eligible"><p className="text-3xl font-black text-[var(--app-text)]">{preview.promotable}</p></Card>
+          </div>
+
+          <Card title="Forum result" description="Each forum keeps its name. Only the academic level changes.">
+            <div className="overflow-x-auto">
+              <table className="app-table min-w-[560px]">
+                <thead>
+                  <tr><th>Forum</th><th>Current</th><th>Result</th><th>Members</th><th>Forum Head</th></tr>
+                </thead>
+                <tbody>
+                  {preview.families.map((forum) => (
+                    <tr key={forum.id}>
+                      <td className="font-semibold text-[var(--app-text)]">{forum.name}</td>
+                      <td>{forum.currentLevel}L</td>
+                      <td className="font-semibold text-emerald-700">{forum.currentLevel}L → {forum.nextLevel}L</td>
+                      <td>{forum.memberCount}</td>
+                      <td className="text-[var(--app-text-muted)]">{forum.headName ?? "Vacant"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card title="Member preview" description="Members advance with their forum. Forum Heads are not skipped.">
+            {preview.members.length === 0 ? <EmptyState message="No active members in the selected forum." /> : (
+              <div className="overflow-x-auto">
+                <table className="app-table min-w-[620px]">
+                  <thead>
+                    <tr><th>Member</th><th>Current forum</th><th>Result</th></tr>
+                  </thead>
+                  <tbody>
+                    {preview.members.map((member) => (
+                      <tr key={member.id}>
+                        <td className="font-medium text-[var(--app-text)]">{member.name}</td>
+                        <td className="text-[var(--app-text-muted)]">{member.currentFamily ?? "No forum"}</td>
+                        <td className="text-xs font-semibold text-emerald-700">{member.currentFamily} · {preview.fromLevel}L → {preview.toLevel}L</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
+          {preview.promotable > 0 ? (
+            <Card title="Apply promotion" description="This updates member levels and the forum level. No forum is renamed or merged.">
+              <form action={promoteForumAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end">
+                <input type="hidden" name="campusKey" value={preview.campus.key} />
+                <input type="hidden" name="fromLevel" value={preview.fromLevel} />
+                <input type="hidden" name="toLevel" value={preview.toLevel} />
+                {familyId ? <input type="hidden" name="familyId" value={familyId} /> : null}
+                <label className="field-label">
+                  Reason
+                  <input name="reason" required placeholder="Why is this forum moving?" className="field" />
+                </label>
+                <label className="field-label">
+                  Type {FORUM_CONFIRMATION}
+                  <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={FORUM_CONFIRMATION} className="field font-mono" />
+                </label>
+                <button className="btn-primary">Promote {preview.promotable} member(s)</button>
+              </form>
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

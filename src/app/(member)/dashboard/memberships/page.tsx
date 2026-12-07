@@ -30,7 +30,7 @@ export default async function MembershipsPage() {
       <PageHeader
         eyebrow="Memberships"
         title="Your place in the fellowship"
-        description="General membership is active automatically. Unit and family memberships follow their own approval workflows."
+        description="General membership is active automatically. Unit and forum memberships follow their own approval workflows."
         actions={<Link href="/units" className="btn-primary">Explore units</Link>}
       />
 
@@ -44,21 +44,21 @@ export default async function MembershipsPage() {
             <StatusBadge status={user.status} />
           </div>
         </Card>
-        <Card title="Family">
+        <Card title="Forum">
           {user.familyMemberships.length === 0 ? (
-            <p className="text-sm text-slate-500">No active family membership.</p>
+            <p className="text-sm text-slate-500">No active forum membership.</p>
           ) : (
             <ul className="space-y-2">
               {user.familyMemberships.map((membership) => (
                 <li key={membership.id} className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-semibold text-slate-900">{membership.family.identity.name}</span>
-                  <span className="text-xs text-slate-500">{membership.family.identity.level}L · {membership.family.campus.key}</span>
+                  <span className="text-xs text-slate-500">{membership.family.academicLevel}L · {membership.family.campus.key}</span>
                 </li>
               ))}
             </ul>
           )}
           <Link href="/families" className="mt-3 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">
-            Manage family →
+            Manage forum →
           </Link>
         </Card>
         <Card title="DCG">
@@ -120,7 +120,7 @@ export default async function MembershipsPage() {
                 <li key={application.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{application.family.identity.name}</p>
-                    <p className="text-xs text-slate-500">Family · submitted {application.createdAt.toLocaleDateString("en-NG")}</p>
+                    <p className="text-xs text-slate-500">Forum · submitted {application.createdAt.toLocaleDateString("en-NG")}</p>
                   </div>
                   <StatusBadge status={application.status} />
                 </li>
@@ -158,7 +158,7 @@ export default async function MembershipsPage() {
                   ...user.familyApplications.map((application) => ({
                     id: application.id,
                     group: application.family.identity.name,
-                    type: "Family",
+                    type: "Forum",
                     date: application.createdAt,
                     status: application.status,
                     note: application.decisionReason,

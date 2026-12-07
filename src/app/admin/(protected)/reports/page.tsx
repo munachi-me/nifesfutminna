@@ -37,7 +37,7 @@ export default async function ReportsPage() {
     reports.push({ type: "units", title: "Units", description: "Unit configuration, head designations and membership counts.", href: "/admin/units" });
   }
   if (hasPermissionAssignment(actor, ["families:manage"])) {
-    reports.push({ type: "families", title: "Families", description: "Campus-specific family groups and membership totals.", href: "/admin/families" });
+    reports.push({ type: "families", title: "Forums", description: "Campus-specific forum records and membership totals.", href: "/admin/families" });
   }
   if (hasPermissionAssignment(actor, ["leadership:manage"]) || can(actor, "system:manage", {})) {
     reports.push({ type: "leadership", title: "Leadership history", description: "Campus positions, holders and effective dates.", href: "/admin/leadership" });

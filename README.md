@@ -44,13 +44,13 @@ The seed is idempotent and never creates fake members.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
-- `src/modules` — membership, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
+- `src/modules` — membership, forum promotion, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
 - `src/lib/content` + `src/components/content` — sanitized rich-text storage, rendering and the announcement/program composer.
 - `prisma/schema.prisma` — data model; `prisma/migrations` — committed migration history.
 
 ## Platform management, publishing and reporting
 
-- `/admin/system` is the Super Administrator control centre. It links to scoped role and access review, files, email delivery, notification history, cleanup and health, deleted accounts, reports and maintenance.
+- `/super-admin/system` is the Super Administrator control centre. It links to scoped role and access review, files, email delivery, notification history, cleanup and health, deleted accounts, reports and maintenance.
 - Programs are operational records. A program can optionally create one linked announcement; the announcement keeps its own publication status while the program keeps its schedule and attendance.
 - Announcements and programs accept free-text titles and sanitized rich text. `sanitize-html` uses an explicit allow-list; untrusted legacy rows are sanitized again at render time.
 - Attachments are validated by MIME type and size, compressed by Cloudinary delivery transformations and stored as `StoredFile` metadata. Audio and video are rejected.
@@ -61,24 +61,24 @@ The seed is idempotent and never creates fake members.
 
 ## Product rules that must not regress
 
-- General membership activates automatically after registration. New accounts must verify their email with a 6-digit code before the member dashboard opens. Accounts that existed before this rule was introduced are grandfathered. No administrator approval is required.
+- General membership activates automatically after registration. New accounts must open the emailed verification link (or enter the fallback 6-digit code) before the member dashboard opens. Accounts that existed before this rule was introduced are grandfathered. No administrator approval is required.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
 - Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
 - Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
-- The Super Administrator uses `SAU`/`SAP` at `/admin/super-login`; it is an environment identity, not a database user, and cannot be granted to a member.
+- The Super Administrator uses `SAU`/`SAP` at `/super-admin/login`; all Super Administrator surfaces live under `/super-admin`. It is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
-- Unit Heads administer only their unit; Family Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives get no administrative access.
+- Unit Heads administer only their unit; Forum Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives get no administrative access.
 - Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
-- The FYB Cord is the 500L Family Head, represented as a dual designation on one person. It is never a separate appointment.
+- The FYB Cord is the 500L Forum Head, represented as a dual designation on one person. It is never a separate appointment.
 - The Sisters and Welfare Cord is one person with two designations.
 - No central, sub-zonal or zonal structures exist.
 - Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database. The attendance follow-up page ranks non-attendees by consecutive absences.
 - Program reminders are idempotent and run from the maintenance cron at the 24-hour and 2-hour windows. Members can download `.ics` calendar entries.
-- Cohort promotion is preview-first, requires `PROMOTE COHORT`, and preserves old family memberships as `LEFT`.
+- Forum promotion is preview-first, requires `PROMOTE FORUM`, and advances the forum record itself with its members. The forum keeps its identity, head and membership history. Each campus advances independently, and a new 100L Freshers forum is created when a campus has no 100L forum left.
 - Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
-- The public `/leadership` page is generated from live campus council records and separates GK and Bosso.
-- The admin member directory and the member My Unit/My Family pages support List and Grid views.
+- The public `/leadership` page is generated from live campus council records, separates GK and Bosso with campus tabs, and renders compact person rows.
+- Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 

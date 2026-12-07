@@ -14,7 +14,7 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/leadership` | Live GK and Bosso Main House Executive Council cards with photo, name, position and published contact details |
 | `/fellowship` | Fellowship life and the weekly rhythm |
 | `/fellowship/units` | The nine serving units |
-| `/fellowship/families` | Cohort families and the FYB Cord rule |
+| `/fellowship/families` | Forum families and the FYB Cord rule |
 | `/fellowship/dcg` | Discipleship Cell Groups, currently GK only |
 | `/gallery` | Approved-media collection, YouTube videos and official channels |
 | `/announcements` | Public announcements only |
@@ -43,11 +43,11 @@ Both campuses meet at Chapel of Grace, FUT Minna. The contact and campus pages s
 
 The public campus President phone is resolved server-side from the current active `LeadershipAssignment` for the `PRESIDENT` position. It uses the assigned user's profile phone, requires an active user account and an assignment that has started and not ended. There is no publication-consent toggle. If the position is vacant, the assignment is inactive, the user is inactive or no phone is on file, the page shows a fallback to the official social media channels.
 
-`/leadership` is a live public projection of the current Main House Executive Councils. It reads campus leadership assignments, active Unit Heads and the current 500L Family Head (FYB Cord) directly from the database. Each card shows the person's current position(s), profile photo, phone and email. A super-administrator reassignment therefore appears on the public page immediately; no page content is edited by hand. The page is force-dynamic and separates GK and Bosso with campus anchors. Executive photos are delivered through `/api/leaders/[userId]/photo`, which only serves a profile photo while the user holds a current public leadership record. Contact details are published for official fellowship enquiries.
+`/leadership` is a live public projection of the current Main House Executive Councils. It reads campus leadership assignments, active Unit Heads and the current 500L Forum Head (FYB Cord) directly from the database. Each card shows the person's current position(s), profile photo, phone and email. A super-administrator reassignment therefore appears on the public page immediately; no page content is edited by hand. The page is force-dynamic and separates GK and Bosso with campus anchors. Executive photos are delivered through `/api/leaders/[userId]/photo`, which only serves a profile photo while the user holds a current public leadership record. Contact details are published for official fellowship enquiries.
 
 ## Authentication screens
 
-`/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names. `/verify-email` accepts the 6-digit code sent after registration and includes a resend action with spam-folder guidance. `/complete-profile` requires a profile photo before the member dashboard opens.
+`/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names. `/verify-email` explains the verification link sent after registration, keeps the 6-digit code as a fallback, and includes a resend action with spam-folder guidance. The link opens `/verify-email/confirm`, which handles expired or already-used links and redirects to `/verify-email/success` on success. `/complete-profile` requires a profile photo before the member dashboard opens.
 
 Passwords use an accessible show/hide control. Submit buttons report pending state through `useFormStatus`. Error and success notices use `role="alert"` or `role="status"` as appropriate. Auth pages are marked `noindex, nofollow`.
 

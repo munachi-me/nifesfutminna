@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
-  await page.goto("/admin/super-login");
+  await page.goto("/super-admin/login");
   await page.fill("#super-username", process.env.SAU ?? "");
   await page.fill("#super-password", process.env.SAP ?? "");
   await page.click("button[type=submit]");
-  await page.waitForURL("**/admin/members*");
+  await page.waitForURL("**/super-admin/members*");
 }
 
 test("authenticated theme persists across navigation and reloads", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
 
   await loginAsSuperAdmin(page);
-  await page.goto("/admin");
+  await page.goto("/super-admin");
   await page.evaluate(() => window.scrollTo(0, 0));
 
   const toggle = page.getByRole("button", { name: /Switch to (dark|light) theme/ });
@@ -38,7 +38,7 @@ test("theme toggle is keyboard accessible and the public site stays light", asyn
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
 
   await loginAsSuperAdmin(page);
-  await page.goto("/admin");
+  await page.goto("/super-admin");
   const toggle = page.getByRole("button", { name: /Switch to (dark|light) theme/ });
   await toggle.focus();
   await page.keyboard.press("Enter");
@@ -53,7 +53,7 @@ test("mobile navigation opens, closes and collapses on desktop", async ({ page }
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
 
   await loginAsSuperAdmin(page);
-  await page.goto("/admin");
+  await page.goto("/super-admin");
   await page.setViewportSize({ width: 375, height: 812 });
 
   const open = page.getByRole("button", { name: "Open navigation" });

@@ -10,7 +10,7 @@ export function displayUserTag(tag: TagWithScope): string {
   }
   if (tag.family) {
     return tag.tag.key === "FAMILY_HEAD"
-      ? `${tag.family.identity.name} Family Head`
+      ? `${tag.family.identity.name} Forum Head`
       : `${tag.family.identity.name} · ${tag.tag.name}`;
   }
   return tag.tag.name;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canSelfReassignFamily,
   canTransitionApplication,
-  familyMatchesCohort,
+  familyMatchesForum,
   multipleUnitMembershipsAllowed,
   oneFamilyAtATime,
   unitDecisionAffectsGeneralMembership,
@@ -12,10 +12,10 @@ describe("membership rules", () => {
   it("allows multiple unit memberships", () => {
     expect(multipleUnitMembershipsAllowed()).toBe(true);
   });
-  it("matches a family to the member cohort", () => {
-    expect(familyMatchesCohort("300", "300")).toBe(true);
-    expect(familyMatchesCohort("300", "400")).toBe(false);
-    expect(familyMatchesCohort("300", null)).toBe(false);
+  it("matches a family to the member forum", () => {
+    expect(familyMatchesForum("300", "300")).toBe(true);
+    expect(familyMatchesForum("300", "400")).toBe(false);
+    expect(familyMatchesForum("300", null)).toBe(false);
   });
   it("keeps one family at a time and forbids self reassignment", () => {
     expect(oneFamilyAtATime()).toBe(true);

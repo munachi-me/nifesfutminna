@@ -80,13 +80,13 @@ suite("organization and content CRUD", () => {
     const [gkUnit, bossoUnit, identity] = await Promise.all([
       prisma.unit.create({ data: { campusId: gk.id, key: `QA_GK_${suffix}`, name: `QA GK Unit ${suffix}`, headDesignation: "QA Cord" } }),
       prisma.unit.create({ data: { campusId: bosso.id, key: `QA_BOSSO_${suffix}`, name: `QA Bosso Unit ${suffix}`, headDesignation: "QA Cord" } }),
-      prisma.familyIdentity.create({ data: { name: `QA Family ${suffix}`, level: "100", isPlaceholder: true } }),
+      prisma.familyIdentity.create({ data: { name: `QA Family ${suffix}`, isPlaceholder: true } }),
     ]);
     gkUnitId = gkUnit.id;
     bossoUnitId = bossoUnit.id;
 
     const gkFamily = await prisma.campusFamily.create({
-      data: { familyIdentityId: identity.id, campusId: gk.id, description: "QA family" },
+      data: { familyIdentityId: identity.id, campusId: gk.id, academicLevel: "100", description: "QA family" },
     });
     gkFamilyId = gkFamily.id;
 

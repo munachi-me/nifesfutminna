@@ -14,7 +14,7 @@ export default async function SystemRolesPage() {
     prisma.user.findMany({ where: { status: "ACTIVE" }, select: { id: true, name: true, email: true }, orderBy: { name: "asc" }, take: 1000 }),
     prisma.campus.findMany({ orderBy: { name: "asc" } }),
     prisma.unit.findMany({ where: { isActive: true }, include: { campus: { select: { key: true } } }, orderBy: [{ campus: { name: "asc" } }, { name: "asc" }] }),
-    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: { select: { key: true } } }, orderBy: [{ campus: { name: "asc" } }, { identity: { level: "asc" } }] }),
+    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: { select: { key: true } } }, orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }] }),
     prisma.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     prisma.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
     prisma.roleAssignment.findMany({

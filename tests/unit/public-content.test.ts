@@ -31,7 +31,7 @@ describe("public website content", () => {
     expect(UNITS.find((unit) => unit.name === "Choir (The Lord's Habitation)")?.designation).toBe("Music Director");
   });
 
-  it("contains the five cohort families and the FYB rule", () => {
+  it("contains the five forum families and the FYB rule", () => {
     expect(FAMILIES).toHaveLength(5);
     expect(FAMILIES.find((family) => family.level === "500L")?.name).toBe("Beacon");
     expect(FAMILIES.find((family) => family.level === "500L")?.note).toMatch(/FYB Cord/);

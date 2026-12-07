@@ -27,7 +27,7 @@ prisma         schema, migrations, idempotent reference-data seed
 - `RoleAssignment` grants a role and permission set in a scope. Assignments may be campus, unit, family, DCG or system scoped, and may carry a gender scope for cords.
 - `UserTag` records designations such as President, FYB Cord or Unit Head. Tags are display/identification only. `can()` never reads tags.
 - General campus administration belongs only to President, Vice-President, General Secretary and AGS.
-- Unit Head and Family Head permissions are resource-scoped. `members:read` and `files:read.private` understand unit/family scopes.
+- Unit Head and Forum Head permissions are resource-scoped. `members:read` and `files:read.private` understand unit/family scopes.
 - Cords hold gender-specific permissions (`members:read.brothers`, `members:manage.sisters`, etc.) and a matching `genderScope`. Server checks reject opposite-gender records.
 - Super Administrator holds `system:manage` in SYSTEM scope.
 
@@ -39,7 +39,7 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 ## Family progression
 
-`FamilyIdentity.level` is the cohort level. Campus families are separate rows pointing at the same identity. `FamilyHeadTerm` records the active head. The 500L Family Head also receives the FYB Cord designation; the leadership service reconciles this dual designation instead of creating a second appointment.
+`FamilyIdentity.level` is the forum level. Campus families are separate rows pointing at the same identity. `FamilyHeadTerm` records the active head. The 500L Forum Head also receives the FYB Cord designation; the leadership service reconciles this dual designation instead of creating a second appointment.
 
 ## Attendance
 

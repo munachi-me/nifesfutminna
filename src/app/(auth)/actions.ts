@@ -98,8 +98,8 @@ export async function registerAction(form: FormData) {
   if (storedUser.id !== userId) {
     if (!storedUser.emailVerified) {
       await auth.api
-        .sendVerificationOTP({
-          body: { email, type: "email-verification" },
+        .sendVerificationEmail({
+          body: { email, callbackURL: "/verify-email/success" },
           headers: requestHeaders,
         })
         .catch(() => undefined);
@@ -243,8 +243,8 @@ export async function resendVerificationAction(form: FormData) {
   }
   if (user) {
     await auth.api
-      .sendVerificationOTP({
-        body: { email, type: "email-verification" },
+      .sendVerificationEmail({
+        body: { email, callbackURL: "/verify-email/success" },
         headers: await headers(),
       })
       .catch(() => undefined);

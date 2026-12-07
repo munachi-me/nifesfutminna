@@ -31,7 +31,7 @@ const FOOTER_EXPLORE = [
   ["Leadership", "/leadership"],
   ["Fellowship life", "/fellowship"],
   ["Units", "/fellowship/units"],
-  ["Families", "/fellowship/families"],
+  ["Forums", "/fellowship/families"],
   ["DCG", "/fellowship/dcg"],
 ] as const;
 

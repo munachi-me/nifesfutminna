@@ -94,8 +94,8 @@ export async function removePositionTags(params: {
 }
 
 /**
- * Family Head designations. The FYB Cord is the same person as the 500L
- * Family Head: no second appointment, no second family-head record.
+ * Forum Head designations. The FYB Cord is the same person as the 500L
+ * Forum Head: no second appointment, no second family-head record.
  */
 export async function syncFamilyHeadTags(params: {
   userId: string;

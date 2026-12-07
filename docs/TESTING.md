@@ -19,7 +19,7 @@ npm run build
 | Static QR window, duplicate check-in, correction audit | `tests/unit/attendance.test.ts` |
 | Announcement audiences, publishing authority and scoped deletion | `tests/unit/announcements.test.ts` |
 | Upload MIME/size validation, PDF allowance, audio/video rejection | `tests/unit/storage.test.ts` |
-| Membership rules (multiple units, cohort family, no self reassignment) | `tests/unit/membership-rules.test.ts` |
+| Membership rules (multiple units, forum family, no self reassignment) | `tests/unit/membership-rules.test.ts` |
 | Gmail SMTP configuration defaults | `tests/unit/notifications.test.ts` |
 | Rate limiting | `tests/unit/rate-limit.test.ts` |
 | Super Administrator credentials, signed sessions and admin-context tokens | `tests/unit/admin-authentication.test.ts` |
@@ -40,7 +40,7 @@ Run the PostgreSQL-backed tests with the local environment loaded:
 npx dotenv -e .env.local -- npx vitest run tests/integration
 ```
 
-The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic cohort family application, unit application and Unit Head approval, family application and Family Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
+The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Forum Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
 
 The administrative assignment suite covers assigning a Unit Head position to an existing member account, tag and role creation, the position list, revocation that keeps the member but ends the role, membership head role and tag, self-assignment denial, General Secretary denial, cross-campus denial, environment Super Administrator audit labels, and rejection of `SUPER_ADMIN` as a member role.
 
@@ -66,7 +66,7 @@ npx dotenv -e .env.local -- npx playwright test tests/e2e/theme.spec.ts
 
 ## Negative tests
 
-Every access rule has a negative case: cross-campus reads, unit head on another unit, family head on another family, cord on the opposite gender, tag without role, financial secretary attempting management, graduated/suspended actors, and unauthenticated access.
+Every access rule has a negative case: cross-campus reads, unit head on another unit, forum head on another family, cord on the opposite gender, tag without role, financial secretary attempting management, graduated/suspended actors, and unauthenticated access.
 
 ## Gaps
 

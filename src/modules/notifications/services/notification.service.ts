@@ -126,7 +126,7 @@ export async function notifyWelcome(params: { userId: string; name: string; emai
     data: {
       userId: params.userId,
       title: "Welcome to NIFES FUTMinna",
-      body: "Your account has been created. Enter the verification code sent to your email to open your member dashboard. After verification you can apply to units and your cohort family.",
+      body: "Your account has been created. Enter the verification code sent to your email to open your member dashboard. After verification you can apply to units and your forum family.",
       category: "SYSTEM",
     },
   });

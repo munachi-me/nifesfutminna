@@ -39,7 +39,7 @@ type AssignmentWithScope = {
   dcgGroupId: string | null;
   campus?: { key: string; name: string } | null;
   unit?: { name: string; headDesignation: string } | null;
-  family?: { identity: { name: string; level: string } } | null;
+  family?: { academicLevel: string; identity: { name: string } } | null;
 };
 
 export function isMemberAdminRole(roleKey: string): boolean {
@@ -54,8 +54,8 @@ export function adminPositionLabel(assignment: AssignmentWithScope): string {
     return `${assignment.unit.headDesignation} — ${assignment.unit.name}, ${campus}`;
   }
   if (assignment.role.key === "FAMILY_HEAD" && assignment.family) {
-    const fyb = assignment.family.identity.level === "500" ? " (FYB Cord)" : "";
-    return `${assignment.family.identity.name} Family Head${fyb} — ${campus}`;
+    const fyb = assignment.family.academicLevel === "500" ? " (FYB Cord)" : "";
+    return `${assignment.family.identity.name} Forum Head${fyb} — ${campus}`;
   }
   if (assignment.role.key === "UNIT_ANNOUNCEMENTS_EXECUTIVE" && assignment.unit) {
     return `${assignment.unit.name} Announcement Executive — ${campus}`;
@@ -70,7 +70,7 @@ const assignmentInclude = {
   role: { include: { rolePerms: { include: { permission: true } } } },
   campus: { select: { key: true, name: true } },
   unit: { select: { name: true, headDesignation: true } },
-  family: { select: { identity: { select: { name: true, level: true } } } },
+  family: { select: { academicLevel: true, identity: { select: { name: true } } } },
 } as const;
 
 function toOption(assignment: {
@@ -83,7 +83,7 @@ function toOption(assignment: {
   dcgGroupId: string | null;
   campus: { key: string; name: string } | null;
   unit: { name: string; headDesignation: string } | null;
-  family: { identity: { name: string; level: string } } | null;
+  family: { academicLevel: string; identity: { name: string } } | null;
 }): AdminPositionOption | null {
   if (!isMemberAdminRole(assignment.role.key)) return null;
   if (assignment.role.rolePerms.length === 0) return null;

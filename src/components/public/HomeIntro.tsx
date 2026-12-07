@@ -4,7 +4,7 @@ import { VISION } from "@/content/site";
 
 const PILLARS = [
   ["Word", "Scripture shapes the way we think, pray and live."],
-  ["Community", "Cohort families and small groups make faith personal."],
+  ["Community", "Forum families and small groups make faith personal."],
   ["Mission", "Students sent into their fields, churches and cities."],
 ] as const;
 

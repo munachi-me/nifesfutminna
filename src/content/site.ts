@@ -269,11 +269,11 @@ export const UNITS = [
 ] as const;
 
 export const FAMILIES = [
-  { level: "100L", name: "Shalom", note: "The 100L cohort family." },
-  { level: "200L", name: "Parah", note: "A campus-specific family group for the 200L cohort." },
-  { level: "300L", name: "Rehoboth", note: "A campus-specific family group for the 300L cohort." },
-  { level: "400L", name: "Glory", note: "A campus-specific family group for the 400L cohort." },
-  { level: "500L", name: "Beacon", note: "The 500L Family Head also carries the FYB Cord designation automatically." },
+  { level: "100L", name: "Shalom", note: "The 100L forum." },
+  { level: "200L", name: "Parah", note: "A campus-specific forum for the 200L group." },
+  { level: "300L", name: "Rehoboth", note: "A campus-specific forum for the 300L group." },
+  { level: "400L", name: "Glory", note: "A campus-specific forum for the 400L group." },
+  { level: "500L", name: "Beacon", note: "The 500L Forum Head also carries the FYB Cord designation automatically." },
 ] as const;
 
 export const ACTIVITIES = [
@@ -308,11 +308,11 @@ export const FAQS = [
   },
   {
     q: "Does registration require approval?",
-    a: "General membership activates immediately when you create an account. Unit and family membership are different: those require approval from the relevant Unit Head or Family Head.",
+    a: "General membership activates immediately when you create an account. Unit and forum membership are different: those require approval from the relevant Unit Head or Forum Head.",
   },
   {
-    q: "What is the difference between a unit and a family?",
-    a: "A unit is a serving team such as Prayer, Bible Study, Choir or Media. A family is a cohort-based community that follows your academic level and provides belonging, care and discipleship.",
+    q: "What is the difference between a unit and a forum?",
+    a: "A unit is a serving team such as Prayer, Bible Study, Choir or Media. A forum is a community that follows your academic level and provides belonging, care and discipleship.",
   },
   {
     q: "What is DCG?",

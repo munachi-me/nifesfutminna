@@ -199,7 +199,7 @@ export async function removeCampusPosition(params: { actor: Actor; campusId: str
 }
 
 /**
- * Reconciles the FYB Cord designation with the current 500L Family Head.
+ * Reconciles the FYB Cord designation with the current 500L Forum Head.
  * The same person and the same family-head record are retained.
  */
 export async function reconcileFybCordDesignations(actor: Actor) {
@@ -216,7 +216,7 @@ export async function reconcileFybCordDesignations(actor: Actor) {
   let updated = 0;
   for (const term of terms) {
     if (!system && !campusIds.includes(term.family.campusId)) continue;
-    if (term.family.identity.level === "500") {
+    if (term.family.academicLevel === "500") {
       await assignTag({
         userId: term.userId,
         key: "FYB_CORD",

@@ -46,7 +46,7 @@ Scrollbar tracks and corners use a transparent background so the parent surface 
 - The sidebar is fixed at `lg` and above. Below `lg` it becomes an off-canvas drawer opened from the top bar.
 - The desktop sidebar collapses to icon width; the state is stored in `localStorage` under `nifes-sidebar-collapsed`.
 - The member dashboard uses a two-column layout on large screens and a single column on mobile.
-- The admin member directory has explicit List and Grid views. List renders a table on large screens and compact cards on small screens; Grid renders member cards at every width.
+- Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance render one record per row in a compact table with row action menus. Grid views and profile-card grids were removed.
 - The member-facing My Unit and My Family pages list every active member. A List/Grid control switches between compact rows and member cards, and members with multiple units or families get a tab switcher.
 - Notification cards use compact rows rather than full-size cards, so a long notification history stays scannable.
 - Tables retain horizontal scrolling where a card layout is not appropriate.

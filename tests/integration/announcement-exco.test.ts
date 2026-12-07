@@ -33,7 +33,7 @@ suite("announcement executive delegation", () => {
     if (units.length < 2) throw new Error("Two GK units are required for this test");
     unitId = units[0]!.id;
     otherUnitId = units[1]!.id;
-    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, isActive: true }, orderBy: { identity: { level: "asc" } } });
+    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, isActive: true }, orderBy: { academicLevel: "asc" } });
     familyId = family.id;
 
     const head = await prisma.user.create({

@@ -13,6 +13,7 @@ import {
 import { clearAdminContext, setAdminContext } from "@/lib/auth/admin-context";
 import {
   clearSuperAdminSession,
+  getSuperAdminSession,
   isSuperAdminConfigured,
   setSuperAdminSession,
   verifySuperAdminCredentials,
@@ -117,14 +118,14 @@ export async function superAdminLoginAction(form: FormData) {
   const ip = await requestIp();
   const rateKey = adminLoginRateLimitKey("super", username || "unknown", ip);
 
-  if (!isSuperAdminConfigured()) redirect("/admin/super-login?error=NOT_CONFIGURED");
+  if (!isSuperAdminConfigured()) redirect("/super-admin/login?error=NOT_CONFIGURED");
 
   const limit = await checkAdminLoginRateLimit(rateKey);
-  if (!limit.allowed) redirect("/admin/super-login?error=RATE_LIMITED");
+  if (!limit.allowed) redirect("/super-admin/login?error=RATE_LIMITED");
 
   if (!username || !password || !verifySuperAdminCredentials(username, password)) {
     await recordAdminLoginFailure(rateKey, ip);
-    redirect("/admin/super-login?error=INVALID_SUPER_ADMIN_LOGIN");
+    redirect("/super-admin/login?error=INVALID_SUPER_ADMIN_LOGIN");
   }
 
   try {
@@ -136,16 +137,17 @@ export async function superAdminLoginAction(form: FormData) {
   const established = await setSuperAdminSession();
   if (!established) {
     await recordAdminLoginFailure(rateKey, ip);
-    redirect("/admin/super-login?error=NOT_CONFIGURED");
+    redirect("/super-admin/login?error=NOT_CONFIGURED");
   }
 
   await prisma.securityEvent.create({
     data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
   });
-  redirect("/admin/members?welcome=1");
+  redirect("/super-admin/members?welcome=1");
 }
 
 export async function adminLogoutAction() {
+  const wasSuperAdmin = Boolean(await getSuperAdminSession());
   await clearAdminContext();
   await clearSuperAdminSession();
   try {
@@ -153,5 +155,5 @@ export async function adminLogoutAction() {
   } catch {
     // The administrator may have signed in only with the environment credential.
   }
-  redirect("/admin/login?loggedout=1");
+  redirect(wasSuperAdmin ? "/super-admin/login?loggedout=1" : "/admin/login?loggedout=1");
 }

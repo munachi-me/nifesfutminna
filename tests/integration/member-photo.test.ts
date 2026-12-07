@@ -33,7 +33,7 @@ suite("member photo access", () => {
     campusId = campus.id;
     const unit = await prisma.unit.findFirstOrThrow({ where: { campusId, key: "PRAYER" } });
     unitId = unit.id;
-    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, identity: { level: "200" } } });
+    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, academicLevel: "200" } });
     familyId = family.id;
 
     const viewer = await prisma.user.create({

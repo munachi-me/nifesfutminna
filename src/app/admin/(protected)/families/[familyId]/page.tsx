@@ -52,7 +52,7 @@ export default async function FamilyAdmin({
   if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have access to this family.</p>;
 
   const candidates = await prisma.user.findMany({
-    where: { campusId: family.campusId, academicLevel: family.identity.level, status: "ACTIVE" },
+    where: { campusId: family.campusId, academicLevel: family.academicLevel, status: "ACTIVE" },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
     take: 500,
@@ -60,7 +60,7 @@ export default async function FamilyAdmin({
   const otherFamilies = await prisma.campusFamily.findMany({
     where: { campusId: family.campusId, id: { not: family.id }, isActive: true },
     include: { identity: true },
-    orderBy: { identity: { level: "asc" } },
+    orderBy: { academicLevel: "asc" },
   });
   const canDecide = can(actor, "families:membership.decide", { familyId: family.id }) || can(actor, "families:membership.decide", { campusId: family.campusId });
   const canManage = can(actor, "families:manage", { familyId: family.id }) || can(actor, "families:manage", { campusId: family.campusId });
@@ -86,14 +86,14 @@ export default async function FamilyAdmin({
       <PageHeader
         eyebrow="Family administration"
         title={`${family.identity.name} Family`}
-        description={`${family.campus.name} campus · ${family.identity.level}L cohort${family.identity.level === "500" ? " · FYB Cord is held by the Family Head" : ""}`}
+        description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Forum Head" : ""}`}
         actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
       />
       {error ? <Notice tone="error">That family change could not be completed ({error}).</Notice> : null}
       {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this family&apos;s announcements.</Notice> : null}
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
       {canManage ? (
-        <Card title="Family configuration" description="Family identity follows its student cohort. Update the description or active state; do not create a second identity.">
+        <Card title="Family configuration" description="Family identity follows its student forum. Update the description or active state; do not create a second identity.">
           <form action={updateFamilyAction} className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <input type="hidden" name="familyId" value={family.id} />
             <label className="field-label">
@@ -110,9 +110,9 @@ export default async function FamilyAdmin({
         </Card>
       ) : null}
 
-      <Card title="Family Head">
+      <Card title="Forum Head">
         <p className="text-sm">Current: {family.headTerms[0]?.user.name ?? "Vacant"}</p>
-        {family.identity.level === "500" && family.headTerms[0] ? (
+        {family.academicLevel === "500" && family.headTerms[0] ? (
           <p className="mt-1 text-xs text-slate-500">This person also holds the FYB Cord designation. It is the same appointment, not a second person.</p>
         ) : null}
         {canManage ? (
@@ -120,10 +120,10 @@ export default async function FamilyAdmin({
             <input type="hidden" name="familyId" value={family.id} />
             <input type="hidden" name="returnTo" value={`/admin/families/${family.id}`} />
             <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
-              <option value="">Select cohort member</option>
+              <option value="">Select forum member</option>
               {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
             </select>
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Family Head</button>
+            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Forum Head</button>
           </form>
         ) : null}
       </Card>
@@ -247,7 +247,7 @@ export default async function FamilyAdmin({
 
       {canReassign ? (
         <Card title="Reassign a member to another family">
-          <p className="text-xs text-slate-500">Family reassignment is an authorized administrative process. Cohort match and campus scope are enforced.</p>
+          <p className="text-xs text-slate-500">Family reassignment is an authorized administrative process. Forum match and campus scope are enforced.</p>
           <form action={reassignFamilyAction} className="mt-2 flex flex-wrap items-end gap-2">
             <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
               <option value="">Select member</option>
@@ -255,7 +255,7 @@ export default async function FamilyAdmin({
             </select>
             <select name="familyId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
               <option value="">Target family</option>
-              {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.identity.level}L)</option>)}
+              {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.academicLevel}L)</option>)}
             </select>
             <input name="reason" required placeholder="Reason" className="rounded-md border border-slate-300 p-1.5 text-sm" />
             <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Reassign</button>

@@ -42,7 +42,7 @@ export function memberNavigation(): DashboardNavGroup[] {
       items: [
         { label: "My memberships", href: "/dashboard/memberships", icon: "members" },
         { label: "My unit", href: "/units", icon: "units" },
-        { label: "My family", href: "/families", icon: "families" },
+        { label: "My forum", href: "/families", icon: "families" },
         { label: "DCG", href: "/dcg", icon: "dcg" },
       ],
     },
@@ -68,8 +68,7 @@ export async function buildAdminNavigation(actor: Actor) {
       prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
     ]);
 
-    return {
-      nav: [
+    const nav: DashboardNavGroup[] = [
         {
           label: "Control centre",
           items: [
@@ -90,8 +89,8 @@ export async function buildAdminNavigation(actor: Actor) {
             { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
             { label: "Units", href: "/admin/units", icon: "units" as const },
-            { label: "Families", href: "/admin/families", icon: "families" as const },
-            { label: "Cohort promotion", href: "/admin/cohorts", icon: "families" as const },
+            { label: "Forums", href: "/admin/families", icon: "families" as const },
+            { label: "Forum promotion", href: "/admin/forums", icon: "families" as const },
             { label: "DCG", href: "/admin/dcg", icon: "dcg" as const },
           ],
         },
@@ -121,7 +120,10 @@ export async function buildAdminNavigation(actor: Actor) {
             { label: "System settings", href: "/admin/system/settings", icon: "settings" as const },
           ],
         },
-      ],
+      ];
+    const superPath = (href: string) => (href === "/admin" ? "/super-admin" : href.replace(/^\/admin/, "/super-admin"));
+    return {
+      nav: nav.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, href: superPath(item.href) })) })),
       roleLabel: "Super Administrator",
       contextLabel: "System-wide access",
     };
@@ -211,10 +213,10 @@ export async function buildAdminNavigation(actor: Actor) {
       ? [{ label: "Units", href: "/admin/units", icon: "units" as const }]
       : []),
     ...(hasPermissionAssignment(actor, FAMILY_PERMISSIONS)
-      ? [{ label: "Families", href: "/admin/families", icon: "families" as const }]
+      ? [{ label: "Forums", href: "/admin/families", icon: "families" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ["members:manage", "families:reassign"])
-      ? [{ label: "Cohort promotion", href: "/admin/cohorts", icon: "families" as const }]
+      ? [{ label: "Forum promotion", href: "/admin/forums", icon: "families" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ["dcg:manage"])
       ? [{ label: "DCG", href: "/admin/dcg", icon: "dcg" as const }]
@@ -288,7 +290,7 @@ export async function buildAdminNavigation(actor: Actor) {
     : primary?.scopeType === "UNIT"
       ? "Unit-scoped access"
       : primary?.scopeType === "FAMILY"
-        ? "Family-scoped access"
+        ? "Forum-scoped access"
         : "Assigned scope";
 
   return { nav: groups, roleLabel, contextLabel: scope };

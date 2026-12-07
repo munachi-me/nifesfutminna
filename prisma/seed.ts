@@ -110,14 +110,14 @@ async function main() {
   for (const family of FAMILIES) {
     const identity = await prisma.familyIdentity.upsert({
       where: { name: family.name },
-      update: { level: family.level, isPlaceholder: family.isPlaceholder },
-      create: { name: family.name, level: family.level, isPlaceholder: family.isPlaceholder },
+      update: { isPlaceholder: family.isPlaceholder },
+      create: { name: family.name, isPlaceholder: family.isPlaceholder },
     });
     for (const campus of campuses) {
       await prisma.campusFamily.upsert({
         where: { familyIdentityId_campusId: { familyIdentityId: identity.id, campusId: campus.id } },
-        update: {},
-        create: { familyIdentityId: identity.id, campusId: campus.id },
+        update: { academicLevel: family.level },
+        create: { familyIdentityId: identity.id, campusId: campus.id, academicLevel: family.level },
       });
     }
   }

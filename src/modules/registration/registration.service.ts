@@ -71,12 +71,12 @@ export async function completeRegistration(params: {
     });
   }
 
-  // The member belongs to the family of their cohort. Membership still needs
-  // Family Head approval, so a pending application is created automatically.
+  // The member belongs to the family of their forum. Membership still needs
+  // Forum Head approval, so a pending application is created automatically.
   let familyApplicationCreated = false;
   if (campus && level) {
     const family = await prisma.campusFamily.findFirst({
-      where: { campusId: campus.id, identity: { level }, isActive: true },
+      where: { campusId: campus.id, academicLevel: level, isActive: true },
     });
     if (family) {
       const existingMembership = await prisma.familyMembership.findUnique({
@@ -87,7 +87,7 @@ export async function completeRegistration(params: {
       });
       if (!existingMembership && !existingApplication) {
         await prisma.familyMembershipApplication.create({
-          data: { familyId: family.id, userId: params.userId, note: "Cohort family application (automatic)" },
+          data: { familyId: family.id, userId: params.userId, note: "Forum family application (automatic)" },
         });
         familyApplicationCreated = true;
       }
