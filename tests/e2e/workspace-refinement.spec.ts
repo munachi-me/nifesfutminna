@@ -361,27 +361,29 @@ test("navigation highlights only the most specific route", async ({ page }) => {
   await loginAsMember(page);
 
   await page.goto("/dashboard/programs");
-  const memberOverview = page.getByRole("link", { name: "Overview", exact: true }).first();
-  const programsLink = page.getByRole("link", { name: "Programs", exact: true }).first();
+  const memberNav = page.getByRole("navigation", { name: "Member portal navigation" });
+  const memberOverview = memberNav.getByRole("link", { name: "Overview", exact: true }).first();
+  const programsLink = memberNav.getByRole("link", { name: "Programs", exact: true }).first();
   await expect(programsLink).toHaveAttribute("aria-current", "page");
   await expect(memberOverview).not.toHaveAttribute("aria-current", "page");
-  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+  expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.goto("/dashboard");
   await expect(memberOverview).toHaveAttribute("aria-current", "page");
-  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+  expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
   await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/units");
-  await expect(page.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
-  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+  const adminNav = page.getByRole("navigation", { name: "Administration navigation" });
+  await expect(adminNav.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  expect(await adminNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.goto("/admin/units?view=active");
-  await expect(page.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
-  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+  await expect(adminNav.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  expect(await adminNav.locator('a[aria-current="page"]').count()).toBe(1);
 });
 
 test("member and admin layouts avoid page overflow at mobile, tablet and desktop widths", async ({ page }) => {
