@@ -1,6 +1,7 @@
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
 import { FORUM_CONFIRMATION, FORUM_LEVELS, previewForumPromotion } from "@/modules/membership/forum.service";
 import { promoteForumAction } from "@/app/admin/actions";
@@ -92,7 +93,7 @@ export default async function ForumsPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary">Preview forum</button>
+          <PendingButton label="Preview forum" pendingLabel="Loading preview…" />
         </form>
       </Card>
 
@@ -163,7 +164,7 @@ export default async function ForumsPage({
                   Type {FORUM_CONFIRMATION}
                   <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={FORUM_CONFIRMATION} className="field font-mono" />
                 </label>
-                <button className="btn-primary">Promote {preview.promotable} member(s)</button>
+                <PendingButton label={`Promote ${preview.promotable} member(s)`} pendingLabel="Promoting…" />
               </form>
             </Card>
           ) : null}

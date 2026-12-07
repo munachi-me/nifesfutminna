@@ -6,6 +6,7 @@ import { richTextToPlainText } from "@/lib/content/rich-text";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { registerProgramAction } from "../../actions";
+import { PendingButton } from "@/components/PendingButton";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
 function dateParts(date: Date): { day: string; month: string; year: string } {
@@ -135,7 +136,7 @@ export default async function MemberPrograms({
                           ) : (
                             <form action={registerProgramAction}>
                               <input type="hidden" name="programId" value={program.id} />
-                              <button className="btn-primary px-2.5 py-1 text-[11px]">Register</button>
+                              <PendingButton label="Register" pendingLabel="Registering…" className="px-2.5 py-1 text-[11px]" />
                             </form>
                           )
                         ) : null}

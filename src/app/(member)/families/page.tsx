@@ -3,6 +3,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { PersonRow } from "@/components/PersonRow";
+import { PendingButton } from "@/components/PendingButton";
 import { applyToFamilyAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
@@ -161,7 +162,7 @@ export default async function FamiliesPage({
               </div>
               <form action={applyToFamilyAction}>
                 <input type="hidden" name="familyId" value={forumFamily.id} />
-                <button className="btn-primary px-3 py-2 text-xs">Apply to my forum</button>
+                <PendingButton label="Apply to my forum" pendingLabel="Applying…" className="px-3 py-2 text-xs" />
               </form>
             </div>
           ) : (

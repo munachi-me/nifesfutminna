@@ -136,3 +136,30 @@ test("service catalogue lists each service once", async ({ page }) => {
   expect(new Set(services).size).toBe(5);
   await expect(page.locator('select[name="campusId"]')).toBeVisible();
 });
+
+test("interactive controls expose pointer cursors and visible keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  const primaryLink = page.locator('header a[href="/about"]').first();
+  await expect(primaryLink).toBeVisible();
+  expect(await primaryLink.evaluate((element) => getComputedStyle(element).cursor)).toBe("pointer");
+
+  await page.keyboard.press("Tab");
+  const focusStyles = await page.evaluate(() => {
+    const element = document.activeElement as HTMLElement | null;
+    if (!element) return null;
+    const styles = getComputedStyle(element);
+    return { outlineStyle: styles.outlineStyle, outlineWidth: styles.outlineWidth };
+  });
+  expect(focusStyles).not.toBeNull();
+  expect(focusStyles?.outlineStyle).not.toBe("none");
+  expect(Number.parseFloat(focusStyles?.outlineWidth ?? "0")).toBeGreaterThan(0);
+});
+
+test("reduced motion disables the public marquee animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const marquee = page.locator(".marquee").first();
+  if (await marquee.count()) {
+    expect(await marquee.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+  }
+});

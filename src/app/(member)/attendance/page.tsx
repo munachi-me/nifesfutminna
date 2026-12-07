@@ -3,6 +3,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { memberAttendanceWhere } from "@/modules/attendance/attendance.rules";
 import { checkInAction } from "../actions";
+import { PendingButton } from "@/components/PendingButton";
 
 function formatWhen(date: Date): string {
   return date.toLocaleString("en-NG", {
@@ -54,7 +55,7 @@ export default async function AttendancePage({
               Event token
               <input name="token" defaultValue={token ?? ""} required className="field font-mono text-xs" />
             </label>
-            <button className="btn-primary">Check in</button>
+            <PendingButton label="Check in" pendingLabel="Checking in…" />
           </form>
           <p className="mt-2 text-[10px] leading-4 text-[var(--app-text-subtle)]">The token stays the same for the whole event.</p>
         </div>

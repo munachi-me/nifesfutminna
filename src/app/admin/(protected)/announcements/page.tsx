@@ -168,10 +168,11 @@ export default async function AdminAnnouncements({
                         <input type="hidden" name="action" value="archive" />
                         <ConfirmSubmit
                           label="Archive"
+                          pendingLabel="Archiving…"
                           confirmLabel="Archive announcement"
                           title="Archive this announcement?"
                           description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
-                          className="rounded-lg border border-[var(--app-border-strong)] px-2.5 py-1.5 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]"
+                          className="btn-secondary px-2.5 py-1.5 text-xs"
                         />
                       </form>
                     ) : null}
@@ -218,10 +219,11 @@ export default async function AdminAnnouncements({
                     </label>
                     <ConfirmSubmit
                       label="Delete announcement"
+                      pendingLabel="Deleting…"
                       confirmLabel="Delete permanently"
                       title="Delete this announcement permanently?"
                       description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
-                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      className="btn-danger-soft px-3 py-2 text-xs"
                     />
                   </form>
                 ) : null}

@@ -75,10 +75,11 @@ export default async function AccessReviewPage() {
                           <input name="reason" required placeholder="Review reason" className="w-36 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1.5 text-xs" />
                           <ConfirmSubmit
                             label="Revoke"
+                            pendingLabel="Revoking…"
                             confirmLabel="Revoke access"
                             title="Revoke this assignment?"
                             description={`${assignment.user.name} will immediately lose the ${role} permissions. The account and its historical records remain intact.`}
-                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="btn-danger-soft px-2.5 py-1.5 text-xs"
                           />
                         </form>
                       </li>

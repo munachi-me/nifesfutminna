@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
@@ -83,7 +84,7 @@ export default async function MembersPage({
           <option value="DEACTIVATED">Deactivated</option>
         </select>
         <input name="reason" placeholder="Reason" required className="field text-xs" />
-        <button className="btn-primary w-full px-2 py-1.5 text-xs">Save status</button>
+        <PendingButton label="Save status" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs" />
       </form>
     );
   }
@@ -151,7 +152,7 @@ export default async function MembersPage({
             </label>
           ) : null}
         </FilterPopover>
-        <button type="submit" className="btn-secondary app-filter-trigger">Apply</button>
+        <PendingButton label="Apply" pendingLabel="Applying…" variant="secondary" className="app-filter-trigger" />
         <FilterResultCount count={members.length} noun="members" />
       </FilterBar>
 

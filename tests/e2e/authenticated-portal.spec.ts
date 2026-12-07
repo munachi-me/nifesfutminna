@@ -104,6 +104,6 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await expect(page.getByLabel("Account menu")).toBeVisible();
   await expect(page.locator("header").getByRole("link", { name: /profile/i })).toHaveCount(0);
 
-  await page.goto("/super-admin/members");
+  await page.goto("/super-admin/members?campus=gk");
   await expect(page.locator("table.app-table")).toBeVisible();
 });

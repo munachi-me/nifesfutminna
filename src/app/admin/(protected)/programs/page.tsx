@@ -155,10 +155,11 @@ export default async function AdminPrograms({
                       <input type="hidden" name="status" value="CANCELLED" />
                       <ConfirmSubmit
                         label="Cancel"
+                        pendingLabel="Cancelling…"
                         confirmLabel="Cancel program"
                         title="Cancel this program?"
                         description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
-                        className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="btn-danger-soft px-2.5 py-1.5 text-xs"
                       />
                     </form>
                     <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/programs/${program.id}`}>Open program</Link>
@@ -220,10 +221,11 @@ export default async function AdminPrograms({
                     </label>
                     <ConfirmSubmit
                       label="Delete program"
+                      pendingLabel="Deleting…"
                       confirmLabel="Delete permanently"
                       title="Delete this program permanently?"
                       description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
-                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      className="btn-danger-soft px-3 py-2 text-xs"
                     />
                   </form>
                 ) : null}

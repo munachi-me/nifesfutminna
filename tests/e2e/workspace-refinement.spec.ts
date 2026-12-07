@@ -457,6 +457,6 @@ test("administration surfaces uploaded media for content managers", async ({ pag
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 
-  await page.goto("/super-admin/announcements");
+  await page.goto("/super-admin/announcements?campus=gk");
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
 });

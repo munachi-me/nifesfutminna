@@ -2,6 +2,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { joinDcgAction } from "../actions";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function DcgPage({
   searchParams,
@@ -62,7 +63,7 @@ export default async function DcgPage({
                 ) : (
                   <form action={joinDcgAction}>
                     <input type="hidden" name="groupId" value={group.id} />
-                    <button className="btn-secondary px-2.5 py-1 text-[11px]">Join cell</button>
+                    <PendingButton label="Join cell" pendingLabel="Joining…" variant="secondary" className="px-2.5 py-1 text-[11px]" />
                   </form>
                 )}
               </li>

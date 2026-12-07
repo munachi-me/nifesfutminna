@@ -96,14 +96,14 @@ export default async function AdminDcg({
                             <input name="name" required defaultValue={group.name} className="field text-xs" />
                             <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
                             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active</label>
-                            <button className="btn-primary w-full px-2 py-1.5 text-xs">Save changes</button>
+                            <PendingButton label="Save changes" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs" />
                           </form>
                         </details>
                         {canDelete ? (
                           <form action={deleteDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="groupId" value={group.id} />
                             <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">Delete permanently</button>
+                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
                           </form>
                         ) : null}
                       </RowActionMenu>

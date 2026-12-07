@@ -6,6 +6,7 @@ import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { memberPositions } from "@/modules/members/member-positions";
@@ -88,7 +89,7 @@ export default async function LeadershipPage({
           <p className="text-xs text-[var(--app-text-muted)]">Every active 500L Family Head holds the FYB Cord on the same person and family-head record.</p>
           <p className="mt-1 text-xs text-[var(--app-text-subtle)]">{fybTags.length ? fybTags.map((tag) => `${tag.user.name} — ${tag.family?.identity.name ?? "unknown family"}`).join(" · ") : "No FYB Cord designations yet."}</p>
         </div>
-        <form action={reconcileFybAction}><button className="btn-secondary px-3 py-1.5 text-xs">Reconcile now</button></form>
+        <form action={reconcileFybAction}><PendingButton label="Reconcile now" pendingLabel="Reconciling…" variant="secondary" className="px-3 py-1.5 text-xs" /></form>
       </div>
 
       <section className="space-y-2">
@@ -119,7 +120,7 @@ export default async function LeadershipPage({
                               <input type="hidden" name="positionKey" value={position.key} />
                               <input type="hidden" name="returnTo" value={returnTo} />
                               <MemberCombobox members={eligible} label="Eligible member" placeholder="Search eligible member" required />
-                              <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                              <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
                             </form>
                           </RowActionMenu>
                         </td>
@@ -140,7 +141,7 @@ export default async function LeadershipPage({
                             <input type="hidden" name="positionKey" value={position.key} />
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
-                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">End appointment</button>
+                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
                           </form>
                         </RowActionMenu>
                       </td>

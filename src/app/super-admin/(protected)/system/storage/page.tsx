@@ -164,7 +164,8 @@ export default async function StoragePage({
                         <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open</a>
                         <form action={deleteStoredFileAction}>
                           <input type="hidden" name="fileId" value={file.id} />
-                          <ConfirmSubmit label="Delete" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="rounded-lg border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50" />
+                          <ConfirmSubmit label="Delete"
+                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-1 text-xs" />
                         </form>
                       </div>
                     </td>

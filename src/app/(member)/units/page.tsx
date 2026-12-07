@@ -3,6 +3,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { PersonRow } from "@/components/PersonRow";
+import { PendingButton } from "@/components/PendingButton";
 import { applyToUnitAction, leaveUnitAction, withdrawUnitApplicationAction } from "../actions";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
@@ -118,7 +119,7 @@ export default async function UnitsPage({
                 action={selectedMembership.role !== "HEAD" ? (
                   <form action={leaveUnitAction}>
                     <input type="hidden" name="unitId" value={selectedUnit.id} />
-                    <button className="text-xs font-semibold text-red-600 hover:underline">Leave unit</button>
+                    <PendingButton label="Leave unit" pendingLabel="Leaving…" variant="plain" className="app-link-danger text-xs" />
                   </form>
                 ) : null}
               >
@@ -171,14 +172,14 @@ export default async function UnitsPage({
                         <span className="text-xs font-semibold text-amber-700">Application pending</span>
                         <form action={withdrawUnitApplicationAction}>
                           <input type="hidden" name="applicationId" value={pending.id} />
-                          <button className="text-xs font-semibold text-[var(--app-text-secondary)] hover:underline">Withdraw</button>
+                          <PendingButton label="Withdraw" pendingLabel="Withdrawing…" variant="plain" className="app-link-action text-xs" />
                         </form>
                       </div>
                     ) : (
                       <form action={applyToUnitAction} className="flex items-end gap-2">
                         <input type="hidden" name="unitId" value={unit.id} />
                         <input name="note" placeholder="Optional note" className="field mt-0 min-w-0 flex-1 text-xs" />
-                        <button className="btn-primary px-3 py-2 text-xs">Apply</button>
+                        <PendingButton label="Apply" pendingLabel="Applying…" className="px-3 py-2 text-xs" />
                       </form>
                     )}
                   </div>

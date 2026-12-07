@@ -67,11 +67,12 @@ export function SubmitButton({ label, pendingLabel }: { label: string; pendingLa
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" disabled={pending} className="auth-submit">
+    <button type="submit" disabled={pending} aria-busy={pending || undefined} data-pending={pending ? "true" : undefined} className="auth-submit">
       {pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />
       ) : null}
       {pending ? pendingLabel : label}
+      <span className="sr-only" role="status" aria-live="polite">{pending ? pendingLabel : ""}</span>
     </button>
   );
 }

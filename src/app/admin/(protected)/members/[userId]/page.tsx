@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import {
   listAssignablePositions,
@@ -186,9 +187,12 @@ export default async function MemberAdministrationPage({
                       <input type="hidden" name="userId" value={member.id} />
                       <input type="hidden" name="assignmentId" value={assignment.id} />
                       <input name="reason" required placeholder="Reason for removal" className="field text-xs" />
-                      <button type="submit" className="w-full rounded-md bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
-                        Remove position
-                      </button>
+                      <PendingButton
+                        label="Remove position"
+                          pendingLabel="Removing…"
+                        variant="danger"
+                        className="w-full px-2 py-1.5 text-xs"
+                      />
                     </form>
                   </RowActionMenu>
                 </div>
@@ -219,9 +223,7 @@ export default async function MemberAdministrationPage({
               placeholder="Reason or appointment note"
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
-            <button type="submit" className="rounded-xl bg-[var(--app-brand-solid)] px-4 py-2 text-sm font-bold text-white hover:bg-[var(--app-brand-solid-hover)]">
-              Assign position
-            </button>
+            <PendingButton label="Assign position" pendingLabel="Assigning…" className="px-4 py-2 text-sm" />
           </form>
         </Card>
       ) : null}
@@ -246,9 +248,7 @@ export default async function MemberAdministrationPage({
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Reason</span>
             <input name="reason" required className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </label>
-          <button type="submit" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
-            Update status
-          </button>
+          <PendingButton label="Update status" pendingLabel="Updating…" variant="secondary" className="px-4 py-2 text-sm" />
         </form>
       </Card>
       ) : null}
@@ -268,10 +268,11 @@ export default async function MemberAdministrationPage({
               </label>
               <ConfirmSubmit
                 label="Delete member permanently"
+                pendingLabel="Deleting…"
                 confirmLabel="Delete permanently"
                 title="Delete this member permanently?"
                 description={`${member.name}'s account and personal records will be removed. This cannot be undone.`}
-                className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700"
+                className="btn-danger px-3 py-2 text-xs"
               />
             </form>
           </Card>

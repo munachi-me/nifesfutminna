@@ -11,6 +11,7 @@ import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminCo
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
+import { PendingButton } from "@/components/PendingButton";
 import { getActiveHref } from "@/lib/navigation/active-path";
 
 export interface DashboardNavItem {
@@ -247,9 +248,15 @@ export function DashboardShell({
                     </span>
                   ) : workspace.showMemberPortal ? (
                     <form action={returnToMemberWorkspaceAction}>
-                      <button type="submit" onClick={closeMobileNavigation} className="app-menu-item w-full text-left">
+                      <PendingButton
+                        label="Member portal"
+                          pendingLabel="Switching workspace…"
+                        variant="plain"
+                        onClick={closeMobileNavigation}
+                        className="app-menu-item w-full text-left"
+                      >
                         <Icon name="workspace" className="h-4 w-4" /> Member portal
-                      </button>
+                      </PendingButton>
                     </form>
                   ) : null}
                   {adminOptions.map((option) => {
@@ -257,11 +264,17 @@ export function DashboardShell({
                     return (
                       <form key={option.assignmentId} action={workspaceMode === "admin" ? switchAdminContextAction : enterAdminWorkspaceAction}>
                         <input type="hidden" name="assignmentId" value={option.assignmentId} />
-                        <button type="submit" onClick={closeMobileNavigation} className={`app-menu-item w-full text-left ${active ? "bg-[var(--app-surface-muted)]" : ""}`}>
+                        <PendingButton
+                          label={option.label}
+                            pendingLabel="Switching workspace…"
+                          variant="plain"
+                          onClick={closeMobileNavigation}
+                          className={`app-menu-item w-full text-left ${active ? "bg-[var(--app-surface-muted)]" : ""}`}
+                        >
                           <Icon name="shield" className="h-4 w-4 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">{option.label}</span>
                           {active ? <Icon name="check" className="h-3.5 w-3.5 shrink-0" /> : null}
-                        </button>
+                        </PendingButton>
                       </form>
                     );
                   })}
@@ -360,9 +373,14 @@ export function DashboardShell({
                 </Link>
               )}
               <form action={logout}>
-                <button type="submit" className="app-menu-item app-menu-danger w-full text-left">
+                <PendingButton
+                  label="Log out"
+                    pendingLabel="Logging out…"
+                  variant="plain"
+                  className="app-menu-item app-menu-danger w-full text-left"
+                >
                   <Icon name="logout" className="h-4 w-4" /> Log out
-                </button>
+                </PendingButton>
               </form>
             </div>
           </details>

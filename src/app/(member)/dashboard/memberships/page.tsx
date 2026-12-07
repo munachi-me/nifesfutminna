@@ -4,6 +4,7 @@ import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { withdrawUnitApplicationAction } from "../../actions";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function MembershipsPage() {
   const actor = await getCurrentActor();
@@ -112,7 +113,7 @@ export default async function MembershipsPage() {
                   </div>
                   <form action={withdrawUnitApplicationAction}>
                     <input type="hidden" name="applicationId" value={application.id} />
-                    <button className="text-xs font-semibold text-slate-600 hover:text-red-600">Withdraw</button>
+                    <PendingButton label="Withdraw" pendingLabel="Withdrawing…" variant="plain" className="app-link-action text-xs" />
                   </form>
                 </li>
               ))}

@@ -149,9 +149,7 @@ export default async function BulkCleanupPage({
             Created until
             <input type="datetime-local" name="to" defaultValue={to} className="field" />
           </label>
-          <button type="submit" className="btn-secondary">
-            Update preview
-          </button>
+          <PendingButton label="Update preview" pendingLabel="Updating…" variant="secondary" />
         </form>
         <p className="mt-3 text-xs text-[var(--app-text-muted)]">
           {counts
@@ -174,7 +172,7 @@ export default async function BulkCleanupPage({
                     <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs font-bold text-[var(--app-text-secondary)]">
                       {formatCount(counts[dataset.key])}
                     </span>
-                    <Link href={datasetHref(dataset.key)} className="text-xs font-semibold text-red-700 hover:underline">
+                    <Link href={datasetHref(dataset.key)} className="app-link-danger text-xs">
                       Clear this data set →
                     </Link>
                   </div>

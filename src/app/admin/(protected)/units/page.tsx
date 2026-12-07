@@ -6,6 +6,7 @@ import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rb
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteUnitAction } from "@/app/admin/actions";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -74,7 +75,7 @@ export default async function AdminUnitsPage({
                           <form action={deleteUnitAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="unitId" value={unit.id} />
                             <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">Delete permanently</button>
+                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
                           </form>
                         ) : null}
                       </RowActionMenu>

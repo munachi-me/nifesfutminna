@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { displayUserTag } from "@/lib/rbac/tag-display";
@@ -103,7 +104,7 @@ export default async function ProfilePage({
                 </select>
               </label>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary">Save changes</button>
+                <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
               </div>
             </form>
           </Card>
@@ -114,7 +115,7 @@ export default async function ProfilePage({
             <form action={uploadProfilePhotoAction} encType="multipart/form-data" className="space-y-3">
               <input type="hidden" name="returnTo" value="/profile" />
               <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full text-sm" />
-              <button className="btn-secondary w-full">Upload photo</button>
+              <PendingButton label="Upload photo" pendingLabel="Uploading…" className="btn-secondary w-full" />
             </form>
             <p className="mt-3 text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Images are compressed for delivery.</p>
           </Card>

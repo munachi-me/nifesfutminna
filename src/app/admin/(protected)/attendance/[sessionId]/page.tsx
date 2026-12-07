@@ -9,6 +9,7 @@ import { can, programScope } from "@/lib/rbac/authorize";
 import { checkInUrl } from "@/modules/attendance/attendance.service";
 import { closeSessionAction, correctAttendanceAction, markAttendanceAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function SessionDetail({
   params,
@@ -93,7 +94,7 @@ export default async function SessionDetail({
           {session.status === "OPEN" ? (
             <form action={closeSessionAction} className="mt-3">
               <input type="hidden" name="sessionId" value={session.id} />
-              <button className="rounded-md border border-slate-300 px-3 py-1.5 text-sm">Close session</button>
+              <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="px-3 py-1.5 text-sm" />
             </form>
           ) : null}
         </Card>
@@ -107,7 +108,7 @@ export default async function SessionDetail({
                 <option key={member.id} value={member.id}>{member.name}</option>
               ))}
             </select>
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Mark present</button>
+            <PendingButton label="Mark present" pendingLabel="Marking…" className="px-3 py-1.5 text-sm" />
           </form>
           <p className="mt-2 text-xs text-slate-400">Manual marking is limited to the program audience and is audited.</p>
         </Card>
@@ -133,7 +134,7 @@ export default async function SessionDetail({
                     <option value="PRESENT">Present</option>
                   </select>
                   <input name="reason" required placeholder="Correction reason" className="w-40 rounded-md border border-slate-300 p-1 text-xs" />
-                  <button className="text-xs text-[var(--app-link)] hover:underline">Correct</button>
+                  <PendingButton label="Correct" pendingLabel="Correcting…" variant="plain" className="app-link-action text-xs" />
                 </form>
               </li>
             ))}
