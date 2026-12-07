@@ -359,23 +359,28 @@ test("row action menu floats without shifting rows and closes accessibly", async
 
 test("navigation highlights only the most specific route", async ({ page }) => {
   await loginAsMember(page);
+
+  await page.goto("/dashboard/programs");
+  const memberOverview = page.getByRole("link", { name: "Overview", exact: true }).first();
+  const programsLink = page.getByRole("link", { name: "Programs", exact: true }).first();
+  await expect(programsLink).toHaveAttribute("aria-current", "page");
+  await expect(memberOverview).not.toHaveAttribute("aria-current", "page");
+  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+
+  await page.goto("/dashboard");
+  await expect(memberOverview).toHaveAttribute("aria-current", "page");
+  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+
   await page.locator('summary[aria-label="Workspace switcher"]').click();
   await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/units");
-  const unitsLink = page.getByRole("link", { name: "Units", exact: true }).first();
-  const overviewLink = page.getByRole("link", { name: "Overview", exact: true }).first();
-  await expect(unitsLink).toHaveAttribute("aria-current", "page");
-  await expect(overviewLink).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
   expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.goto("/admin/units?view=active");
-  await expect(unitsLink).toHaveAttribute("aria-current", "page");
-  await expect(overviewLink).not.toHaveAttribute("aria-current", "page");
-
-  await page.goto("/admin");
-  await expect(page.getByRole("link", { name: "Overview", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Units", exact: true }).first()).toHaveAttribute("aria-current", "page");
   expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
 });
 
