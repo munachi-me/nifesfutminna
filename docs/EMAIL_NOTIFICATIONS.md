@@ -40,8 +40,29 @@ src/modules/notifications/
 - Notification audiences respect campus, unit, family and permission restrictions.
 - Delivery failures are recorded with a safe error message; credentials and full message bodies are not logged.
 - Gmail sending limits and deliverability limitations apply. High-volume announcements should be batched or deferred.
-- Templates share the inline-styled layout in `src/modules/notifications/templates/layout.ts`. Verification, welcome and password-reset copy includes guidance to check the spam or promotions folder.
-- Email HTML is kept below the 100 KB `MAX_EMAIL_HTML_BYTES` guard to avoid Gmail clipping. `tests/unit/email-templates.test.ts` checks the limit.
+- Every email uses the shared template system in `src/modules/notifications/templates/`. The layout is table-based, inline-styled and includes an Outlook fallback, a mobile media query, plain-text output, NIFES branding, contact details and official social links.
+- Verification emails contain a single-use code and no verification link. Password reset remains link-based.
+- Links in emails are normalised to the production domain. Localhost, `127.0.0.1` and `.local` hosts are replaced with `https://nifesfutminna.vercel.app` by `emailUrl()` and `emailAppUrl()`. The official chapter website link in the footer remains `https://nifesfutminna.com.ng`.
+- Notification calls-to-action use `emailLandingUrl()`, which strips internal record IDs and sends members to `/dashboard`, `/admin` or `/super-admin`.
+- Email HTML is kept below the 100 KB `MAX_EMAIL_HTML_BYTES` guard to avoid Gmail clipping. `tests/unit/email-templates.test.ts` checks the limit, escaping, long names, special characters, missing content, safe links and every notification category.
+
+## Email inventory
+
+| Email | Template | Trigger |
+|---|---|---|
+| Verification code | `verificationCode` | Registration, unverified sign-in, resend |
+| Welcome | `welcome` | Registration |
+| Password reset | `passwordReset` | Better Auth password reset |
+| Membership decision | `notification` / `membershipDecision` | Unit and forum application decisions |
+| Appointment | `notification` | Unit Head, Family Head, FYB Cord and announcement executive changes |
+| Program reminder | `notification` | Scheduled program reminder job |
+| Announcement | `notification` | Published announcement audience |
+| Service request update | `notification` | Service request status change |
+| Account deletion | `notification` | Deletion request review and rejection |
+| Security notice | `notification` / `security` | Account security events |
+| Administrative notice | `notification` | Account, system and maintenance updates |
+
+All of these render through the same `renderEmailLayout()` shell. Subjects and headings are purpose-specific; bodies are escaped and stripped of HTML before they enter email output.
 
 ## Tests
 

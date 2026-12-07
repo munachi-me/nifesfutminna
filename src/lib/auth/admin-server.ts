@@ -1,12 +1,9 @@
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { getAdminContext } from "./admin-context";
-import { getSuperAdminSession } from "./super-admin";
 import { prisma } from "@/lib/db/client";
-import { SUPER_ADMIN_ACTOR_ID } from "@/lib/rbac/actor";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
-import { PERMISSIONS } from "@/lib/rbac/permissions";
 import { getActiveAdminAssignment } from "@/modules/administration/admin-positions";
 
 export interface AdminActor extends Actor {
@@ -24,46 +21,15 @@ export interface AdminSessionView {
     email: string;
     imageUrl: string | null;
     campusName: string | null;
-  } | null;
-}
-
-function superAdminActor(): AdminActor {
-  return {
-    id: SUPER_ADMIN_ACTOR_ID,
-    status: "ACTIVE",
-    gender: null,
-    campusId: null,
-    isSuperAdmin: true,
-    adminAssignmentId: null,
-    roleLabel: "Super Administrator",
-    assignments: [
-      {
-        roleId: "env-super-admin",
-        roleKey: "SUPER_ADMIN",
-        scopeType: "SYSTEM",
-        campusId: null,
-        unitId: null,
-        familyId: null,
-        dcgGroupId: null,
-        genderScope: null,
-        effectiveFrom: new Date(0),
-        effectiveUntil: null,
-        permissions: [...PERMISSIONS] as PermissionKey[],
-      },
-    ],
-    tags: [],
   };
 }
 
 /**
- * Resolves the active administrative context. Super Administrator sessions are
- * environment-backed; member administrators must still have their Better Auth
- * session and the exact role assignment selected at admin login.
+ * Resolves only a member-backed ordinary administrator. The dedicated Super
+ * Administrator cookie is deliberately ignored here: it must never satisfy the
+ * ordinary admin authorization boundary.
  */
-export async function getAdminActor(): Promise<AdminActor | null> {
-  const superSession = await getSuperAdminSession();
-  if (superSession) return superAdminActor();
-
+export async function getOrdinaryAdminActor(): Promise<AdminActor | null> {
   const context = await getAdminContext();
   if (!context) return null;
 
@@ -115,12 +81,9 @@ export async function getAdminActor(): Promise<AdminActor | null> {
   };
 }
 
-export async function getAdminSessionView(): Promise<AdminSessionView | null> {
-  const actor = await getAdminActor();
+export async function getOrdinaryAdminSessionView(): Promise<AdminSessionView | null> {
+  const actor = await getOrdinaryAdminActor();
   if (!actor) return null;
-  if (actor.isSuperAdmin) {
-    return { actor, isSuperAdmin: true, roleLabel: actor.roleLabel, user: null };
-  }
   const user = await prisma.user.findUnique({
     where: { id: actor.id },
     select: {
@@ -143,3 +106,7 @@ export async function getAdminSessionView(): Promise<AdminSessionView | null> {
     },
   };
 }
+
+/** Compatibility alias. Ordinary-admin-only by design. */
+export const getAdminActor = getOrdinaryAdminActor;
+export const getAdminSessionView = getOrdinaryAdminSessionView;

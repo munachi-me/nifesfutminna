@@ -1,1 +1,92 @@
-export { default } from "@/app/admin/(protected)/system/page";
+import Link from "next/link";
+import { Card, PageHeader, Stat } from "@/components/ui";
+import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { prisma } from "@/lib/db/client";
+
+export default async function SuperAdminOverview() {
+  await requireSuperAdmin();
+
+  const [members, campuses, units, forums, pendingApplications, pendingDeletions, alerts, failedEmail, failedCleanup] =
+    await Promise.all([
+      prisma.user.count({ where: { status: "ACTIVE" } }),
+      prisma.campus.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { members: true, units: true, campusFamilies: true } } } }),
+      prisma.unit.count({ where: { isActive: true } }),
+      prisma.campusFamily.count(),
+      prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (count) =>
+        count + (await prisma.familyMembershipApplication.count({ where: { status: "PENDING" } })),
+      ),
+      prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
+      prisma.adminAlert.count({ where: { acknowledgedAt: null } }),
+      prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+      prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
+    ]);
+
+  const tools = [
+    ["System overview", "/super-admin/system", "Health and operations"],
+    ["Role assignments", "/super-admin/system/roles", "Grant and revoke roles"],
+    ["Access review", "/super-admin/system/access", "Inspect active access"],
+    ["Storage", "/super-admin/system/storage", "Files and usage"],
+    ["Email delivery", "/super-admin/system/email", "SMTP and delivery records"],
+    ["Cleanup & health", "/super-admin/system/cleanup", "Failed jobs and reconciliation"],
+    ["Bulk cleanup", "/super-admin/system/data-cleanup", "Destructive data cleanup"],
+    ["System settings", "/super-admin/system/settings", "Configuration status"],
+  ] as const;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Super Administrator"
+        title="Control centre"
+        description="System-wide oversight for the NIFES FUTMinna ecosystem. This workspace is authenticated by the deployment environment and is separate from member administration."
+        actions={
+          <Link href="/super-admin/system" className="btn-primary">
+            Open system overview
+          </Link>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Active members" value={members} hint="Across both campuses" />
+        <Stat label="Active units" value={units} hint={`${forums} campus forums`} />
+        <Stat label="Pending applications" value={pendingApplications} hint="Unit and forum requests" />
+        <Stat label="Security signals" value={alerts + failedEmail + failedCleanup} hint="Alerts and failed operations" />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Campuses" description="Members, units and forums in each campus.">
+          <ul className="divide-y divide-[var(--app-border)]">
+            {campuses.map((campus) => (
+              <li key={campus.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div>
+                  <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
+                  <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
+                    {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
+                  </p>
+                </div>
+                <Link href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
+                  Open
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="System tools" description="Privileged operations that are unavailable to ordinary administrators.">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {tools.map(([label, href, hint]) => (
+              <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:bg-[var(--app-surface-muted)]">
+                <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>
+                <span className="mt-0.5 block text-[11px] text-[var(--app-text-muted)]">{hint}</span>
+              </Link>
+            ))}
+          </div>
+          {pendingDeletions > 0 ? (
+            <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+              {pendingDeletions} account deletion request{pendingDeletions === 1 ? "" : "s"} awaiting review.
+            </p>
+          ) : null}
+        </Card>
+      </div>
+    </div>
+  );
+}

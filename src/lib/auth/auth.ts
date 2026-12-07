@@ -17,11 +17,14 @@ const appUrl = process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL ??
 const primaryDomain = process.env.PRIMARY_DOMAIN;
 
 /**
- * Better Auth — email/password with a six-digit email verification code.
- * General membership is still created on registration, but the member
- * dashboard is gated until the address is verified. Password reset stays a
- * link-based flow. Cookies stay host-only; do not add a domain attribute.
+ * Better Auth — email/password with a single-use six-digit email verification
+ * code. Verification emails never contain links. General membership is still
+ * created on registration, but the member dashboard is gated until the code
+ * is accepted. Password reset stays a link-based flow. Cookies stay host-only;
+ * do not add a domain attribute.
  */
+export const MEMBER_SESSION_SECONDS = 7 * 24 * 60 * 60;
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   secret: secret(),
@@ -51,17 +54,7 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    expiresIn: 60 * 60,
-    async sendVerificationEmail({ user, url }) {
-      const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
-      const { emailTemplates } = await import("@/modules/notifications/templates");
-      await sendTemplatedEmail({
-        to: user.email,
-        template: "email-verification",
-        rendered: emailTemplates.verificationLink(user.name, url),
-        options: { category: "SECURITY", relatedUserId: user.id, storePayload: false },
-      });
-    },
+    expiresIn: 10 * 60,
   },
   user: {
     additionalFields: {
@@ -75,7 +68,7 @@ export const auth = betterAuth({
     },
   },
   session: {
-    expiresIn: 30 * 24 * 60 * 60,
+    expiresIn: MEMBER_SESSION_SECONDS,
     updateAge: 24 * 60 * 60,
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
@@ -86,7 +79,7 @@ export const auth = betterAuth({
   },
   plugins: [
     emailOTP({
-      overrideDefaultEmailVerification: false,
+      overrideDefaultEmailVerification: true,
       otpLength: 6,
       expiresIn: 10 * 60,
       allowedAttempts: 5,

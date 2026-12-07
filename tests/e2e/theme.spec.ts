@@ -5,7 +5,7 @@ async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
   await page.fill("#super-username", process.env.SAU ?? "");
   await page.fill("#super-password", process.env.SAP ?? "");
   await page.click("button[type=submit]");
-  await page.waitForURL("**/super-admin/members*");
+  await page.waitForURL((url) => url.pathname === "/super-admin");
 }
 
 test("authenticated theme persists across navigation and reloads", async ({ page }) => {
@@ -26,7 +26,7 @@ test("authenticated theme persists across navigation and reloads", async ({ page
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(toggle).toBeVisible();
 
-  await page.goto("/admin/members");
+  await page.goto("/super-admin/members");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".app-theme")).toBeVisible();
 

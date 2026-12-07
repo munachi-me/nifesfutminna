@@ -1,11 +1,11 @@
 /**
- * Session policy per spec 10.3: members 30 days inactivity, admins 12 hours.
- * Better Auth owns cookie/session mechanics; this module defines policy
- * constants and the admin-session narrowing used by middleware/server helpers.
+ * Better Auth member sessions last seven days. Member administrators use the
+ * same session plus an eight-hour admin-context cookie. The environment Super
+ * Administrator uses a separate eight-hour session.
  */
 export const SESSION_POLICY = {
-  memberInactivityDays: 30,
-  adminInactivityHours: 12,
+  memberInactivityDays: 7,
+  adminInactivityHours: 8,
 } as const;
 
 export function adminSessionExpiry(now: Date = new Date()): Date {

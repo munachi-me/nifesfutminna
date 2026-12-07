@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
@@ -12,8 +12,9 @@ export default async function AdminFamiliesPage({
 }: {
   searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["families:manage", "families:membership.decide", "families:head.assign"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have forum administration access.</p>;
@@ -60,7 +61,7 @@ export default async function AdminFamiliesPage({
                     <td>{family._count.applications}</td>
                     <td className="text-right">
                       <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
-                        <Link href={`/admin/families/${family.id}`} role="menuitem" className="app-menu-item">Manage forum</Link>
+                        <Link href={`${base}/families/${family.id}`} role="menuitem" className="app-menu-item">Manage forum</Link>
                         {canDelete ? (
                           <form action={deleteFamilyAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="familyId" value={family.id} />

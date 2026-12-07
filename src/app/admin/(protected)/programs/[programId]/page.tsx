@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
@@ -24,8 +24,9 @@ export default async function ProgramDetailPage({
   params: Promise<{ programId: string }>;
   searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   const { programId } = await params;
   const query = await searchParams;
 
@@ -74,7 +75,7 @@ export default async function ProgramDetailPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance report" />
-            <Link href="/admin/programs" className="btn-secondary">All programs</Link>
+            <Link href={`${base}/programs`} className="btn-secondary">All programs</Link>
           </div>
         }
       />
@@ -112,7 +113,7 @@ export default async function ProgramDetailPage({
                 {program.announcement.files.length > 0 ? (
                   <div className="mt-3"><AttachmentGallery files={attachmentSummaries(program.announcement.files)} variant="compact" tone="app" /></div>
                 ) : null}
-                {canAnnounce ? <Link href="/admin/announcements" className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage announcement</Link> : null}
+                {canAnnounce ? <Link href={`${base}/announcements`} className="mt-3 inline-block text-xs font-semibold text-[var(--app-link)] hover:underline">Manage announcement</Link> : null}
               </div>
             ) : (
               <div>
@@ -165,7 +166,7 @@ export default async function ProgramDetailPage({
                         <p className="text-xs text-[var(--app-text-subtle)]">{session._count.records} record(s) · {session._count.corrections} correction(s) · static QR</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/admin/attendance/${session.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open register</Link>
+                        <Link href={`${base}/attendance/${session.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open register</Link>
                         <ExportLinks type="attendance" params={{ session: session.id }} label="Export" />
                         {session.status === "OPEN" ? (
                           <form action={closeSessionAction}>

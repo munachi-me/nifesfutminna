@@ -1,1 +1,168 @@
-export { default } from "@/app/admin/(protected)/system/email/page";
+import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { isEmailConfigured } from "@/modules/notifications/services/email.service";
+import { PendingButton } from "@/components/PendingButton";
+import { ExportLinks } from "@/components/reports/ExportLinks";
+import { clearEmailRecordsAction, retryEmailAction } from "@/app/admin/actions";
+import { canPurge } from "@/lib/rbac/authorize";
+import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
+
+function maskEmail(email: string): string {
+  const [local = "", domain] = email.split("@");
+  if (!domain) return "—";
+  return `${local.slice(0, 2)}${"•".repeat(Math.max(2, Math.min(6, local.length - 2)))}@${domain}`;
+}
+
+const STATUSES = ["QUEUED", "SENDING", "RETRYING", "SENT", "FAILED", "SKIPPED"] as const;
+
+export default async function EmailDeliveryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; retried?: string; error?: string; cleared?: string; clearError?: string }>;
+}) {
+  const actor = await requireSuperAdmin();
+  const query = await searchParams;
+
+  const where = {
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.q
+      ? {
+          OR: [
+            { toEmail: { contains: query.q, mode: "insensitive" as const } },
+            { subject: { contains: query.q, mode: "insensitive" as const } },
+            { template: { contains: query.q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+
+  const [sent, failed, skipped, queued, recent, templates] = await Promise.all([
+    prisma.emailDeliveryRecord.count({ where: { status: "SENT" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: "SKIPPED" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } }),
+    prisma.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
+    prisma.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
+  ]);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Communications"
+        title="Email delivery"
+        description="Durable delivery records for Gmail SMTP. “Sent” means the provider accepted the message; Gmail does not return a confirmed mailbox-delivery receipt."
+        actions={<ExportLinks type="emails" params={{ q: query.q, status: query.status }} />}
+      />
+
+      {query.retried ? <Notice tone="success">Email retried successfully.</Notice> : null}
+      {query.error ? <Notice tone="error">Retry failed ({query.error}).</Notice> : null}
+      {query.cleared ? <Notice tone="success">All email delivery records were cleared.</Notice> : null}
+      {query.clearError ? <Notice tone="error">Email records could not be cleared ({query.clearError}).</Notice> : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <Stat label="Provider" value={<StatusBadge status={isEmailConfigured() ? "ACTIVE" : "DRAFT"} />} hint="Gmail SMTP" />
+        <Stat label="Accepted" value={sent} hint="Provider accepted the message" />
+        <Stat label="Failed" value={failed} hint="After bounded automatic retries" />
+        <Stat label="In flight" value={queued} hint="Queued, sending or retrying" />
+        <Stat label="Skipped" value={skipped} hint="Provider not configured" />
+      </div>
+
+      {!isEmailConfigured() ? (
+        <Card title="Configuration required" description="No email will be sent until the provider is configured.">
+          <p className="text-sm leading-6 text-[var(--app-text-muted)]">
+            Set <code className="rounded bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs">SMTP_HOST</code>,{" "}
+            <code className="rounded bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs">SMTP_PORT</code>,{" "}
+            <code className="rounded bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs">SMTP_USER</code>,{" "}
+            <code className="rounded bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs">SMTP_PASSWORD</code> and{" "}
+            <code className="rounded bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs">EMAIL_FROM</code>. Use a Gmail App Password, never the normal account password.
+          </p>
+        </Card>
+      ) : null}
+
+      <form action="/super-admin/system/email" className="surface-card rounded-xl p-4">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto]">
+          <label className="field-label">Search recipient, subject or template<input name="q" defaultValue={query.q ?? ""} className="field" /></label>
+          <label className="field-label">Status<select name="status" defaultValue={query.status ?? ""} className="field"><option value="">All statuses</option>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+          <div className="flex items-end"><button className="btn-primary">Filter</button></div>
+        </div>
+      </form>
+
+      {canPurge(actor) ? (
+        <details className="surface-card rounded-xl p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="text-sm font-semibold text-[var(--app-text)]">Clear email records</span>
+              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
+                Super Administrator only. Permanently removes sent-email records, retry state and provider responses.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+              Destructive
+            </span>
+          </summary>
+          <form action={clearEmailRecordsAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <label className="field-label">
+              Reason
+              <input name="reason" required placeholder="Why are email records being cleared?" className="field" />
+            </label>
+            <label className="field-label">
+              Type {BULK_CLEANUP_CONFIRMATION}
+              <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
+            </label>
+            <PendingButton label="Clear all email records" pendingLabel="Clearing…" variant="danger" />
+          </form>
+        </details>
+      ) : null}
+
+      <Card title="Delivery by template" description="Template-level success and failure counts.">
+        {templates.length === 0 ? <EmptyState message="No delivery records yet." /> : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {templates.map((row) => (
+              <div key={`${row.template}-${row.status}`} className="rounded-xl border border-[var(--app-border)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-sm font-medium text-[var(--app-text-secondary)]">{row.template}</p>
+                  <StatusBadge status={row.status} />
+                </div>
+                <p className="mt-1 text-xs text-[var(--app-text-muted)]">{row._count} records</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Delivery records" description="Recipient addresses are masked. Message bodies are stored only to support a controlled retry and are never shown here.">
+        {recent.length === 0 ? <EmptyState message="No delivery records match this filter." /> : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
+                <tr><th className="px-3 py-3">Recipient</th><th className="px-3 py-3">Subject</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Attempts</th><th className="px-3 py-3">Provider detail</th><th className="px-3 py-3">Created</th><th className="px-3 py-3">Action</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--app-border)]">
+                {recent.map((record) => (
+                  <tr key={record.id} className={record.status === "FAILED" ? "bg-red-50/40" : undefined}>
+                    <td className="px-3 py-3 text-[var(--app-text-secondary)]">{maskEmail(record.toEmail)}</td>
+                    <td className="max-w-56 px-3 py-3"><p className="truncate font-medium text-[var(--app-text-secondary)]">{record.subject ?? "—"}</p><p className="text-[10px] text-[var(--app-text-subtle)]">{record.template}</p></td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.category ?? "—"}</td>
+                    <td className="px-3 py-3"><StatusBadge status={record.status} /></td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
+                    <td className="max-w-56 px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
+                    <td className="px-3 py-3">
+                      {record.status === "FAILED" || record.status === "SKIPPED" ? (
+                        <form action={retryEmailAction}>
+                          <input type="hidden" name="recordId" value={record.id} />
+                          <PendingButton label="Retry" pendingLabel="Sending…" variant="secondary" className="text-xs" />
+                        </form>
+                      ) : record.status === "SENT" ? <span className="text-xs text-emerald-700">Accepted</span> : <span className="text-xs text-[var(--app-text-subtle)]">In flight</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

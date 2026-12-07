@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
@@ -12,8 +12,9 @@ export default async function AdminAttendance({
 }: {
   searchParams: Promise<{ error?: string; program?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }
@@ -48,7 +49,7 @@ export default async function AdminAttendance({
         description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited."
         actions={
           <div className="flex items-center gap-4">
-            <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href="/admin/attendance/follow-up">Follow-up</Link>
+            <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/follow-up`}>Follow-up</Link>
             <ExportLinks type="attendance" params={{ program }} />
           </div>
         }
@@ -103,7 +104,7 @@ export default async function AdminAttendance({
                     <td className="text-[11px] text-[var(--app-text-muted)]">{session.windowStart.toISOString().slice(0, 16).replace("T", " ")} → {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}</td>
                     <td>{session.status.toLowerCase()}</td>
                     <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
-                    <td className="text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/attendance/${session.id}`}>Open session</a></td>
+                    <td className="text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/${session.id}`}>Open session</a></td>
                   </tr>
                 ))}
               </tbody>

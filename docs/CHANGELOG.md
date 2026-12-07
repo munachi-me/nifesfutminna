@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-07 (email design system, code-only verification and action menu)
+
+- Rebuilt every outgoing email on one table-based, inline-styled template system with NIFES branding, responsive mobile rules, Outlook fallback, plain-text output, contact details and official social links.
+- Added `emailAppUrl()`, `emailUrl()` and `emailLandingUrl()` so every email link uses the deployed production app, never localhost, and notification calls-to-action do not expose internal record IDs. Localhost links are rewritten to `https://nifesfutminna.vercel.app`; the footer keeps the official `nifesfutminna.com.ng` website.
+- Routed membership, appointment, program, announcement, service, account-deletion, security and administrative notifications through the shared template system.
+- Email verification is code-only. Verification emails contain a single-use 6-digit OTP and no links; `/verify-email/confirm` and `/verify-email/success` were removed. OTP expiry, resend limits, rate limiting and single-use validation are unchanged.
+- Refined the floating row action menu with anchored absolute positioning, viewport-edge handling, transitions, keyboard navigation and clearer destructive states.
+
 ## 0.4.9 — 2026-12-07 (forum promotion, list-first UI and Super Admin namespace)
 
 - Renamed the family-facing product language to **forum** across member, admin, public and documentation surfaces.
@@ -9,7 +17,7 @@
 - Replaced grid/profile-card directories with list-first tables and compact person rows. Added a portal-based row action menu so actions no longer change row height or overflow the table.
 - Added campus tabs to the public leadership page so only one campus council is displayed at a time.
 - Moved all Super Administrator surfaces under `/super-admin`, with `/super-admin/login`, `/super-admin` and wrappers for system tools. Old `/admin/super-login` links redirect safely.
-- Changed email verification to a link-first flow with `/verify-email/confirm` and `/verify-email/success`; the 6-digit code remains a fallback.
+- Superseded: the link-first verification flow and `/verify-email/confirm` route were removed. Verification is code-only again; see the latest entry.
 - Added integration coverage for campus-isolated forum promotion and the FYB Cord dual designation.
 
 ## 0.4.8 — 2026-12-06 (100L family name)

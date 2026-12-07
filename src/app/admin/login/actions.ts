@@ -12,13 +12,6 @@ import {
 } from "@/lib/auth/admin-login-rate-limit";
 import { clearAdminContext, setAdminContext } from "@/lib/auth/admin-context";
 import {
-  clearSuperAdminSession,
-  getSuperAdminSession,
-  isSuperAdminConfigured,
-  setSuperAdminSession,
-  verifySuperAdminCredentials,
-} from "@/lib/auth/super-admin";
-import {
   adminLandingPath,
   getActiveAdminAssignment,
   lookupActiveAdminPositionsByEmail,
@@ -104,7 +97,6 @@ export async function adminLoginAction(form: FormData) {
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
-  await clearSuperAdminSession();
   await setAdminContext(user.id, assignmentId);
   await prisma.securityEvent.create({
     data: { userId: user.id, eventType: "ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "member-admin" },
@@ -112,48 +104,12 @@ export async function adminLoginAction(form: FormData) {
   redirect(`${adminLandingPath(rechecked.option)}?welcome=1`);
 }
 
-export async function superAdminLoginAction(form: FormData) {
-  const username = value(form, "username");
-  const password = String(form.get("password") ?? "");
-  const ip = await requestIp();
-  const rateKey = adminLoginRateLimitKey("super", username || "unknown", ip);
-
-  if (!isSuperAdminConfigured()) redirect("/super-admin/login?error=NOT_CONFIGURED");
-
-  const limit = await checkAdminLoginRateLimit(rateKey);
-  if (!limit.allowed) redirect("/super-admin/login?error=RATE_LIMITED");
-
-  if (!username || !password || !verifySuperAdminCredentials(username, password)) {
-    await recordAdminLoginFailure(rateKey, ip);
-    redirect("/super-admin/login?error=INVALID_SUPER_ADMIN_LOGIN");
-  }
-
-  try {
-    await auth.api.signOut({ headers: await headers() });
-  } catch {
-    // No member session is required for the environment login.
-  }
-  await clearAdminContext();
-  const established = await setSuperAdminSession();
-  if (!established) {
-    await recordAdminLoginFailure(rateKey, ip);
-    redirect("/super-admin/login?error=NOT_CONFIGURED");
-  }
-
-  await prisma.securityEvent.create({
-    data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
-  });
-  redirect("/super-admin/members?welcome=1");
-}
-
 export async function adminLogoutAction() {
-  const wasSuperAdmin = Boolean(await getSuperAdminSession());
   await clearAdminContext();
-  await clearSuperAdminSession();
   try {
     await auth.api.signOut({ headers: await headers() });
   } catch {
-    // The administrator may have signed in only with the environment credential.
+    // The member session may already have expired.
   }
-  redirect(wasSuperAdmin ? "/super-admin/login?loggedout=1" : "/admin/login?loggedout=1");
+  redirect("/admin/login?loggedout=1");
 }

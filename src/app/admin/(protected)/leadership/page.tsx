@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
@@ -12,7 +12,7 @@ export default async function LeadershipPage({
 }: {
   searchParams: Promise<{ assigned?: string; updated?: string; reconciled?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   if (!hasPermissionAssignment(actor, ["leadership:manage"]) && !can(actor, "system:manage", {})) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have leadership management access.</p>;

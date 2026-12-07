@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
@@ -10,8 +10,9 @@ export default async function AttendanceFollowUp({
 }: {
   searchParams: Promise<{ sessionId?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }
@@ -27,7 +28,7 @@ export default async function AttendanceFollowUp({
         eyebrow="Attendance"
         title="Follow-up"
         description="Members who have not checked in, ranked by consecutive absences across recent sessions of the same program."
-        actions={<Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href="/admin/attendance">All sessions</Link>}
+        actions={<Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance`}>All sessions</Link>}
       />
 
       {sessions.length === 0 ? <EmptyState message="No attendance sessions in your scope." /> : (
@@ -85,7 +86,7 @@ export default async function AttendanceFollowUp({
                         </td>
                         <td className="px-2 py-2 text-[var(--app-text-muted)]">{member.lastAttendedAt ? member.lastAttendedAt.toISOString().slice(0, 10) : "Never"}</td>
                         <td className="px-2 py-2 text-right">
-                          <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/admin/members/${member.id}`}>Open member</Link>
+                          <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/members/${member.id}`}>Open member</Link>
                         </td>
                       </tr>
                     ))}

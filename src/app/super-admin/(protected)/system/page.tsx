@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 
 export default async function SystemOverviewPage() {
-  const actor = await getAdminActor();
-  if (!actor) return null;
+  await requireSuperAdmin();
 
   const [
     activeMembers,
@@ -87,9 +86,9 @@ export default async function SystemOverviewPage() {
                 <div className="flex items-center justify-between gap-3"><dt className="text-[var(--app-text-muted)]">Open service requests</dt><dd className="font-semibold text-[var(--app-text)]">{pendingServices}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/admin/programs" className="btn-secondary">Programs</Link>
-                <Link href="/admin/announcements" className="btn-secondary">Announcements</Link>
-                <Link href="/admin/services" className="btn-secondary">Services</Link>
+                <Link href="/super-admin/programs" className="btn-secondary">Programs</Link>
+                <Link href="/super-admin/announcements" className="btn-secondary">Announcements</Link>
+                <Link href="/super-admin/services" className="btn-secondary">Services</Link>
               </div>
             </Card>
 
@@ -110,7 +109,7 @@ export default async function SystemOverviewPage() {
             </Card>
           </div>
 
-          <Card title="Recent audit activity" description="Latest sensitive administrative changes." action={<Link href="/admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Open audit log</Link>}>
+          <Card title="Recent audit activity" description="Latest sensitive administrative changes." action={<Link href="/super-admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Open audit log</Link>}>
             {recentAudit.length === 0 ? <EmptyState message="No audit activity yet." /> : (
               <ul className="divide-y divide-[var(--app-border)]">
                 {recentAudit.map((entry) => (
@@ -137,7 +136,7 @@ export default async function SystemOverviewPage() {
                 ["Email delivery", "/super-admin/system/email", "Provider and delivery records"],
                 ["Cleanup & health", "/super-admin/system/cleanup", "Deletion jobs and reconciliation"],
                 ["Reports & exports", "/super-admin/reports", "Scoped CSV, Excel and PDF reports"],
-                ["Deleted accounts", "/admin/deleted-accounts", "Anonymised historical records"],
+                ["Deleted accounts", "/super-admin/deleted-accounts", "Anonymised historical records"],
                 ["Maintenance", "/super-admin/system/maintenance", "Snapshots and scheduled tasks"],
                 ["Bulk cleanup", "/super-admin/system/data-cleanup", "Clear operational data by campus and date"],
               ] as const).map(([label, href, hint]) => (

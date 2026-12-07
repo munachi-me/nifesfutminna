@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listAccountDeletionRequests } from "@/modules/members/account-deletion.service";
@@ -9,7 +9,7 @@ export default async function AccountDeletionRequestsPage({
 }: {
   searchParams: Promise<{ decided?: string; error?: string }>;
 }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return null;
   const { decided, error } = await searchParams;
   const allowed = hasPermissionAssignment(actor, ["accounts:deletion.review"]) || can(actor, "system:manage", {});

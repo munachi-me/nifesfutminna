@@ -110,6 +110,7 @@ export async function appointUnitAnnouncementExco(
     body: `You can now create, update and delete announcements for ${unit.name}. This access is limited to announcements.`,
     category: "MEMBERSHIP",
     link: "/admin/announcements",
+    email: true,
   });
   await recordAudit({
     ...actorAuditFields(actor),
@@ -179,6 +180,7 @@ export async function appointFamilyAnnouncementExco(
     body: "You can now create, update and delete announcements for your family. This access is limited to announcements.",
     category: "MEMBERSHIP",
     link: "/admin/announcements",
+    email: true,
   });
   await recordAudit({
     ...actorAuditFields(actor),
@@ -252,6 +254,7 @@ export async function revokeAnnouncementExco(
     body: input.reason || "Your announcement executive appointment has ended.",
     category: "MEMBERSHIP",
     link: "/dashboard",
+    email: true,
   });
   await recordAudit({
     ...actorAuditFields(actor),

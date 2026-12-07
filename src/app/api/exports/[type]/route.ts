@@ -1,4 +1,4 @@
-import { getAdminActor } from "@/lib/auth/admin-server";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
 import {
   EXPORT_TYPES,
   ExportError,
@@ -20,7 +20,7 @@ function parseDate(value: string | null, endOfDay = false): Date | undefined {
 }
 
 export async function GET(request: Request, context: { params: Promise<{ type: string }> }) {
-  const actor = await getAdminActor();
+  const actor = await getWorkspaceActor();
   if (!actor) return new Response("Unauthorized", { status: 401 });
 
   const { type: rawType } = await context.params;

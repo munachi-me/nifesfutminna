@@ -15,3 +15,24 @@ test("super administrator login is separate from the member login", async ({ pag
   await expect(page.getByLabel("Username")).toBeVisible();
   await expect(page.getByRole("link", { name: "Use the administrative login" })).toBeVisible();
 });
+
+test("Super Administrator pages require the dedicated Super Administrator session", async ({ page }) => {
+  await page.goto("/super-admin/system");
+  await expect(page).toHaveURL(/\/super-admin\/login$/);
+});
+
+test("a Super Administrator session never opens the ordinary admin workspace", async ({ page }) => {
+  test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+
+  await page.goto("/super-admin/login");
+  await page.locator("#super-username").fill(process.env.SAU ?? "");
+  await page.locator("#super-password").fill(process.env.SAP ?? "");
+  await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
+  await page.waitForURL((url) => url.pathname === "/super-admin");
+
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+
+  await page.goto("/super-admin");
+  await expect(page).toHaveURL(/\/super-admin$/);
+});

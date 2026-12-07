@@ -56,8 +56,7 @@ export function memberNavigation(): DashboardNavGroup[] {
   ];
 }
 
-export async function buildAdminNavigation(actor: Actor) {
-  if (actor.isSuperAdmin) {
+export async function buildSuperAdminNavigation() {
     const [campuses, unitPending, familyPending, servicePending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
       prisma.campus.findMany({ orderBy: { name: "asc" } }),
       prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }),
@@ -72,7 +71,8 @@ export async function buildAdminNavigation(actor: Actor) {
         {
           label: "Control centre",
           items: [
-            { label: "Control centre", href: "/admin/system", icon: "overview" as const },
+            { label: "Overview", href: "/admin", icon: "overview" as const },
+            { label: "System overview", href: "/admin/system", icon: "settings" as const },
             { label: "Audit log", href: "/admin/audit", icon: "audit" as const },
             { label: "Reports & exports", href: "/admin/reports", icon: "audit" as const },
           ],
@@ -127,6 +127,11 @@ export async function buildAdminNavigation(actor: Actor) {
       roleLabel: "Super Administrator",
       contextLabel: "System-wide access",
     };
+}
+
+export async function buildAdminNavigation(actor: Actor) {
+  if (actor.isSuperAdmin) {
+    return { nav: [] as DashboardNavGroup[], roleLabel: "Member", contextLabel: "No administrative scope" };
   }
 
   if (!hasAdminAccess(actor)) {

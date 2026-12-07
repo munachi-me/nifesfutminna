@@ -59,5 +59,11 @@ suite("program reminder dispatch", () => {
     expect(second.sent).toBe(0);
     expect(second.skipped).toBeGreaterThanOrEqual(1);
     expect(await prisma.programReminder.count({ where: { programId, userId } })).toBe(1);
+
+    const email = await prisma.emailDeliveryRecord.findFirst({ where: { relatedUserId: userId } });
+    expect(email?.template).toBe("notification-program");
+    expect(email?.textBody).toContain("NIFES FUTMinna");
+    expect(email?.textBody).not.toContain("localhost");
+    expect(email?.htmlBody).toContain("Students reaching students for Christ.");
   });
 });

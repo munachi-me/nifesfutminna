@@ -66,7 +66,7 @@ async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
   await page.fill("#super-username", process.env.SAU ?? "");
   await page.fill("#super-password", process.env.SAP ?? "");
   await page.click("button[type=submit]");
-  await page.waitForURL("**/super-admin/members*");
+  await page.waitForURL((url) => url.pathname === "/super-admin");
 }
 
 test("member portal has a focused shell and redesigned dashboard", async ({ page }) => {
@@ -93,9 +93,9 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
 test("Super Admin workspace uses the simplified control-centre shell", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
   await loginAsSuperAdmin(page);
-  await page.goto("/admin");
+  await page.goto("/super-admin");
 
-  await expect(page.locator("header").getByText("Overview", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
   const sidebar = page.getByRole("navigation", { name: "Administration navigation" });
   await expect(sidebar.getByText("Control centre", { exact: true }).first()).toBeVisible();
   await expect(sidebar.getByText("People & organization")).toBeVisible();
@@ -104,6 +104,6 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await expect(page.getByLabel("Account menu")).toBeVisible();
   await expect(page.locator("header").getByRole("link", { name: /profile/i })).toHaveCount(0);
 
-  await page.goto("/admin/members");
+  await page.goto("/super-admin/members");
   await expect(page.locator("table.app-table")).toBeVisible();
 });

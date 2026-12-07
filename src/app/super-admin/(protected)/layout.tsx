@@ -1,30 +1,23 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { getAdminSessionView } from "@/lib/auth/admin-server";
-import { prisma } from "@/lib/db/client";
-import { buildAdminNavigation } from "@/lib/dashboard/navigation";
+import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { buildSuperAdminNavigation } from "@/lib/dashboard/navigation";
 
 export const metadata: Metadata = { title: "Super Administrator" };
 
 export default async function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getAdminSessionView();
-  if (!session?.isSuperAdmin) redirect("/super-admin/login");
-
-  const [{ nav, roleLabel, contextLabel }, unreadCount] = await Promise.all([
-    buildAdminNavigation(session.actor),
-    prisma.notification.count({ where: { userId: session.actor.id, readAt: null } }),
-  ]);
+  await requireSuperAdmin();
+  const { nav, roleLabel, contextLabel } = await buildSuperAdminNavigation();
 
   return (
     <DashboardShell
       variant="admin"
       nav={nav}
-      unreadCount={unreadCount}
+      unreadCount={0}
       workspace={{
         mode: "admin",
         label: "Super Administrator",
-        contextLabel: "System-wide access",
+        contextLabel,
         adminOptions: [],
         currentAssignmentId: null,
         showMemberPortal: false,
@@ -34,7 +27,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
       user={{
         name: "Super Administrator",
         email: "Environment account",
-        roleLabel: session.roleLabel || roleLabel,
+        roleLabel,
         contextLabel,
         campus: null,
         imageUrl: null,

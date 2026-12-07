@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
-import { superAdminLoginAction } from "@/app/admin/login/actions";
+import { superAdminLoginAction } from "./actions";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 
 export const metadata = {
