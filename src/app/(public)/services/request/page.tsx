@@ -1,5 +1,6 @@
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
+import { PendingButton } from "@/components/PendingButton";
 import { prisma } from "@/lib/db/client";
 import { pageMetadata } from "@/lib/seo";
 import { campusCoverage, groupServiceTypes } from "@/modules/services/service-catalog";
@@ -106,9 +107,12 @@ export default async function ServiceRequestPage({
                 <textarea name="details" required rows={6} className="field" placeholder="Describe the event, audience, location and the support you need." />
               </label>
             </div>
-            <button type="submit" className="mt-6 rounded-full bg-[#17162e] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#c2186f]">
-              Submit request
-            </button>
+            <PendingButton
+              label="Submit request"
+                pendingLabel="Submitting request…"
+              variant="plain"
+              className="public-btn public-btn-dark mt-6"
+            />
             <p className="mt-4 text-xs leading-6 text-[#8a8175]">
               Do not include private member information. Your contact details are used only to respond to this request.
             </p>

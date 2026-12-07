@@ -3,6 +3,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
@@ -154,7 +155,7 @@ export default async function CampusAdmin({
                             placeholder="Search member"
                             required
                           />
-                          <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                          <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
                         </form>
                         {assignment ? (
                           <form action={removePositionAction} className="space-y-2 p-2">
@@ -162,7 +163,7 @@ export default async function CampusAdmin({
                             <input type="hidden" name="positionKey" value={position.key} />
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
-                            <button className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700">End appointment</button>
+                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
                           </form>
                         ) : null}
                       </RowActionMenu>
@@ -195,7 +196,7 @@ export default async function CampusAdmin({
                         <input type="hidden" name="unitId" value={unit.id} />
                         <input type="hidden" name="returnTo" value={returnTo} />
                         <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                        <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
                       </form>
                     </RowActionMenu>
                   </div>
@@ -232,7 +233,7 @@ export default async function CampusAdmin({
                           placeholder="Search member in this level"
                           required
                         />
-                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Assign</button>
+                        <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
                       </form>
                     </RowActionMenu>
                   </div>
@@ -256,13 +257,13 @@ export default async function CampusAdmin({
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="APPROVED" />
                         <input type="hidden" name="returnTo" value={returnTo} />
-                        <button className="text-xs text-green-700 hover:underline">Approve</button>
+                        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
                       </form>
                       <form action={decideUnitApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="REJECTED" />
                         <input type="hidden" name="returnTo" value={returnTo} />
-                        <button className="text-xs text-red-600 hover:underline">Reject</button>
+                        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
                       </form>
                     </div>
                   ) : null}
@@ -284,13 +285,13 @@ export default async function CampusAdmin({
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="APPROVED" />
                         <input type="hidden" name="returnTo" value={returnTo} />
-                        <button className="text-xs text-green-700 hover:underline">Approve</button>
+                        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
                       </form>
                       <form action={decideFamilyApplicationAction}>
                         <input type="hidden" name="applicationId" value={application.id} />
                         <input type="hidden" name="decision" value="REJECTED" />
                         <input type="hidden" name="returnTo" value={returnTo} />
-                        <button className="text-xs text-red-600 hover:underline">Reject</button>
+                        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
                       </form>
                     </div>
                   ) : null}

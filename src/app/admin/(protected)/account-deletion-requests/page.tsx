@@ -3,6 +3,7 @@ import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listAccountDeletionRequests } from "@/modules/members/account-deletion.service";
 import { reviewAccountDeletionAction } from "@/app/admin/actions";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function AccountDeletionRequestsPage({
   searchParams,
@@ -69,13 +70,13 @@ export default async function AccountDeletionRequestsPage({
                       <input type="hidden" name="requestId" value={request.id} />
                       <input type="hidden" name="decision" value="APPROVED" />
                       <input name="note" placeholder="Decision note (optional)" className="field mt-0 w-52" />
-                      <button className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white">Approve deletion</button>
+                      <PendingButton label="Approve deletion" pendingLabel="Approving…" variant="danger" className="px-3 py-2 text-xs" />
                     </form>
                     <form action={reviewAccountDeletionAction} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="requestId" value={request.id} />
                       <input type="hidden" name="decision" value="REJECTED" />
                       <input name="note" placeholder="Reason for rejection" className="field mt-0 w-52" />
-                      <button className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">Reject request</button>
+                      <PendingButton label="Reject request" pendingLabel="Rejecting…" variant="secondary" className="px-3 py-2 text-xs" />
                     </form>
                   </div>
                 )}

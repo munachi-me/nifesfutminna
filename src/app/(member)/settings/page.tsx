@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
@@ -123,7 +124,7 @@ export default async function SettingsPage({
                 <input name="location" defaultValue={user.location ?? ""} className="field" />
               </label>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary">Save profile</button>
+                <PendingButton label="Save profile" pendingLabel="Saving…" className="btn-primary" />
               </div>
             </form>
             <p className="mt-3 text-xs text-slate-500">
@@ -151,7 +152,7 @@ export default async function SettingsPage({
                   Choose image
                   <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="sr-only" />
                 </label>
-                <button className="btn-primary">Upload photo</button>
+                <PendingButton label="Upload photo" pendingLabel="Uploading…" className="btn-primary" />
               </form>
             </div>
             <p className="mt-3 text-xs text-slate-500">JPEG, PNG or WebP. Images are compressed for delivery.</p>
@@ -198,7 +199,7 @@ export default async function SettingsPage({
                 </div>
               </div>
 
-              <button type="submit" className="btn-primary">Save preferences</button>
+              <PendingButton label="Save preferences" pendingLabel="Saving…" className="btn-primary" />
             </form>
           </Card>
 
@@ -227,7 +228,7 @@ export default async function SettingsPage({
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <p className="text-xs text-slate-500">Your account remains active while this request is reviewed.</p>
                     <form action={withdrawAccountDeletionAction}>
-                      <button className="btn-secondary">Withdraw request</button>
+                      <PendingButton label="Withdraw request" pendingLabel="Withdrawing…" className="btn-secondary" />
                     </form>
                   </div>
                 ) : null}
@@ -250,9 +251,11 @@ export default async function SettingsPage({
                     I understand this is a request, not an immediate deletion. An administrator must review it, and my account will remain active until a decision is made.
                   </span>
                 </label>
-                <button type="submit" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100">
-                  Request account deletion
-                </button>
+                <PendingButton
+                  label="Request account deletion"
+                    pendingLabel="Submitting request…"
+                  className="btn-danger-soft"
+                />
               </form>
             ) : null}
           </Card>

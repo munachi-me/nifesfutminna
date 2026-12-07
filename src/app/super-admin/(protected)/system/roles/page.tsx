@@ -215,10 +215,11 @@ export default async function SystemRolesPage({
                           <input name="reason" required placeholder="Reason" className="w-28 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1 text-[11px]" />
                           <ConfirmSubmit
                             label="Revoke"
+                            pendingLabel="Revoking…"
                             confirmLabel="Revoke access"
                             title="Revoke this role?"
                             description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. Historical records are retained.`}
-                            className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                            className="btn-danger-soft px-2 py-1 text-[11px]"
                           />
                         </form>
                       </td>

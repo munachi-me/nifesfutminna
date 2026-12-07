@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { issueTrainingCompletionAction } from "@/app/admin/actions";
 import { listCompletionsForAdmin } from "@/modules/training/training.service";
@@ -85,7 +86,7 @@ export default async function TrainingRecordsPage({
             <input name="notes" className="field" />
           </label>
           <div className="sm:col-span-2">
-            <button className="btn-primary">Issue certificate</button>
+            <PendingButton label="Issue certificate" pendingLabel="Issuing…" />
           </div>
         </form>
       </Card>

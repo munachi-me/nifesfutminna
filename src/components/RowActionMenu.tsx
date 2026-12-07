@@ -222,6 +222,8 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
                 onClick={(event) => {
                   const target = event.target as HTMLElement;
                   if (target.closest("[data-row-menu-keep-open]")) return;
+                  const submit = target.closest<HTMLButtonElement>('button[type="submit"], button:not([type])');
+                  if (submit && !submit.disabled) return;
                   if (target.closest("a,button")) closeMenu(true);
                 }}
               >

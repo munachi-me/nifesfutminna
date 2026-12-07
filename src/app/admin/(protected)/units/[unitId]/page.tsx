@@ -171,7 +171,7 @@ export default async function UnitAdmin({
                         <input type="hidden" name="unitId" value={unit.id} />
                         <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
                         <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Set Unit Head</button>
+                        <PendingButton label="Set Unit Head" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
                       </form>
                     </RowActionMenu>
                   </div>
@@ -194,13 +194,13 @@ export default async function UnitAdmin({
                       <input type="hidden" name="applicationId" value={application.id} />
                       <input type="hidden" name="decision" value="APPROVED" />
                       <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-                      <button className="text-xs text-green-700 hover:underline">Approve</button>
+                      <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
                     </form>
                     <form action={decideUnitApplicationAction}>
                       <input type="hidden" name="applicationId" value={application.id} />
                       <input type="hidden" name="decision" value="REJECTED" />
                       <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-                      <button className="text-xs text-red-600 hover:underline">Reject</button>
+                      <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
                     </form>
                   </div>
                 ) : null}
@@ -224,10 +224,11 @@ export default async function UnitAdmin({
                   <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs" />
                   <ConfirmSubmit
                     label="Remove"
+                    pendingLabel="Removing…"
                     confirmLabel="Remove member"
                     title="Remove this member from the unit?"
                     description={`${membership.user.name} will lose active membership in ${unit.name}. Historical membership records are retained.`}
-                    className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    className="btn-danger-soft px-2 py-1 text-xs"
                   />
                 </form>
               ) : null}
@@ -247,7 +248,7 @@ export default async function UnitAdmin({
                 <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
                 <MemberCombobox members={excoPickerMembers} label="Active unit member" placeholder="Search active unit member" required />
                 <input name="reason" placeholder="Optional note" className="field text-xs" />
-                <button className="btn-primary w-full px-2 py-1.5 text-xs">Appoint executive</button>
+                <PendingButton label="Appoint executive" pendingLabel="Appointing…" className="w-full px-2 py-1.5 text-xs" />
               </form>
             </RowActionMenu>
           ) : null}
@@ -270,10 +271,11 @@ export default async function UnitAdmin({
                           <input name="reason" required placeholder="Reason" className="field text-xs" />
                           <ConfirmSubmit
                             label="Remove access"
+                            pendingLabel="Removing…"
                             confirmLabel="Remove announcement access"
                             title="Remove this announcement executive?"
                             description={`${assignment.user.name} will no longer create, update or delete ${unit.name} announcements.`}
-                            className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="btn-danger-soft w-full px-2 py-1.5 text-xs"
                           />
                         </form>
                       </div>

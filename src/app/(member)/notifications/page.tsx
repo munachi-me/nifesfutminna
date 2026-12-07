@@ -3,6 +3,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "../actions";
+import { PendingButton } from "@/components/PendingButton";
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -45,7 +46,7 @@ export default async function NotificationsPage({
         actions={
           unreadCount ? (
             <form action={markAllNotificationsReadAction}>
-              <button className="btn-secondary">Mark all read</button>
+              <PendingButton label="Mark all read" pendingLabel="Marking…" variant="secondary" />
             </form>
           ) : null
         }
@@ -113,7 +114,7 @@ export default async function NotificationsPage({
                       {!notification.readAt ? (
                         <form action={markNotificationReadAction}>
                           <input type="hidden" name="notificationId" value={notification.id} />
-                          <button className="font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)] hover:underline">Mark read</button>
+                          <PendingButton label="Mark read" pendingLabel="Marking…" variant="plain" className="app-link-action text-xs" />
                         </form>
                       ) : null}
                     </div>

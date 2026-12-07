@@ -4,6 +4,7 @@ import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { getSessionFollowUp } from "@/modules/attendance/attendance-followup.service";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function AttendanceFollowUp({
   searchParams,
@@ -44,7 +45,7 @@ export default async function AttendanceFollowUp({
                 ))}
               </select>
             </label>
-            <button className="btn-primary">Show follow-up</button>
+            <PendingButton label="Show follow-up" pendingLabel="Loading…" />
           </form>
         </Card>
       )}

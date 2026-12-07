@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui";
 import { checkInAction } from "../../actions";
+import { PendingButton } from "@/components/PendingButton";
 
 export default async function CheckInPage({
   searchParams,
@@ -19,7 +20,7 @@ export default async function CheckInPage({
             Event token
             <input name="token" defaultValue={token ?? ""} required className="mt-1 w-full rounded-md border border-slate-300 p-2 font-mono text-xs" />
           </label>
-          <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm font-medium text-white">Check in</button>
+          <PendingButton label="Check in" pendingLabel="Checking in…" className="px-4 py-2 text-sm" />
         </form>
       </Card>
     </div>

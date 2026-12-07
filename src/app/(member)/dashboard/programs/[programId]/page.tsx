@@ -8,6 +8,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { isEligibleForProgram } from "@/modules/programs/programs.service";
 import { registerProgramAction } from "../../../actions";
+import { PendingButton } from "@/components/PendingButton";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
 function dateLabel(date: Date) {
@@ -84,7 +85,7 @@ export default async function MemberProgramDetail({ params }: { params: Promise<
               ) : (
                 <form action={registerProgramAction}>
                   <input type="hidden" name="programId" value={program.id} />
-                  <button className="btn-primary px-3 py-1.5 text-xs">Register</button>
+                  <PendingButton label="Register" pendingLabel="Registering…" className="px-3 py-1.5 text-xs" />
                 </form>
               )
             ) : null}

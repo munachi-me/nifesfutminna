@@ -15,13 +15,13 @@ test("super administrator content editors open without document replacement erro
   await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
   await page.waitForURL((url) => url.pathname === "/super-admin" || url.pathname === "/super-admin/members");
 
-  await page.goto("/super-admin/units");
+  await page.goto("/super-admin/units?campus=gk");
   await expect(page.getByText("campus unit records in your scope.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Prayer", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("cell", { name: "Prayer", exact: true })).toHaveCount(1);
 
-  await page.goto("/super-admin/families");
+  await page.goto("/super-admin/families?campus=gk");
   await expect(page.getByText("campus forum records in your scope.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(1);
 
   await page.goto("/super-admin/system/data-cleanup");
   await expect(page.getByRole("heading", { level: 1, name: "Bulk cleanup" })).toBeVisible();
@@ -36,7 +36,7 @@ test("super administrator content editors open without document replacement erro
     await editProgram.click();
     await expect(page.getByLabel("Title").first()).toBeVisible();
   } else {
-    await expect(page.getByText("No programs in your scope.")).toBeVisible();
+    await expect(page.getByText("No programs in this campus context.")).toBeVisible();
   }
 
   await page.goto("/super-admin/announcements");

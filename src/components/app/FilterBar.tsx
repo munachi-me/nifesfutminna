@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/dashboard/Icon";
+import { PendingButton } from "@/components/PendingButton";
 
 export function FilterBar({ action, children }: { action: string; children: ReactNode }) {
   return (
@@ -70,14 +71,14 @@ export function FilterPopover({
       </summary>
       <div className="app-filter-panel">
         {children}
-        <button type="submit" className="btn-primary mt-1 w-full px-3 py-2 text-xs">Apply filters</button>
+        <PendingButton label="Apply filters" pendingLabel="Applying…" className="mt-1 w-full px-3 py-2 text-xs" />
       </div>
     </details>
   );
 }
 
 export function FilterSubmit({ label = "Apply" }: { label?: string }) {
-  return <button type="submit" className="btn-secondary app-filter-trigger">{label}</button>;
+  return <PendingButton label={label} pendingLabel="Applying…" variant="secondary" className="app-filter-trigger" />;
 }
 
 export function FilterChips({

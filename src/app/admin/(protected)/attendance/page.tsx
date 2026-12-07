@@ -6,6 +6,7 @@ import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } 
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { openSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -105,7 +106,7 @@ export default async function AdminAttendance({
             <input name="title" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
           </label>
           <div className="sm:col-span-2">
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-4 py-2 text-sm text-white">Open session</button>
+            <PendingButton label="Open session" pendingLabel="Opening…" className="px-4 py-2 text-sm" />
           </div>
         </form>
         <p className="mt-2 text-xs text-slate-400">

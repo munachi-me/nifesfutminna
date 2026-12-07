@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 export function ConfirmSubmit({
   label,
   confirmLabel = "Confirm",
+  pendingLabel = "Working…",
   title = "Confirm this action",
   description,
   variant = "danger",
@@ -12,12 +14,16 @@ export function ConfirmSubmit({
 }: {
   label: string;
   confirmLabel?: string;
+  pendingLabel?: string;
   title?: string;
   description: string;
   variant?: "danger" | "warning" | "neutral";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { pending } = useFormStatus();
+  const titleId = useId();
+  const descriptionId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -25,26 +31,32 @@ export function ConfirmSubmit({
     if (!open) return;
     confirmRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !pending) {
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, pending]);
 
   function confirm() {
+    const form = triggerRef.current?.form;
+    if (!form) return;
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
     setOpen(false);
-    triggerRef.current?.form?.requestSubmit();
+    form.requestSubmit();
   }
 
   const buttonClass =
     variant === "danger"
-      ? "rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+      ? "btn-danger px-3 py-1.5 text-xs"
       : variant === "warning"
         ? "rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-        : "rounded-lg border border-[var(--app-border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]";
+        : "btn-secondary px-3 py-1.5 text-xs";
 
   return (
     <>
@@ -53,21 +65,34 @@ export function ConfirmSubmit({
         type="button"
         className={className ?? buttonClass}
         onClick={() => setOpen(true)}
+        disabled={pending}
+        aria-busy={pending || undefined}
+        data-pending={pending ? "true" : undefined}
       >
-        {label}
+        {pending ? (
+          <>
+            <span
+              className="mr-1.5 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current align-[-2px]"
+              aria-hidden
+            />
+            {pendingLabel}
+          </>
+        ) : (
+          label
+        )}
       </button>
       {open ? (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4" role="presentation">
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="confirm-title"
-            aria-describedby="confirm-description"
+            aria-labelledby={titleId}
+            aria-describedby={descriptionId}
             className="w-full max-w-md rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
           >
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-accent-text)]">Please confirm</p>
-            <h2 id="confirm-title" className="mt-1 text-lg font-bold text-[var(--app-text)]">{title}</h2>
-            <p id="confirm-description" className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
+            <h2 id={titleId} className="mt-1 text-lg font-bold text-[var(--app-text)]">{title}</h2>
+            <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"

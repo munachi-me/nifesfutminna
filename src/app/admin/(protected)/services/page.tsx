@@ -1,5 +1,6 @@
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
 import { reviewServiceRequestAction } from "@/app/admin/actions";
@@ -50,7 +51,7 @@ export default async function AdminServices({
                   {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
                 </select>
                 <input name="note" placeholder="Decision note" className="rounded-md border border-slate-300 p-1.5 text-sm" />
-                <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Update</button>
+                <PendingButton label="Update" pendingLabel="Updating…" className="px-3 py-1.5 text-sm" />
               </form>
             </Card>
           ))}

@@ -84,7 +84,7 @@ export default async function CleanupHealthPage({
                 <option value="">All jobs</option>
                 {["PENDING", "FAILED", "SUCCEEDED", "RUNNING"].map((status) => <option key={status} value={status}>{status}</option>)}
               </select>
-              <button className="btn-secondary text-xs">Filter</button>
+              <PendingButton label="Filter" pendingLabel="Filtering…" variant="secondary" className="text-xs" />
             </form>
             <form action={retryCleanupAction}>
               <PendingButton label="Retry all failed" pendingLabel="Retrying…" variant="secondary" className="text-xs" />
@@ -138,7 +138,8 @@ export default async function CleanupHealthPage({
                   <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Inspect</a>
                   <form action={deleteStoredFileAction}>
                     <input type="hidden" name="fileId" value={file.id} />
-                    <ConfirmSubmit label="Delete" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="rounded-lg border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50" />
+                    <ConfirmSubmit label="Delete"
+                      pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="btn-danger-soft px-2 py-1 text-xs" />
                   </form>
                 </div>
               </li>

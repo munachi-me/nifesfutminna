@@ -66,6 +66,42 @@
     text-rendering: optimizeLegibility;
   }
 
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+
+  input[type="file"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  [draggable="true"]:active {
+    cursor: grabbing;
+  }
+
   ::selection {
     background: var(--selection-bg-light);
     color: var(--selection-text-light);
@@ -100,55 +136,121 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
     background: var(--app-brand-solid, #3b3b98);
   }
 
-  .btn-primary:hover {
+  .btn-primary:hover:not(:disabled) {
     background: var(--app-brand-solid-hover, #2a2a72);
   }
 
-  .btn-primary:active {
+  .btn-primary:active:not(:disabled) {
     background: var(--app-brand-solid-hover, #2a2a72);
+    transform: translateY(1px);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
     border-color: var(--app-border-strong, #cbd5e1);
     background: var(--app-surface, #ffffff);
     color: var(--app-text-secondary, #475569);
   }
 
-  .btn-secondary:hover {
+  .btn-secondary:hover:not(:disabled) {
     background: var(--app-surface-muted, #f8fafc);
     color: var(--app-text, #0f172a);
   }
 
-  .btn-secondary:active {
+  .btn-secondary:active:not(:disabled) {
     background: var(--app-surface-strong, #eef2f8);
+    transform: translateY(1px);
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
     color: var(--app-text-secondary, #475569);
   }
 
-  .btn-ghost:hover {
+  .btn-ghost:hover:not(:disabled) {
     background: var(--app-surface-muted, #f8fafc);
     color: var(--app-text, #0f172a);
   }
 
+  .btn-ghost:active:not(:disabled) {
+    background: var(--app-surface-strong, #eef2f8);
+  }
+
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
     border-color: var(--app-border-strong, #cbd5e1);
     background: transparent;
     color: var(--app-text-secondary, #475569);
   }
 
-  .btn-outline:hover {
+  .btn-outline:hover:not(:disabled) {
     background: var(--app-surface-muted, #f8fafc);
     border-color: var(--app-text-subtle, #94a3b8);
     color: var(--app-text, #0f172a);
+  }
+
+  .btn-outline:active:not(:disabled) {
+    background: var(--app-surface-strong, #eef2f8);
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--app-danger, #b91c1c);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--app-danger-hover, #991b1b);
+  }
+
+  .btn-danger:active:not(:disabled) {
+    background: var(--app-danger-hover, #991b1b);
+    transform: translateY(1px);
+  }
+
+  .btn-danger-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50;
+    border-color: var(--app-danger-border, #fecaca);
+    background: var(--app-danger-soft, #fef2f2);
+    color: var(--app-danger-text, #991b1b);
+  }
+
+  .btn-danger-soft:hover:not(:disabled) {
+    border-color: var(--app-danger, #b91c1c);
+    background: color-mix(in srgb, var(--app-danger-soft, #fef2f2) 90%, var(--app-danger, #b91c1c) 10%);
+  }
+
+  .btn-danger-soft:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .app-link-action {
+    @apply rounded-sm text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2;
+    color: var(--app-link, #3730a3);
+  }
+
+  .app-link-action:hover {
+    color: var(--app-accent, #d91a7c);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .app-link-danger {
+    @apply rounded-sm text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600;
+    color: var(--app-danger-text, #991b1b);
+  }
+
+  .app-link-danger:hover {
+    color: var(--app-danger-hover, #991b1b);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .btn-pending {
+    cursor: progress;
   }
 
   .field {
@@ -236,11 +338,21 @@
   }
 
   .card-interactive {
-    @apply cursor-pointer;
+    @apply cursor-pointer transition duration-150;
   }
 
   .card-interactive:hover {
     border-color: color-mix(in srgb, var(--app-brand-solid) 30%, var(--app-border));
+    background: color-mix(in srgb, var(--app-surface) 94%, var(--app-brand-soft));
+  }
+
+  .card-interactive:active {
+    background: var(--app-surface-muted);
+  }
+
+  .card-interactive:focus-visible {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 2px;
   }
 
   .surface-card {
@@ -336,7 +448,7 @@ html[data-theme="dark"] .public-site ::-moz-selection {
 }
 
 .public-site .public-link {
-  @apply font-semibold text-[#111016] underline decoration-[#c9a5b5] decoration-2 underline-offset-4 transition hover:text-[#c2186f] hover:decoration-[#c2186f];
+  @apply rounded-sm font-semibold text-[#111016] underline decoration-[#c9a5b5] decoration-2 underline-offset-4 transition hover:text-[#c2186f] hover:decoration-[#c2186f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2186f] active:text-[#a30f5b];
 }
 
 .public-site .eyebrow {
@@ -362,14 +474,14 @@ html[data-theme="dark"] .public-site ::-moz-selection {
 }
 
 .public-site .public-btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold transition duration-200;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2186f] disabled:cursor-not-allowed disabled:opacity-60;
 }
 
-.public-site .public-btn:hover {
+.public-site .public-btn:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
-.public-site .public-btn:active {
+.public-site .public-btn:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
 }
 
@@ -479,12 +591,13 @@ html[data-theme="dark"] .public-site ::-moz-selection {
   .public-rise-delay-4,
   .public-rise-delay-5,
   .marquee,
+  .public-site .marquee,
   .fade-in,
   .slide-up,
   .slide-down,
   .scale-in,
   .pulse-soft {
-    animation: none;
+    animation: none !important;
   }
 }
 
@@ -514,6 +627,11 @@ html[data-theme="dark"] .public-site ::-moz-selection {
   --app-accent: #d91a7c;
   --app-accent-text: #a30f5b;
   --app-focus: #4f46e5;
+  --app-danger: #b91c1c;
+  --app-danger-hover: #991b1b;
+  --app-danger-soft: #fef2f2;
+  --app-danger-border: #fecaca;
+  --app-danger-text: #991b1b;
   --app-input: #ffffff;
   --app-popover: #ffffff;
   --app-menu-bg: #ffffff;
@@ -556,6 +674,11 @@ html[data-theme="dark"] .app-theme {
   --app-accent: #f0439b;
   --app-accent-text: #ff9bcb;
   --app-focus: #818cf8;
+  --app-danger: #ef4444;
+  --app-danger-hover: #dc2626;
+  --app-danger-soft: rgb(239 68 68 / 0.14);
+  --app-danger-border: rgb(239 68 68 / 0.38);
+  --app-danger-text: #fca5a5;
   --app-input: #0f1520;
   --app-popover: #151e2d;
   --app-menu-bg: #1b2940;
@@ -710,13 +833,23 @@ html[data-theme="dark"] .app-theme .app-logo {
   .app-theme .app-icon-button.lg\:inline-flex { display: inline-flex; }
 }
 
-.app-theme .app-icon-button:hover {
+.app-theme .app-icon-button:hover:not(:disabled) {
   background: var(--app-surface-muted);
   color: var(--app-text);
 }
 
-.app-theme .app-icon-button:active {
+.app-theme .app-icon-button:active:not(:disabled) {
   transform: scale(0.92);
+}
+
+.app-theme .app-icon-button:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.app-theme .app-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .app-theme .app-profile-trigger:hover {
@@ -746,8 +879,22 @@ html[data-theme="dark"] .app-theme .app-logo {
   color: var(--app-text);
 }
 
+.app-theme .app-menu-item:active {
+  background: var(--app-surface-strong);
+}
+
+.app-theme .app-menu-item:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.app-theme .app-menu-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .app-theme .app-menu-danger {
-  color: #dc2626;
+  color: var(--app-danger-text, #b91c1c);
 }
 
 html[data-theme="dark"] .app-theme .app-menu-danger {
@@ -1611,7 +1758,8 @@ html[data-theme="dark"] .app-theme--admin {
   transition: background-color 140ms ease, opacity 140ms ease;
 }
 
-.auth-submit:hover { background: #2a2838; }
+.auth-submit:hover:not(:disabled) { background: #2a2838; }
+.auth-submit:active:not(:disabled) { background: #17151f; transform: translateY(1px); }
 .auth-submit:focus-visible { outline: 2px solid #c2186f; outline-offset: 2px; }
 .auth-submit:disabled { cursor: not-allowed; opacity: 0.6; }
 
@@ -2005,4 +2153,75 @@ html[data-theme="dark"] .app-theme--admin {
   position: static;
   margin-top: 0.3rem;
   max-height: 12rem;
+}
+
+/* Route-level loading skeletons */
+.app-route-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.app-route-skeleton-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.app-route-skeleton-card {
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-xl);
+  background: var(--app-surface);
+  padding: 1rem;
+}
+
+.app-route-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--app-border);
+  padding: 0.75rem 0;
+}
+
+.app-route-skeleton-row:last-child {
+  border-bottom: 0;
+}
+
+.app-route-skeleton-public {
+  width: min(1180px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 3.5rem 0 5rem;
+}
+
+.app-route-skeleton-auth {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: #f7f3ea;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton,
+  .app-row-action-menu,
+  .app-popover,
+  .toast-enter,
+  .toast-exit,
+  .animate-spin {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-danger:active:not(:disabled),
+  .btn-danger-soft:active:not(:disabled),
+  .public-site .public-btn:hover:not(:disabled),
+  .public-site .public-btn:active:not(:disabled),
+  .app-theme .app-icon-button:active:not(:disabled) {
+    transform: none;
+  }
 }

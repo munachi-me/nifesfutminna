@@ -134,7 +134,8 @@ export default async function ProgramDetailPage({
                         <span className="min-w-0 truncate text-[var(--app-text-muted)]">{file.originalName} · {formatBytes(file.sizeBytes)}</span>
                         <form action={deleteStoredFileAction}>
                           <input type="hidden" name="fileId" value={file.id} />
-                          <ConfirmSubmit label="Delete" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="rounded-md border border-red-200 px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-50" />
+                          <ConfirmSubmit label="Delete"
+                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" />
                         </form>
                       </li>
                     ))}
@@ -172,14 +173,14 @@ export default async function ProgramDetailPage({
                           <form action={closeSessionAction}>
                             <input type="hidden" name="sessionId" value={session.id} />
                             <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                            <button className="rounded-lg border border-[var(--app-border)] px-2 py-1 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">Close</button>
+                            <PendingButton label="Close" pendingLabel="Closing…" variant="secondary" className="px-2 py-1 text-xs" />
                           </form>
                         ) : session.status === "CLOSED" ? (
                           <form action={reopenSessionAction}>
                             <input type="hidden" name="sessionId" value={session.id} />
                             <input type="hidden" name="programId" value={program.id} />
                             <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                            <button className="rounded-lg border border-[var(--app-border)] px-2 py-1 text-xs font-semibold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">Reopen</button>
+                            <PendingButton label="Reopen" pendingLabel="Reopening…" variant="secondary" className="px-2 py-1 text-xs" />
                           </form>
                         ) : null}
                       </div>

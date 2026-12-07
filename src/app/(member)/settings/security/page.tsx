@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
+import { PendingButton } from "@/components/PendingButton";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { changePasswordAction } from "../../actions";
@@ -57,7 +58,7 @@ export default async function SecuritySettings({
               New password
               <input name="newPassword" type="password" required minLength={10} autoComplete="new-password" className="field" />
             </label>
-            <button type="submit" className="btn-primary w-fit">Update password</button>
+            <PendingButton label="Update password" pendingLabel="Updating…" className="btn-primary w-fit" />
           </form>
         </Card>
 

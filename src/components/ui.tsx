@@ -335,7 +335,7 @@ export function Button({
     secondary: "btn-secondary",
     ghost: "btn-ghost",
     outline: "btn-outline",
-    danger: "btn-primary bg-red-600 hover:bg-red-700 focus-visible:outline-red-600",
+    danger: "btn-danger",
   };
 
   const sizes = {
@@ -348,6 +348,8 @@ export function Button({
     <button
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      data-pending={loading ? "true" : undefined}
       {...props}
     >
       {loading ? (
