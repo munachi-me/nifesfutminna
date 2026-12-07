@@ -7,11 +7,11 @@ import { reviewAccountDeletionAction } from "@/app/admin/actions";
 export default async function AccountDeletionRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ decided?: string; error?: string }>;
+  searchParams: Promise<{ decided?: string; cleanup?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const { decided, error } = await searchParams;
+  const { decided, cleanup, error } = await searchParams;
   const allowed = hasPermissionAssignment(actor, ["accounts:deletion.review"]) || can(actor, "system:manage", {});
   if (!allowed) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have account deletion review access.</p>;
@@ -29,6 +29,11 @@ export default async function AccountDeletionRequestsPage({
         description="Members request deletion; an authorized administrator reviews it. Accounts are never deleted immediately."
       />
       {decided ? <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Request reviewed.</p> : null}
+      {cleanup ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          The account was anonymised, but Cloudinary cleanup is still pending. A durable retry job is queued; retry it from Cleanup &amp; health.
+        </p>
+      ) : null}
       {error ? (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error === "SELF_REVIEW_FORBIDDEN" ? "You cannot review your own deletion request." : "That review could not be completed. Check your permission and try again."}

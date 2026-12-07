@@ -20,7 +20,7 @@ const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:rea
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; cleanup?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -28,7 +28,7 @@ export default async function MembersPage({
   if (!hasPermissionAssignment(actor, [...MEMBER_PERMISSIONS])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, deleted, error } = await searchParams;
+  const { q, campus, level, unit, family, deleted, cleanup, error } = await searchParams;
   const canDelete = can(actor, "system:manage", {});
   const campusContext = await resolveCampusContext(actor, [...MEMBER_PERMISSIONS], campus);
   const selectedCampus = campusContext.selected;
@@ -110,7 +110,11 @@ export default async function MembersPage({
         }
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
-      {deleted ? <Notice tone="success">Member account permanently deleted. Personal file cleanup runs in the background.</Notice> : null}
+      {cleanup ? (
+        <Notice tone="warning">Member account deleted, but Cloudinary cleanup is still pending. A durable retry job is queued; Super Administrators can retry it in Cleanup &amp; health.</Notice>
+      ) : deleted ? (
+        <Notice tone="success">Member account permanently deleted. Personal file cleanup completed.</Notice>
+      ) : null}
 
       <CampusTabs
         campuses={campusContext.campuses}

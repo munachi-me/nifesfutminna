@@ -18,9 +18,15 @@ export function isPersonalAsset(
 }
 
 export async function findAssetsForMemberCleanup(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { photoFileId: true } });
   const files = await prisma.storedFile.findMany({
     where: {
-      OR: [{ ownerId: userId }, { uploadedById: userId }, { photoOf: { id: userId } }],
+      OR: [
+        { ownerId: userId },
+        { uploadedById: userId },
+        { photoOf: { id: userId } },
+        ...(user?.photoFileId ? [{ id: user.photoFileId }] : []),
+      ],
     },
   });
   return files.filter(isPersonalAsset);
@@ -69,9 +75,15 @@ export async function queueAccountCleanup(
   tx: Prisma.TransactionClient,
   params: { userId: string; requestId: string; reason: string; requestedById: string | null },
 ): Promise<string[]> {
+  const user = await tx.user.findUnique({ where: { id: params.userId }, select: { photoFileId: true } });
   const files = await tx.storedFile.findMany({
     where: {
-      OR: [{ ownerId: params.userId }, { uploadedById: params.userId }, { photoOf: { id: params.userId } }],
+      OR: [
+        { ownerId: params.userId },
+        { uploadedById: params.userId },
+        { photoOf: { id: params.userId } },
+        ...(user?.photoFileId ? [{ id: user.photoFileId }] : []),
+      ],
     },
   });
   return queueAssetDeletionJobs(tx, files.filter(isPersonalAsset), params);

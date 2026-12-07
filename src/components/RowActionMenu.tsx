@@ -213,7 +213,9 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
               }}
               onKeyDown={onMenuKeyDown}
               onClick={(event) => {
-                if ((event.target as HTMLElement).closest("a,button")) closeMenu(true);
+                const target = event.target as HTMLElement;
+                if (target.closest("[data-row-menu-keep-open]")) return;
+                if (target.closest("a,button")) closeMenu(true);
               }}
             >
               {children}

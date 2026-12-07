@@ -11,6 +11,7 @@ import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminCo
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
+import { getActiveHref } from "@/lib/navigation/active-path";
 
 export interface DashboardNavItem {
   label: string;
@@ -54,11 +55,6 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-}
-
-function isActivePath(pathname: string, href: string): boolean {
-  if (href === "/dashboard" || href === "/admin") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function titleFromPath(pathname: string): string {
@@ -163,7 +159,8 @@ export function DashboardShell({
   }
 
   const allItems = nav.flatMap((group) => group.items);
-  const activeItem = allItems.find((item) => isActivePath(pathname, item.href));
+  const activeHref = getActiveHref(pathname, allItems.map((item) => item.href));
+  const activeItem = activeHref ? allItems.find((item) => item.href === activeHref) ?? null : null;
   const pageTitle = activeItem?.label ?? titleFromPath(pathname);
   const areaLabel = variant === "admin" ? "Administration" : "Member portal";
   const homeHref = variant === "admin" ? "/admin" : "/dashboard";
@@ -299,7 +296,7 @@ export function DashboardShell({
               </p>
               <div className="space-y-px">
                 {group.items.map((item) => {
-                  const active = isActivePath(pathname, item.href);
+                  const active = activeItem === item;
                   return (
                     <Link
                       key={`${group.label}-${item.href}`}

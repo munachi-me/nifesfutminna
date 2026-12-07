@@ -323,6 +323,15 @@ test("row action menu floats without shifting rows and closes accessibly", async
   const menu = page.getByRole("menu", { name: /Actions for Prayer/ }).first();
   await expect(menu).toBeVisible();
   expect(await menu.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
+  const surface = await menu.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, border: style.borderTopWidth, shadow: style.boxShadow };
+  });
+  const appBackground = await page.locator('[data-workspace="admin"]').evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(surface.background).not.toBe("rgba(0, 0, 0, 0)");
+  expect(surface.background).not.toBe(appBackground);
+  expect(surface.border).not.toBe("0px");
+  expect(surface.shadow).not.toBe("none");
   const after = await row.boundingBox();
   expect(after?.height).toBe(before?.height);
 
@@ -345,6 +354,56 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(812);
   expect((await row.boundingBox())?.height).toBe(before?.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("navigation highlights only the most specific route", async ({ page }) => {
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto("/admin/units");
+  const unitsLink = page.getByRole("link", { name: "Units", exact: true }).first();
+  const overviewLink = page.getByRole("link", { name: "Overview", exact: true }).first();
+  await expect(unitsLink).toHaveAttribute("aria-current", "page");
+  await expect(overviewLink).not.toHaveAttribute("aria-current", "page");
+  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+
+  await page.goto("/admin/units?view=active");
+  await expect(unitsLink).toHaveAttribute("aria-current", "page");
+  await expect(overviewLink).not.toHaveAttribute("aria-current", "page");
+
+  await page.goto("/admin");
+  await expect(page.getByRole("link", { name: "Overview", exact: true }).first()).toHaveAttribute("aria-current", "page");
+  expect(await page.locator('a[aria-current="page"]').count()).toBe(1);
+});
+
+test("member and admin layouts avoid page overflow at mobile, tablet and desktop widths", async ({ page }) => {
+  await loginAsMember(page);
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/dashboard");
+    await expect(page.locator('[data-workspace="member"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.goto("/directory");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dashboard");
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+  const unitUrl = page.url();
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(unitUrl);
+    await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.goto("/admin/units");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  }
 });
 
 test("public content cards show uploaded media and compact leadership profiles", async ({ page }) => {

@@ -6,6 +6,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { memberPositions } from "@/modules/members/member-positions";
 import {
   appointUnitAnnouncementExcoAction,
@@ -142,21 +143,43 @@ export default async function UnitAdmin({
         </Card>
       ) : null}
 
-      <Card title="Unit Head">
-        <p className="text-sm">
-          Current: {unit.memberships.find((m) => m.role === "HEAD")?.user.name ?? "Vacant"}
-        </p>
-        {canManage ? (
-          <form action={assignUnitHeadAction} className="mt-2 flex flex-wrap items-end gap-2">
-            <input type="hidden" name="unitId" value={unit.id} />
-            <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-            <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-            <button className="rounded-md bg-[var(--app-brand-solid)] px-3 py-1.5 text-sm text-white">Set Unit Head</button>
-          </form>
-        ) : null}
-        <p className="mt-2 text-xs text-slate-400">
-          The Unit Head receives scoped administrative access to this unit only. Other unit executives receive no administrative access.
-        </p>
+      <Card
+        title="Unit Head"
+        description="The Unit Head receives scoped administrative access to this unit only. Other unit executives receive no administrative access."
+      >
+        {(() => {
+          const head = unit.memberships.find((membership) => membership.role === "HEAD");
+          return (
+            <div className="app-assignment-list">
+              <div className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <p className="app-assignment-name">{head?.user.name ?? "Vacant"}</p>
+                  <p className="app-assignment-meta">
+                    {head
+                      ? [head.user.academicLevel ? `${head.user.academicLevel}L` : null, head.user.gender ? head.user.gender.toLowerCase() : null]
+                          .filter(Boolean)
+                          .join(" · ") || "No profile details"
+                      : "No holder"}
+                  </p>
+                </div>
+                <span className="app-assignment-position"><span className="app-position-badge">{unit.headDesignation}</span></span>
+                <span className="app-assignment-meta">{unit.campus.key}</span>
+                {canManage ? (
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Assign ${unit.headDesignation}`}>
+                      <form action={assignUnitHeadAction} className="space-y-2 p-2">
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                        <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
+                        <button className="btn-primary w-full px-2 py-1.5 text-xs">Set Unit Head</button>
+                      </form>
+                    </RowActionMenu>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          );
+        })()}
       </Card>
 
       <Card title={`Pending applications (${unit.applications.length})`}>
@@ -216,57 +239,55 @@ export default async function UnitAdmin({
       {canManage ? (
         <Card
           title="Announcement executives"
-          description="Appoint a unit executive tag with announcement-only administration. They can create, update and delete announcements for this unit; they receive no member, program, attendance or other administrative access."
+          description="Announcement-only administration. They can create, update and delete announcements for this unit; they receive no member, program, attendance or other administrative access."
+          action={excoCandidates.length > 0 ? (
+            <RowActionMenu label="Appoint announcement executive">
+              <form action={appointUnitAnnouncementExcoAction} className="space-y-2 p-2">
+                <input type="hidden" name="unitId" value={unit.id} />
+                <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                <MemberCombobox members={excoPickerMembers} label="Active unit member" placeholder="Search active unit member" required />
+                <input name="reason" placeholder="Optional note" className="field text-xs" />
+                <button className="btn-primary w-full px-2 py-1.5 text-xs">Appoint executive</button>
+              </form>
+            </RowActionMenu>
+          ) : null}
         >
           {announcementExcos.length > 0 ? (
-            <ul className="divide-y divide-[var(--app-border)] text-sm">
+            <ul className="app-assignment-list text-sm">
               {announcementExcos.map((assignment) => (
-                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
-                  <div>
-                    <p className="font-semibold text-[var(--app-text)]">{assignment.user.name}</p>
-                    <p className="text-xs text-[var(--app-text-muted)]">Unit Executive · announcements only</p>
+                <li key={assignment.id} className="app-assignment-row">
+                  <div className="app-assignment-person">
+                    <p className="app-assignment-name">{assignment.user.name}</p>
+                    <p className="app-assignment-meta">Unit Executive · announcements only</p>
                   </div>
-                  <form action={revokeAnnouncementExcoAction} className="flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="assignmentId" value={assignment.id} />
-                    <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-                    <input
-                      name="reason"
-                      required
-                      placeholder="Reason"
-                      className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs"
-                    />
-                    <ConfirmSubmit
-                      label="Remove access"
-                      confirmLabel="Remove announcement access"
-                      title="Remove this announcement executive?"
-                      description={`${assignment.user.name} will no longer create, update or delete ${unit.name} announcements.`}
-                      className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
-                    />
-                  </form>
+                  <span className="app-assignment-position"><span className="app-position-badge">Announcement executive</span></span>
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Manage ${assignment.user.name} announcement access`}>
+                      <div data-row-menu-keep-open>
+                        <form action={revokeAnnouncementExcoAction} className="space-y-2 p-2">
+                          <input type="hidden" name="assignmentId" value={assignment.id} />
+                          <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                          <input name="reason" required placeholder="Reason" className="field text-xs" />
+                          <ConfirmSubmit
+                            label="Remove access"
+                            confirmLabel="Remove announcement access"
+                            title="Remove this announcement executive?"
+                            description={`${assignment.user.name} will no longer create, update or delete ${unit.name} announcements.`}
+                            className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          />
+                        </form>
+                      </div>
+                    </RowActionMenu>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-sm text-[var(--app-text-muted)]">No announcement executives appointed yet.</p>
           )}
-
-          {excoCandidates.length > 0 ? (
-            <form action={appointUnitAnnouncementExcoAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
-              <input type="hidden" name="unitId" value={unit.id} />
-              <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-              <label className="field-label min-w-56 flex-1 text-xs">
-                Active unit member
-                <MemberCombobox members={excoPickerMembers} label="Active unit member" placeholder="Search active unit member" required />
-              </label>
-              <label className="field-label min-w-44 flex-1 text-xs">
-                Reason
-                <input name="reason" placeholder="Optional note" className="field mt-1 text-sm" />
-              </label>
-              <PendingButton label="Appoint announcement executive" pendingLabel="Appointing…" className="btn-primary" />
-            </form>
-          ) : (
+          {excoCandidates.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--app-text-muted)]">Every eligible active member already holds this appointment.</p>
-          )}
+          ) : null}
         </Card>
       ) : null}
     </div>
