@@ -6,6 +6,7 @@ const memberEmail = `e2e-member-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
 let memberId = "";
 let photoId = "";
+const notificationTitle = "E2E notification detail";
 
 test.describe.configure({ mode: "serial" });
 
@@ -34,6 +35,15 @@ test.beforeAll(async ({ request, baseURL }) => {
     },
   });
   photoId = photo.id;
+  await prisma.notification.create({
+    data: {
+      userId: user.id,
+      title: notificationTitle,
+      body: "Open this notification to read the full message without leaving the inbox.",
+      category: "PROGRAM",
+      link: "/dashboard/programs",
+    },
+  });
   await prisma.user.update({
     where: { id: user.id },
     data: {
@@ -83,6 +93,12 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await page.getByRole("button", { name: notificationTitle }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Open this notification to read the full message")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
 
   await page.goto("/dashboard/programs");
   await expect(page.getByRole("heading", { name: "Programs" })).toBeVisible();

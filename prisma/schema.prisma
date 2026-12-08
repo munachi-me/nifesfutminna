@@ -251,6 +251,7 @@ model Campus {
   id        String   @id @default(cuid())
   key       String   @unique // GK | BOSSO
   name      String
+  sortOrder Int      @default(0) // GK before Bosso everywhere
   createdAt DateTime @default(now())
 
   members             User[]

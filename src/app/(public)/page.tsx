@@ -30,7 +30,7 @@ export default async function Home() {
       orderBy: { startsAt: "asc" },
       take: 3,
     }),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
 
   return (

@@ -9,7 +9,7 @@ export default async function SuperAdminOverview() {
   const [members, campuses, units, forums, pendingApplications, pendingDeletions, alerts, failedEmail, failedCleanup] =
     await Promise.all([
       prisma.user.count({ where: { status: "ACTIVE" } }),
-      prisma.campus.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { members: true, units: true, campusFamilies: true } } } }),
+      prisma.campus.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { members: true, units: true, campusFamilies: true } } } }),
       prisma.unit.count({ where: { isActive: true } }),
       prisma.campusFamily.count(),
       prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (count) =>

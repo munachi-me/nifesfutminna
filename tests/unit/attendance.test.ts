@@ -5,7 +5,9 @@ import {
   effectiveStatus,
   memberAttendanceWhere,
   MEMBER_VISIBLE_ATTENDANCE_STATUS,
+  attendanceErrorMessage,
 } from "@/modules/attendance/attendance.rules";
+import { parseDateTimeInput } from "@/lib/datetime";
 
 const base = { status: "OPEN" as const, windowStart: new Date("2026-12-04T10:00:00Z"), windowEnd: new Date("2026-12-04T12:00:00Z") };
 
@@ -33,6 +35,19 @@ describe("attendance check-in rules (spec 8.3)", () => {
   });
   it("treats an open session past its window end as expired", () => {
     expect(effectiveStatus(base, new Date("2026-12-04T13:00:00Z"))).toBe("EXPIRED");
+  });
+  it("keeps WAT form input inside the matching UTC window", () => {
+    const session = {
+      status: "OPEN" as const,
+      windowStart: parseDateTimeInput("2026-12-04T10:00")!,
+      windowEnd: parseDateTimeInput("2026-12-04T12:00")!,
+    };
+    expect(session.windowStart.toISOString()).toBe("2026-12-04T09:00:00.000Z");
+    expect(checkInAllowed(session, new Date("2026-12-04T09:30:00Z"), false)).toEqual({ allowed: true });
+  });
+  it("shows actionable copy for window failures", () => {
+    expect(attendanceErrorMessage("OUTSIDE_WINDOW")).toContain("during the event window");
+    expect(attendanceErrorMessage("INVALID_WINDOW")).toContain("end time");
   });
 });
 

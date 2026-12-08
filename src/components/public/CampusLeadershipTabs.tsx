@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { PersonRow } from "@/components/PersonRow";
+import { ProfileCard } from "@/components/members/ProfileCard";
 
 export interface LeadershipTabMember {
   userId: string;
@@ -78,20 +78,23 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
               Current leadership records for this campus are being updated.
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-[#111016]/15 bg-[#faf7f0]">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {active.members.map((member) => (
-                <PersonRow
+                <ProfileCard
                   key={member.userId}
-                  variant="leadership"
+                  tone="public"
+                  showContact
                   member={{
                     id: member.userId,
                     name: member.name,
                     photoUrl: member.photoUrl,
-                    roles: member.positions,
+                    positions: member.positions,
+                    campus: `${active.campus.key} Campus`,
                     department: member.department,
                     academicLevel: member.academicLevel,
                     phone: member.phone,
                     email: member.email,
+                    personRowVariant: "leadership",
                   }}
                 />
               ))}

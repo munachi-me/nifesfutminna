@@ -22,6 +22,8 @@ export interface Actor {
   isSuperAdmin?: boolean;
   /** The single role assignment selected in the current admin session. */
   adminAssignmentId?: string | null;
+  /** Route prefix for the current workspace, including an explicit campus segment. */
+  workspaceBase?: string;
 }
 
 /**

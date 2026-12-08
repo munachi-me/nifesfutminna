@@ -11,6 +11,7 @@ import {
 import { listMembers } from "@/modules/members/member.service";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
+import { getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 
 export const EXPORT_TYPES = [
   "members",
@@ -143,9 +144,16 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
         academicLevel: filters.level,
         take: MAX_EXPORT_ROWS,
       });
+      const attendance = await getAttendanceKpis(members.map((member) => member.id), {
+        campusId: filters.campusId,
+        unitId: filters.unitId,
+        familyId: filters.familyId,
+        from: filters.from,
+        to: filters.to,
+      });
       return {
         title: "Member directory",
-        columns: ["Name", "Email", "Phone", "Campus", "Department", "Level", "Gender", "Status", "Units", "Family", "Joined"],
+        columns: ["Name", "Email", "Phone", "Campus", "Department", "Level", "Gender", "Status", "Units", "Family", "Attendance %", "Attended", "Eligible", "Joined"],
         rows: members.map((member) => {
           const contact = canReadMember(
             actor,
@@ -168,6 +176,9 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
             member.status,
             member.unitMemberships.map((row) => row.unit.name).join(", "),
             member.familyMemberships.map((row) => row.family.identity.name).join(", "),
+            attendance.get(member.id)?.percentage ?? "N/A",
+            attendance.get(member.id)?.attended ?? 0,
+            attendance.get(member.id)?.eligible ?? 0,
             iso(member.createdAt),
           ];
         }),
@@ -528,7 +539,7 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
               ],
             },
         include: { campus: true, _count: { select: { memberships: true, programs: true } } },
-        orderBy: [{ campus: { name: "asc" } }, { name: "asc" }],
+        orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }],
       });
       return {
         title: "Units report",
@@ -563,7 +574,7 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
               ],
             },
         include: { campus: true, identity: true, _count: { select: { memberships: true } } },
-        orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }],
+        orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }],
       });
       return {
         title: "Families report",

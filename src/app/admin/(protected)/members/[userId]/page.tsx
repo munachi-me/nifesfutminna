@@ -9,7 +9,10 @@ import {
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
-import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { Card, Notice, StatusBadge } from "@/components/ui";
+import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
@@ -48,7 +51,7 @@ export default async function MemberAdministrationPage({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) notFound();
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { userId } = await params;
   const query = await searchParams;
 
@@ -74,13 +77,12 @@ export default async function MemberAdministrationPage({
   const canManage = canManageMember(actor, member);
   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
   const canDelete = can(actor, "system:manage", {}) && (actor.isSuperAdmin || actor.id !== member.id);
-  const [assignable, assignments, history] = canManageAssignments
-    ? await Promise.all([
-        listAssignablePositions(actor, member.campusId),
-        listMemberAdministrativeAssignments(member.id),
-        listAssignmentHistory(member.id),
-      ])
-    : [[], [], []];
+  const [assignable, assignments, history, attendance] = await Promise.all([
+    canManageAssignments ? listAssignablePositions(actor, member.campusId) : Promise.resolve([]),
+    canManageAssignments ? listMemberAdministrativeAssignments(member.id) : Promise.resolve([]),
+    canManageAssignments ? listAssignmentHistory(member.id) : Promise.resolve([]),
+    getAttendanceKpi(member.id, member.campusId ? { campusId: member.campusId } : {}),
+  ]);
 
   const now = new Date();
   const activeAssignments = assignments.filter(
@@ -90,6 +92,27 @@ export default async function MemberAdministrationPage({
     (assignment) => assignment.effectiveUntil && assignment.effectiveUntil <= now,
   );
   const isSelf = !actor.isSuperAdmin && actor.id === member.id;
+  const profile: MemberProfileData = {
+    id: member.id,
+    name: member.name,
+    photoFileId: member.photoFileId,
+    campusName: member.campus?.name ?? null,
+    department: member.department,
+    academicLevel: member.academicLevel,
+    status: member.status,
+    email: canReadContact ? member.email : null,
+    phone: canReadContact ? member.phone : null,
+    gender: member.gender,
+    location: canReadContact ? member.location : null,
+    matricNumber: canReadContact ? member.matricNumber : null,
+    families: member.familyMemberships.map((membership) => ({
+      name: membership.family.identity.name,
+      level: membership.family.academicLevel,
+    })),
+    units: member.unitMemberships.map((membership) => membership.unit.name),
+    positions: member.tags.map((tag) => tag.tag.name),
+    tags: member.tags.map((tag) => tag.tag.name),
+  };
 
   return (
     <div className="space-y-6">
@@ -98,10 +121,9 @@ export default async function MemberAdministrationPage({
           ← Back to members
         </Link>
       </div>
-      <PageHeader
-        eyebrow="Member record"
-        title={member.name}
-        description={`${member.campus?.name} Campus · ${member.department ?? "No department"} · ${member.academicLevel ? `${member.academicLevel}L` : "No level"} · ${canReadContact ? member.email : "Contact restricted"}`}
+      <MemberProfileHero
+        member={profile}
+        showPrivateContact={canReadContact}
         actions={<StatusBadge status={member.status} />}
       />
 
@@ -109,47 +131,8 @@ export default async function MemberAdministrationPage({
         <Notice tone="error">{ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}</Notice>
       ) : null}
 
-      <Card title="Member identity">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <StatusBadge status={member.status} />
-          <span className="text-xs text-[var(--app-text-muted)]">{canReadContact ? member.email : "Contact details restricted"}</span>
-        </div>
-        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Phone</dt>
-            <dd className="mt-1">{canReadContact ? member.phone ?? "Not provided" : "Restricted"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Gender</dt>
-            <dd className="mt-1">{member.gender ?? "Not provided"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Matric number</dt>
-            <dd className="mt-1">{canReadContact ? member.matricNumber ?? "Not provided" : "Restricted"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Location</dt>
-            <dd className="mt-1">{canReadContact ? member.location ?? "Not provided" : "Restricted"}</dd>
-          </div>
-        </dl>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {member.tags.map((tag) => (
-            <span key={tag.id} className="rounded-full bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)]">
-              {tag.tag.name}
-            </span>
-          ))}
-          {member.unitMemberships.map((membership) => (
-            <span key={membership.id} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              {membership.unit.name}
-            </span>
-          ))}
-          {member.familyMemberships.map((membership) => (
-            <span key={membership.id} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              {membership.family.identity.name} Family
-            </span>
-          ))}
-        </div>
-      </Card>
+      <AttendanceKpi kpi={attendance} label="Attendance rate" />
+      <MemberProfileDetails member={profile} showPrivate={canReadContact} />
 
       {canManageAssignments ? (
       <Card title="Administrative positions">

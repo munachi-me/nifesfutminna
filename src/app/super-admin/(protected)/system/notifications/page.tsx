@@ -7,6 +7,8 @@ import { clearNotificationsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
+import { NotificationHistoryTable } from "@/components/notifications/NotificationHistoryTable";
+import { formatDateTimeWAT } from "@/lib/datetime";
 
 export default async function NotificationHistoryPage({
   searchParams,
@@ -96,24 +98,20 @@ export default async function NotificationHistoryPage({
       />
       <Card title="Notification records" description="Read timestamps are shown only to the system administrator.">
         {notifications.length === 0 ? <EmptyState message="No notifications match this filter." /> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="px-3 py-3">Member</th><th className="px-3 py-3">Title</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Created</th><th className="px-3 py-3">Read</th></tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--app-border)]">
-                {notifications.map((notification) => (
-                  <tr key={notification.id}>
-                    <td className="px-3 py-3 text-[var(--app-text-secondary)]">{notification.user.name}</td>
-                    <td className="max-w-80 px-3 py-3"><p className="truncate font-medium text-[var(--app-text-secondary)]">{notification.title}</p><p className="truncate text-xs text-[var(--app-text-muted)]">{notification.body}</p></td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.category}</td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{notification.readAt ? notification.readAt.toLocaleDateString("en-NG") : "Unread"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <NotificationHistoryTable
+            notifications={notifications.map((notification) => ({
+              id: notification.id,
+              title: notification.title,
+              body: notification.body,
+              category: notification.category,
+              link: notification.link,
+              createdAt: notification.createdAt.toISOString(),
+              readAt: notification.readAt?.toISOString() ?? null,
+              recipient: notification.user.name,
+              createdLabel: formatDateTimeWAT(notification.createdAt),
+              readLabel: notification.readAt ? formatDateTimeWAT(notification.readAt) : "Unread",
+            }))}
+          />
         )}
       </Card>
     </div>

@@ -11,12 +11,15 @@ export type WorkspaceActor = AdminActor | SuperAdminActor;
  * cookies cannot let one boundary answer for the other.
  */
 export async function getWorkspaceActor(): Promise<WorkspaceActor | null> {
-  const workspace = (await headers()).get("x-nifes-workspace");
-  if (workspace === "super") return getSuperAdminActor();
-  if (workspace === "ordinary") return getOrdinaryAdminActor();
-  const ordinary = await getOrdinaryAdminActor();
-  if (ordinary) return ordinary;
-  return getSuperAdminActor();
+  const headerStore = await headers();
+  const workspace = headerStore.get("x-nifes-workspace");
+  const workspaceBase = headerStore.get("x-nifes-base-path") ?? undefined;
+  const actor = workspace === "super"
+    ? await getSuperAdminActor()
+    : workspace === "ordinary"
+      ? await getOrdinaryAdminActor()
+      : (await getOrdinaryAdminActor()) ?? (await getSuperAdminActor());
+  return actor ? { ...actor, workspaceBase } : null;
 }
 
 export function workspaceActor(value: Actor | null | undefined): WorkspaceActor | null {

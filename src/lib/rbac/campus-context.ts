@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { prisma } from "@/lib/db/client";
 import {
   can,
@@ -44,6 +45,15 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
   return [...ids];
 }
 
+async function campusKeyFromWorkspace(): Promise<string | null> {
+  try {
+    const basePath = (await headers()).get("x-nifes-base-path") ?? "";
+    return /^\/super-admin\/campuses\/([^/]+)/.exec(basePath)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Resolves the selected campus without ever accepting an unauthorized key. */
 export async function resolveCampusContext(
   actor: Actor,
@@ -54,10 +64,11 @@ export async function resolveCampusContext(
   const campuses = await prisma.campus.findMany({
     where: { id: { in: ids.length > 0 ? ids : ["none"] } },
     select: { id: true, key: true, name: true },
-    orderBy: { name: "asc" },
+    orderBy: { sortOrder: "asc" },
   });
-  const requested = requestedKey
-    ? campuses.find((campus) => campus.key.toLowerCase() === requestedKey.toLowerCase())
+  const effectiveKey = requestedKey ?? (await campusKeyFromWorkspace());
+  const requested = effectiveKey
+    ? campuses.find((campus) => campus.key.toLowerCase() === effectiveKey.toLowerCase())
     : null;
   const canSwitch =
     campuses.length > 1 &&

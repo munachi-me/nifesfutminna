@@ -1,7 +1,9 @@
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { memberAttendanceWhere } from "@/modules/attendance/attendance.rules";
+import { attendanceErrorMessage, memberAttendanceWhere } from "@/modules/attendance/attendance.rules";
+import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { checkInAction } from "../actions";
 import { PendingButton } from "@/components/PendingButton";
 
@@ -25,6 +27,7 @@ export default async function AttendancePage({
   if (!actor) return null;
   const { token, checkedin, error } = await searchParams;
 
+  const attendance = await getAttendanceKpi(actor.id);
   const records = await prisma.attendanceRecord.findMany({
     where: memberAttendanceWhere(actor.id),
     include: { session: { include: { program: true } } },
@@ -39,8 +42,9 @@ export default async function AttendancePage({
         title="Attendance"
         description="Attendance records are private to you and authorized administrators."
       />
+      <AttendanceKpi kpi={attendance} label="Attendance rate" />
       {checkedin === "1" ? <Notice tone="success">Check-in complete. Your attendance has been recorded.</Notice> : null}
-      {error ? <Notice tone="error">Check-in failed ({error}).</Notice> : null}
+      {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
 
       <section className="app-panel" aria-labelledby="checkin-heading">
         <div className="app-panel-header">

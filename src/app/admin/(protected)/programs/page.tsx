@@ -8,11 +8,12 @@ import { approveProgramAction, cancelProgramAction, createProgramAction, deleteP
 import { ProgramComposer } from "@/components/content/ProgramComposer";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import Link from "next/link";
+import { formatDateTimeInput } from "@/lib/datetime";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
 function inputDate(date: Date): string {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return formatDateTimeInput(date);
 }
 
 export default async function AdminPrograms({
@@ -22,7 +23,7 @@ export default async function AdminPrograms({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
@@ -69,7 +70,7 @@ export default async function AdminPrograms({
       orderBy: { startsAt: "desc" },
       take: 100,
     }),
-    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { sortOrder: "asc" } }),
     prisma.unit.findMany({
       where: {
         isActive: true,

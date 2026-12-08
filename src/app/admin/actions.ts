@@ -49,6 +49,7 @@ import { retryAssetDeletionJobs } from "@/modules/files/asset-cleanup.service";
 import { retryEmailDelivery } from "@/modules/notifications/services/email.service";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { actorAuditFields } from "@/lib/rbac/actor";
+import { parseDateTimeInput } from "@/lib/datetime";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
 import {
   BULK_CLEANUP_DATASETS,
@@ -76,12 +77,39 @@ function optional(form: FormData, key: string): string | null {
   return raw.length > 0 ? raw : null;
 }
 
-function workspacePath(actor: { isSuperAdmin: boolean }, path: string): string {
-  if (actor.isSuperAdmin) return path.startsWith("/admin") ? path.replace(/^\/admin/, "/super-admin") : path;
-  return path.startsWith("/super-admin") ? path.replace(/^\/super-admin/, "/admin") : path;
+function dateTime(form: FormData, key: string): Date {
+  return parseDateTimeInput(value(form, key)) ?? new Date(NaN);
 }
 
-function workspaceRedirect(actor: { isSuperAdmin: boolean }, path: string): never {
+function optionalDateTime(form: FormData, key: string): Date | undefined {
+  const raw = optional(form, key);
+  return raw ? parseDateTimeInput(raw) ?? new Date(NaN) : undefined;
+}
+
+function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string }, path: string): string {
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
+  if (!actor.workspaceBase) {
+    if (path === base || path.startsWith(`${base}/`)) return path;
+    if (path.startsWith("/admin")) return `${base}${path.slice("/admin".length)}`;
+    if (path.startsWith("/super-admin")) return `${base}${path.slice("/super-admin".length)}`;
+    return path;
+  }
+
+  // Server-action redirects must land on a real section route. The client
+  // restores the canonical campus segment after the navigation completes.
+  const campus = actor.workspaceBase.slice(actor.workspaceBase.lastIndexOf("/") + 1);
+  let target = path;
+  if (target.startsWith(actor.workspaceBase)) target = `/super-admin${target.slice(actor.workspaceBase.length)}`;
+  else if (target.startsWith("/admin")) target = `/super-admin${target.slice("/admin".length)}`;
+  else if (target.startsWith("/super-admin/campuses/")) target = target.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
+  else if (!target.startsWith("/super-admin")) return path;
+
+  const [pathname, query = ""] = target.split("?");
+  const params = new URLSearchParams(query);
+  params.set("campus", campus);
+  return `${pathname}?${params.toString()}`;
+}
+function workspaceRedirect(actor: { isSuperAdmin: boolean; workspaceBase?: string }, path: string): never {
   redirect(workspacePath(actor, path));
 }
 
@@ -271,8 +299,7 @@ export async function removePositionAction(form: FormData) {
 export async function createProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const startsAt = new Date(value(form, "startsAt"));
-  const endsAtRaw = optional(form, "endsAt");
+  const startsAt = dateTime(form, "startsAt");
   const scope = value(form, "scope") as "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
   const visibility = value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS";
   const result = await createProgram(actor, {
@@ -284,7 +311,7 @@ export async function createProgramAction(form: FormData) {
     familyId: optional(form, "familyId") ?? undefined,
     dcgGroupId: optional(form, "dcgGroupId") ?? undefined,
     startsAt,
-    endsAt: endsAtRaw ? new Date(endsAtRaw) : undefined,
+    endsAt: optionalDateTime(form, "endsAt"),
     venue: optional(form, "venue") ?? undefined,
     requiresRegistration: value(form, "requiresRegistration") === "on",
     capacity: optional(form, "capacity") ? Number(value(form, "capacity")) : undefined,
@@ -345,13 +372,12 @@ async function uploadAttachments(
 export async function updateProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const startsAt = new Date(value(form, "startsAt"));
-  const endsAtRaw = optional(form, "endsAt");
+  const startsAt = dateTime(form, "startsAt");
   const result = await updateProgram(actor, value(form, "programId"), {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
     startsAt,
-    endsAt: endsAtRaw ? new Date(endsAtRaw) : undefined,
+    endsAt: optionalDateTime(form, "endsAt"),
     venue: optional(form, "venue") ?? undefined,
     capacity: optional(form, "capacity") ? Number(value(form, "capacity")) : undefined,
     requiresRegistration: value(form, "requiresRegistration") === "on",
@@ -392,7 +418,7 @@ export async function createAnnouncementAction(form: FormData) {
     dcgGroupId: optional(form, "dcgGroupId"),
     programId: optional(form, "programId"),
     isPinned: value(form, "isPinned") === "on",
-    expiresAt: optional(form, "expiresAt") ? new Date(value(form, "expiresAt")) : null,
+    expiresAt: optionalDateTime(form, "expiresAt") ?? null,
     publish: value(form, "publish") === "on",
   });
   let attachmentFailures = 0;
@@ -417,7 +443,7 @@ export async function updateAnnouncementAction(form: FormData) {
     title: value(form, "title"),
     body: value(form, "body"),
     isPinned: value(form, "isPinned") === "on",
-    expiresAt: optional(form, "expiresAt") ? new Date(value(form, "expiresAt")) : null,
+    expiresAt: optionalDateTime(form, "expiresAt") ?? null,
   });
   revalidatePath("/admin/announcements");
   workspaceRedirect(actor, `/admin/announcements?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -437,8 +463,8 @@ export async function announcementStatusAction(form: FormData) {
 export async function openSessionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const windowStart = new Date(value(form, "windowStart"));
-  const windowEnd = new Date(value(form, "windowEnd"));
+  const windowStart = dateTime(form, "windowStart");
+  const windowEnd = dateTime(form, "windowEnd");
   const programId = value(form, "programId");
   const result = await openSession({
     actor,

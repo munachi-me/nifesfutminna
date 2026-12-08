@@ -26,7 +26,7 @@ export default async function CampusAdmin({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campusKey } = await params;
   const { assigned, decided, error } = await searchParams;
   const campus = await prisma.campus.findUnique({ where: { key: campusKey.toUpperCase() } });

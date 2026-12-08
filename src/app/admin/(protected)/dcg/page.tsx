@@ -15,7 +15,7 @@ export default async function AdminDcg({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campus: campusKey, error, deleted } = await searchParams;
   const campusContext = await resolveCampusContext(actor, ["dcg:manage"], campusKey);
   const selectedCampus = campusContext.selected;

@@ -7,9 +7,13 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
 import { checkInUrl } from "@/modules/attendance/attendance.service";
+import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
 import { closeSessionAction, correctAttendanceAction, markAttendanceAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
+import { formatDateTimeWAT } from "@/lib/datetime";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 
 export default async function SessionDetail({
   params,
@@ -20,7 +24,7 @@ export default async function SessionDetail({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { sessionId } = await params;
   const { closed, marked, corrected, error } = await searchParams;
 
@@ -42,6 +46,10 @@ export default async function SessionDetail({
     can(actor, "system:manage");
   if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have access to this session.</p>;
 
+  const attendance = await getAttendanceKpis(
+    session.records.map((record) => record.user.id),
+    session.program.campusId ? { campusId: session.program.campusId } : {},
+  );
   const token = session.qrToken?.token;
   const qrDataUrl = token ? await QRCode.toDataURL(checkInUrl(token), { margin: 1, width: 320 }) : null;
   const checkedInIds = new Set(session.records.map((record) => record.userId));
@@ -68,8 +76,7 @@ export default async function SessionDetail({
           <h1 className="text-2xl font-bold">{session.title ?? session.program.title}</h1>
           <p className="text-sm text-slate-600">
             {session.program.scope.toLowerCase()} · {session.status.toLowerCase()} ·{" "}
-            {session.windowStart.toISOString().slice(0, 16).replace("T", " ")} →{" "}
-            {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}
+            {formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +87,7 @@ export default async function SessionDetail({
       {closed ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Session closed.</p> : null}
       {marked ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Attendance marked.</p> : null}
       {corrected ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Correction recorded.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{attendanceErrorMessage(error)}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Static event QR code">
@@ -120,9 +127,9 @@ export default async function SessionDetail({
             {session.records.map((record) => (
               <li key={record.id} className="py-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{record.user.name}</span>
+                  <span className="flex items-center gap-3">{record.user.name}<AttendanceKpi kpi={attendance.get(record.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></span>
                   <span className="text-xs text-slate-500">
-                    {record.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {record.markedVia.toLowerCase()} · {record.status.toLowerCase()}
+                    {formatDateTimeWAT(record.createdAt)} · {record.markedVia.toLowerCase()} · {record.status.toLowerCase()}
                   </span>
                 </div>
                 <form action={correctAttendanceAction} className="mt-1 flex flex-wrap items-center gap-2">

@@ -4,6 +4,8 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { PositionBadges } from "@/components/app/PositionBadges";
+import { ProfileCard } from "@/components/members/ProfileCard";
+import { MembershipInventoryViewToggle, type InventoryView } from "@/components/members/MembershipInventoryViewToggle";
 import { filterHref } from "@/lib/filters";
 import { memberPositions } from "@/modules/members/member-positions";
 import { directoryFilterOptions, listDirectoryMembers } from "@/modules/members/member-directory.service";
@@ -13,11 +15,12 @@ const LEVELS = ["100", "200", "300", "400", "500"];
 export default async function MemberDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; family?: string; unit?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; family?: string; unit?: string; page?: string; view?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
   const params = await searchParams;
+  const view: InventoryView = params.view === "list" ? "list" : "grid";
 
   const allOptions = await directoryFilterOptions();
   const requestedCampus = allOptions.campuses.find((campus) => campus.key.toLowerCase() === params.campus?.toLowerCase());
@@ -46,7 +49,7 @@ export default async function MemberDirectoryPage({
     <div className="space-y-4">
       <PageHeader
         eyebrow="Community"
-        title="Member directory"
+        title="Membership inventory"
         description="Discover active NIFES FUTMinna members across GK and Bosso. Contact details, attendance and administrative records remain private."
         actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{total} members</span>}
       />
@@ -63,9 +66,9 @@ export default async function MemberDirectoryPage({
         </FilterSelect>
         <FilterPopover label="More filters" activeCount={[params.family, params.unit].filter(Boolean).length}>
           <label className="field-label text-xs">
-            Family
+            Forum
             <select name="family" defaultValue={family?.id ?? ""} className="field mt-1">
-              <option value="">All families</option>
+              <option value="">All forums</option>
               {options.families.map((item) => (
                 <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L{requestedCampus && item.campus.key !== requestedCampus.key ? ` · ${item.campus.key}` : ""})</option>
               ))}
@@ -84,10 +87,41 @@ export default async function MemberDirectoryPage({
         <FilterResultCount count={total} noun="members" />
       </FilterBar>
 
+      <MembershipInventoryViewToggle basePath="/directory" params={params} view={view} />
       <FilterChips items={activeFilters} clearHref="/directory" />
 
       {members.length === 0 ? (
         <EmptyState message="No active members match these filters." />
+      ) : view === "grid" ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {members.map((member) => {
+            const positions = memberPositions(member);
+            const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
+            const units = member.unitMemberships.map((membership) => membership.unit.name);
+            const description = [
+              families.length ? `Forum: ${families.join(", ")}` : null,
+              units.length ? `Units: ${units.join(", ")}` : null,
+            ].filter(Boolean).join(" · ");
+            return (
+              <ProfileCard
+                key={member.id}
+                member={{
+                  id: member.id,
+                  name: member.name,
+                  photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
+                  positions,
+                  campus: member.campus?.key ? `${member.campus.key} Campus` : null,
+                  department: member.department,
+                  academicLevel: member.academicLevel,
+                  description: description || null,
+                  href: `/directory/${member.id}`,
+                  actionLabel: "View member",
+                  personRowVariant: "directory",
+                }}
+              />
+            );
+          })}
+        </div>
       ) : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
@@ -97,7 +131,7 @@ export default async function MemberDirectoryPage({
                   <th>Name</th>
                   <th>Campus</th>
                   <th>Level</th>
-                  <th>Family</th>
+                  <th>Forum</th>
                   <th>Unit</th>
                   <th>Position</th>
                   <th>Department</th>
@@ -130,17 +164,18 @@ export default async function MemberDirectoryPage({
               </tbody>
             </table>
           </div>
-          {pageCount > 1 ? (
-            <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border)] px-3 py-2.5" aria-label="Directory pagination">
-              <span className="text-[11px] text-[var(--app-text-muted)]">Page {Math.min(page, pageCount)} of {pageCount}</span>
-              <div className="flex gap-2">
-                {page > 1 ? <Link href={filterHref("/directory", params, { page: String(page - 1) })} className="btn-secondary px-3 py-1.5 text-xs">Previous</Link> : null}
-                {page < pageCount ? <Link href={filterHref("/directory", params, { page: String(page + 1) })} className="btn-secondary px-3 py-1.5 text-xs">Next</Link> : null}
-              </div>
-            </nav>
-          ) : null}
         </div>
       )}
+
+      {pageCount > 1 ? (
+        <nav className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5" aria-label="Directory pagination">
+          <span className="text-[11px] text-[var(--app-text-muted)]">Page {Math.min(page, pageCount)} of {pageCount}</span>
+          <div className="flex gap-2">
+            {page > 1 ? <Link href={filterHref("/directory", params, { page: String(page - 1) })} className="btn-secondary px-3 py-1.5 text-xs">Previous</Link> : null}
+            {page < pageCount ? <Link href={filterHref("/directory", params, { page: String(page + 1) })} className="btn-secondary px-3 py-1.5 text-xs">Next</Link> : null}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }

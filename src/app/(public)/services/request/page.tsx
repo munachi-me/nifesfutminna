@@ -26,7 +26,7 @@ export default async function ServiceRequestPage({
       include: { unit: { include: { campus: true } } },
       orderBy: { name: "asc" },
     }),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   const serviceTypes = groupServiceTypes(serviceTypeRows);
   const errorMessage =

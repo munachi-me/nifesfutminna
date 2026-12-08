@@ -21,6 +21,11 @@ export function CampusTabs({
 }) {
   const matched = campuses.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
   const selected = matched ?? (includeAll ? null : campuses[0]);
+  const campusRoute = /^\/super-admin\/campuses\/[^/]+(\/.*)?$/.exec(basePath);
+  const campusSuffix = campusRoute?.[1] ?? "";
+  const campusHref = (key: string) => campusRoute
+    ? filterHref(`/super-admin/campuses/${key}${campusSuffix}`, params, { campus: undefined })
+    : filterHref(basePath, params, { campus: key });
 
   if (campuses.length === 0) return null;
 
@@ -47,14 +52,16 @@ export function CampusTabs({
       ) : null}
       {campuses.map((campus) => {
         const active = campus.key === selected?.key;
-        return (
-          <Link
-            key={campus.id}
-            href={filterHref(basePath, params, { campus: campus.key.toLowerCase() })}
-            role="tab"
-            aria-selected={active}
-            className={`app-campus-tab ${active ? "app-campus-tab--active" : ""}`}
-          >
+        const href = campusHref(campus.key.toLowerCase());
+        const className = `app-campus-tab ${active ? "app-campus-tab--active" : ""}`;
+        // Campus workspaces use a full navigation so the campus segment is
+        // applied by middleware before the route renders.
+        return campusRoute ? (
+          <a key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
+            {campus.key} Campus
+          </a>
+        ) : (
+          <Link key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
             {campus.key} Campus
           </Link>
         );

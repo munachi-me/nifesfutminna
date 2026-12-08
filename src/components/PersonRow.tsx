@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/dashboard/Icon";
+import { whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface PersonRowData {
   id?: string;
@@ -65,6 +66,11 @@ export function PersonRow({
         {member.phone ? (
           <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} className="app-icon-button app-icon-button-action" aria-label={`Call ${member.name}`} title={`Call ${member.phone}`}>
             <Icon name="user" className="h-4 w-4" />
+          </a>
+        ) : null}
+        {whatsappHref(member.phone) ? (
+          <a href={whatsappHref(member.phone)!} target="_blank" rel="noreferrer" className="app-icon-button app-icon-button-action" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`}>
+            <Icon name="whatsapp" className="h-4 w-4" />
           </a>
         ) : null}
         {member.email ? (

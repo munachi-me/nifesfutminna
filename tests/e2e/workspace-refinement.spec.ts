@@ -250,11 +250,12 @@ test("member portal separates its identity, shows compact updates and profile ca
   test.setTimeout(60_000);
   await loginAsMember(page);
 
-  await expect(page.locator('[data-workspace="member"]')).toBeVisible();
+  await expect(page.locator('[data-workspace="member"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".app-theme--member")).toBeVisible();
+  await expect(page.getByText("Attendance rate").first()).toBeVisible();
 
   await page.goto("/dashboard/announcements");
-  const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" });
+  const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" }).first();
   await expect(update).toBeVisible();
   await update.click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/announcements/${memberAnnouncementId}$`), { timeout: 20_000 });
@@ -266,13 +267,24 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.getByRole("link", { name: "Grid view" })).toHaveCount(0);
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
 
+  await page.goto("/directory?q=E2E");
+  await expect(page.locator('[data-person-row="directory"]').first()).toBeVisible();
+  await expect(page.locator("table")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
+  const listView = page.getByRole("link", { name: "List view" });
+  await expect(listView).toHaveAttribute("href", /q=E2E/);
+  await listView.click();
+  await expect(page).toHaveURL(/view=list/);
+  await expect(page).toHaveURL(/q=E2E/);
+  await expect(page.locator("table.app-table").first()).toBeVisible();
+
   await page.goto("/dashboard/programs");
-  const program = page.getByRole("link", { name: "E2E public program" });
+  const program = page.locator(`a[href="/dashboard/programs/${programId}"]`).first();
   await expect(program).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await program.click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 20_000 });
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 });
 
@@ -429,10 +441,10 @@ test("public content cards show uploaded media and compact leadership profiles",
   await page.goto("/programs");
   const programCard = page.locator("article").filter({ hasText: "E2E public program" }).first();
   await expect(programCard.getByRole("link", { name: "View program" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await programCard.getByRole("link", { name: "View program" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E public program" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
 
   await page.goto("/leadership");
   await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
@@ -440,6 +452,7 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(profile).toBeVisible();
   await expect(profile.getByRole("link", { name: "Call E2E Council President" })).toBeVisible();
   await expect(profile.getByRole("link", { name: "Email E2E Council President" })).toBeVisible();
+  await expect(profile.getByRole("link", { name: "Chat with E2E Council President on WhatsApp" })).toHaveAttribute("href", "https://wa.me/2348111111111");
   await page.getByRole("tab", { name: "Bosso Campus" }).click();
   await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council President");
 });
@@ -451,12 +464,40 @@ test("administration surfaces uploaded media for content managers", async ({ pag
   await page.locator("#super-username").fill(process.env.SAU ?? "");
   await page.locator("#super-password").fill(process.env.SAP ?? "");
   await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
-  await page.waitForURL((url) => url.pathname === "/super-admin" || url.pathname === "/super-admin/members");
+  await page.waitForURL((url) => url.pathname === "/super-admin" || url.pathname === "/super-admin/members" || url.pathname === "/super-admin/campuses/gk/members");
 
-  await page.goto(`/super-admin/programs/${programId}`);
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" })).toBeVisible();
+  await page.goto(`/super-admin/campuses/gk/programs/${programId}`);
+  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 
-  await page.goto("/super-admin/announcements?campus=gk");
+  await page.goto("/super-admin/campuses/gk/announcements");
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
+});
+
+
+test("campus navigation keeps the campus in the URL and preserves the section", async ({ page }) => {
+  test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+  await page.goto("/super-admin/login");
+  await page.locator("#super-username").fill(process.env.SAU ?? "");
+  await page.locator("#super-password").fill(process.env.SAP ?? "");
+  await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
+  await page.waitForURL((url) => url.pathname === "/super-admin" || url.pathname === "/super-admin/members" || url.pathname === "/super-admin/campuses/gk/members");
+  await page.waitForLoadState("load");
+
+  await page.goto("/super-admin/campuses/gk/members");
+  await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/members$/);
+  await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Bosso Campus" })).toHaveAttribute("href", "/super-admin/campuses/bosso/members");
+  await page.getByRole("tab", { name: "Bosso Campus" }).click();
+  await expect(page).toHaveURL(/\/super-admin\/campuses\/bosso\/members$/, { timeout: 15_000 });
+  await page.waitForLoadState("load");
+  await expect(page.getByRole("tab", { name: "Bosso Campus" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).not.toHaveURL(/[?&]campus=/);
+
+  await page.goto("/super-admin/campuses/bosso/families");
+  await page.waitForLoadState("load");
+  await expect(page.getByRole("tab", { name: "GK Campus" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByRole("tab", { name: "GK Campus" }).click();
+  await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/families$/, { timeout: 15_000 });
 });

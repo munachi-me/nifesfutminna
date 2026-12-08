@@ -41,23 +41,34 @@ export async function sendEmail(message: EmailMessage, options: SendEmailOptions
     if (existing) return existing.status === "SENT";
   }
 
-  const record = await prisma.emailDeliveryRecord.create({
-    data: {
-      toEmail: message.to,
-      subject: message.subject,
-      template: message.template,
-      category: options.category ?? null,
-      relatedUserId: options.relatedUserId ?? null,
-      entityType: options.entityType ?? null,
-      entityId: options.entityId ?? null,
-      dedupeKey: options.dedupeKey ?? null,
-      provider: transport.name,
-      maxAttempts,
-      status: "QUEUED",
-      textBody: options.storePayload === false ? null : message.text,
-      htmlBody: options.storePayload === false ? null : (message.html ?? null),
-    },
-  });
+  let record;
+  try {
+    record = await prisma.emailDeliveryRecord.create({
+      data: {
+        toEmail: message.to,
+        subject: message.subject,
+        template: message.template,
+        category: options.category ?? null,
+        relatedUserId: options.relatedUserId ?? null,
+        entityType: options.entityType ?? null,
+        entityId: options.entityId ?? null,
+        dedupeKey: options.dedupeKey ?? null,
+        provider: transport.name,
+        maxAttempts,
+        status: "QUEUED",
+        textBody: options.storePayload === false ? null : message.text,
+        htmlBody: options.storePayload === false ? null : (message.html ?? null),
+      },
+    });
+  } catch (error) {
+    // Concurrent callbacks can race the unique dedupe key; treat the winner as
+    // authoritative instead of failing the business flow.
+    if (options.dedupeKey && (error as { code?: string }).code === "P2002") {
+      const existing = await prisma.emailDeliveryRecord.findUnique({ where: { dedupeKey: options.dedupeKey } });
+      return existing?.status === "SENT";
+    }
+    throw error;
+  }
 
   if (!transport.isConfigured()) {
     await prisma.emailDeliveryRecord.update({

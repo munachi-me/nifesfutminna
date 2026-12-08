@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
+import { ProgramImage } from "@/components/media/ProgramImage";
 import { RichText } from "@/components/content/RichText";
 import { Container } from "@/components/public/Container";
 import { prisma } from "@/lib/db/client";
@@ -46,12 +47,17 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
   if (!program) notFound();
 
   const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
+  const imageFile = program.files.find((file) => file.mimeType.startsWith("image/"));
 
   return (
     <article className="py-12 sm:py-16">
       <Container className="max-w-4xl">
         <Link href="/programs" className="text-xs font-bold text-[#c2186f] hover:text-[#111016]">← All programs</Link>
-        <div className="mt-6 rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-8">
+        <div className="mt-6 overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ece4d6]">
+            <ProgramImage title={program.title} src={imageFile ? `/api/files/${imageFile.id}` : null} priority sizes="(min-width: 1024px) 896px, 100vw" />
+          </div>
+          <div className="p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
             <span>{audience}</span>
             <span className="text-[#8b8490]">·</span>
@@ -74,6 +80,7 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
               <div className="mt-3"><AttachmentGallery files={attachmentSummaries(program.files)} variant="full" tone="public" /></div>
             </div>
           ) : null}
+          </div>
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/login" className="public-btn public-btn-dark">Member login</Link>

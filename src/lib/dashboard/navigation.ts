@@ -59,7 +59,7 @@ export function memberNavigation(): DashboardNavGroup[] {
 
 export async function buildSuperAdminNavigation() {
     const [campuses, unitPending, familyPending, servicePending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
-      prisma.campus.findMany({ orderBy: { name: "asc" } }),
+      prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
       prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }),
       prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }),
       prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
@@ -159,7 +159,7 @@ export async function buildAdminNavigation(actor: Actor) {
   const [campuses, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
-      orderBy: { name: "asc" },
+      orderBy: { sortOrder: "asc" },
     }),
     hasPermissionAssignment(actor, UNIT_PERMISSIONS)
       ? prisma.unitMembershipApplication.count({

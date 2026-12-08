@@ -105,7 +105,7 @@ export default async function BulkCleanupPage({
     return `/super-admin/system/data-cleanup?${query.toString()}#delete-selected`;
   };
   const [campuses, preview] = await Promise.all([
-    prisma.campus.findMany({ orderBy: { name: "asc" }, select: { key: true, name: true } }),
+    prisma.campus.findMany({ orderBy: { sortOrder: "asc" }, select: { key: true, name: true } }),
     previewBulkCleanup({ campusKey, from, to }),
   ]);
   const counts = preview.ok ? preview.counts : null;

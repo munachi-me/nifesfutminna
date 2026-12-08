@@ -26,7 +26,7 @@ export default async function SystemOverviewPage() {
     anonymisedAccounts,
   ] = await Promise.all([
     prisma.user.count({ where: { status: "ACTIVE" } }),
-    prisma.campus.findMany({ include: { _count: { select: { members: true, units: true, campusFamilies: true } } }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ include: { _count: { select: { members: true, units: true, campusFamilies: true } } }, orderBy: { sortOrder: "asc" } }),
     prisma.roleAssignment.count({ where: { effectiveUntil: null } }),
     prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (units) => units + (await prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }))),
     prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),

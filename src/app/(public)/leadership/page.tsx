@@ -21,10 +21,9 @@ export default async function LeadershipPage({
   searchParams: Promise<{ campus?: string }>;
 }) {
   const { campus } = await searchParams;
-  const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
-  const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
-  const councils = await getPublicCouncil(ordered.map((item) => item.id));
-  const defaultCampus = ordered.some((item) => item.key.toLowerCase() === campus?.toLowerCase()) ? campus!.toUpperCase() : "GK";
+  const campuses = await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } });
+  const councils = await getPublicCouncil(campuses.map((item) => item.id));
+  const defaultCampus = campuses.some((item) => item.key.toLowerCase() === campus?.toLowerCase()) ? campus!.toUpperCase() : "GK";
 
   return (
     <>
@@ -38,7 +37,7 @@ export default async function LeadershipPage({
       />
 
       <div className="py-12 sm:py-16">
-        <Container className="max-w-4xl">
+        <Container className="max-w-6xl">
           <CampusLeadershipTabs councils={councils} defaultCampus={defaultCampus} />
         </Container>
       </div>

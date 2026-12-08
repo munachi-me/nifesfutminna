@@ -1,0 +1,42 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
+export function ProgramImage({
+  title,
+  src,
+  className = "",
+  sizes = "(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw",
+  priority = false,
+}: {
+  title: string;
+  src?: string | null;
+  className?: string;
+  sizes?: string;
+  priority?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className={`grid h-full w-full place-items-center bg-[#ece4d6] text-[#6c6570] ${className}`} role="img" aria-label={`${title} image placeholder`}>
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-9 w-9">
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <Image
+      src={src}
+      alt={`${title} event image`}
+      fill
+      unoptimized
+      priority={priority}
+      sizes={sizes}
+      className={`object-cover ${className}`}
+      onError={() => setFailed(true)}
+    />
+  );
+}

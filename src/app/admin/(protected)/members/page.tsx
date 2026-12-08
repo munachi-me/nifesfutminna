@@ -7,6 +7,8 @@ import { prisma } from "@/lib/db/client";
 import { setAccountStatusAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -25,7 +27,7 @@ export default async function MembersPage({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, [...MEMBER_PERMISSIONS])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
@@ -64,6 +66,11 @@ export default async function MembersPage({
       orderBy: { academicLevel: "asc" },
     }),
   ]);
+
+  const attendance = await getAttendanceKpis(
+    members.map((member) => member.id),
+    selectedCampus ? { campusId: selectedCampus.id } : {},
+  );
 
   function canManageMember(member: (typeof members)[number]) {
     return (
@@ -175,6 +182,7 @@ export default async function MembersPage({
                   <th>Unit</th>
                   <th>Position</th>
                   <th>Department</th>
+                  <th>Attendance</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
@@ -205,6 +213,7 @@ export default async function MembersPage({
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
+                      <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-right">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <Link href={`${base}/members/${member.id}`} role="menuitem" className="app-menu-item">
