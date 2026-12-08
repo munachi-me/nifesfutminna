@@ -1815,27 +1815,6 @@ html[data-theme="dark"] .app-theme--admin {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
 }
 
-.app-theme .app-campus-tab[data-campus="gk"] {
-  --campus-active-bg: #111016;
-  --campus-active-border: #000000;
-}
-
-.app-theme .app-campus-tab[data-campus="bosso"] {
-  --campus-active-bg: #c2186f;
-  --campus-active-border: #7a0c45;
-}
-
-.app-theme .app-campus-dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  margin-right: 0.4rem;
-  border-radius: 999px;
-  background: var(--app-text-subtle);
-}
-
-.app-theme .app-campus-tab[data-campus="gk"] .app-campus-dot { background: #111016; }
-.app-theme .app-campus-tab[data-campus="bosso"] .app-campus-dot { background: #c2186f; }
-
 .app-theme .app-campus-tab:hover {
   color: var(--app-text);
   border-color: color-mix(in srgb, var(--app-brand-solid) 32%, var(--app-border));
@@ -1869,12 +1848,6 @@ html[data-theme="dark"] .app-theme--admin {
 .app-theme .app-campus-tab--active::after,
 .app-theme .app-campus-tab[aria-selected="true"]::after {
   content: none;
-}
-
-.app-theme .app-campus-tab--active .app-campus-dot,
-.app-theme .app-campus-tab[aria-selected="true"] .app-campus-dot {
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22);
 }
 
 html[data-theme="dark"] .app-theme .app-campus-tab {
