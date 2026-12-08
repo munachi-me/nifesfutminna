@@ -219,16 +219,22 @@ export async function deleteProgram(actor: Actor, programId: string, reason: str
     },
   });
   if (!program) return notFound();
+  if (program._count.attendanceSessions > 0) return { ok: false as const, reason: "HAS_ATTENDANCE_HISTORY" };
 
   const detail = normalizedReason(reason);
-  const jobIds = await prisma.$transaction(async (tx) => {
-    const queued = await queueAssetDeletionJobs(tx, program.files, {
-      reason: detail,
-      requestedById: actorUserId(actor),
-    });
-    await tx.program.delete({ where: { id: programId } });
-    return queued;
-  }, { timeout: 20_000, maxWait: 10_000 });
+  let jobIds: string[] = [];
+  try {
+    jobIds = await prisma.$transaction(async (tx) => {
+      const queued = await queueAssetDeletionJobs(tx, program.files, {
+        reason: detail,
+        requestedById: actorUserId(actor),
+      });
+      await tx.program.delete({ where: { id: programId } });
+      return queued;
+    }, { timeout: 20_000, maxWait: 10_000 });
+  } catch {
+    return { ok: false as const, reason: "DELETE_FAILED" };
+  }
   const cleanup = await finishAssetCleanup(actor, jobIds);
   await recordAudit({
     ...actorAuditFields(actor),

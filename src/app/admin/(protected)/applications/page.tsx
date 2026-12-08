@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { decideFamilyApplicationAction, decideUnitApplicationAction } from "@/app/admin/actions";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -18,21 +18,23 @@ function DecisionMenu({ kind, applicationId, returnTo }: { kind: "unit" | "forum
   const action = kind === "unit" ? decideUnitApplicationAction : decideFamilyApplicationAction;
   return (
     <RowActionMenu label="Application actions">
-      <form action={action} className="space-y-2 p-2">
+      <RowActionGroupLabel>Decision</RowActionGroupLabel>
+      <form action={action} className="space-y-2 p-1.5">
         <input type="hidden" name="applicationId" value={applicationId} />
         <input type="hidden" name="decision" value="APPROVED" />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
-        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="w-full justify-start rounded-md bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-60">
+        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
           <Icon name="check" className="h-4 w-4" /> Approve
         </PendingButton>
       </form>
-      <form action={action} className="space-y-2 border-t border-[var(--app-border)] p-2">
+      <RowActionSeparator />
+      <form action={action} className="space-y-2 p-1.5">
         <input type="hidden" name="applicationId" value={applicationId} />
         <input type="hidden" name="decision" value="REJECTED" />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <input name="reason" placeholder="Reason for rejection" className="field text-xs" />
-        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+        <input name="reason" placeholder="Reason for rejection (optional)" className="field text-xs" />
+        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
           <Icon name="close" className="h-4 w-4" /> Reject
         </PendingButton>
       </form>
@@ -133,17 +135,17 @@ export default async function AdminApplications({
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {unitApplications.map((application) => (
                       <tr key={application.id}>
+                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                         <td className="font-semibold text-[var(--app-text)]">{application.user.name}</td>
                         <td>{application.unit.name}</td>
                         <td>{application.unit.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                        <td className="text-right">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -161,17 +163,17 @@ export default async function AdminApplications({
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr><th>Applicant</th><th>Family</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Family</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {familyApplications.map((application) => (
                       <tr key={application.id}>
+                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                         <td className="font-semibold text-[var(--app-text)]">{application.user.name}</td>
                         <td>{application.family.identity.name} <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
                         <td>{application.family.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                        <td className="text-right">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}</td>
                       </tr>
                     ))}
                   </tbody>

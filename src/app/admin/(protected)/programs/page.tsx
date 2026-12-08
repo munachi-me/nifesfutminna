@@ -5,22 +5,18 @@ import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { approveProgramAction, cancelProgramAction, createProgramAction, deleteProgramAction, updateProgramAction } from "@/app/admin/actions";
+import { approveProgramAction, cancelProgramAction, createProgramAction, deleteProgramAction } from "@/app/admin/actions";
 import { ProgramComposer } from "@/components/content/ProgramComposer";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
+import { formatDateTimeWAT } from "@/lib/datetime";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
-import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionNote, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
 
 const PROGRAM_STATUSES = ["SCHEDULED", "ONGOING", "COMPLETED", "CANCELLED"] as const;
-
-function inputDate(date: Date): string {
-  return formatDateTimeInput(date);
-}
 
 export default async function AdminPrograms({
   searchParams,
@@ -130,8 +126,20 @@ export default async function AdminPrograms({
         basePath={`${base}/programs`}
         canSwitch={campusContext.canSwitch}
       />
-      {error ? <Notice tone="error">That program change could not be saved ({error}).</Notice> : null}
-      {deleted ? <Notice tone="success">Program deleted with its dependent registrations and attendance records. Attachment cleanup runs in the background.</Notice> : null}
+      {error ? (
+        <Notice tone="error">
+          {error === "HAS_ATTENDANCE_HISTORY"
+            ? "This program has attendance history and cannot be permanently deleted. Cancel the program to retain those records."
+            : error === "DELETE_FAILED"
+              ? "The program could not be deleted. No records were removed. Try again, or cancel the program instead."
+              : error === "FORBIDDEN"
+                ? "You do not have permission to perform that program change."
+                : error === "NOT_FOUND"
+                  ? "That program no longer exists."
+                  : "That program change could not be saved. Please try again."}
+        </Notice>
+      ) : null}
+      {deleted ? <Notice tone="success">Program deleted with its dependent registrations. Attachment cleanup runs in the background.</Notice> : null}
 
       {canCreate ? (
         <ProgramComposer
@@ -167,7 +175,7 @@ export default async function AdminPrograms({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th><th className="text-right">Actions</th></tr>
+                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th></tr>
               </thead>
               <tbody>
                 {programs.map((program) => {
@@ -176,6 +184,62 @@ export default async function AdminPrograms({
                   const imageId = programImageId(program.files);
                   return (
                     <tr key={program.id}>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${program.title}`}>
+                          <RowActionGroupLabel>View</RowActionGroupLabel>
+                          <RowActionLink href={`${base}/programs/${program.id}`} icon="eye">Open program</RowActionLink>
+                          <RowActionLink href={`${base}/attendance?program=${program.id}`} icon="attendance">Attendance</RowActionLink>
+                          <RowActionSeparator />
+                          <RowActionGroupLabel>Manage</RowActionGroupLabel>
+                          {can(actor, "programs:approve", { campusId: program.campusId ?? undefined }) && program.status === "SCHEDULED" ? (
+                            <form action={approveProgramAction}>
+                              <input type="hidden" name="programId" value={program.id} />
+                              <input type="hidden" name="approve" value="true" />
+                              <PendingButton label="Approve program" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                                <Icon name="check" className="h-4 w-4" /> Approve program
+                              </PendingButton>
+                            </form>
+                          ) : null}
+                          {hasPermissionAssignment(actor, ["programs:manage"]) ? (
+                            <RowActionLink href={`${base}/programs/${program.id}?edit=1#edit-program`} icon="pencil">Edit program details</RowActionLink>
+                          ) : null}
+                          {program.status !== "CANCELLED" ? (
+                            <form action={cancelProgramAction} data-row-menu-keep-open>
+                              <input type="hidden" name="programId" value={program.id} />
+                              <input type="hidden" name="status" value="CANCELLED" />
+                              <ConfirmSubmit
+                                label="Cancel program"
+                                pendingLabel="Cancelling…"
+                                confirmLabel="Cancel program"
+                                title="Cancel this program?"
+                                description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
+                                className="app-menu-item app-menu-warning w-full justify-start"
+                                icon="close"
+                              />
+                            </form>
+                          ) : null}
+                          {canDelete ? (
+                            program._count.attendanceSessions > 0 ? (
+                              <RowActionNote>
+                                Permanent deletion is unavailable because this program has attendance history. Cancel it to keep those records.
+                              </RowActionNote>
+                            ) : (
+                              <form action={deleteProgramAction} data-row-menu-keep-open>
+                                <input type="hidden" name="programId" value={program.id} />
+                                <ConfirmSubmit
+                                  label="Delete program"
+                                  pendingLabel="Deleting…"
+                                  confirmLabel="Delete permanently"
+                                  title="Delete this program permanently?"
+                                  description={`“${program.title}” will be removed with ${program._count.registrations} registration(s). This cannot be undone.`}
+                                  className="app-menu-item app-menu-danger w-full justify-start"
+                                  icon="trash"
+                                />
+                              </form>
+                            )
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
                       <td className="max-w-[20rem]">
                         <div className="flex items-center gap-3">
                           <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
@@ -191,73 +255,6 @@ export default async function AdminPrograms({
                       <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(program.startsAt)}</td>
                       <td><StatusBadge status={program.status} /></td>
                       <td className="whitespace-nowrap text-[var(--app-text-muted)]">{program._count.registrations} regs · {program._count.attendanceSessions} sessions</td>
-                      <td className="text-right">
-                        <RowActionMenu label={`Actions for ${program.title}`} menuWidth={380}>
-                          <RowActionLink href={`${base}/programs/${program.id}`} icon="eye">Open program</RowActionLink>
-                          <RowActionLink href={`${base}/attendance?program=${program.id}`} icon="attendance">Attendance</RowActionLink>
-                          {can(actor, "programs:approve", { campusId: program.campusId ?? undefined }) && program.status === "SCHEDULED" ? (
-                            <form action={approveProgramAction} className="p-1">
-                              <input type="hidden" name="programId" value={program.id} />
-                              <input type="hidden" name="approve" value="true" />
-                              <PendingButton label="Approve program" pendingLabel="Saving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
-                                <Icon name="check" className="h-4 w-4" /> Approve program
-                              </PendingButton>
-                            </form>
-                          ) : null}
-                          <form action={cancelProgramAction} data-row-menu-keep-open className="p-1">
-                            <input type="hidden" name="programId" value={program.id} />
-                            <input type="hidden" name="status" value="CANCELLED" />
-                            <ConfirmSubmit
-                              label="Cancel program"
-                              pendingLabel="Cancelling…"
-                              confirmLabel="Cancel program"
-                              title="Cancel this program?"
-                              description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
-                              className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
-                              icon="close"
-                            />
-                          </form>
-                          {hasPermissionAssignment(actor, ["programs:manage"]) ? (
-                            <details>
-                              <summary className="app-menu-item cursor-pointer list-none">
-                                <Icon name="pencil" className="h-4 w-4 shrink-0" /> Edit program details
-                              </summary>
-                              <form action={updateProgramAction} className="grid gap-2 border-t border-[var(--app-border)] p-2 pt-3 sm:grid-cols-2">
-                                <input type="hidden" name="programId" value={program.id} />
-                                <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field text-xs" /></label>
-                                <label className="field-label">Visibility
-                                  <select name="visibility" defaultValue={program.visibility} className="field text-xs">
-                                    <option value="MEMBERS">Members</option>
-                                    <option value="PUBLIC">Public</option>
-                                  </select>
-                                </label>
-                                <label className="field-label">Venue<input name="venue" defaultValue={program.venue ?? ""} className="field text-xs" /></label>
-                                <label className="field-label sm:col-span-2">Description<textarea name="description" rows={2} defaultValue={program.description ?? ""} className="field text-xs" /></label>
-                                <label className="field-label">Starts at<input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field text-xs" /></label>
-                                <label className="field-label">Ends at<input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field text-xs" /></label>
-                                <label className="field-label">Capacity<input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field text-xs" /></label>
-                                <label className="flex items-center gap-2 self-end pb-1 text-xs text-[var(--app-text-secondary)]"><input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration</label>
-                                <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full" /></div>
-                              </form>
-                            </details>
-                          ) : null}
-                          {canDelete ? (
-                            <form action={deleteProgramAction} data-row-menu-keep-open className="space-y-2 border-t border-[var(--app-border)] p-2">
-                              <input type="hidden" name="programId" value={program.id} />
-                              <label className="field-label text-xs">Deletion reason<input name="reason" required className="field mt-1 text-xs" /></label>
-                              <ConfirmSubmit
-                                label="Delete program"
-                                pendingLabel="Deleting…"
-                                confirmLabel="Delete permanently"
-                                title="Delete this program permanently?"
-                                description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
-                                className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
-                                icon="trash"
-                              />
-                            </form>
-                          ) : null}
-                        </RowActionMenu>
-                      </td>
                     </tr>
                   );
                 })}

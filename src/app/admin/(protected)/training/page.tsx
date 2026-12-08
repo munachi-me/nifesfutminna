@@ -97,23 +97,23 @@ export default async function TrainingRecordsPage({
           <div className="app-table-wrap">
             <table className="app-table min-w-[960px]">
               <thead>
-                <tr><th>Member</th><th>Campus</th><th>Training</th><th>Program</th><th>Completed</th><th>Code</th><th className="text-right">Actions</th></tr>
+                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Campus</th><th>Training</th><th>Program</th><th>Completed</th><th>Code</th></tr>
               </thead>
               <tbody>
                 {completions.map((completion) => (
                   <tr key={completion.id}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${completion.user.name} certificate`}>
+                        <RowActionExternalLink href={`/api/certificates/${completion.certificateCode}`} icon="download">Download PDF</RowActionExternalLink>
+                        <RowActionExternalLink href={`/certificates/${completion.certificateCode}`} icon="eye">Verify certificate</RowActionExternalLink>
+                      </RowActionMenu>
+                    </td>
                     <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{completion.user.name}</span></td>
                     <td>{completion.user.campus?.name ?? "No campus"}</td>
                     <td className="max-w-[18rem]"><span className="block truncate" title={completion.title}>{completion.title}</span></td>
                     <td className="max-w-[15rem]"><span className="block truncate text-[var(--app-text-muted)]" title={completion.program?.title ?? "No linked program"}>{completion.program?.title ?? "—"}</span></td>
                     <td className="whitespace-nowrap text-[var(--app-text-muted)]">{completion.completedAt.toISOString().slice(0, 10)}</td>
                     <td className="whitespace-nowrap font-mono text-xs text-[var(--app-text-muted)]">{completion.certificateCode}</td>
-                    <td className="text-right">
-                      <RowActionMenu label={`Actions for ${completion.user.name} certificate`}>
-                        <RowActionExternalLink href={`/api/certificates/${completion.certificateCode}`} icon="download">Download PDF</RowActionExternalLink>
-                        <RowActionExternalLink href={`/certificates/${completion.certificateCode}`} icon="eye">Verify certificate</RowActionExternalLink>
-                      </RowActionMenu>
-                    </td>
                   </tr>
                 ))}
               </tbody>

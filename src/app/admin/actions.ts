@@ -387,7 +387,8 @@ export async function updateProgramAction(form: FormData) {
     visibility: value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS",
   });
   revalidatePath("/admin/programs");
-  workspaceRedirect(actor, `/admin/programs?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  revalidatePath(`/admin/programs/${value(form, "programId")}`);
+  workspaceRedirect(actor, `/admin/programs/${value(form, "programId")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function approveProgramAction(form: FormData) {
@@ -648,8 +649,10 @@ export async function deleteAnnouncementAction(form: FormData) {
 export async function deleteProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await deleteProgram(actor, value(form, "programId"), value(form, "reason"));
+  const programId = value(form, "programId");
+  const result = await deleteProgram(actor, programId, value(form, "reason"));
   revalidatePath("/admin/programs");
+  revalidatePath(`/admin/programs/${programId}`);
   revalidatePath("/programs");
   revalidatePath("/dashboard/programs");
   workspaceRedirect(actor, `/admin/programs?${result.ok ? "deleted=1" : `error=${result.reason}`}`);

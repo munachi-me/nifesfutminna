@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
@@ -153,7 +154,8 @@ export default async function CampusAdmin({
                   {canManageLeadership ? (
                     <div className="app-assignment-actions">
                       <RowActionMenu label={`Manage ${position.title}`}>
-                        <form action={assignPositionAction} className="space-y-2 p-2">
+                        <RowActionGroupLabel>Assign</RowActionGroupLabel>
+                        <form action={assignPositionAction} className="space-y-2 p-1.5">
                           <input type="hidden" name="campusId" value={campus.id} />
                           <input type="hidden" name="positionKey" value={position.key} />
                           <input type="hidden" name="returnTo" value={returnTo} />
@@ -169,16 +171,26 @@ export default async function CampusAdmin({
                             placeholder="Search member"
                             required
                           />
-                          <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                          <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
                         </form>
                         {assignment ? (
-                          <form action={removePositionAction} className="space-y-2 p-2">
-                            <input type="hidden" name="campusId" value={campus.id} />
-                            <input type="hidden" name="positionKey" value={position.key} />
-                            <input type="hidden" name="returnTo" value={returnTo} />
-                            <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
-                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
-                          </form>
+                          <>
+                            <RowActionSeparator />
+                            <form action={removePositionAction} data-row-menu-keep-open>
+                              <input type="hidden" name="campusId" value={campus.id} />
+                              <input type="hidden" name="positionKey" value={position.key} />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <ConfirmSubmit
+                                label="End appointment"
+                                pendingLabel="Ending…"
+                                confirmLabel="End appointment"
+                                title="End this appointment?"
+                                description={`${assignment.user.name} will no longer hold ${position.title} at ${campus.key}. Their member account and history are kept.`}
+                                className="app-menu-item app-menu-danger w-full justify-start"
+                                icon="trash"
+                              />
+                            </form>
+                          </>
                         ) : null}
                       </RowActionMenu>
                     </div>
@@ -206,11 +218,11 @@ export default async function CampusAdmin({
                 {canManageUnits && unit.memberships.length === 0 ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Assign ${unit.headDesignation}`}>
-                      <form action={assignUnitHeadAction} className="space-y-2 p-2">
+                      <form action={assignUnitHeadAction} className="space-y-2 p-1.5">
                         <input type="hidden" name="unitId" value={unit.id} />
                         <input type="hidden" name="returnTo" value={returnTo} />
                         <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                        <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                        <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
                       </form>
                     </RowActionMenu>
                   </div>
@@ -238,7 +250,7 @@ export default async function CampusAdmin({
                 {canManageFamilies && family.headTerms.length === 0 ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
-                      <form action={assignFamilyHeadAction} className="space-y-2 p-2">
+                      <form action={assignFamilyHeadAction} className="space-y-2 p-1.5">
                         <input type="hidden" name="familyId" value={family.id} />
                         <input type="hidden" name="returnTo" value={returnTo} />
                         <MemberCombobox
@@ -247,7 +259,7 @@ export default async function CampusAdmin({
                           placeholder="Search member in this level"
                           required
                         />
-                        <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                        <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
                       </form>
                     </RowActionMenu>
                   </div>
@@ -263,35 +275,37 @@ export default async function CampusAdmin({
           {unitApplications.length === 0 ? <EmptyState message="No pending unit applications." /> : (
             <div className="app-table-wrap">
               <table className="app-table min-w-[560px]">
-                <thead><tr><th>Applicant</th><th>Unit</th><th>Applied</th><th className="text-right">Actions</th></tr></thead>
+                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Applied</th></tr></thead>
                 <tbody>
                   {unitApplications.map((application) => (
                     <tr key={application.id}>
-                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
-                      <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                      <td className="text-right">
+                      <td className="app-action-cell">
                         {canManageUnits ? (
-                          <RowActionMenu label={`Actions for ${application.user.name} unit application`} menuWidth={260}>
+                          <RowActionMenu label={`Actions for ${application.user.name} unit application`}>
+                            <RowActionGroupLabel>Decision</RowActionGroupLabel>
                             <form action={decideUnitApplicationAction} className="p-1">
                               <input type="hidden" name="applicationId" value={application.id} />
                               <input type="hidden" name="decision" value="APPROVED" />
                               <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Approve" pendingLabel="Approving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                 <Icon name="check" className="h-4 w-4" /> Approve
                               </PendingButton>
                             </form>
-                            <form action={decideUnitApplicationAction} className="border-t border-[var(--app-border)] p-1">
+                            <RowActionSeparator />
+                            <form action={decideUnitApplicationAction} className="p-1">
                               <input type="hidden" name="applicationId" value={application.id} />
                               <input type="hidden" name="decision" value="REJECTED" />
                               <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
                                 <Icon name="close" className="h-4 w-4" /> Reject
                               </PendingButton>
                             </form>
                           </RowActionMenu>
-                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}
+                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                       </td>
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -304,35 +318,37 @@ export default async function CampusAdmin({
           {familyApplications.length === 0 ? <EmptyState message="No pending family applications." /> : (
             <div className="app-table-wrap">
               <table className="app-table min-w-[560px]">
-                <thead><tr><th>Applicant</th><th>Family</th><th>Applied</th><th className="text-right">Actions</th></tr></thead>
+                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Family</th><th>Applied</th></tr></thead>
                 <tbody>
                   {familyApplications.map((application) => (
                     <tr key={application.id}>
-                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
-                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                      <td className="text-right">
+                      <td className="app-action-cell">
                         {canManageFamilies ? (
-                          <RowActionMenu label={`Actions for ${application.user.name} family application`} menuWidth={260}>
+                          <RowActionMenu label={`Actions for ${application.user.name} family application`}>
+                            <RowActionGroupLabel>Decision</RowActionGroupLabel>
                             <form action={decideFamilyApplicationAction} className="p-1">
                               <input type="hidden" name="applicationId" value={application.id} />
                               <input type="hidden" name="decision" value="APPROVED" />
                               <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Approve" pendingLabel="Approving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                 <Icon name="check" className="h-4 w-4" /> Approve
                               </PendingButton>
                             </form>
-                            <form action={decideFamilyApplicationAction} className="border-t border-[var(--app-border)] p-1">
+                            <RowActionSeparator />
+                            <form action={decideFamilyApplicationAction} className="p-1">
                               <input type="hidden" name="applicationId" value={application.id} />
                               <input type="hidden" name="decision" value="REJECTED" />
                               <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
                                 <Icon name="close" className="h-4 w-4" /> Reject
                               </PendingButton>
                             </form>
                           </RowActionMenu>
-                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}
+                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                       </td>
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                     </tr>
                   ))}
                 </tbody>

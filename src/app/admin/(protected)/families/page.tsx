@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteFamilyAction } from "@/app/admin/actions";
-import { RowActionMenu } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
-import { PendingButton } from "@/components/PendingButton";
+import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -60,32 +58,38 @@ export default async function AdminFamiliesPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Members</th><th>Applications</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Members</th><th>Applications</th></tr></thead>
               <tbody>
                 {families.map((family) => (
                   <tr key={family.id}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
+                        <RowActionLink href={`${base}/families/${family.id}`} icon="families">Manage forum</RowActionLink>
+                        {canDelete ? (
+                          <>
+                            <RowActionSeparator />
+                            <form action={deleteFamilyAction} data-row-menu-keep-open>
+                              <input type="hidden" name="familyId" value={family.id} />
+                              <ConfirmSubmit
+                                label="Delete forum permanently"
+                                pendingLabel="Deleting…"
+                                confirmLabel="Delete permanently"
+                                title="Delete this forum permanently?"
+                                description={`“${family.identity.name}” will be removed if it has no linked programs, announcements or files. Deactivate it instead to keep its history.`}
+                                className="app-menu-item app-menu-danger w-full justify-start"
+                                icon="trash"
+                              />
+                            </form>
+                          </>
+                        ) : null}
+                      </RowActionMenu>
+                    </td>
                     <td className="font-semibold text-[var(--app-text)]">{family.identity.name}{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
                     <td>{family.campus.key}</td>
                     <td>{family.academicLevel}L</td>
                     <td>{family.headTerms[0]?.user.name ?? "Vacant"}{family.academicLevel === "500" && family.headTerms[0] ? <span className="ml-1 text-[10px] font-semibold text-[var(--app-brand-text)]">FYB Cord</span> : null}</td>
                     <td>{family._count.memberships}</td>
                     <td>{family._count.applications}</td>
-                    <td className="text-right">
-                      <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
-                        <Link href={`${base}/families/${family.id}`} role="menuitem" className="app-menu-item">
-                          <Icon name="families" className="h-4 w-4 shrink-0" /> Manage forum
-                        </Link>
-                        {canDelete ? (
-                          <form action={deleteFamilyAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
-                            <input type="hidden" name="familyId" value={family.id} />
-                            <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
-                              <Icon name="trash" className="h-4 w-4" /> Delete permanently
-                            </PendingButton>
-                          </form>
-                        ) : null}
-                      </RowActionMenu>
-                    </td>
                   </tr>
                 ))}
               </tbody>

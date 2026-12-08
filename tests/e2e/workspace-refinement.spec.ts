@@ -419,10 +419,10 @@ test("member tables use the requested column order and percentage-only attendanc
 
   const headers = await page.locator("table.app-table thead th").allTextContents();
   expect(headers.map((header) => header.trim())).toEqual([
-    "Member", "Position", "Campus", "Family", "Unit", "Attendance", "Level", "Department", "Actions",
+    "Actions", "Member", "Position", "Campus", "Family", "Unit", "Attendance", "Level", "Department",
   ]);
 
-  const attendanceCells = page.locator("table.app-table tbody tr td:nth-child(6)");
+  const attendanceCells = page.locator("table.app-table tbody tr td:nth-child(7)");
   await expect(attendanceCells.first()).toBeVisible();
   const values = await attendanceCells.allTextContents();
   expect(values.length).toBeGreaterThan(0);

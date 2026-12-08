@@ -11,6 +11,7 @@ import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
 import { closeSessionAction, correctAttendanceAction, markAttendanceAction, reopenSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
+import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { ProgramImage } from "@/components/media/ProgramImage";
@@ -118,7 +119,7 @@ export default async function SessionDetail({
                   <Icon name="programs" className="h-3.5 w-3.5" /> Open program
                 </Link>
                 {session.status === "OPEN" ? (
-                  <form action={closeSessionAction}>
+                  <form action={closeSessionAction} data-row-menu-keep-open>
                     <input type="hidden" name="sessionId" value={session.id} />
                     <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="text-xs">
                       <Icon name="close" className="h-3.5 w-3.5" /> Close session
@@ -196,11 +197,43 @@ export default async function SessionDetail({
             <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
                 <thead>
-                  <tr><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th><th className="text-right">Actions</th></tr>
+                  <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th></tr>
                 </thead>
                 <tbody>
                   {rows.map(({ member, record }) => (
                     <tr key={member.id}>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Attendance actions for ${member.name}`}>
+                          {record ? (
+                            <>
+                              <RowActionGroupLabel>Correct record</RowActionGroupLabel>
+                              <form action={correctAttendanceAction} className="space-y-2 p-1.5">
+                                <input type="hidden" name="recordId" value={record.id} />
+                                <input type="hidden" name="sessionId" value={session.id} />
+                                <select name="newStatus" defaultValue={record.status} className="field text-xs">
+                                  <option value="PRESENT">Present</option>
+                                  <option value="ABSENT">Absent</option>
+                                  <option value="EXCUSED">Excused</option>
+                                </select>
+                                <input name="reason" placeholder="Reason (optional)" className="field text-xs" />
+                                <PendingButton label="Save correction" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                                  <Icon name="check" className="h-4 w-4" /> Save correction
+                                </PendingButton>
+                              </form>
+                              <RowActionSeparator />
+                              <RowActionLink href={`${base}/members/${member.id}`} icon="eye">View member</RowActionLink>
+                            </>
+                          ) : (
+                            <form action={markAttendanceAction}>
+                              <input type="hidden" name="sessionId" value={session.id} />
+                              <input type="hidden" name="userId" value={member.id} />
+                              <PendingButton label="Mark present" pendingLabel="Marking…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                                <Icon name="check" className="h-4 w-4" /> Mark present
+                              </PendingButton>
+                            </form>
+                          )}
+                        </RowActionMenu>
+                      </td>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
@@ -221,29 +254,6 @@ export default async function SessionDetail({
                       </td>
                       <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{record ? formatDateTimeWAT(record.createdAt) : "—"}</td>
                       <td className="text-[11px] capitalize text-[var(--app-text-muted)]">{record?.markedVia.toLowerCase() ?? "—"}</td>
-                      <td className="text-right">
-                        {record ? (
-                          <form action={correctAttendanceAction} className="flex flex-nowrap items-center justify-end gap-1.5">
-                            <input type="hidden" name="recordId" value={record.id} />
-                            <input type="hidden" name="sessionId" value={session.id} />
-                            <select name="newStatus" defaultValue={record.status} className="field mt-0 w-24 px-2 py-1 text-[11px]">
-                              <option value="PRESENT">Present</option>
-                              <option value="ABSENT">Absent</option>
-                              <option value="EXCUSED">Excused</option>
-                            </select>
-                            <input name="reason" required placeholder="Reason" className="field mt-0 w-32 px-2 py-1 text-[11px]" />
-                            <PendingButton label="Save" pendingLabel="Saving…" variant="secondary" className="px-2 py-1 text-[11px]" />
-                          </form>
-                        ) : (
-                          <form action={markAttendanceAction} className="inline-flex">
-                            <input type="hidden" name="sessionId" value={session.id} />
-                            <input type="hidden" name="userId" value={member.id} />
-                            <PendingButton label="Mark present" pendingLabel="Marking…" variant="secondary" className="px-2 py-1 text-[11px]">
-                              <Icon name="check" className="h-3.5 w-3.5" /> Mark present
-                            </PendingButton>
-                          </form>
-                        )}
-                      </td>
                     </tr>
                   ))}
                 </tbody>

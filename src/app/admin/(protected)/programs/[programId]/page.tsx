@@ -9,12 +9,12 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, programScope } from "@/lib/rbac/authorize";
-import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction } from "@/app/admin/actions";
+import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction, updateProgramAction } from "@/app/admin/actions";
 import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
-import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionExternalLink, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import { getProgramAttendanceSummary } from "@/modules/attendance/program-attendance-summary.service";
@@ -28,7 +28,7 @@ export default async function ProgramDetailPage({
   searchParams,
 }: {
   params: Promise<{ programId: string }>;
-  searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string }>;
+  searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string; edit?: string; updated?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -62,6 +62,8 @@ export default async function ProgramDetailPage({
     can(actor, "system:manage", {});
   if (!allowed) return <Notice tone="error">You do not have access to this program.</Notice>;
 
+  const canManage = can(actor, "programs:manage", scope);
+  const editOpen = query.edit === "1" && canManage;
   const canAnnounce = program.announcement && can(actor, "announcements:manage", scope);
   const canAttendance = can(actor, "attendance:manage", scope) || can(actor, "system:manage", {});
   const [summary, activity] = await Promise.all([
@@ -133,7 +135,33 @@ export default async function ProgramDetailPage({
       {query.reopened ? <Notice tone="success">Attendance session reopened.</Notice> : null}
       {query.closed ? <Notice tone="success">Attendance session closed.</Notice> : null}
       {query.deleted ? <Notice tone="success">File deleted from Cloudinary and the database.</Notice> : null}
+      {query.updated ? <Notice tone="success">Program details updated.</Notice> : null}
       {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
+
+      {editOpen ? (
+        <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, unit or family scope.">
+          <form action={updateProgramAction} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="programId" value={program.id} />
+            <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field" /></label>
+            <label className="field-label">Visibility
+              <select name="visibility" defaultValue={program.visibility} className="field">
+                <option value="MEMBERS">Members</option>
+                <option value="PUBLIC">Public</option>
+              </select>
+            </label>
+            <label className="field-label">Venue<input name="venue" defaultValue={program.venue ?? ""} className="field" /></label>
+            <label className="field-label sm:col-span-2">Description<textarea name="description" rows={4} defaultValue={program.description ?? ""} className="field" /></label>
+            <label className="field-label">Starts at<input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
+            <label className="field-label">Ends at<input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field" /></label>
+            <label className="field-label">Capacity<input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field" /></label>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]"><input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration</label>
+            <div className="flex flex-wrap gap-2 border-t border-[var(--app-border)] pt-3 sm:col-span-2">
+              <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
+              <Link href={`${base}/programs/${program.id}`} className="btn-secondary">Cancel</Link>
+            </div>
+          </form>
+        </Card>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         <Stat label="Eligible" value={kpis.eligibleParticipants} hint="Current audience" />
@@ -225,42 +253,44 @@ export default async function ProgramDetailPage({
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
                   <thead>
-                    <tr><th>Session</th><th>Window</th><th>Status</th><th>Records</th><th>Corrections</th><th className="text-right">Actions</th></tr>
+                    <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Session</th><th>Window</th><th>Status</th><th>Records</th><th>Corrections</th></tr>
                   </thead>
                   <tbody>
                     {program.attendanceSessions.map((session) => (
                       <tr key={session.id}>
-                        <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
-                        <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
-                        <td><StatusBadge status={session.status} /></td>
-                        <td>{session._count.records}</td>
-                        <td>{session._count.corrections}</td>
-                        <td className="text-right">
-                          <RowActionMenu label={`Actions for ${session.title ?? "attendance session"}`} menuWidth={260}>
+                        <td className="app-action-cell">
+                          <RowActionMenu label={`Actions for ${session.title ?? "attendance session"}`}>
                             <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
+                            <RowActionSeparator />
                             <RowActionExternalLink href={`/api/exports/attendance?format=csv&session=${session.id}`} icon="download">Export CSV</RowActionExternalLink>
                             <RowActionExternalLink href={`/api/exports/attendance?format=xlsx&session=${session.id}`} icon="download">Export Excel</RowActionExternalLink>
                             <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
+                            {session.status === "OPEN" || session.status === "CLOSED" ? <RowActionSeparator /> : null}
                             {session.status === "OPEN" ? (
-                              <form action={closeSessionAction} className="border-t border-[var(--app-border)] p-1">
+                              <form action={closeSessionAction} data-row-menu-keep-open>
                                 <input type="hidden" name="sessionId" value={session.id} />
                                 <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                                <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <PendingButton label="Close session" pendingLabel="Closing…" variant="plain" className="app-menu-item app-menu-warning w-full justify-start">
                                   <Icon name="close" className="h-4 w-4" /> Close session
                                 </PendingButton>
                               </form>
                             ) : session.status === "CLOSED" ? (
-                              <form action={reopenSessionAction} className="border-t border-[var(--app-border)] p-1">
+                              <form action={reopenSessionAction}>
                                 <input type="hidden" name="sessionId" value={session.id} />
                                 <input type="hidden" name="programId" value={program.id} />
                                 <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                                <PendingButton label="Reopen session" pendingLabel="Reopening…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <PendingButton label="Reopen session" pendingLabel="Reopening…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                   <Icon name="check" className="h-4 w-4" /> Reopen session
                                 </PendingButton>
                               </form>
                             ) : null}
                           </RowActionMenu>
                         </td>
+                        <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
+                        <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
+                        <td><StatusBadge status={session.status} /></td>
+                        <td>{session._count.records}</td>
+                        <td>{session._count.corrections}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -24,10 +24,12 @@ type Placement = "top" | "bottom";
 export function RowActionMenu({
   label = "More actions",
   menuWidth = MENU_WIDTH,
+  align = "start",
   children,
 }: {
   label?: string;
   menuWidth?: number;
+  align?: "start" | "end";
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -93,8 +95,8 @@ export function RowActionMenu({
       const placement: Placement =
         spaceBelow < height + MENU_GAP + VIEWPORT_EDGE && spaceAbove > spaceBelow ? "top" : "bottom";
 
-      let left = rect.right - width;
-      if (left < VIEWPORT_EDGE) left = rect.left;
+      let left = align === "end" ? rect.right - width : rect.left;
+      if (left + width > viewportWidth - VIEWPORT_EDGE) left = rect.right - width;
       left = Math.min(
         Math.max(left, VIEWPORT_EDGE),
         Math.max(VIEWPORT_EDGE, viewportWidth - width - VIEWPORT_EDGE),
@@ -123,7 +125,7 @@ export function RowActionMenu({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [mounted, menuWidth]);
+  }, [mounted, menuWidth, align]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -216,6 +218,7 @@ export function RowActionMenu({
                 tabIndex={-1}
                 data-state={visible ? "open" : "closed"}
                 data-placement={position.placement}
+                data-align={align}
                 className="app-row-action-menu"
                 style={{
                   top: position.top,
@@ -242,19 +245,34 @@ export function RowActionMenu({
   );
 }
 
+type ActionTone = "neutral" | "positive" | "warning" | "danger";
+
+const TONE_CLASS: Record<ActionTone, string> = {
+  neutral: "",
+  positive: "app-menu-positive",
+  warning: "app-menu-warning",
+  danger: "app-menu-danger",
+};
+
+function toneClass(tone: ActionTone | undefined, danger: boolean | undefined): string {
+  return TONE_CLASS[tone ?? (danger ? "danger" : "neutral")];
+}
+
 export function RowActionLink({
   href,
   icon,
   children,
   danger = false,
+  tone,
 }: {
   href: string;
   icon: IconName;
   children: ReactNode;
   danger?: boolean;
+  tone?: ActionTone;
 }) {
   return (
-    <Link href={href} role="menuitem" className={`app-menu-item${danger ? " app-menu-danger" : ""}`}>
+    <Link href={href} role="menuitem" className={`app-menu-item ${toneClass(tone, danger)}`}>
       <Icon name={icon} className="h-4 w-4 shrink-0" />
       <span className="min-w-0 truncate">{children}</span>
     </Link>
@@ -266,11 +284,13 @@ export function RowActionExternalLink({
   icon,
   children,
   danger = false,
+  tone,
 }: {
   href: string;
   icon: IconName;
   children: ReactNode;
   danger?: boolean;
+  tone?: ActionTone;
 }) {
   return (
     <a
@@ -278,12 +298,24 @@ export function RowActionExternalLink({
       role="menuitem"
       target="_blank"
       rel="noreferrer"
-      className={`app-menu-item${danger ? " app-menu-danger" : ""}`}
+      className={`app-menu-item ${toneClass(tone, danger)}`}
     >
       <Icon name={icon} className="h-4 w-4 shrink-0" />
       <span className="min-w-0 truncate">{children}</span>
     </a>
   );
+}
+
+export function RowActionSeparator() {
+  return <div className="app-menu-separator" role="separator" />;
+}
+
+export function RowActionGroupLabel({ children }: { children: ReactNode }) {
+  return <p className="app-menu-group-label">{children}</p>;
+}
+
+export function RowActionNote({ children }: { children: ReactNode }) {
+  return <p className="app-menu-note">{children}</p>;
 }
 
 function menuItems(menu: HTMLDivElement | null): HTMLElement[] {
