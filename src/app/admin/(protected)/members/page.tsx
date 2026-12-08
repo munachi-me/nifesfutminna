@@ -137,7 +137,6 @@ export default async function MembersPage({
       />
 
       <FilterBar action={`${base}/members`}>
-        <input type="hidden" name="campus" value={selectedCampus?.key.toLowerCase() ?? ""} />
         <FilterSearch defaultValue={q} placeholder="Search member name or email" label="Search members" />
         <FilterSelect name="level" label="Academic level" defaultValue={level ?? ""}>
           <option value="">All levels</option>

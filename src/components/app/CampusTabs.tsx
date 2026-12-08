@@ -24,10 +24,14 @@ export function CampusTabs({
   const matched = ordered.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
   const selected = matched ?? (includeAll ? null : ordered[0]);
   const campusRoute = /^\/(super-admin\/campuses|admin\/campus)\/[^/]+(\/.*)?$/.exec(basePath);
-  const campusSuffix = campusRoute?.[2] ?? "";
-  const campusRoot = campusRoute?.[1]?.startsWith("admin") ? "/admin/campus" : "/super-admin/campuses";
-  const campusHref = (key: string) => campusRoute
-    ? filterHref(`${campusRoot}/${key}${campusSuffix}`, params, { campus: undefined })
+  const workspaceRoot = basePath.startsWith("/admin") ? "/admin" : basePath.startsWith("/super-admin") ? "/super-admin" : null;
+  const campusRoot = workspaceRoot === "/admin" ? "/admin/campus" : workspaceRoot === "/super-admin" ? "/super-admin/campuses" : "";
+  const campusSuffix = campusRoute?.[2] ?? (workspaceRoot ? basePath.slice(workspaceRoot.length) : "");
+  const allHref = workspaceRoot
+    ? filterHref(`${workspaceRoot}${campusSuffix}`, params, { campus: undefined })
+    : filterHref(basePath, params, { campus: undefined });
+  const campusHref = (key: string) => workspaceRoot
+    ? filterHref(`${campusRoot}/${key.toLowerCase()}${campusSuffix}`, params, { campus: undefined })
     : filterHref(basePath, params, { campus: key });
 
   if (ordered.length === 0) return null;
@@ -45,7 +49,7 @@ export function CampusTabs({
     <div className="app-campus-tabs" role="tablist" aria-label="Campus context">
       {includeAll ? (
         <Link
-          href={filterHref(basePath, params, { campus: undefined })}
+          href={allHref}
           role="tab"
           aria-selected={!selected}
           className={`app-campus-tab ${!selected ? "app-campus-tab--active" : ""}`}

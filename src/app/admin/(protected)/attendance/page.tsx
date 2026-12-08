@@ -147,7 +147,6 @@ export default async function AdminAttendance({
 
       <Card title="Sessions">
         <form action={`${base}/attendance`} className="app-toolbar" role="search">
-          {selectedCampus ? <input type="hidden" name="campus" value={selectedCampus.key.toLowerCase()} /> : null}
           <label className="field-label text-xs">
             Search
             <span className="relative mt-1 block">
@@ -165,7 +164,7 @@ export default async function AdminAttendance({
             </select>
           </label>
           <button type="submit" className="btn-secondary app-filter-trigger text-xs">Apply</button>
-          {search || sessionStatus ? <Link href={`${base}/attendance${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`} className="btn-ghost text-xs">Clear</Link> : null}
+          {search || sessionStatus ? <Link href={`${base}/attendance`} className="btn-ghost text-xs">Clear</Link> : null}
         </form>
         {filteredSessions.length === 0 ? <EmptyState message={sessions.length === 0 ? "No attendance sessions in this campus context." : "No sessions match these filters."} /> : (
           <div className="overflow-x-auto">

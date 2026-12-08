@@ -47,6 +47,8 @@ test("super administrator content editors open without document replacement erro
   const bossoTab = page.getByRole("tab", { name: /Bosso Campus/i });
   await expect(gkTab).toHaveAttribute("aria-selected", "true");
   await expect(bossoTab).toHaveAttribute("aria-selected", "false");
+  await expect(gkTab).toHaveAttribute("href", "/super-admin/campuses/gk/programs");
+  await expect(bossoTab).toHaveAttribute("href", "/super-admin/campuses/bosso/programs");
   const tabStyles = await page.evaluate(() => {
     const active = document.querySelector<HTMLElement>('.app-campus-tab[aria-selected="true"]');
     const inactive = document.querySelector<HTMLElement>('.app-campus-tab[aria-selected="false"]');
@@ -66,6 +68,15 @@ test("super administrator content editors open without document replacement erro
   expect(tabStyles!.activeBackground).not.toBe(tabStyles!.inactiveBackground);
   expect(tabStyles!.activeImage).toBe("none");
   expect(tabStyles!.activeColor).not.toBe(tabStyles!.inactiveColor);
+
+  await page.goto("/super-admin/system/roles");
+  await expect(page.getByRole("tab", { name: "GK Campus", exact: true })).toHaveAttribute(
+    "href",
+    "/super-admin/campuses/gk/system/roles",
+  );
+  await page.getByRole("tab", { name: "GK Campus", exact: true }).click();
+  await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/system\/roles$/);
+  await expect(page.getByRole("tab", { name: "GK Campus", exact: true })).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/super-admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

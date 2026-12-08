@@ -146,7 +146,6 @@ export default async function AdminPrograms({
 
       <Card title="Programs in this campus context" description="One compact row per program. Open the row actions for approval, editing, attendance and deletion.">
         <form action={`${base}/programs`} className="app-toolbar" role="search">
-          {selectedCampus ? <input type="hidden" name="campus" value={selectedCampus.key.toLowerCase()} /> : null}
           <label className="field-label text-xs">
             Search
             <span className="relative mt-1 block">
@@ -162,7 +161,7 @@ export default async function AdminPrograms({
             </select>
           </label>
           <button type="submit" className="btn-secondary app-filter-trigger text-xs">Apply</button>
-          {search || status ? <Link href={`${base}/programs${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`} className="btn-ghost text-xs">Clear</Link> : null}
+          {search || status ? <Link href={`${base}/programs`} className="btn-ghost text-xs">Clear</Link> : null}
         </form>
         {programs.length === 0 ? <EmptyState message="No programs in this campus context." /> : (
           <div className="app-table-wrap">

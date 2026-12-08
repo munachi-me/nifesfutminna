@@ -56,7 +56,7 @@ export default async function LeadershipPage({
     }),
   ]);
 
-  const returnTo = `${base}/leadership?campus=${campus.key.toLowerCase()}`;
+  const returnTo = `${base}/leadership`;
   const pickerMembers: PickerMember[] = members.map((member) => ({
     id: member.id,
     name: member.name,

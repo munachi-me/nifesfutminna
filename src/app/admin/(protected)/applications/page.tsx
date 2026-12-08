@@ -62,7 +62,7 @@ export default async function AdminApplications({
   const familyIds = familyIdsFor(actor, ["families:membership.decide"]);
   const campusContext = await resolveCampusContext(actor, ["units:membership.decide", "families:membership.decide"], campusKey);
   const selectedCampus = campusContext.selected;
-  const returnTo = `${base}/applications?status=${status}${selectedCampus ? `&campus=${selectedCampus.key.toLowerCase()}` : ""}`;
+  const returnTo = `${base}/applications?status=${status}`;
 
   const [unitApplications, familyApplications] = await Promise.all([
     canUnits

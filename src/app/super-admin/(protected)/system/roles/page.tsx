@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
@@ -16,7 +17,10 @@ export default async function SystemRolesPage({
 }) {
   await requireSuperAdmin();
   const { campus: campusKey } = await searchParams;
-  const campusFilterKey = campusKey?.toUpperCase();
+  const workspaceBase = (await headers()).get("x-nifes-base-path");
+  const pathCampus = /\/campuses\/([^/]+)/.exec(workspaceBase ?? "")?.[1];
+  const campusFilterKey = (campusKey ?? pathCampus)?.toUpperCase();
+  const campusBasePath = `${workspaceBase ?? "/super-admin"}/system/roles`;
 
   const [users, campuses, units, families, dcgGroups, roles, assignments] = await Promise.all([
     prisma.user.findMany({
@@ -88,7 +92,7 @@ export default async function SystemRolesPage({
       <CampusTabs
         campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
         selectedKey={selectedCampus?.key}
-        basePath="/super-admin/system/roles"
+        basePath={campusBasePath}
         canSwitch
         includeAll
         allLabel="All campuses"
