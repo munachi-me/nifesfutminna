@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CampusOption } from "@/lib/rbac/campus-context";
+import { compareCampuses } from "@/lib/campuses";
 import { filterHref, type FilterParams } from "@/lib/filters";
 
 export function CampusTabs({
@@ -19,15 +20,17 @@ export function CampusTabs({
   includeAll?: boolean;
   allLabel?: string;
 }) {
-  const matched = campuses.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
-  const selected = matched ?? (includeAll ? null : campuses[0]);
-  const campusRoute = /^\/super-admin\/campuses\/[^/]+(\/.*)?$/.exec(basePath);
-  const campusSuffix = campusRoute?.[1] ?? "";
+  const ordered = [...campuses].sort(compareCampuses);
+  const matched = ordered.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
+  const selected = matched ?? (includeAll ? null : ordered[0]);
+  const campusRoute = /^\/(super-admin\/campuses|admin\/campus)\/[^/]+(\/.*)?$/.exec(basePath);
+  const campusSuffix = campusRoute?.[2] ?? "";
+  const campusRoot = campusRoute?.[1]?.startsWith("admin") ? "/admin/campus" : "/super-admin/campuses";
   const campusHref = (key: string) => campusRoute
-    ? filterHref(`/super-admin/campuses/${key}${campusSuffix}`, params, { campus: undefined })
+    ? filterHref(`${campusRoot}/${key}${campusSuffix}`, params, { campus: undefined })
     : filterHref(basePath, params, { campus: key });
 
-  if (campuses.length === 0) return null;
+  if (ordered.length === 0) return null;
 
   if (!canSwitch) {
     return (
@@ -50,18 +53,20 @@ export function CampusTabs({
           {allLabel}
         </Link>
       ) : null}
-      {campuses.map((campus) => {
+      {ordered.map((campus) => {
         const active = campus.key === selected?.key;
         const href = campusHref(campus.key.toLowerCase());
-        const className = `app-campus-tab ${active ? "app-campus-tab--active" : ""}`;
+        const className = `app-campus-tab app-campus-tab--${campus.key.toLowerCase()} ${active ? "app-campus-tab--active" : ""}`;
         // Campus workspaces use a full navigation so the campus segment is
         // applied by middleware before the route renders.
         return campusRoute ? (
-          <a key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
+          <a key={campus.id} href={href} role="tab" aria-selected={active} data-campus={campus.key.toLowerCase()} className={className}>
+            <span className="app-campus-dot" aria-hidden />
             {campus.key} Campus
           </a>
         ) : (
-          <Link key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
+          <Link key={campus.id} href={href} role="tab" aria-selected={active} data-campus={campus.key.toLowerCase()} className={className}>
+            <span className="app-campus-dot" aria-hidden />
             {campus.key} Campus
           </Link>
         );

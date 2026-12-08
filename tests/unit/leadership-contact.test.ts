@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeWhatsAppNumber, phoneHref, selectPublicPresidentContact, whatsappHref, type LeadershipContactCandidate } from "@/modules/leadership/leadership.rules";
+import { isValidContactEmail, isValidContactPhone, normalizeWhatsAppNumber, phoneHref, selectPublicPresidentContact, whatsappHref, type LeadershipContactCandidate } from "@/modules/leadership/leadership.rules";
 
 const now = new Date("2026-12-05T09:00:00Z");
 
@@ -95,6 +95,16 @@ describe("public President contact", () => {
 
   it("builds a safe telephone link", () => {
     expect(phoneHref("+234 (800) 000-0000")).toBe("tel:+2348000000000");
+  });
+
+  it("hides contact actions for unusable phone numbers and emails", () => {
+    expect(isValidContactPhone("+234 (800) 000-0000")).toBe(true);
+    expect(isValidContactPhone("0803 123 4567")).toBe(true);
+    expect(isValidContactPhone("12345")).toBe(false);
+    expect(isValidContactPhone(null)).toBe(false);
+    expect(isValidContactEmail("leader@nifesfutminna.com.ng")).toBe(true);
+    expect(isValidContactEmail("not-an-email")).toBe(false);
+    expect(isValidContactEmail(null)).toBe(false);
   });
 
   it("normalizes Nigerian WhatsApp numbers", () => {

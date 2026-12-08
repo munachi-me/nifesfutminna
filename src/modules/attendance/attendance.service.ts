@@ -8,6 +8,7 @@ import {
   buildCorrection,
   checkInAllowed,
   effectiveStatus,
+  manualMarkAllowed,
   isSharedIpAnomaly,
   type SessionStatus,
 } from "./attendance.rules";
@@ -207,6 +208,13 @@ export async function checkInByToken(params: {
       userAgentHash: hash(params.userAgent),
     },
   });
+  await recordAudit({
+    ...actorAuditFields(params.actor),
+    action: "attendance.checkin.qr",
+    entityType: "AttendanceRecord",
+    entityId: recordId,
+    after: { sessionId: session.id, userId: params.actor.id },
+  });
 
   await flagSharedIpAnomaly(session.id, hash(params.ip));
   return { ok: true, recordId };
@@ -243,21 +251,12 @@ export async function markManually(params: {
   if (!canManageAttendance(params.actor, scope, session.program.scope) || !can(params.actor, "attendance:mark", scope)) {
     return { ok: false, reason: "FORBIDDEN" };
   }
-  const effective = effectiveStatus(
-    {
-      status: session.status as SessionStatus,
-      windowStart: session.windowStart,
-      windowEnd: session.windowEnd,
-    },
-    new Date(),
-  );
   const eligible = await isEligibleForProgram(params.userId, session.program);
   const existing = await prisma.attendanceRecord.findUnique({
     where: { sessionId_userId: { sessionId: session.id, userId: params.userId } },
   });
-  const result = checkInAllowed(
-    { status: effective, windowStart: session.windowStart, windowEnd: session.windowEnd },
-    new Date(),
+  const result = manualMarkAllowed(
+    { status: session.status as SessionStatus },
     Boolean(existing),
     eligible,
   );

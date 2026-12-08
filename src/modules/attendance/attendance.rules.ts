@@ -48,6 +48,24 @@ export function checkInAllowed(
   return { allowed: true };
 }
 
+/**
+ * Authorized manual marking is an officer action, not a member self-check-in.
+ * It must still target an open session, but it is not blocked by the event
+ * clock: officers often reconcile a register after the window has closed.
+ */
+export function manualMarkAllowed(
+  session: Pick<SessionState, "status">,
+  alreadyCheckedIn: boolean,
+  eligible = true,
+): CheckInResult {
+  if (alreadyCheckedIn) return { allowed: false, reason: "DUPLICATE_CHECKIN" };
+  if (session.status === "CLOSED") return { allowed: false, reason: "SESSION_CLOSED" };
+  if (session.status === "EXPIRED") return { allowed: false, reason: "SESSION_EXPIRED" };
+  if (session.status !== "OPEN") return { allowed: false, reason: "NOT_OPEN" };
+  if (!eligible) return { allowed: false, reason: "NOT_ELIGIBLE" };
+  return { allowed: true };
+}
+
 /** A session auto-expires when its window ends; closure is an explicit officer action. */
 export function effectiveStatus(session: SessionState, now: Date): SessionStatus {
   if (session.status === "OPEN" && now > session.windowEnd) return "EXPIRED";
@@ -124,5 +142,6 @@ export const ATTENDANCE_ERROR_MESSAGES: Record<string, string> = {
 
 export function attendanceErrorMessage(reason: string | null | undefined): string {
   if (!reason) return "The attendance action could not be completed.";
-  return ATTENDANCE_ERROR_MESSAGES[reason] ?? "The attendance action could not be completed. Please try again.";
+  const normalized = reason === "OUTPUT_WINDOW" ? "OUTSIDE_WINDOW" : reason;
+  return ATTENDANCE_ERROR_MESSAGES[normalized] ?? "The attendance action could not be completed. Please try again.";
 }

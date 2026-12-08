@@ -6,6 +6,8 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const memberEmail = `e2e-refine-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
 const councilEmail = `e2e-council-${Date.now()}@example.com`;
+const attendeeEmail = `e2e-attendee-${Date.now()}@example.com`;
+const manualAttendeeEmail = `e2e-manual-${Date.now()}@example.com`;
 
 let memberId = "";
 let councilUserId = "";
@@ -13,6 +15,12 @@ let programId = "";
 let memberAnnouncementId = "";
 let publicAnnouncementId = "";
 let leadershipAssignmentId = "";
+let attendanceProgramId = "";
+let attendanceSessionId = "";
+let attendanceToken = "";
+let attendeeId = "";
+let manualAttendeeId = "";
+let manualAttendeeName = "";
 const fileIds: string[] = [];
 
 test.describe.configure({ mode: "serial" });
@@ -61,6 +69,73 @@ test.beforeAll(async ({ request }) => {
   await prisma.user.update({ where: { id: memberId }, data: { photoFileId: profilePhoto.id } });
 
   await prisma.unitMembership.create({ data: { unitId: unit.id, userId: memberId, role: "HEAD", status: "ACTIVE" } });
+  for (const [email, name] of [[attendeeEmail, "E2E Attendance Member"], [manualAttendeeEmail, "E2E Manual Attendance Member"]] as const) {
+    const signup = await request.post("/api/auth/sign-up/email", {
+      headers: { origin: baseURL },
+      data: { name, email, password: memberPassword },
+    });
+    expect(signup.ok()).toBeTruthy();
+    const attendee = await prisma.user.findUniqueOrThrow({ where: { email } });
+    await prisma.user.update({
+      where: { id: attendee.id },
+      data: {
+        emailVerified: true,
+        campusId: campus.id,
+        department: "Computer Engineering",
+        academicLevel: "400",
+        gender: "MALE",
+        phone: "+2348000000000",
+      },
+    });
+    const attendeePhoto = await prisma.storedFile.create({
+      data: {
+        storageKey: `e2e-attendee-photo-${attendee.id}`,
+        category: "PROFILE_PHOTO",
+        ownerId: attendee.id,
+        uploadedById: attendee.id,
+        visibility: "PUBLIC",
+        mimeType: "image/png",
+        sizeBytes: 2048,
+        originalName: `${name}.png`,
+        secureUrl: `${baseURL}/nifes-logo.png`,
+        resourceType: "image",
+        format: "png",
+        scopeCampusId: campus.id,
+      },
+    });
+    fileIds.push(attendeePhoto.id);
+    await prisma.user.update({ where: { id: attendee.id }, data: { photoFileId: attendeePhoto.id } });
+    await prisma.unitMembership.create({ data: { unitId: unit.id, userId: attendee.id, status: "ACTIVE" } });
+    if (email === attendeeEmail) attendeeId = attendee.id;
+    if (email === manualAttendeeEmail) {
+      manualAttendeeId = attendee.id;
+      manualAttendeeName = name;
+    }
+  }
+  const now = Date.now();
+  const attendanceProgram = await prisma.program.create({
+    data: {
+      title: "E2E attendance program",
+      scope: "UNIT",
+      unitId: unit.id,
+      status: "SCHEDULED",
+      startsAt: new Date(now - 60 * 60 * 1000),
+      endsAt: new Date(now + 60 * 60 * 1000),
+      createdById: memberId,
+    },
+  });
+  attendanceProgramId = attendanceProgram.id;
+  attendanceToken = `e2e-attendance-${now}`;
+  const attendanceSession = await prisma.attendanceSession.create({
+    data: {
+      programId: attendanceProgram.id,
+      status: "OPEN",
+      windowStart: new Date(now - 60 * 60 * 1000),
+      windowEnd: new Date(now + 60 * 60 * 1000),
+      qrToken: { create: { token: attendanceToken } },
+    },
+  });
+  attendanceSessionId = attendanceSession.id;
   await prisma.roleAssignment.create({
     data: {
       userId: memberId,
@@ -224,18 +299,23 @@ test.beforeAll(async ({ request }) => {
 test.afterAll(async () => {
   await prisma.storedFile.deleteMany({ where: { id: { in: fileIds } } });
   await prisma.announcement.deleteMany({ where: { id: { in: [memberAnnouncementId, publicAnnouncementId] } } });
-  await prisma.program.deleteMany({ where: { id: programId } });
+  await prisma.attendanceSession.deleteMany({ where: { id: attendanceSessionId } });
+  await prisma.program.deleteMany({ where: { id: { in: [programId, attendanceProgramId] } } });
   await prisma.leadershipAssignment.deleteMany({ where: { id: leadershipAssignmentId } });
-  await prisma.user.deleteMany({ where: { id: { in: [memberId, councilUserId] } } });
+  await prisma.user.deleteMany({ where: { id: { in: [memberId, councilUserId, attendeeId, manualAttendeeId] } } });
   await prisma.$disconnect();
 });
 
-async function loginAsMember(page: import("@playwright/test").Page) {
+async function loginAs(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login");
-  await page.fill("#login-email", memberEmail);
+  await page.fill("#login-email", email);
   await page.fill("input[name=password]", memberPassword);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
+}
+
+async function loginAsMember(page: import("@playwright/test").Page) {
+  await loginAs(page, memberEmail);
 }
 
 test("authentication uses a focused centred layout", async ({ page }) => {
@@ -288,6 +368,30 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
 });
 
+test("member self check-in records attendance from the member portal", async ({ page }) => {
+  test.setTimeout(60_000);
+  await loginAs(page, attendeeEmail);
+  await page.goto("/attendance");
+  await page.fill('input[name="token"]', attendanceToken);
+  await page.getByRole("button", { name: "Check in" }).click();
+  await expect(page.getByText("Check-in complete")).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => prisma.attendanceRecord.count({ where: { sessionId: attendanceSessionId, userId: attendeeId } })).toBe(1);
+});
+
+test("unit administration can mark attendance manually after the member portal", async ({ page }) => {
+  test.setTimeout(60_000);
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto(`/admin/attendance/${attendanceSessionId}`);
+  await page.locator('select[name="userId"]').selectOption({ label: manualAttendeeName });
+  await page.getByRole("button", { name: "Mark present" }).click();
+  await expect(page.getByText("Attendance marked.")).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => prisma.attendanceRecord.count({ where: { sessionId: attendanceSessionId, userId: manualAttendeeId } })).toBe(1);
+});
+
 test("member can enter unit administration and return to the member portal", async ({ page }) => {
   await loginAsMember(page);
 
@@ -302,6 +406,23 @@ test("member can enter unit administration and return to the member portal", asy
   await page.getByRole("button", { name: "Member portal" }).click();
   await page.waitForURL("**/dashboard");
   await expect(page.locator('[data-workspace="member"]')).toBeVisible();
+});
+
+test("ordinary campus routes keep the campus segment through refresh", async ({ page }) => {
+  await loginAsMember(page);
+
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto("/admin/campus/gk/units");
+  await expect(page).toHaveURL(/\/admin\/campus\/gk\/units$/);
+  await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Units" }).first()).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/admin\/campus\/gk\/units$/);
+  await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
 });
 
 test("ordinary administration cannot enter Super Administrator routes", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActiveHref, matchesNavHref, normalizePathname } from "@/lib/navigation/active-path";
+import { canonicalNavPath, getActiveHref, matchesNavHref, normalizePathname } from "@/lib/navigation/active-path";
 
 describe("navigation active-state matching", () => {
   it("keeps Overview active only on the exact overview route", () => {
@@ -26,6 +26,14 @@ describe("navigation active-state matching", () => {
     expect(getActiveHref("/admin/system/email", hrefs)).toBe("/admin/system/email");
     expect(getActiveHref("/admin/system", hrefs)).toBe("/admin/system");
     expect(getActiveHref("/admin/members", hrefs)).toBe("/admin/members");
+  });
+
+  it("maps campus workspace routes back to their canonical section", () => {
+    expect(canonicalNavPath("/admin/campus/gk/units")).toBe("/admin/units");
+    expect(canonicalNavPath("/admin/campus/bosso/members/abc")).toBe("/admin/members/abc");
+    expect(canonicalNavPath("/super-admin/campuses/gk/attendance")).toBe("/super-admin/attendance");
+    expect(canonicalNavPath("/admin/members")).toBe("/admin/members");
+    expect(canonicalNavPath("/admin/campus/gk")).toBe("/admin");
   });
 
   it("does not confuse /admin/members with /admin", () => {

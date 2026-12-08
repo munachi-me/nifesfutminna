@@ -9,7 +9,7 @@ import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombob
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
-import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
   appointFamilyAnnouncementExcoAction,
   assignFamilyHeadAction,
@@ -122,6 +122,7 @@ export default async function FamilyAdmin({
       {error ? <Notice tone="error">That family change could not be completed ({error}).</Notice> : null}
       {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this family&apos;s announcements.</Notice> : null}
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
+      <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Forum attendance consistency" />
       {canManage ? (
         <Card title="Family configuration" description="Family identity follows its student forum. Update the description or active state; do not create a second identity.">
           <form action={updateFamilyAction} className="grid gap-3 sm:grid-cols-[1fr_auto]">

@@ -46,6 +46,15 @@ export function phoneHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }
 
+/** Contact actions are hidden when the stored value cannot produce a usable link. */
+export function isValidContactPhone(phone: string | null | undefined): boolean {
+  return normalizeWhatsAppNumber(phone) !== null;
+}
+
+export function isValidContactEmail(email: string | null | undefined): boolean {
+  return Boolean(email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()));
+}
+
 
 /**
  * Normalizes a registered phone number for wa.me. Nigerian local numbers are

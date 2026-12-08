@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/dashboard/Icon";
 import { ProfileImage } from "@/components/media/ProfileImage";
-import { whatsappHref } from "@/modules/leadership/leadership.rules";
+import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface ProfileCardData {
   id: string;
@@ -34,6 +34,9 @@ export function ProfileCard({
   const publicTone = tone === "public";
   const meta = [member.campus, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
   const primaryPosition = member.positions?.[0];
+  const callHref = isValidContactPhone(member.phone) ? phoneHref(member.phone!) : null;
+  const emailHref = isValidContactEmail(member.email) ? `mailto:${member.email}` : null;
+  const chatHref = whatsappHref(member.phone);
   const contactClass = publicTone
     ? "border-[#111016]/15 bg-[#f1ece2] text-[#111016] hover:border-[#c2186f]/45 hover:text-[#c2186f]"
     : "border-[var(--app-border)] bg-[var(--app-surface-muted)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]";
@@ -71,18 +74,18 @@ export function ProfileCard({
 
         {showContact ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            {member.phone ? (
-              <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${member.name}`} title={`Call ${member.phone}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
+            {callHref ? (
+              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.phone}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
                 <Icon name="phone" className="h-3.5 w-3.5" />
               </a>
             ) : null}
-            {member.email ? (
-              <a href={`mailto:${member.email}`} aria-label={`Email ${member.name}`} title={member.email} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
+            {emailHref ? (
+              <a href={emailHref} aria-label={`Email ${member.name}`} title={member.email ?? undefined} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
                 <Icon name="mail" className="h-3.5 w-3.5" />
               </a>
             ) : null}
-            {whatsappHref(member.phone) ? (
-              <a href={whatsappHref(member.phone)!} target="_blank" rel="noreferrer" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
+            {chatHref ? (
+              <a href={chatHref} target="_blank" rel="noreferrer" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
                 <Icon name="whatsapp" className="h-3.5 w-3.5" />
               </a>
             ) : null}

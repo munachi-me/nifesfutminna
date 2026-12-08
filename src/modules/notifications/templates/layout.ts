@@ -13,7 +13,7 @@ const BORDER = "#e5ded2";
 const MUTED = "#6c6570";
 const BODY_TEXT = "#3d3942";
 const OFFICIAL_WEBSITE_URL = `https://${SITE.domain}`;
-const DEPLOYED_APP_URL = "https://nifesfutminna.vercel.app";
+const DEPLOYED_APP_URL = "https://nifesfutminna.com.ng";
 
 function isLocalHost(hostname: string): boolean {
   const host = hostname.toLowerCase();

@@ -48,7 +48,7 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
 async function campusKeyFromWorkspace(): Promise<string | null> {
   try {
     const basePath = (await headers()).get("x-nifes-base-path") ?? "";
-    return /^\/super-admin\/campuses\/([^/]+)/.exec(basePath)?.[1] ?? null;
+    return /^\/(?:super-admin\/campuses|admin\/campus)\/([^/]+)/.exec(basePath)?.[1] ?? null;
   } catch {
     return null;
   }

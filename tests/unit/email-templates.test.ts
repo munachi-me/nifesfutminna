@@ -40,9 +40,9 @@ describe("email templates", () => {
 
   it("keeps the password reset flow link-based and moves localhost links to production", () => {
     const rendered = emailTemplates.passwordReset("http://localhost:3000/reset-password?token=abc123");
-    expect(rendered.text).toContain("https://nifesfutminna.vercel.app/reset-password?token=abc123");
+    expect(rendered.text).toContain("https://nifesfutminna.com.ng/reset-password?token=abc123");
     expect(rendered.text).not.toContain("localhost");
-    expect(rendered.html).toContain("https://nifesfutminna.vercel.app/reset-password?token=abc123");
+    expect(rendered.html).toContain("https://nifesfutminna.com.ng/reset-password?token=abc123");
     expect(rendered.html).toContain("Reset password");
     shared(rendered.html);
 
@@ -57,7 +57,7 @@ describe("email templates", () => {
     const rendered = emailTemplates.welcome("Ada");
     expect(rendered.text.toLowerCase()).toContain("verified");
     expect(rendered.text.toLowerCase()).toContain("active");
-    expect(rendered.text).toContain("https://nifesfutminna.vercel.app/login");
+    expect(rendered.text).toContain("https://nifesfutminna.com.ng/login");
     expect(rendered.text).not.toMatch(/\b\d{6}\b/);
     expect(rendered.text.toLowerCase()).not.toContain("password");
     shared(rendered.html);
@@ -74,7 +74,7 @@ describe("email templates", () => {
       expect(rendered.subject).toBe(`${category} update`);
       expect(rendered.text).toContain("Your update is ready.");
       expect(rendered.text).not.toContain("<p>");
-      expect(rendered.text).toContain("https://nifesfutminna.vercel.app/admin");
+      expect(rendered.text).toContain("https://nifesfutminna.com.ng/admin");
       expect(rendered.text).not.toContain("abc123");
       shared(rendered.html);
     }

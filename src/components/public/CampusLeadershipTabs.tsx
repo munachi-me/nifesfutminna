@@ -58,8 +58,15 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
               tabIndex={selectedTab ? 0 : -1}
               onClick={() => select(council.campus.key)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${selectedTab ? "border-[#c2186f] text-[#c2186f]" : "border-transparent text-[#6c6570] hover:text-[#111016]"}`}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition ${
+                selectedTab
+                  ? council.campus.key === "GK"
+                    ? "border-[#111016] text-[#111016]"
+                    : "border-[#c2186f] text-[#c2186f]"
+                  : "border-transparent text-[#6c6570] hover:text-[#111016]"
+              }`}
             >
+              <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${council.campus.key === "GK" ? "bg-[#111016]" : "bg-[#c2186f]"}`} />
               {council.campus.key} Campus
             </button>
           );
