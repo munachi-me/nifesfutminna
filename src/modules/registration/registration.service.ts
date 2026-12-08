@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
-import { notifyWelcome } from "@/modules/notifications/services/notification.service";
 
 export const ACADEMIC_LEVELS = ["100", "200", "300", "400", "500"] as const;
 export type AcademicLevel = (typeof ACADEMIC_LEVELS)[number];
@@ -101,7 +100,6 @@ export async function completeRegistration(params: {
     entityId: params.userId,
     after: { campus: params.campusKey ?? null, academicLevel: level, familyApplicationCreated },
   });
-  await notifyWelcome({ userId: params.userId, name: params.name, email: params.email }).catch(() => undefined);
 
   return { campusId: campus?.id ?? null, familyApplicationCreated };
 }

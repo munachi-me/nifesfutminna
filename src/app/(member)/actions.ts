@@ -124,6 +124,17 @@ export async function markNotificationReadAction(form: FormData) {
   redirect("/notifications?updated=1");
 }
 
+export async function markNotificationReadSilentAction(notificationId: string) {
+  const actor = await getCurrentActor();
+  if (!actor) return { ok: false as const };
+  const updated = await prisma.notification.updateMany({
+    where: { id: notificationId, userId: actor.id, readAt: null },
+    data: { readAt: new Date() },
+  });
+  if (updated.count > 0) revalidatePath("/notifications");
+  return { ok: true as const, updated: updated.count };
+}
+
 export async function markAllNotificationsReadAction() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");

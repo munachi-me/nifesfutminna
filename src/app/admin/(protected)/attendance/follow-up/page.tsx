@@ -13,7 +13,7 @@ export default async function AttendanceFollowUp({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -12,9 +13,11 @@ import { can, programScope } from "@/lib/rbac/authorize";
 import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction } from "@/app/admin/actions";
 import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
+import { ProgramImage } from "@/components/media/ProgramImage";
+import { programImageId } from "@/components/programs/ProgramCard";
 
 function inputDate(date: Date): string {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return formatDateTimeInput(date);
 }
 
 export default async function ProgramDetailPage({
@@ -26,7 +29,7 @@ export default async function ProgramDetailPage({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { programId } = await params;
   const query = await searchParams;
 
@@ -86,6 +89,10 @@ export default async function ProgramDetailPage({
       {query.closed ? <Notice tone="success">Attendance session closed.</Notice> : null}
       {query.deleted ? <Notice tone="success">File deleted from Cloudinary and the database.</Notice> : null}
       {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
+
+      <div className="relative aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
+        <ProgramImage title={program.title} src={programImageId(program.files) ? `/api/files/${programImageId(program.files)}` : null} priority sizes="(min-width: 1280px) 1100px, 100vw" />
+      </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-5">
@@ -163,7 +170,7 @@ export default async function ProgramDetailPage({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-semibold text-[var(--app-text-secondary)]">{session.title ?? "Attendance session"}</p>
-                        <p className="text-xs text-[var(--app-text-muted)]">{session.status.toLowerCase()} · {session.windowStart.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} → {session.windowEnd.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
+                        <p className="text-xs text-[var(--app-text-muted)]">{session.status.toLowerCase()} · {formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</p>
                         <p className="text-xs text-[var(--app-text-subtle)]">{session._count.records} record(s) · {session._count.corrections} correction(s) · static QR</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">

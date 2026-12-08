@@ -10,6 +10,7 @@ import { isEligibleForProgram } from "@/modules/programs/programs.service";
 import { registerProgramAction } from "../../../actions";
 import { PendingButton } from "@/components/PendingButton";
 import { attachmentSummaries } from "@/lib/content/attachments";
+import { ProgramImage } from "@/components/media/ProgramImage";
 
 function dateLabel(date: Date) {
   return date.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
@@ -42,6 +43,7 @@ export default async function MemberProgramDetail({ params }: { params: Promise<
     (file, index, all) => all.findIndex((candidate) => candidate.id === file.id) === index,
   );
   const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
+  const imageFile = attachments.find((file) => file.mimeType.startsWith("image/"));
   const registered = program.registrations.length > 0;
 
   return (
@@ -49,7 +51,10 @@ export default async function MemberProgramDetail({ params }: { params: Promise<
       <Link href="/dashboard/programs" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--app-link)] hover:underline">
         <Icon name="arrowLeft" className="h-3.5 w-3.5" /> All programs
       </Link>
-      <article className="app-panel">
+      <article className="app-panel overflow-hidden">
+        <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--app-border)] bg-[var(--app-surface-muted)]">
+          <ProgramImage title={program.title} src={imageFile ? `/api/files/${imageFile.id}` : null} priority sizes="(min-width: 1024px) 900px, 100vw" />
+        </div>
         <div className="app-panel-header">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">
             <span>{audience}</span>

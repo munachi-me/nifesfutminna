@@ -43,9 +43,9 @@ const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
 async function main() {
   const campuses = await Promise.all(
     [
-      { key: "GK", name: "Gidan Kwano" },
-      { key: "BOSSO", name: "Bosso" },
-    ].map((c) => prisma.campus.upsert({ where: { key: c.key }, update: { name: c.name }, create: c })),
+      { key: "GK", name: "Gidan Kwano", sortOrder: 1 },
+      { key: "BOSSO", name: "Bosso", sortOrder: 2 },
+    ].map((c) => prisma.campus.upsert({ where: { key: c.key }, update: { name: c.name, sortOrder: c.sortOrder }, create: c })),
   );
 
   for (const key of PERMISSIONS) {

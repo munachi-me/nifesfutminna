@@ -17,7 +17,7 @@ export default async function AdminFamiliesPage({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campus: campusKey, error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["families:manage", "families:membership.decide", "families:head.assign"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have forum administration access.</p>;
@@ -41,7 +41,7 @@ export default async function AdminFamiliesPage({
       headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
       _count: { select: { memberships: true, applications: true } },
     },
-    orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }, { identity: { name: "asc" } }],
+    orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }, { identity: { name: "asc" } }],
   });
 
   return (

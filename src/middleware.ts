@@ -14,15 +14,34 @@ import type { NextRequest } from "next/server";
  */
 const APP_HOST_SUFFIX = "app.";
 
+
 export function middleware(req: NextRequest) {
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
   const isAppHost = host.startsWith(APP_HOST_SUFFIX);
   const pathname = req.nextUrl.pathname;
   const referer = req.headers.get("referer") ?? "";
-
   const requestHeaders = new Headers(req.headers);
+
   if (pathname.startsWith("/super-admin") || (pathname.startsWith("/api") && referer.includes("/super-admin"))) {
     requestHeaders.set("x-nifes-workspace", "super");
+
+    // Campus is a real route segment. This header keeps generated links and
+    // server-action redirects inside the selected campus workspace.
+    const campusRoute = /^\/super-admin\/campuses\/([^/]+)(\/.*)?$/.exec(pathname);
+    if (campusRoute?.[1]) {
+      const campus = campusRoute[1].toLowerCase();
+      if (campus === "gk" || campus === "bosso") {
+        const rest = (campusRoute[2] ?? "").split("/").filter(Boolean);
+        if (rest.length === 0) {
+          const url = req.nextUrl.clone();
+          url.pathname = `/super-admin/campuses/${campus}/members`;
+          return NextResponse.redirect(url);
+        }
+        requestHeaders.set("x-nifes-base-path", `/super-admin/campuses/${campus}`);
+        return NextResponse.next({ request: { headers: requestHeaders } });
+      }
+    }
+
   } else if (pathname.startsWith("/admin") || (pathname.startsWith("/api") && referer.includes("/admin"))) {
     requestHeaders.set("x-nifes-workspace", "ordinary");
   }

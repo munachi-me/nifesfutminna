@@ -4,11 +4,13 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
+import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
 import { openSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
+import { formatDateTimeWAT } from "@/lib/datetime";
 
 export default async function AdminAttendance({
   searchParams,
@@ -17,7 +19,7 @@ export default async function AdminAttendance({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }
@@ -78,7 +80,7 @@ export default async function AdminAttendance({
         params={{ program }}
         canSwitch={campusContext.canSwitch}
       />
-      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+      {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
 
       <Card title="Open an attendance session">
         <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">
@@ -125,7 +127,7 @@ export default async function AdminAttendance({
                     <td className="font-semibold text-[var(--app-text)]">{session.title ?? session.program.title}</td>
                     <td>{session.program.title}</td>
                     <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
-                    <td className="text-[11px] text-[var(--app-text-muted)]">{session.windowStart.toISOString().slice(0, 16).replace("T", " ")} → {session.windowEnd.toISOString().slice(0, 16).replace("T", " ")}</td>
+                    <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
                     <td>{session.status.toLowerCase()}</td>
                     <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
                     <td className="text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/${session.id}`}>Open session</a></td>

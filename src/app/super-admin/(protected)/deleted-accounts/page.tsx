@@ -31,7 +31,7 @@ export default async function DeletedAccountsPage({
       orderBy: { anonymizedAt: "desc" },
       take: 200,
     }),
-    prisma.campus.findMany({ orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.accountDeletionRequest.count({
       where: { status: "APPROVED", cleanupCompletedAt: null },
     }),

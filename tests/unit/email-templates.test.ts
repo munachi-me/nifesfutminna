@@ -53,11 +53,13 @@ describe("email templates", () => {
     expect(nested.html).not.toContain("localhost");
   });
 
-  it("tells new members to verify instead of saying verification is optional", () => {
+  it("welcomes verified members without including verification secrets", () => {
     const rendered = emailTemplates.welcome("Ada");
-    expect(rendered.text.toLowerCase()).toContain("verification code");
-    expect(rendered.text.toLowerCase()).toContain("spam");
-    expect(rendered.text.toLowerCase()).not.toContain("not required");
+    expect(rendered.text.toLowerCase()).toContain("verified");
+    expect(rendered.text.toLowerCase()).toContain("active");
+    expect(rendered.text).toContain("https://nifesfutminna.vercel.app/login");
+    expect(rendered.text).not.toMatch(/\b\d{6}\b/);
+    expect(rendered.text.toLowerCase()).not.toContain("password");
     shared(rendered.html);
   });
 

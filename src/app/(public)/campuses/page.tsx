@@ -20,8 +20,7 @@ const MAPS = {
 } as const;
 
 export default async function Campuses() {
-  const campuses = await prisma.campus.findMany({ orderBy: { name: "asc" } });
-  const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
+  const campuses = await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } });
 
   return (
     <>
@@ -36,7 +35,7 @@ export default async function Campuses() {
 
       <section className="py-16 sm:py-24">
         <Container className="space-y-14 sm:space-y-20">
-          {ordered.map((campus, index) => {
+          {campuses.map((campus, index) => {
             const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
             const map = MAPS[campus.key as keyof typeof MAPS];
             return (

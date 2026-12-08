@@ -17,7 +17,7 @@ export default async function ReportsPage() {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
 
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const reports: ReportCard[] = [];
   if (hasPermissionAssignment(actor, ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"])) {
     reports.push({ type: "members", title: "Members", description: "Active directory with contact fields only where separately authorised.", href: `${base}/members` });

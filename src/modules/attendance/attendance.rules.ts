@@ -104,3 +104,25 @@ export function buildCorrection(
     },
   };
 }
+
+
+/** User-facing attendance failures. Keep technical reason codes out of the UI. */
+export const ATTENDANCE_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_WINDOW: "The attendance window is invalid. Set an end time after the start time.",
+  OUTSIDE_WINDOW: "Check-in is only available during the event window.",
+  SESSION_CLOSED: "This attendance session has been closed.",
+  SESSION_EXPIRED: "This attendance window has expired.",
+  DUPLICATE_CHECKIN: "You have already checked in for this event.",
+  NOT_OPEN: "This attendance session is not open.",
+  NOT_ELIGIBLE: "You are not eligible to check in for this event.",
+  RATE_LIMITED: "Too many check-in attempts. Wait a minute and try again.",
+  INVALID_TOKEN: "That event code is not valid.",
+  SESSION_NOT_FOUND: "That attendance session no longer exists.",
+  FORBIDDEN: "You do not have permission to manage this attendance session.",
+  NOT_FOUND: "That attendance record no longer exists.",
+};
+
+export function attendanceErrorMessage(reason: string | null | undefined): string {
+  if (!reason) return "The attendance action could not be completed.";
+  return ATTENDANCE_ERROR_MESSAGES[reason] ?? "The attendance action could not be completed. Please try again.";
+}

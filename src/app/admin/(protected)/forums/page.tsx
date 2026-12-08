@@ -27,7 +27,7 @@ export default async function ForumsPage({
   if (!actor) return null;
 
   const params = await searchParams;
-  const campuses = (await prisma.campus.findMany({ orderBy: { name: "asc" } })).filter(
+  const campuses = (await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } })).filter(
     (campus) => actor.isSuperAdmin || (can(actor, "members:manage", { campusId: campus.id }) && can(actor, "families:reassign", { campusId: campus.id })),
   );
 

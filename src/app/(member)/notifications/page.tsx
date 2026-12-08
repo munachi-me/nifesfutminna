@@ -2,8 +2,9 @@ import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader } from "@/components/ui";
-import { markAllNotificationsReadAction, markNotificationReadAction } from "../actions";
+import { markAllNotificationsReadAction, markNotificationReadSilentAction } from "../actions";
 import { PendingButton } from "@/components/PendingButton";
+import { NotificationInbox } from "@/components/notifications/NotificationInbox";
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -80,49 +81,19 @@ export default async function NotificationsPage({
         {notifications.length === 0 ? (
           <EmptyState title={unreadOnly ? "No unread notifications" : "No notifications yet"} message={unreadOnly ? "Everything in your inbox has been read." : "Membership decisions, programs and administrative updates will appear here."} />
         ) : (
-          <ul>
-            {notifications.map((notification) => (
-              <li key={notification.id} className="border-b border-[var(--app-border)] last:border-b-0">
-                <div className="flex gap-3 px-4 py-3 transition-colors hover:bg-[var(--app-surface-muted)]">
-                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${notification.readAt ? "bg-transparent" : "bg-[var(--app-brand-solid)]"}`} aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <p className={`text-[13px] leading-5 ${notification.readAt ? "font-medium text-[var(--app-text-secondary)]" : "font-semibold text-[var(--app-text)]"}`}>
-                          {notification.title}
-                        </p>
-                        {!notification.readAt ? (
-                          <span className="rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">
-                            Unread
-                          </span>
-                        ) : null}
-                      </div>
-                      <time
-                        dateTime={notification.createdAt.toISOString()}
-                        title={notification.createdAt.toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
-                        className="shrink-0 text-[10px] text-[var(--app-text-subtle)]"
-                      >
-                        {timeAgo(notification.createdAt)}
-                      </time>
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{notification.body}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px]">
-                      <span className="font-medium uppercase tracking-wide text-[var(--app-text-subtle)]">{notification.category.toLowerCase()}</span>
-                      {notification.link ? (
-                        <Link href={notification.link} className="font-semibold text-[var(--app-link)] hover:underline">Open</Link>
-                      ) : null}
-                      {!notification.readAt ? (
-                        <form action={markNotificationReadAction}>
-                          <input type="hidden" name="notificationId" value={notification.id} />
-                          <PendingButton label="Mark read" pendingLabel="Marking…" variant="plain" className="app-link-action text-xs" />
-                        </form>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <NotificationInbox
+            notifications={notifications.map((notification) => ({
+              id: notification.id,
+              title: notification.title,
+              body: notification.body,
+              category: notification.category,
+              link: notification.link,
+              createdAt: notification.createdAt.toISOString(),
+              readAt: notification.readAt?.toISOString() ?? null,
+              timeLabel: timeAgo(notification.createdAt),
+            }))}
+            markReadAction={markNotificationReadSilentAction}
+          />
         )}
       </section>
     </div>

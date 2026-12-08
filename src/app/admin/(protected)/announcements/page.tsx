@@ -1,3 +1,4 @@
+import { formatDateTimeInput } from "@/lib/datetime";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -17,8 +18,7 @@ import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
 function inputDate(date: Date | null): string {
-  if (!date) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return formatDateTimeInput(date);
 }
 
 export default async function AdminAnnouncements({
@@ -28,7 +28,7 @@ export default async function AdminAnnouncements({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
@@ -52,7 +52,7 @@ export default async function AdminAnnouncements({
   const defaultAudience = allowedAudiences[0] ?? "CAMPUS";
   const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([
     listAnnouncementsForAdmin(actor, { campusId: selectedCampus?.id }),
-    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { sortOrder: "asc" } }),
     prisma.unit.findMany({
       where: {
         isActive: true,

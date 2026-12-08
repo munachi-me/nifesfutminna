@@ -72,7 +72,7 @@ export default async function AdminOverview() {
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
       include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
-      orderBy: { name: "asc" },
+      orderBy: { sortOrder: "asc" },
     }),
     prisma.unitMembershipApplication.count({
       where: {

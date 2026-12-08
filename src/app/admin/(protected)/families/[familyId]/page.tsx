@@ -8,6 +8,8 @@ import { can } from "@/lib/rbac/authorize";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { memberPositions } from "@/modules/members/member-positions";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
   appointFamilyAnnouncementExcoAction,
   assignFamilyHeadAction,
@@ -27,7 +29,7 @@ export default async function FamilyAdmin({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { familyId } = await params;
   const { error, exco, excoRemoved } = await searchParams;
 
@@ -107,6 +109,7 @@ export default async function FamilyAdmin({
   const excoPickerMembers: PickerMember[] = pickerMembers.filter((member) =>
     excoCandidates.some((membership) => membership.user.id === member.id),
   );
+  const attendance = await getAttendanceKpis(family.memberships.map((membership) => membership.user.id), { campusId: family.campusId, familyId: family.id });
 
   return (
     <div className="space-y-6">
@@ -206,7 +209,7 @@ export default async function FamilyAdmin({
         <ul className="divide-y divide-slate-100 text-sm">
           {family.memberships.map((membership) => (
             <li key={membership.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span>{membership.user.name} {membership.role === "HEAD" ? "(Head)" : ""}</span>
+              <span className="flex items-center gap-3">{membership.user.name} {membership.role === "HEAD" ? "(Head)" : ""}<AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></span>
               {canManage && membership.role !== "HEAD" ? (
                 <form action={setMembershipStatusAction} className="flex items-center gap-1">
                   <input type="hidden" name="kind" value="family" />

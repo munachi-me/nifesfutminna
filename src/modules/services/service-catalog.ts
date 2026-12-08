@@ -1,3 +1,5 @@
+import { campusRank } from "@/lib/campuses";
+
 export type ServiceCatalogCampus = {
   key: string;
   name: string;
@@ -44,16 +46,9 @@ export function groupServiceTypes(rows: ServiceTypeRow[]): ServiceCatalogItem[] 
   return [...grouped.values()]
     .map((item) => ({
       ...item,
-      campuses: [...item.campuses].sort((a, b) => campusOrder(a.key) - campusOrder(b.key)),
+      campuses: [...item.campuses].sort((a, b) => campusRank(a.key) - campusRank(b.key)),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-const CAMPUS_ORDER = ["GK", "BOSSO"];
-
-function campusOrder(key: string): number {
-  const index = CAMPUS_ORDER.indexOf(key);
-  return index === -1 ? CAMPUS_ORDER.length : index;
 }
 
 export function campusCoverage(campuses: ServiceCatalogCampus[]): string {

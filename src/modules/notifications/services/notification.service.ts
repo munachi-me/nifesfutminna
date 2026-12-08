@@ -122,23 +122,42 @@ export async function updateNotificationPreferences(
   });
 }
 
-export async function notifyWelcome(params: { userId: string; name: string; email: string }): Promise<void> {
+/**
+ * Sends the welcome email only after the account is verified. The delivery
+ * record's dedupe key is the database-backed idempotency guard, so retries and
+ * repeated verification callbacks cannot send a second welcome message.
+ */
+export async function sendVerifiedWelcome(params: { userId: string }): Promise<{ sent: boolean; reason?: string }> {
+  const user = await prisma.user.findUnique({
+    where: { id: params.userId },
+    select: { id: true, name: true, email: true, emailVerified: true },
+  });
+  if (!user?.email) return { sent: false, reason: "USER_NOT_FOUND" };
+  if (!user.emailVerified) return { sent: false, reason: "NOT_VERIFIED" };
+
+  const dedupeKey = `welcome-verified:${user.id}`;
+  const existing = await prisma.emailDeliveryRecord.findUnique({ where: { dedupeKey } });
+  if (existing) return { sent: existing.status === "SENT", reason: existing.status };
+
   await prisma.notification.create({
     data: {
-      userId: params.userId,
+      userId: user.id,
       title: "Welcome to NIFES FUTMinna",
-      body: "Your account has been created. Enter the 6-digit verification code sent to your email to open your member dashboard. After verification you can apply to units and your forum family.",
+      body: "Your email is verified and your member account is active. Open your dashboard to explore units, your forum family and upcoming programs.",
       category: "SYSTEM",
+      link: "/dashboard",
     },
   });
-  await sendTemplatedEmail({
-    to: params.email,
+
+  const sent = await sendTemplatedEmail({
+    to: user.email,
     template: "welcome",
-    rendered: emailTemplates.welcome(params.name),
+    rendered: emailTemplates.welcome(user.name),
     options: {
       category: "SYSTEM",
-      relatedUserId: params.userId,
-      dedupeKey: `welcome:${params.userId}`,
+      relatedUserId: user.id,
+      dedupeKey,
     },
   });
+  return { sent, reason: sent ? undefined : "DELIVERY_FAILED" };
 }

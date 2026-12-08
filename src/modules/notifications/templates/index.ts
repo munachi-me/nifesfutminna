@@ -87,15 +87,16 @@ export const emailTemplates = {
       "Welcome to NIFES FUTMinna",
       [
         `Hello, ${safeName(name)}.`,
-        "Your NIFES FUTMinna account has been created. General membership is active immediately.",
-        "Enter the 6-digit verification code sent to your email to open your member dashboard. If you did not see the code, check your spam or promotions folder, then request a new code from the verification page.",
-        "After verification you can apply to units, join your forum family and register for programs.",
+        "Your email address is verified and your NIFES FUTMinna member account is active.",
+        "You can now sign in to the member portal to explore units, connect with your forum family and register for upcoming programs.",
+        "Welcome to the NIFES FUTMinna digital community.",
       ],
       {
-        subject: "Welcome to NIFES FUTMinna — verify your email",
-        preheader: "Your account is ready. Enter the verification code to open the member dashboard.",
+        subject: "Welcome to NIFES FUTMinna",
+        preheader: "Your email is verified and your member account is active.",
         eyebrow: "Welcome",
-        footerNote: "You received this email because an account was created with this address. If this was not you, contact the NIFES FUTMinna team.",
+        cta: { label: "Sign in to the member portal", url: emailUrl("/login") },
+        footerNote: "You received this email because your NIFES FUTMinna account was successfully verified. This message never contains account credentials.",
       },
     ),
 

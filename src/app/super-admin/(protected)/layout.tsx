@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { CampusWorkspaceLinks, CampusWorkspaceUrl } from "@/components/app/CampusWorkspaceLinks";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { buildSuperAdminNavigation } from "@/lib/dashboard/navigation";
 
@@ -33,6 +34,8 @@ export default async function SuperAdminLayout({ children }: { children: React.R
         imageUrl: null,
       }}
     >
+      <CampusWorkspaceLinks />
+      <CampusWorkspaceUrl />
       {children}
     </DashboardShell>
   );

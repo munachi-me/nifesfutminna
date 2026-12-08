@@ -96,16 +96,16 @@ export async function getDirectoryMember(userId: string): Promise<DirectoryMembe
 
 export async function directoryFilterOptions(campusId?: string) {
   const [campuses, units, families] = await Promise.all([
-    prisma.campus.findMany({ select: { id: true, key: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.campus.findMany({ select: { id: true, key: true, name: true }, orderBy: { sortOrder: "asc" } }),
     prisma.unit.findMany({
       where: { isActive: true, ...(campusId ? { campusId } : {}) },
       select: { id: true, name: true, campus: { select: { key: true } } },
-      orderBy: [{ campus: { name: "asc" } }, { name: "asc" }],
+      orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }],
     }),
     prisma.campusFamily.findMany({
       where: { isActive: true, ...(campusId ? { campusId } : {}) },
       select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
-      orderBy: [{ campus: { name: "asc" } }, { academicLevel: "asc" }],
+      orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }],
     }),
   ]);
   return { campuses, units, families };

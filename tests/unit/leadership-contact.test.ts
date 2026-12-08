@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { phoneHref, selectPublicPresidentContact, type LeadershipContactCandidate } from "@/modules/leadership/leadership.rules";
+import { normalizeWhatsAppNumber, phoneHref, selectPublicPresidentContact, whatsappHref, type LeadershipContactCandidate } from "@/modules/leadership/leadership.rules";
 
 const now = new Date("2026-12-05T09:00:00Z");
 
@@ -95,5 +95,14 @@ describe("public President contact", () => {
 
   it("builds a safe telephone link", () => {
     expect(phoneHref("+234 (800) 000-0000")).toBe("tel:+2348000000000");
+  });
+
+  it("normalizes Nigerian WhatsApp numbers", () => {
+    expect(normalizeWhatsAppNumber("0803 123 4567")).toBe("2348031234567");
+    expect(normalizeWhatsAppNumber("+234 803 123 4567")).toBe("2348031234567");
+    expect(normalizeWhatsAppNumber("002348031234567")).toBe("2348031234567");
+    expect(whatsappHref("0803 123 4567")).toBe("https://wa.me/2348031234567");
+    expect(whatsappHref("")).toBeNull();
+    expect(whatsappHref("12345")).toBeNull();
   });
 });

@@ -25,9 +25,8 @@ const MAPS = {
 } as const;
 
 export default async function Contact() {
-  const campuses = await prisma.campus.findMany({ select: { id: true, key: true, name: true } });
-  const ordered = campuses.sort((a, b) => (a.key === "GK" ? -1 : b.key === "GK" ? 1 : 0));
-  const contacts = await getPublicPresidentContacts(ordered.map((campus) => campus.id));
+  const campuses = await prisma.campus.findMany({ select: { id: true, key: true, name: true }, orderBy: { sortOrder: "asc" } });
+  const contacts = await getPublicPresidentContacts(campuses.map((campus) => campus.id));
   const contactByCampus = new Map(contacts.map((contact) => [contact.campusId, contact]));
   const photo = PHOTOS.find((item) => item.key === "gk")!;
 
@@ -55,7 +54,7 @@ export default async function Contact() {
           </div>
 
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
-            {ordered.map((campus) => {
+            {campuses.map((campus) => {
               const contact = contactByCampus.get(campus.id);
               const map = MAPS[campus.key as keyof typeof MAPS];
               return (

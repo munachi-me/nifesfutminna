@@ -9,7 +9,7 @@ import { isEmailConfigured } from "@/modules/notifications/services/email.servic
 export default async function AdminSettingsPage() {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
 
   const system = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, [
@@ -24,7 +24,7 @@ export default async function AdminSettingsPage() {
   const campuses = await prisma.campus.findMany({
     where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
     include: { _count: { select: { members: true, units: true, campusFamilies: true, programs: true } } },
-    orderBy: { name: "asc" },
+    orderBy: { sortOrder: "asc" },
   });
 
   const tabs = [

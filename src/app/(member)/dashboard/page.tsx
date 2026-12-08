@@ -7,6 +7,8 @@ import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { displayUserTag } from "@/lib/rbac/tag-display";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
+import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -66,7 +68,7 @@ export default async function Dashboard({
   const familyIds = user.familyMemberships.map((membership) => membership.familyId);
   const dcgIds = user.dcgMemberships.map((membership) => membership.dcgGroupId);
 
-  const [programs, announcements, unreadCount] = await Promise.all([
+  const [programs, announcements, unreadCount, attendance] = await Promise.all([
     prisma.program.findMany({
       where: {
         status: { in: ["SCHEDULED", "ONGOING"] },
@@ -84,6 +86,7 @@ export default async function Dashboard({
     }),
     listAnnouncementsForMember(actor.id),
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
+    getAttendanceKpi(actor.id),
   ]);
 
   const pendingApplications = [
@@ -181,6 +184,14 @@ export default async function Dashboard({
         </div>
 
         <aside className="space-y-4">
+          <section aria-labelledby="attendance-heading">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 id="attendance-heading" className="app-panel-title">Consistency</h2>
+              <Link href="/attendance" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Attendance</Link>
+            </div>
+            <AttendanceKpi kpi={attendance} label="Attendance rate" />
+          </section>
+
           <section className="app-panel" aria-labelledby="actions-heading">
             <div className="app-panel-header">
               <h2 id="actions-heading" className="app-panel-title">Needs your attention</h2>

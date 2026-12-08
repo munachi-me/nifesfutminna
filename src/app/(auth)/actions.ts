@@ -8,6 +8,7 @@ import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@
 import { uploadFile, validateUpload } from "@/modules/files/files.service";
 import { clearAdminContext } from "@/lib/auth/admin-context";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
+import { sendVerifiedWelcome } from "@/modules/notifications/services/notification.service";
 
 
 function value(form: FormData, key: string): string {
@@ -211,6 +212,11 @@ export async function verifyEmailAction(form: FormData) {
           ? "TOO_MANY_ATTEMPTS"
           : "INVALID_CODE";
     redirect(`/verify-email?email=${encodeURIComponent(email)}&error=${reason}`);
+  }
+
+  const verified = await prisma.user.findUnique({ where: { email }, select: { id: true, emailVerified: true } });
+  if (verified?.emailVerified) {
+    await sendVerifiedWelcome({ userId: verified.id }).catch(() => undefined);
   }
 
   await clearAdminContext();

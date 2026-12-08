@@ -17,7 +17,7 @@ export default async function AdminUnitsPage({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.isSuperAdmin ? "/super-admin" : "/admin";
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campus: campusKey, error, deleted } = await searchParams;
   if (!hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have unit administration access.</p>;
@@ -40,7 +40,7 @@ export default async function AdminUnitsPage({
       memberships: { where: { role: "HEAD", status: "ACTIVE" }, include: { user: { select: { name: true } } } },
       _count: { select: { memberships: true, applications: true } },
     },
-    orderBy: [{ campus: { name: "asc" } }, { name: "asc" }],
+    orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }],
   });
 
   return (
