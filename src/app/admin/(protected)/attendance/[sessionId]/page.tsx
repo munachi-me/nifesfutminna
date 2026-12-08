@@ -4,36 +4,53 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, Notice, Stat, StatusBadge } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
 import { checkInUrl } from "@/modules/attendance/attendance.service";
 import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
-import { closeSessionAction, correctAttendanceAction, markAttendanceAction } from "@/app/admin/actions";
+import { closeSessionAction, correctAttendanceAction, markAttendanceAction, reopenSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { formatDateTimeWAT } from "@/lib/datetime";
-import { AttendanceKpi } from "@/components/members/AttendanceKpi";
-import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { ProgramImage } from "@/components/media/ProgramImage";
+import { programImageId } from "@/components/programs/ProgramCard";
+import { Icon } from "@/components/dashboard/Icon";
+import { listProgramAudience } from "@/modules/programs/program-audience.service";
+import { countAttendanceStatuses, summarizeAttendance } from "@/modules/attendance/attendance-summary";
+
+const STATUS_FILTERS = new Set(["present", "absent", "excused", "unmarked"]);
 
 export default async function SessionDetail({
   params,
   searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ closed?: string; marked?: string; corrected?: string; error?: string }>;
+  searchParams: Promise<{ closed?: string; reopened?: string; marked?: string; corrected?: string; error?: string; q?: string; status?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { sessionId } = await params;
-  const { closed, marked, corrected, error } = await searchParams;
+  const query = await searchParams;
+  const { closed, reopened, marked, corrected, error } = query;
+  const search = query.q?.trim() ?? "";
+  const statusFilter = STATUS_FILTERS.has(query.status ?? "") ? query.status : "";
 
   const session = await prisma.attendanceSession.findUnique({
     where: { id: sessionId },
     include: {
       qrToken: true,
-      program: { include: { unit: true, family: { include: { identity: true } }, dcgGroup: true } },
-      records: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" } },
+      program: {
+        include: {
+          campus: true,
+          unit: { include: { campus: true } },
+          family: { include: { identity: true, campus: true } },
+          dcgGroup: { include: { campus: true } },
+          files: true,
+        },
+      },
+      records: { orderBy: { createdAt: "desc" } },
       corrections: { include: { actor: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
     },
   });
@@ -44,123 +61,236 @@ export default async function SessionDetail({
     can(actor, "attendance:manage", scope) ||
     (session.program.scope === "DCG" && can(actor, "dcg:manage", { campusId: session.program.campusId ?? undefined })) ||
     can(actor, "system:manage");
-  if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have access to this session.</p>;
+  if (!allowed) return <Notice tone="error">You do not have access to this session.</Notice>;
 
-  const attendance = await getAttendanceKpis(
-    session.records.map((record) => record.user.id),
-    session.program.campusId ? { campusId: session.program.campusId } : {},
-  );
-  const token = session.qrToken?.token;
+  const [eligible, token] = await Promise.all([
+    listProgramAudience(session.program),
+    Promise.resolve(session.qrToken?.token),
+  ]);
   const qrDataUrl = token ? await QRCode.toDataURL(checkInUrl(token), { margin: 1, width: 320 }) : null;
-  const checkedInIds = new Set(session.records.map((record) => record.userId));
+  const eligibleIds = new Set(eligible.map((member) => member.id));
+  const recordsByUser = new Map(session.records.filter((record) => eligibleIds.has(record.userId)).map((record) => [record.userId, record]));
+  const summary = summarizeAttendance(eligible.length, countAttendanceStatuses(recordsByUser.values()));
+  const unmarked = eligible.filter((member) => !recordsByUser.has(member.id));
+  const campusLabel = session.program.campus?.name
+    ?? session.program.unit?.campus.name
+    ?? session.program.family?.campus.name
+    ?? session.program.dcgGroup?.campus.name
+    ?? "Campus not set";
+  const imageId = programImageId(session.program.files);
 
-  const eligible = await (async () => {
-    switch (session.program.scope) {
-      case "CAMPUS":
-        return prisma.user.findMany({ where: { campusId: session.program.campusId ?? "none", status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } });
-      case "UNIT":
-        return (await prisma.unitMembership.findMany({ where: { unitId: session.program.unitId ?? "none", status: "ACTIVE" }, include: { user: { select: { id: true, name: true } } } })).map((m) => m.user);
-      case "FAMILY":
-        return (await prisma.familyMembership.findMany({ where: { familyId: session.program.familyId ?? "none", status: "ACTIVE" }, include: { user: { select: { id: true, name: true } } } })).map((m) => m.user);
-      case "DCG":
-        return (await prisma.dcgMembership.findMany({ where: { dcgGroupId: session.program.dcgGroupId ?? "none" }, include: { user: { select: { id: true, name: true } } } })).map((m) => m.user);
-      default:
-        return [];
-    }
-  })();
+  const rows = eligible
+    .map((member) => ({ member, record: recordsByUser.get(member.id) ?? null }))
+    .filter(({ member, record }) => {
+      if (search) {
+        const haystack = [member.name, member.department, member.academicLevel, member.campus?.key].filter(Boolean).join(" ").toLowerCase();
+        if (!haystack.includes(search.toLowerCase())) return false;
+      }
+      if (!statusFilter) return true;
+      if (statusFilter === "unmarked") return !record;
+      return record?.status.toLowerCase() === statusFilter;
+    });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{session.title ?? session.program.title}</h1>
-          <p className="text-sm text-slate-600">
-            {session.program.scope.toLowerCase()} · {session.status.toLowerCase()} ·{" "}
-            {formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportLinks type="attendance" params={{ session: session.id }} />
-          <Link href={`${base}/programs/${session.programId}`} className="btn-secondary text-xs">Open program</Link>
-        </div>
-      </div>
-      {closed ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Session closed.</p> : null}
-      {marked ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Attendance marked.</p> : null}
-      {corrected ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Correction recorded.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{attendanceErrorMessage(error)}</p> : null}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Static event QR code">
-          {qrDataUrl ? (
-            <div>
-              <Image src={qrDataUrl} alt="Attendance QR code" width={256} height={256} unoptimized className="h-64 w-64" />
-              <p className="mt-2 break-all font-mono text-xs text-slate-500">{token}</p>
-              <p className="mt-1 text-xs text-slate-400">This token stays the same for the whole event. It is tied to this session only.</p>
+    <div className="space-y-5">
+      <section className="app-panel overflow-hidden">
+        <div className="grid md:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="relative min-h-[170px] bg-[var(--app-surface-muted)] md:min-h-full">
+            <ProgramImage
+              title={session.program.title}
+              src={imageId ? `/api/files/${imageId}` : null}
+              priority
+              sizes="(min-width: 768px) 260px, 100vw"
+            />
+          </div>
+          <div className="p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">Attendance session</p>
+                <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-2xl">
+                  {session.title ?? session.program.title}
+                </h1>
+                <p className="mt-1 text-xs text-[var(--app-text-muted)]">{session.program.title}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ExportLinks type="attendance" params={{ session: session.id }} />
+                <Link href={`${base}/programs/${session.programId}`} className="btn-secondary text-xs">
+                  <Icon name="programs" className="h-3.5 w-3.5" /> Open program
+                </Link>
+                {session.status === "OPEN" ? (
+                  <form action={closeSessionAction}>
+                    <input type="hidden" name="sessionId" value={session.id} />
+                    <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="text-xs">
+                      <Icon name="close" className="h-3.5 w-3.5" /> Close session
+                    </PendingButton>
+                  </form>
+                ) : session.status === "CLOSED" ? (
+                  <form action={reopenSessionAction}>
+                    <input type="hidden" name="sessionId" value={session.id} />
+                    <input type="hidden" name="programId" value={session.programId} />
+                    <PendingButton label="Reopen session" pendingLabel="Reopening…" variant="secondary" className="text-xs">
+                      <Icon name="check" className="h-3.5 w-3.5" /> Reopen session
+                    </PendingButton>
+                  </form>
+                ) : null}
+              </div>
             </div>
-          ) : <EmptyState message="No QR token for this session." />}
-          {session.status === "OPEN" ? (
-            <form action={closeSessionAction} className="mt-3">
-              <input type="hidden" name="sessionId" value={session.id} />
-              <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="px-3 py-1.5 text-sm" />
-            </form>
-          ) : null}
-        </Card>
 
-        <Card title="Manual attendance marking">
-          <form action={markAttendanceAction} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="sessionId" value={session.id} />
-            <select name="userId" required className="rounded-md border border-slate-300 p-1.5 text-sm">
-              <option value="">Select eligible member</option>
-              {eligible.filter((member) => !checkedInIds.has(member.id)).map((member) => (
-                <option key={member.id} value={member.id}>{member.name}</option>
-              ))}
-            </select>
-            <PendingButton label="Mark present" pendingLabel="Marking…" className="px-3 py-1.5 text-sm" />
-          </form>
-          <p className="mt-2 text-xs text-slate-400">Manual marking is limited to the program audience and is audited.</p>
-        </Card>
+            <dl className="mt-4 grid gap-x-5 gap-y-2 text-xs sm:grid-cols-2 xl:grid-cols-4">
+              <div><dt className="font-semibold uppercase tracking-[0.08em] text-[var(--app-text-subtle)]">Date &amp; time</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</dd></div>
+              <div><dt className="font-semibold uppercase tracking-[0.08em] text-[var(--app-text-subtle)]">Venue</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{session.program.venue ?? "Not set"}</dd></div>
+              <div><dt className="font-semibold uppercase tracking-[0.08em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{campusLabel}</dd></div>
+              <div><dt className="font-semibold uppercase tracking-[0.08em] text-[var(--app-text-subtle)]">Session status</dt><dd className="mt-0.5"><StatusBadge status={session.status} /></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {closed ? <Notice tone="success">Session closed.</Notice> : null}
+      {reopened ? <Notice tone="success">Session reopened.</Notice> : null}
+      {marked ? <Notice tone="success">Attendance marked.</Notice> : null}
+      {corrected ? <Notice tone="success">Correction recorded.</Notice> : null}
+      {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <Stat label="Eligible" value={summary.eligible} hint="Program audience" />
+        <Stat label="Present" value={summary.present} hint="Checked in" />
+        <Stat label="Absent" value={summary.absent} hint="Marked absent" />
+        <Stat label="Pending" value={summary.pending} hint="Not marked" />
+        <Stat label="Excused" value={summary.excused} hint="Excluded from rate" />
+        <Stat label="Attendance" value={summary.percentage === null ? "N/A" : `${summary.percentage}%`} hint="Present / eligible" />
       </div>
 
-      <Card title={`Check-ins (${session.records.length})`}>
-        {session.records.length === 0 ? <EmptyState message="No check-ins yet." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {session.records.map((record) => (
-              <li key={record.id} className="py-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-3">{record.user.name}<AttendanceKpi kpi={attendance.get(record.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></span>
-                  <span className="text-xs text-slate-500">
-                    {formatDateTimeWAT(record.createdAt)} · {record.markedVia.toLowerCase()} · {record.status.toLowerCase()}
-                  </span>
-                </div>
-                <form action={correctAttendanceAction} className="mt-1 flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="recordId" value={record.id} />
-                  <input type="hidden" name="sessionId" value={session.id} />
-                  <select name="newStatus" defaultValue={record.status} className="rounded-md border border-slate-300 p-1 text-xs">
-                    <option value="EXCUSED">Excused</option>
-                    <option value="ABSENT">Absent</option>
-                    <option value="PRESENT">Present</option>
-                  </select>
-                  <input name="reason" required placeholder="Correction reason" className="w-40 rounded-md border border-slate-300 p-1 text-xs" />
-                  <PendingButton label="Correct" pendingLabel="Correcting…" variant="plain" className="app-link-action text-xs" />
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="app-panel overflow-hidden" aria-labelledby="roster-heading">
+          <div className="app-panel-header">
+            <div>
+              <h2 id="roster-heading" className="app-panel-title">Attendance checking list</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">One compact row per eligible member. Ineligible members are never counted as absent.</p>
+            </div>
+            <span className="rounded-full bg-[var(--app-surface-muted)] px-2.5 py-1 text-[10px] font-semibold text-[var(--app-text-muted)]">{rows.length} shown</span>
+          </div>
+          <form action={`${base}/attendance/${session.id}`} className="app-toolbar" role="search">
+            <label className="field-label text-xs">
+              Search
+              <span className="relative mt-1 block">
+                <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-subtle)]" />
+                <input name="q" defaultValue={search} placeholder="Name, department or level" className="field mt-0 pl-8 text-xs" />
+              </span>
+            </label>
+            <label className="field-label text-xs">
+              Status
+              <select name="status" defaultValue={statusFilter} className="field mt-1 text-xs">
+                <option value="">All statuses</option>
+                <option value="present">Present ({summary.present})</option>
+                <option value="absent">Absent ({summary.absent})</option>
+                <option value="excused">Excused ({summary.excused})</option>
+                <option value="unmarked">Unmarked ({summary.pending})</option>
+              </select>
+            </label>
+            <button type="submit" className="btn-secondary app-filter-trigger text-xs">Apply</button>
+            {search || statusFilter ? <Link href={`${base}/attendance/${session.id}`} className="btn-ghost text-xs">Clear</Link> : null}
+          </form>
 
-      <Card title="Correction history">
-        {session.corrections.length === 0 ? <EmptyState message="No corrections." /> : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {session.corrections.map((correction) => (
-              <li key={correction.id} className="py-2">
-                <p>{correction.beforeStatus} → {correction.afterStatus} by {correction.actor?.name ?? "System administrator"}</p>
-                <p className="text-xs text-slate-500">{correction.reason}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+          {rows.length === 0 ? <EmptyState message="No eligible members match these filters." /> : (
+            <div className="app-table-wrap">
+              <table className="app-table min-w-[980px]">
+                <thead>
+                  <tr><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th><th className="text-right">Actions</th></tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ member, record }) => (
+                    <tr key={member.id}>
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
+                          <div className="min-w-0">
+                            <p className="truncate text-[12px] font-semibold text-[var(--app-text)]">{member.name}</p>
+                            <p className="truncate text-[10px] text-[var(--app-text-muted)]">
+                              {[member.department, member.academicLevel ? `${member.academicLevel}L` : null, member.campus?.key].filter(Boolean).join(" · ") || "Profile details not set"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        {record ? <StatusBadge status={record.status} /> : (
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--app-surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--app-text-muted)] ring-1 ring-inset ring-[var(--app-border)]">
+                            <span className="h-1 w-1 rounded-full bg-current" aria-hidden /> unmarked
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{record ? formatDateTimeWAT(record.createdAt) : "—"}</td>
+                      <td className="text-[11px] capitalize text-[var(--app-text-muted)]">{record?.markedVia.toLowerCase() ?? "—"}</td>
+                      <td className="text-right">
+                        {record ? (
+                          <form action={correctAttendanceAction} className="flex flex-nowrap items-center justify-end gap-1.5">
+                            <input type="hidden" name="recordId" value={record.id} />
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <select name="newStatus" defaultValue={record.status} className="field mt-0 w-24 px-2 py-1 text-[11px]">
+                              <option value="PRESENT">Present</option>
+                              <option value="ABSENT">Absent</option>
+                              <option value="EXCUSED">Excused</option>
+                            </select>
+                            <input name="reason" required placeholder="Reason" className="field mt-0 w-32 px-2 py-1 text-[11px]" />
+                            <PendingButton label="Save" pendingLabel="Saving…" variant="secondary" className="px-2 py-1 text-[11px]" />
+                          </form>
+                        ) : (
+                          <form action={markAttendanceAction} className="inline-flex">
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <input type="hidden" name="userId" value={member.id} />
+                            <PendingButton label="Mark present" pendingLabel="Marking…" variant="secondary" className="px-2 py-1 text-[11px]">
+                              <Icon name="check" className="h-3.5 w-3.5" /> Mark present
+                            </PendingButton>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <aside className="space-y-5">
+          <Card title="Static event QR code">
+            {qrDataUrl ? (
+              <div>
+                <Image src={qrDataUrl} alt="Attendance QR code" width={256} height={256} unoptimized className="h-52 w-52" />
+                <p className="mt-2 break-all font-mono text-[10px] text-[var(--app-text-muted)]">{token}</p>
+                <p className="mt-1 text-[10px] text-[var(--app-text-subtle)]">This token stays the same for the whole event and is tied to this session only.</p>
+              </div>
+            ) : <EmptyState message="No QR token for this session." />}
+          </Card>
+
+          <Card title="Manual attendance marking" description="Only the program audience is eligible. Every mark is audited.">
+            <form action={markAttendanceAction} className="space-y-2">
+              <input type="hidden" name="sessionId" value={session.id} />
+              <select name="userId" required className="field text-xs">
+                <option value="">Select eligible member</option>
+                {unmarked.map((member) => (
+                  <option key={member.id} value={member.id}>{member.name}</option>
+                ))}
+              </select>
+              <PendingButton label="Mark present" pendingLabel="Marking…" className="w-full text-xs" />
+            </form>
+          </Card>
+
+          <Card title="Correction history">
+            {session.corrections.length === 0 ? <EmptyState message="No corrections." /> : (
+              <ul className="divide-y divide-[var(--app-border)] text-xs">
+                {session.corrections.map((correction) => (
+                  <li key={correction.id} className="py-2 first:pt-0 last:pb-0">
+                    <p className="font-medium text-[var(--app-text-secondary)]">{correction.beforeStatus} → {correction.afterStatus}</p>
+                    <p className="mt-0.5 text-[var(--app-text-muted)]">{correction.reason}</p>
+                    <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">{correction.actor?.name ?? "System administrator"} · {formatDateTimeWAT(correction.createdAt)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

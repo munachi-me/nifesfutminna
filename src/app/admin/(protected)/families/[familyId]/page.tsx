@@ -174,7 +174,9 @@ export default async function FamilyAdmin({
                         <input type="hidden" name="familyId" value={family.id} />
                         <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                         <MemberCombobox members={pickerMembers} label="Family Head" placeholder="Search member in this level" required />
-                        <PendingButton label="Set Forum Head" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                        <PendingButton label="Set Forum Head" pendingLabel="Assigning…" className="w-full justify-start px-2 py-1.5 text-xs">
+                          <Icon name="check" className="h-4 w-4" /> Set Forum Head
+                        </PendingButton>
                       </form>
                     </RowActionMenu>
                   </div>
@@ -252,6 +254,7 @@ export default async function FamilyAdmin({
                             title="Remove this member from the family?"
                             description={`${membership.user.name} will lose active membership in ${family.identity.name}. Historical membership records are retained.`}
                             className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                            icon="trash"
                           />
                         </form>
                       </RowActionMenu>
@@ -275,7 +278,9 @@ export default async function FamilyAdmin({
                 <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                 <MemberCombobox members={excoPickerMembers} label="Active family member" placeholder="Search active family member" required />
                 <input name="reason" placeholder="Optional note" className="field text-xs" />
-                <PendingButton label="Appoint executive" pendingLabel="Appointing…" className="w-full px-2 py-1.5 text-xs" />
+                <PendingButton label="Appoint executive" pendingLabel="Appointing…" className="w-full justify-start px-2 py-1.5 text-xs">
+                  <Icon name="check" className="h-4 w-4" /> Appoint executive
+                </PendingButton>
               </form>
             </RowActionMenu>
           ) : null}
@@ -302,7 +307,8 @@ export default async function FamilyAdmin({
                             confirmLabel="Remove announcement access"
                             title="Remove this announcement executive?"
                             description={`${assignment.user.name} will no longer create, update or delete ${family.identity.name} Family announcements.`}
-                            className="btn-danger-soft w-full px-2 py-1.5 text-xs"
+                            className="btn-danger-soft w-full justify-start px-2 py-1.5 text-xs"
+                            icon="trash"
                           />
                         </form>
                       </div>
@@ -333,7 +339,9 @@ export default async function FamilyAdmin({
               {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.academicLevel}L)</option>)}
             </select>
             <input name="reason" required placeholder="Reason" className="field mt-0 w-full sm:w-48" />
-            <PendingButton label="Reassign" pendingLabel="Reassigning…" className="px-3 py-1.5 text-sm" />
+            <PendingButton label="Reassign" pendingLabel="Reassigning…" className="px-3 py-1.5 text-sm">
+                <Icon name="check" className="h-4 w-4" /> Reassign
+              </PendingButton>
           </form>
         </Card>
       ) : null}

@@ -3,7 +3,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function AttachmentInput({ name = "attachments" }: { name?: string }) {
+export function AttachmentInput({
+  name = "attachments",
+  onChange,
+}: {
+  name?: string;
+  onChange?: (files: File[]) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -19,6 +25,7 @@ export function AttachmentInput({ name = "attachments" }: { name?: string }) {
     next.forEach((file) => transfer.items.add(file));
     if (inputRef.current) inputRef.current.files = transfer.files;
     setFiles(next);
+    onChange?.(next);
     setPreviews((current) => {
       const updated = { ...current };
       Object.keys(updated).forEach((key) => {

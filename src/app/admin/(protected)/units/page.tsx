@@ -6,6 +6,7 @@ import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rb
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteUnitAction } from "@/app/admin/actions";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
@@ -70,12 +71,16 @@ export default async function AdminUnitsPage({
                     <td>{unit._count.applications}</td>
                     <td className="text-right">
                       <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
-                        <Link href={`${base}/units/${unit.id}`} role="menuitem" className="app-menu-item">Manage unit</Link>
+                        <Link href={`${base}/units/${unit.id}`} role="menuitem" className="app-menu-item">
+                          <Icon name="units" className="h-4 w-4 shrink-0" /> Manage unit
+                        </Link>
                         {canDelete ? (
                           <form action={deleteUnitAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="unitId" value={unit.id} />
                             <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
+                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="trash" className="h-4 w-4" /> Delete permanently
+                            </PendingButton>
                           </form>
                         ) : null}
                       </RowActionMenu>

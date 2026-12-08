@@ -55,11 +55,11 @@ export function ProfileCard({
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
-      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-square rounded-t-xl" : "aspect-[4/3] rounded-t-2xl sm:aspect-[5/4]"}`}>
+      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-[4/3] rounded-t-xl" : "aspect-[4/3] rounded-t-2xl sm:aspect-[5/4]"}`}>
         <ProfileImage
           name={member.name}
           src={member.photoUrl}
-          sizes={compact ? "(min-width: 1536px) 20vw, (min-width: 1024px) 25vw, (min-width: 480px) 33vw, 50vw" : undefined}
+          sizes={compact ? "(min-width: 1024px) 25vw, (min-width: 768px) 25vw, (min-width: 480px) 33vw, 50vw" : undefined}
           className="transition duration-300 group-hover:scale-[1.015]"
         />
         {member.positions?.length ? (
@@ -70,12 +70,12 @@ export function ProfileCard({
           </span>
         ) : null}
       </div>
-      <div className={`flex flex-1 flex-col ${compact ? "gap-1.5 p-2.5 sm:p-3" : "gap-3 p-4"}`}>
+      <div className={`flex flex-1 flex-col ${compact ? "gap-1 p-2 sm:p-2.5" : "gap-3 p-4"}`}>
         <div className="min-w-0">
-          <h3 className={`font-display tracking-[-0.02em] ${compact ? "line-clamp-2 text-[13px] font-bold leading-4 sm:text-sm" : "text-lg font-extrabold leading-tight"} ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
-          {meta ? <p className={`line-clamp-2 font-medium ${compact ? "mt-0.5 text-[9px] leading-3.5" : "mt-1 text-[11px]"} ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
+          <h3 className={`font-display tracking-[-0.02em] ${compact ? "line-clamp-2 text-[12px] font-bold leading-4 sm:text-[13px]" : "text-lg font-extrabold leading-tight"} ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
+          {meta ? <p className={`line-clamp-2 font-medium ${compact ? "mt-0.5 text-[8px] leading-3 sm:text-[9px]" : "mt-1 text-[11px]"} ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
           {member.description ? (
-            <p className={`${compact ? "mt-1 line-clamp-2 text-[9px] leading-3.5" : "mt-2 line-clamp-3 text-xs leading-5"} ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
+            <p className={`${compact ? "mt-1 line-clamp-2 text-[8px] leading-3 sm:text-[9px]" : "mt-2 line-clamp-3 text-xs leading-5"} ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
           ) : null}
           {member.positions && member.positions.length > 1 ? (
             <p className={`${compact ? "mt-1 line-clamp-1 text-[8px] tracking-[0.06em]" : "mt-2 line-clamp-2 text-[10px] tracking-[0.08em]"} font-semibold uppercase ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>
@@ -115,12 +115,16 @@ export function ProfileCard({
         {member.href ? (
           <Link
             href={member.href}
-            className={`mt-auto inline-flex items-center justify-center gap-1 rounded-full border font-bold transition ${
-              compact ? "px-2 py-1 text-[10px]" : "px-3 py-2 text-xs"
+            className={`mt-auto inline-flex items-center gap-1 font-bold transition ${
+              compact ? "self-end pt-0.5 text-[10px]" : "justify-center rounded-full border px-3 py-2 text-xs"
             } ${
-              publicTone
-                ? "border-[#111016]/20 text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]"
-                : "border-[var(--app-border)] text-[var(--app-text)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]"
+              compact
+                ? publicTone
+                  ? "text-[#c2186f] hover:text-[#111016]"
+                  : "text-[var(--app-link)] hover:underline"
+                : publicTone
+                  ? "border-[#111016]/20 text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]"
+                  : "border-[var(--app-border)] text-[var(--app-text)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]"
             }`}
           >
             {member.actionLabel ?? "View member"} <span aria-hidden>→</span>

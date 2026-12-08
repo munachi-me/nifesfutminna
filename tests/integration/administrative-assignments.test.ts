@@ -371,6 +371,13 @@ suite("member-based administrative assignments", () => {
     }
   });
 
+  it("keeps the exclusive-position preflight view empty", async () => {
+    const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+      SELECT COUNT(*)::int AS "count" FROM "ExclusivePositionConflict"
+    `;
+    expect(rows[0]?.count).toBe(0);
+  });
+
   it("does not grant a unit-head role to a member without an active assignment", () => {
     expect(memberActor.assignments).toHaveLength(0);
   });

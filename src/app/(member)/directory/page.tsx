@@ -94,7 +94,7 @@ export default async function MemberDirectoryPage({
       {members.length === 0 ? (
         <EmptyState message="No active members match these filters." />
       ) : view === "grid" ? (
-        <div data-inventory-grid="grid" className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-5">
+        <div data-inventory-grid="grid" className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 md:grid-cols-4">
           {members.map((member) => {
             const positions = memberPositions(member);
             const executive = isMainHouseExecutive(member);

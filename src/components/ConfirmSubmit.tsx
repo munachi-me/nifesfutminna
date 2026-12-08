@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFormStatus } from "react-dom";
+import { Icon, type IconName } from "@/components/dashboard/Icon";
 
 export function ConfirmSubmit({
   label,
@@ -12,6 +13,7 @@ export function ConfirmSubmit({
   description,
   variant = "danger",
   className,
+  icon,
 }: {
   label: string;
   confirmLabel?: string;
@@ -20,6 +22,7 @@ export function ConfirmSubmit({
   description: string;
   variant?: "danger" | "warning" | "neutral";
   className?: string;
+  icon?: IconName;
 }) {
   const [open, setOpen] = useState(false);
   const [themeClass, setThemeClass] = useState("app-theme");
@@ -75,7 +78,7 @@ export function ConfirmSubmit({
       <button
         ref={triggerRef}
         type="button"
-        className={className ?? buttonClass}
+        className={`inline-flex items-center ${className ?? buttonClass}`}
         onClick={openDialog}
         disabled={pending}
         aria-busy={pending || undefined}
@@ -90,7 +93,10 @@ export function ConfirmSubmit({
             {pendingLabel}
           </>
         ) : (
-          label
+          <>
+            {icon ? <Icon name={icon} className="mr-1.5 h-4 w-4 shrink-0" /> : null}
+            {label}
+          </>
         )}
       </button>
       {open && typeof document !== "undefined"

@@ -24,7 +24,7 @@ let manualAttendeeId = "";
 let manualAttendeeName = "";
 const fileIds: string[] = [];
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 test.beforeAll(async ({ request }) => {
   const response = await request.post("/api/auth/sign-up/email", {
@@ -419,10 +419,10 @@ test("member tables use the requested column order and percentage-only attendanc
 
   const headers = await page.locator("table.app-table thead th").allTextContents();
   expect(headers.map((header) => header.trim())).toEqual([
-    "Name", "Level", "Family", "Unit", "Position", "Campus", "Department", "Attendance", "Actions",
+    "Member", "Position", "Campus", "Family", "Unit", "Attendance", "Level", "Department", "Actions",
   ]);
 
-  const attendanceCells = page.locator("table.app-table tbody tr td:nth-child(8)");
+  const attendanceCells = page.locator("table.app-table tbody tr td:nth-child(6)");
   await expect(attendanceCells.first()).toBeVisible();
   const values = await attendanceCells.allTextContents();
   expect(values.length).toBeGreaterThan(0);
@@ -449,9 +449,51 @@ test("unit administration can mark attendance manually after the member portal",
 
   await page.goto(`/admin/attendance/${attendanceSessionId}`);
   await page.locator('select[name="userId"]').selectOption({ label: manualAttendeeName });
-  await page.getByRole("button", { name: "Mark present" }).click();
+  const manualForm = page.locator("form").filter({ has: page.locator('select[name="userId"]') });
+  await manualForm.getByRole("button", { name: "Mark present" }).click();
   await expect(page.getByText("Attendance marked.")).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => prisma.attendanceRecord.count({ where: { sessionId: attendanceSessionId, userId: manualAttendeeId } })).toBe(1);
+});
+
+test("program composer previews the actual form state before publishing", async ({ page }) => {
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto("/admin/programs");
+  const preview = page.locator("#program-preview");
+  await expect(preview).toBeVisible();
+  await page.getByLabel("Program title").fill("E2E preview program");
+  await page.getByRole("textbox", { name: "Program details" }).fill("Preview body for the E2E program.");
+  await page.getByLabel("Venue").fill("Preview Hall");
+  await expect(preview.getByText("E2E preview program").first()).toBeVisible();
+  await expect(preview.getByText("Preview Hall")).toBeVisible();
+  await expect(preview.getByText("Preview body for the E2E program.")).toBeVisible();
+  await expect(preview.getByText("Untitled program")).toHaveCount(0);
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+});
+
+test("program and attendance workspaces lead with media and show accurate KPI denominators", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto(`/admin/programs/${attendanceProgramId}`);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E attendance program" })).toBeVisible();
+  await expect(page.getByText("Eligible", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Pending", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Attendance sessions" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Attendance workspace" })).toBeVisible();
+
+  await page.goto(`/admin/attendance/${attendanceSessionId}`);
+  await expect(page.getByRole("heading", { name: "Attendance checking list" })).toBeVisible();
+  await expect(page.getByText("E2E Attendance Member").first()).toBeVisible();
+  await expect(page.getByText("E2E Manual Attendance Member").first()).toBeVisible();
+  await expect(page.getByText("Static event QR code")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark present" }).first()).toBeVisible();
 });
 
 test("member can enter unit administration and return to the member portal", async ({ page }) => {

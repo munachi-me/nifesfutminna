@@ -11,12 +11,14 @@ import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { PositionBadges } from "@/components/app/PositionBadges";
 import { filterHref } from "@/lib/filters";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { memberPositions } from "@/modules/members/member-positions";
+import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
 
 const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"] as const;
 
@@ -91,7 +93,9 @@ export default async function MembersPage({
           <option value="DEACTIVATED">Deactivated</option>
         </select>
         <input name="reason" placeholder="Reason" required className="field text-xs" />
-        <PendingButton label="Save status" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs" />
+        <PendingButton label="Save status" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs">
+          <Icon name="check" className="h-3.5 w-3.5" /> Save status
+        </PendingButton>
       </form>
     );
   }
@@ -172,17 +176,17 @@ export default async function MembersPage({
       ) : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
-            <table className="app-table min-w-[1040px]">
+            <table className="app-table min-w-[1180px]">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Level</th>
-                  <th>Family</th>
-                  <th>Unit</th>
+                  <th>Member</th>
                   <th>Position</th>
                   <th>Campus</th>
-                  <th>Department</th>
+                  <th>Family</th>
+                  <th>Unit</th>
                   <th>Attendance</th>
+                  <th>Level</th>
+                  <th>Department</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
@@ -193,34 +197,46 @@ export default async function MembersPage({
                   const contact = canReadMember(actor, { ...member, unitIds: member.unitMemberships.map((m) => m.unitId), familyIds: member.familyMemberships.map((m) => m.familyId) }, can(actor, "members:read.contact", { campusId: member.campusId }));
                   const families = member.familyMemberships.map((m) => `${m.family.identity.name} (${m.family.academicLevel}L)`);
                   const units = member.unitMemberships.map((m) => m.unit.name);
+                  const phone = contact && isValidContactPhone(member.phone) ? member.phone : null;
                   return (
                     <tr key={member.id}>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
-                            <Link href={`${base}/members/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
-                            <div className="mt-0.5 flex items-center gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Link href={`${base}/members/${member.id}`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                               <StatusBadge status={member.status} />
-                              {contact ? <span className="truncate text-[10px] text-[var(--app-text-subtle)]">{member.email}</span> : null}
                             </div>
+                            {contact ? (
+                              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--app-text-subtle)]">
+                                <span className="max-w-[15rem] truncate" title={member.email}>{member.email}</span>
+                                {phone ? <a href={phoneHref(phone)} className="font-medium text-[var(--app-link)] hover:underline">{phone}</a> : <span>Phone not provided</span>}
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </td>
-                      <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
-                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
-                      <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
-                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
+                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
+                      <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
+                      <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
+                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <Link href={`${base}/members/${member.id}`} role="menuitem" className="app-menu-item">
-                            {canManageAssignments ? "View / manage positions" : "View member"}
+                            <Icon name="eye" className="h-4 w-4 shrink-0" />
+                            <span className="min-w-0 truncate">{canManageAssignments ? "View / manage positions" : "View member"}</span>
                           </Link>
                           {canManage ? <div className="border-t border-[var(--app-border)]">{statusForm(member)}</div> : null}
-                          {canDelete ? <Link href={`${base}/members/${member.id}#delete-member`} role="menuitem" className="app-menu-item app-menu-danger">Delete member</Link> : null}
+                          {canDelete ? (
+                            <Link href={`${base}/members/${member.id}#delete-member`} role="menuitem" className="app-menu-item app-menu-danger">
+                              <Icon name="trash" className="h-4 w-4 shrink-0" />
+                              <span className="min-w-0 truncate">Delete member</span>
+                            </Link>
+                          ) : null}
                         </RowActionMenu>
                       </td>
                     </tr>

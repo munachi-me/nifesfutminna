@@ -182,7 +182,9 @@ export default async function UnitAdmin({
                         <input type="hidden" name="unitId" value={unit.id} />
                         <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
                         <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                        <PendingButton label="Set Unit Head" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                        <PendingButton label="Set Unit Head" pendingLabel="Assigning…" className="w-full justify-start px-2 py-1.5 text-xs">
+                          <Icon name="check" className="h-4 w-4" /> Set Unit Head
+                        </PendingButton>
                       </form>
                     </RowActionMenu>
                   </div>
@@ -260,6 +262,7 @@ export default async function UnitAdmin({
                             title="Remove this member from the unit?"
                             description={`${membership.user.name} will lose active membership in ${unit.name}. Historical membership records are retained.`}
                             className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                            icon="trash"
                           />
                         </form>
                       </RowActionMenu>
@@ -283,7 +286,9 @@ export default async function UnitAdmin({
                 <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
                 <MemberCombobox members={excoPickerMembers} label="Active unit member" placeholder="Search active unit member" required />
                 <input name="reason" placeholder="Optional note" className="field text-xs" />
-                <PendingButton label="Appoint executive" pendingLabel="Appointing…" className="w-full px-2 py-1.5 text-xs" />
+                <PendingButton label="Appoint executive" pendingLabel="Appointing…" className="w-full justify-start px-2 py-1.5 text-xs">
+                  <Icon name="check" className="h-4 w-4" /> Appoint executive
+                </PendingButton>
               </form>
             </RowActionMenu>
           ) : null}
@@ -310,7 +315,8 @@ export default async function UnitAdmin({
                             confirmLabel="Remove announcement access"
                             title="Remove this announcement executive?"
                             description={`${assignment.user.name} will no longer create, update or delete ${unit.name} announcements.`}
-                            className="btn-danger-soft w-full px-2 py-1.5 text-xs"
+                            className="btn-danger-soft w-full justify-start px-2 py-1.5 text-xs"
+                            icon="trash"
                           />
                         </form>
                       </div>

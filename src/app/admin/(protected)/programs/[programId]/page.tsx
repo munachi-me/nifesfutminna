@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
+import { Card, EmptyState, Notice, Stat, StatusBadge } from "@/components/ui";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { RichText } from "@/components/content/RichText";
 import { ExportLinks } from "@/components/reports/ExportLinks";
@@ -17,6 +16,8 @@ import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
 import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
+import { getProgramAttendanceSummary } from "@/modules/attendance/program-attendance-summary.service";
 
 function inputDate(date: Date): string {
   return formatDateTimeInput(date);
@@ -39,9 +40,9 @@ export default async function ProgramDetailPage({
     where: { id: programId },
     include: {
       campus: true,
-      unit: true,
-      family: { include: { identity: true } },
-      dcgGroup: true,
+      unit: { include: { campus: true } },
+      family: { include: { identity: true, campus: true } },
+      dcgGroup: { include: { campus: true } },
       announcement: { include: { files: true } },
       files: true,
       attendanceSessions: {
@@ -63,27 +64,69 @@ export default async function ProgramDetailPage({
 
   const canAnnounce = program.announcement && can(actor, "announcements:manage", scope);
   const canAttendance = can(actor, "attendance:manage", scope) || can(actor, "system:manage", {});
-  const activity = await prisma.auditLog.findMany({
-    where: { entityId: { in: [program.id, ...program.attendanceSessions.map((session) => session.id)] } },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: { actor: { select: { name: true } } },
-  });
-  const rosterCount = program.attendanceSessions.reduce((sum, session) => sum + session._count.records, 0);
+  const [summary, activity] = await Promise.all([
+    getProgramAttendanceSummary(program.id),
+    prisma.auditLog.findMany({
+      where: { entityId: { in: [program.id, ...program.attendanceSessions.map((session) => session.id)] } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: { actor: { select: { name: true } } },
+    }),
+  ]);
+
+  const campusLabel = program.campus?.name
+    ?? program.unit?.campus.name
+    ?? program.family?.campus.name
+    ?? program.dcgGroup?.campus.name
+    ?? "Campus not set";
+  const targetLabel = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
+  const audienceLabel = `${program.scope.toLowerCase()} · ${targetLabel}`;
+  const imageId = programImageId(program.files);
+  const kpis = summary ?? {
+    eligible: 0,
+    eligibleParticipants: 0,
+    sessions: program.attendanceSessions.length,
+    present: 0,
+    absent: 0,
+    excused: 0,
+    pending: 0,
+    percentage: null,
+  };
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Program operations"
-        title={program.title}
-        description={`${program.scope.toLowerCase()} · ${program.campus?.name ?? "Campus not set"} · ${program.venue ?? "Venue not set"}`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance report" />
-            <Link href={`${base}/programs`} className="btn-secondary">All programs</Link>
+      <div className="relative aspect-[16/6] min-h-[190px] w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
+        <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} priority sizes="(min-width: 1280px) 1100px, 100vw" />
+        <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-[var(--app-surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-secondary)] shadow-sm">
+            {program.scope.toLowerCase()}
+          </span>
+          <StatusBadge status={program.status} />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">Program operations</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[28px]">{program.title}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-[var(--app-text-muted)]">
+            <span>{campusLabel}</span>
+            <span aria-hidden>·</span>
+            <span>{audienceLabel}</span>
+            <span aria-hidden>·</span>
+            <span>{program.venue ?? "Venue not set"}</span>
           </div>
-        }
-      />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canAttendance ? (
+            <Link href={`${base}/attendance?program=${program.id}`} className="btn-primary">
+              <Icon name="attendance" className="h-4 w-4" /> Attendance workspace
+            </Link>
+          ) : null}
+          <ExportLinks type="attendance" params={{ program: program.id }} label="Export attendance" />
+          <Link href={`${base}/programs`} className="btn-secondary">All programs</Link>
+        </div>
+      </div>
 
       {query.error ? <Notice tone="error">Action failed ({query.error}).</Notice> : null}
       {query.session ? <Notice tone="success">Attendance session opened.</Notice> : null}
@@ -92,22 +135,35 @@ export default async function ProgramDetailPage({
       {query.deleted ? <Notice tone="success">File deleted from Cloudinary and the database.</Notice> : null}
       {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
 
-      <div className="relative aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
-        <ProgramImage title={program.title} src={programImageId(program.files) ? `/api/files/${programImageId(program.files)}` : null} priority sizes="(min-width: 1280px) 1100px, 100vw" />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        <Stat label="Eligible" value={kpis.eligibleParticipants} hint="Current audience" />
+        <Stat label="Sessions" value={kpis.sessions} hint="Attendance sessions" />
+        <Stat label="Present" value={kpis.present} hint="Recorded check-ins" />
+        <Stat label="Absent" value={kpis.absent} hint="Marked absent" />
+        <Stat label="Pending" value={kpis.pending} hint="Unmarked slots" />
+        <Stat label="Excused" value={kpis.excused} hint="Excluded from rate" />
+        <Stat label="Attendance" value={kpis.percentage === null ? "N/A" : `${kpis.percentage}%`} hint="Present / eligible" />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
-          <Card title="Overview" description="Operational program details and current status.">
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Starts</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.startsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p></div>
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Ends</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.endsAt ? program.endsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "Not set"}</p></div>
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Unit / family</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide"}</p></div>
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Status</p><p className="mt-1"><StatusBadge status={program.status} /></p></div>
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Attendance</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.attendanceSessions.length} session(s) · {rosterCount} record(s)</p></div>
-              <div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--app-text-subtle)]">Registrations</p><p className="mt-1 text-[var(--app-text-secondary)]">{program.requiresRegistration ? "Required" : "Not required"}</p></div>
-            </div>
-            {program.description ? <div className="mt-4 border-t border-[var(--app-border)] pt-4"><RichText value={program.description} /></div> : null}
+          <Card title="Program overview" description="Dates, venue, audience and current operational status.">
+            <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Starts</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(program.startsAt)}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Ends</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.endsAt ? formatDateTimeWAT(program.endsAt) : "Not set"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Venue</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.venue ?? "Not set"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{campusLabel}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Audience</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{audienceLabel}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Visibility</dt><dd className="mt-1 capitalize text-[var(--app-text-secondary)]">{program.visibility.toLowerCase()}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Registration</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.requiresRegistration ? "Required" : "Not required"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Capacity</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.capacity ?? "Not set"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Created</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(program.createdAt)}</dd></div>
+            </dl>
+            {program.description ? (
+              <div className="mt-4 border-t border-[var(--app-border)] pt-4 text-sm leading-6 text-[var(--app-text-secondary)]">
+                <RichText value={program.description} />
+              </div>
+            ) : null}
           </Card>
 
           <Card title="Linked announcement" description="The announcement is the communication layer; the program remains the operational record.">
@@ -144,7 +200,7 @@ export default async function ProgramDetailPage({
                         <form action={deleteStoredFileAction}>
                           <input type="hidden" name="fileId" value={file.id} />
                           <ConfirmSubmit label="Delete"
-                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" />
+                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" icon="trash" />
                         </form>
                       </li>
                     ))}
@@ -176,7 +232,7 @@ export default async function ProgramDetailPage({
                       <tr key={session.id}>
                         <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
                         <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
-                        <td>{session.status.toLowerCase()}</td>
+                        <td><StatusBadge status={session.status} /></td>
                         <td>{session._count.records}</td>
                         <td>{session._count.corrections}</td>
                         <td className="text-right">
@@ -221,7 +277,7 @@ export default async function ProgramDetailPage({
                 {activity.map((entry) => (
                   <li key={entry.id}>
                     <p className="font-medium text-[var(--app-text-secondary)]">{entry.action}</p>
-                    <p className="text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
+                    <p className="text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {formatDateTimeWAT(entry.createdAt)}</p>
                   </li>
                 ))}
               </ul>

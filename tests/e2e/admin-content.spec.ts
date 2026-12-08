@@ -64,7 +64,7 @@ test("super administrator content editors open without document replacement erro
   expect(tabStyles).not.toBeNull();
   expect(tabStyles!.activeBackground).not.toBe("rgba(0, 0, 0, 0)");
   expect(tabStyles!.activeBackground).not.toBe(tabStyles!.inactiveBackground);
-  expect(tabStyles!.activeImage).toContain("linear-gradient");
+  expect(tabStyles!.activeImage).toBe("none");
   expect(tabStyles!.activeColor).not.toBe(tabStyles!.inactiveColor);
 
   await page.goto("/super-admin/announcements");

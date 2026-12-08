@@ -6,6 +6,7 @@ import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
@@ -120,7 +121,9 @@ export default async function LeadershipPage({
                               <input type="hidden" name="positionKey" value={position.key} />
                               <input type="hidden" name="returnTo" value={returnTo} />
                               <MemberCombobox members={eligible} label="Eligible member" placeholder="Search eligible member" required />
-                              <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full px-2 py-1.5 text-xs" />
+                              <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="check" className="h-4 w-4" /> Assign
+                              </PendingButton>
                             </form>
                           </RowActionMenu>
                         </td>
@@ -141,7 +144,9 @@ export default async function LeadershipPage({
                             <input type="hidden" name="positionKey" value={position.key} />
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
-                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
+                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="trash" className="h-4 w-4" /> End appointment
+                            </PendingButton>
                           </form>
                         </RowActionMenu>
                       </td>
