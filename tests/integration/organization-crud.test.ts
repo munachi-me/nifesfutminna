@@ -227,15 +227,13 @@ suite("organization and content CRUD", () => {
   });
 
   it("renames a GK DCG cell and refuses to move it outside GK", async () => {
-    const result = await updateDcgGroup(superActor(), {
-      groupId: gkDcgId,
+    const result = await updateDcgGroup(superActor(), gkDcgId, {
       name: `QA DCG Renamed ${suffix}`,
-      location: "New QA Hall",
-      isActive: true,
+      locationName: "New QA Hall",
     });
     expect(result.ok).toBe(true);
     const group = await prisma.dcgGroup.findUniqueOrThrow({ where: { id: gkDcgId } });
     expect(group.name).toBe(`QA DCG Renamed ${suffix}`);
-    expect(group.location).toBe("New QA Hall");
+    expect(group.locationName).toBe("New QA Hall");
   });
 });

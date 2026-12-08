@@ -138,8 +138,19 @@ async function audienceUserIds(announcement: {
     case "DCG":
       return (
         await prisma.dcgMembership.findMany({
-          where: { dcgGroupId: announcement.dcgGroupId ?? "none" },
+          where: { dcgGroupId: announcement.dcgGroupId ?? "none", status: "ACTIVE" },
           select: { userId: true },
+        })
+      ).map((m) => m.userId);
+    case "DCG_ALL":
+      return (
+        await prisma.dcgMembership.findMany({
+          where: {
+            status: "ACTIVE",
+            dcgGroup: { campusId: announcement.campusId ?? "none", isActive: true },
+          },
+          select: { userId: true },
+          distinct: ["userId"],
         })
       ).map((m) => m.userId);
     default:
@@ -253,7 +264,7 @@ export async function listAnnouncementsForMember(userId: string) {
     include: {
       unitMemberships: { where: { status: "ACTIVE" } },
       familyMemberships: { where: { status: "ACTIVE" } },
-      dcgMemberships: true,
+      dcgMemberships: { where: { status: "ACTIVE" } },
     },
   });
   if (!user) return [];
@@ -374,7 +385,7 @@ export async function getAnnouncementForMember(userId: string, announcementId: s
     include: {
       unitMemberships: { where: { status: "ACTIVE" } },
       familyMemberships: { where: { status: "ACTIVE" } },
-      dcgMemberships: true,
+      dcgMemberships: { where: { status: "ACTIVE" } },
     },
   });
   if (!user) return null;

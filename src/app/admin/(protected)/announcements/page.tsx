@@ -40,16 +40,19 @@ export default async function AdminAnnouncements({
   const canDelete = can(actor, "system:manage", {});
   const campusContext = await resolveCampusContext(actor, ["announcements:manage"], campusKey);
   const selectedCampus = campusContext.selected;
+  const canPublishDcgAll =
+    can(actor, "dcg:content.manage", { campusId: selectedCampus?.id }) || can(actor, "system:manage");
   const campusIds = campusIdsFor(actor, ["announcements:manage"]);
   const unitIds = unitIdsFor(actor, ["announcements:manage"]);
   const familyIds = familyIdsFor(actor, ["announcements:manage"]);
   const allowedAudiences = system
-    ? ["CAMPUS", "UNIT", "FAMILY", "DCG", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"]
+    ? ["CAMPUS", "UNIT", "FAMILY", "DCG", "DCG_ALL", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"]
     : [
         ...(campusIds.length ? ["CAMPUS", "PUBLIC"] : []),
         ...(unitIds.length ? ["UNIT"] : []),
         ...(familyIds.length ? ["FAMILY"] : []),
         ...(campusIds.length ? ["DCG"] : []),
+        ...(canPublishDcgAll && campusIds.length ? ["DCG_ALL"] : []),
       ];
   const defaultAudience = allowedAudiences[0] ?? "CAMPUS";
   const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([

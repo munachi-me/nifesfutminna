@@ -42,6 +42,21 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
     const families = await prisma.campusFamily.findMany({ where: { id: { in: familyIds } }, select: { campusId: true } });
     for (const family of families) ids.add(family.campusId);
   }
+  const dcgGroupIds = actor.assignments
+    .filter(
+      (assignment) =>
+        assignment.scopeType === "DCG" &&
+        assignment.dcgGroupId &&
+        assignment.permissions.some((permission) => permissions.includes(permission)),
+    )
+    .map((assignment) => assignment.dcgGroupId as string);
+  if (dcgGroupIds.length > 0) {
+    const groups = await prisma.dcgGroup.findMany({
+      where: { id: { in: dcgGroupIds } },
+      select: { campusId: true },
+    });
+    for (const group of groups) ids.add(group.campusId);
+  }
   return [...ids];
 }
 

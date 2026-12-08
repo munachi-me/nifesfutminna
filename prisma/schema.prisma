@@ -51,42 +51,45 @@ model User {
   photoFileId   String?    @unique
   anonymizedAt  DateTime?
 
-  campus                   Campus?                       @relation(fields: [campusId], references: [id])
-  photoFile                StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
-  sessions                 Session[]
-  accounts                 Account[]
-  roleAssignments          RoleAssignment[]              @relation("UserRoleAssignments")
-  grantsMade               RoleAssignment[]              @relation("RoleGrantedBy")
-  tags                     UserTag[]                     @relation("UserTags")
-  tagsAssigned             UserTag[]                     @relation("TagAssignedBy")
-  leadershipAssignments    LeadershipAssignment[]        @relation("LeaderUser")
-  leadershipAppointments   LeadershipAssignment[]        @relation("LeaderAppointedBy")
-  unitMemberships          UnitMembership[]
-  unitApplications         UnitMembershipApplication[]
-  familyMemberships        FamilyMembership[]
-  familyApplications       FamilyMembershipApplication[]
-  familyHeadTerms          FamilyHeadTerm[]              @relation("FamilyHeadUser")
-  familyHeadAppointments   FamilyHeadTerm[]              @relation("FamilyHeadAppointedBy")
-  dcgMemberships           DcgMembership[]
-  attendanceRecords        AttendanceRecord[]
-  attendanceMarked         AttendanceRecord[]            @relation("AttendanceMarkedBy")
-  attendanceCorrections    AttendanceCorrection[]        @relation("CorrectionActor")
-  attendanceAttempts       AttendanceCheckInAttempt[]
-  programRegistrations     ProgramRegistration[]
-  programReminders         ProgramReminder[]
-  trainingCompletions      TrainingCompletion[]          @relation("TrainingCompletionUser")
-  trainingIssued           TrainingCompletion[]          @relation("TrainingCompletionIssuer")
-  notifications            Notification[]
-  notificationPreference   NotificationPreference?
-  auditEntries             AuditLog[]
-  files                    StoredFile[]                  @relation("OwnedFiles")
-  uploads                  StoredFile[]                  @relation("UploadedFiles")
-  fileAccessAudits         FileAccessAudit[]
-  profileChanges           ProfileChangeHistory[]
-  securityEvents           SecurityEvent[]
-  accountStatusHistory     AccountStatusHistory[]
-  accountDeletionRequests  AccountDeletionRequest[]      @relation("AccountDeletionRequester")
-  accountDeletionDecisions AccountDeletionRequest[]      @relation("AccountDeletionReviewer")
+  campus                     Campus?                       @relation(fields: [campusId], references: [id])
+  photoFile                  StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
+  sessions                   Session[]
+  accounts                   Account[]
+  roleAssignments            RoleAssignment[]              @relation("UserRoleAssignments")
+  grantsMade                 RoleAssignment[]              @relation("RoleGrantedBy")
+  tags                       UserTag[]                     @relation("UserTags")
+  tagsAssigned               UserTag[]                     @relation("TagAssignedBy")
+  leadershipAssignments      LeadershipAssignment[]        @relation("LeaderUser")
+  leadershipAppointments     LeadershipAssignment[]        @relation("LeaderAppointedBy")
+  unitMemberships            UnitMembership[]
+  unitApplications           UnitMembershipApplication[]
+  familyMemberships          FamilyMembership[]
+  familyApplications         FamilyMembershipApplication[]
+  familyHeadTerms            FamilyHeadTerm[]              @relation("FamilyHeadUser")
+  familyHeadAppointments     FamilyHeadTerm[]              @relation("FamilyHeadAppointedBy")
+  dcgMemberships             DcgMembership[]
+  dcgMembershipDecisions     DcgMembership[]               @relation("DcgMembershipDecidedBy")
+  dcgFacilitatorAssignments  DcgFacilitatorAssignment[]    @relation("DcgFacilitatorUser")
+  dcgFacilitatorAppointments DcgFacilitatorAssignment[]    @relation("DcgFacilitatorAssignedBy")
+  attendanceRecords          AttendanceRecord[]
+  attendanceMarked           AttendanceRecord[]            @relation("AttendanceMarkedBy")
+  attendanceCorrections      AttendanceCorrection[]        @relation("CorrectionActor")
+  attendanceAttempts         AttendanceCheckInAttempt[]
+  programRegistrations       ProgramRegistration[]
+  programReminders           ProgramReminder[]
+  trainingCompletions        TrainingCompletion[]          @relation("TrainingCompletionUser")
+  trainingIssued             TrainingCompletion[]          @relation("TrainingCompletionIssuer")
+  notifications              Notification[]
+  notificationPreference     NotificationPreference?
+  auditEntries               AuditLog[]
+  files                      StoredFile[]                  @relation("OwnedFiles")
+  uploads                    StoredFile[]                  @relation("UploadedFiles")
+  fileAccessAudits           FileAccessAudit[]
+  profileChanges             ProfileChangeHistory[]
+  securityEvents             SecurityEvent[]
+  accountStatusHistory       AccountStatusHistory[]
+  accountDeletionRequests    AccountDeletionRequest[]      @relation("AccountDeletionRequester")
+  accountDeletionDecisions   AccountDeletionRequest[]      @relation("AccountDeletionReviewer")
 }
 
 // Better Auth managed tables. Model names are mapped in src/lib/auth/auth.ts.
@@ -469,32 +472,92 @@ model FamilyHeadTerm {
   @@index([userId])
 }
 
+enum DcgCellType {
+  ON_CAMPUS
+  OFF_CAMPUS
+}
+
+enum DcgGenderComposition {
+  MALE_ONLY
+  FEMALE_ONLY
+  MIXED
+}
+
+enum DcgMembershipStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  REMOVED
+}
+
 model DcgGroup {
-  id              String           @id @default(cuid())
-  campusId        String
-  name            String
-  location        String?
-  isActive        Boolean          @default(true)
-  createdAt       DateTime         @default(now())
-  campus          Campus           @relation(fields: [campusId], references: [id], onDelete: Cascade)
-  memberships     DcgMembership[]
-  roleAssignments RoleAssignment[]
-  programs        Program[]
-  announcements   Announcement[]
-  userTags        UserTag[]
+  id                  String               @id @default(cuid())
+  campusId            String
+  name                String
+  description         String?
+  cellType            DcgCellType          @default(ON_CAMPUS)
+  genderComposition   DcgGenderComposition @default(MIXED)
+  location            String? // legacy field retained for existing records
+  locationName        String?
+  locationAddress     String?
+  locationDescription String?
+  mapUrl              String?
+  meetingSchedule     String?
+  isActive            Boolean              @default(true)
+  archivedAt          DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  campus                 Campus                     @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  memberships            DcgMembership[]
+  facilitatorAssignments DcgFacilitatorAssignment[]
+  roleAssignments        RoleAssignment[]
+  programs               Program[]
+  announcements          Announcement[]
+  userTags               UserTag[]
+  files                  StoredFile[]
 
   @@unique([campusId, name])
+  @@index([campusId, isActive])
+  @@index([campusId, genderComposition])
 }
 
 model DcgMembership {
-  id         String   @id @default(cuid())
-  dcgGroupId String
-  userId     String
-  joinedAt   DateTime @default(now())
-  dcgGroup   DcgGroup @relation(fields: [dcgGroupId], references: [id], onDelete: Cascade)
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String              @id @default(cuid())
+  dcgGroupId     String
+  userId         String
+  status         DcgMembershipStatus @default(ACTIVE)
+  requestedAt    DateTime            @default(now())
+  decidedAt      DateTime?
+  decidedById    String?
+  joinedAt       DateTime            @default(now())
+  reviewRequired Boolean             @default(false)
+  note           String?
+  dcgGroup       DcgGroup            @relation(fields: [dcgGroupId], references: [id], onDelete: Cascade)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy      User?               @relation("DcgMembershipDecidedBy", fields: [decidedById], references: [id])
 
   @@unique([dcgGroupId, userId])
+  @@index([dcgGroupId, status])
+  @@index([userId, status])
+}
+
+model DcgFacilitatorAssignment {
+  id           String    @id @default(cuid())
+  dcgGroupId   String
+  userId       String
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+  assignedById String?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  dcgGroup   DcgGroup @relation(fields: [dcgGroupId], references: [id], onDelete: Cascade)
+  user       User     @relation("DcgFacilitatorUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy User?    @relation("DcgFacilitatorAssignedBy", fields: [assignedById], references: [id])
+
+  @@index([dcgGroupId, endedAt])
+  @@index([userId])
 }
 
 // ---------------------------------------------------------------------------
@@ -716,6 +779,7 @@ enum AnnouncementAudience {
   UNIT
   FAMILY
   DCG
+  DCG_ALL
 }
 
 enum PublicationStatus {
@@ -938,6 +1002,9 @@ model StoredFile {
   scopeCampusId   String?
   scopeUnitId     String?
   scopeFamilyId   String?
+  scopeDcgGroupId String?
+  dcgCategory     String?
+  description     String?
   programId       String?
   announcementId  String?
   visibility      StoredFileVisibility @default(PRIVATE)
@@ -952,6 +1019,7 @@ model StoredFile {
   uploadedBy   User?              @relation("UploadedFiles", fields: [uploadedById], references: [id])
   campus       Campus?            @relation(fields: [scopeCampusId], references: [id])
   unit         Unit?              @relation(fields: [scopeUnitId], references: [id])
+  dcgGroup     DcgGroup?          @relation(fields: [scopeDcgGroupId], references: [id])
   program      Program?           @relation(fields: [programId], references: [id])
   announcement Announcement?      @relation(fields: [announcementId], references: [id])
   accessAudits FileAccessAudit[]
@@ -960,6 +1028,7 @@ model StoredFile {
 
   @@index([category])
   @@index([scopeCampusId])
+  @@index([scopeDcgGroupId])
   @@index([ownerId])
 }
 

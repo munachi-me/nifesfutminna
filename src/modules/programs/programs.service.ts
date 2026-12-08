@@ -302,7 +302,7 @@ export async function isEligibleForProgram(
     include: {
       unitMemberships: { where: { status: "ACTIVE" } },
       familyMemberships: { where: { status: "ACTIVE" } },
-      dcgMemberships: true,
+      dcgMemberships: { where: { status: "ACTIVE" } },
     },
   });
   if (!user || user.status !== "ACTIVE") return false;
@@ -314,7 +314,7 @@ export async function isEligibleForProgram(
     case "FAMILY":
       return user.familyMemberships.some((membership) => membership.familyId === program.familyId);
     case "DCG":
-      return user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId);
+      return user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId && membership.status === "ACTIVE");
     default:
       return false;
   }

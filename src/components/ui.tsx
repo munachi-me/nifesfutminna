@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AvatarInitials } from "@/components/media/AvatarInitials";
 import Image from "next/image";
 
 export function Card({
@@ -300,19 +301,12 @@ export function Avatar({
   }
 
   return (
-    <span
-      className={`grid shrink-0 place-items-center rounded-full bg-[var(--app-brand-soft)] text-[11px] font-bold text-[var(--app-brand-text)] ring-1 ${className}`}
+    <AvatarInitials
+      name={name || "?"}
+      className={`shrink-0 rounded-full ring-1 ${className}`}
+      label={alt || `${name ?? "Member"} profile placeholder`}
       style={{ width: size, height: size }}
-    >
-      {name
-        ? name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase() ?? "")
-            .join("")
-        : "?"}
-    </span>
+    />
   );
 }
 

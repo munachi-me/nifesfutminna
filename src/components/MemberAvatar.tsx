@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AvatarInitials } from "@/components/media/AvatarInitials";
 
 const SIZE_CLASSES = {
   xs: "h-8 w-8 rounded-md text-[10px]",
@@ -7,15 +8,6 @@ const SIZE_CLASSES = {
   lg: "h-24 w-24 rounded-2xl text-xl",
   xl: "h-32 w-32 rounded-3xl text-2xl",
 } as const;
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 export function MemberAvatar({
   name,
@@ -30,9 +22,5 @@ export function MemberAvatar({
   if (src) {
     return <Image src={src} alt={`${name} portrait`} width={128} height={128} unoptimized className={className} />;
   }
-  return (
-    <div className={`${SIZE_CLASSES[size]} grid shrink-0 place-items-center bg-[var(--app-brand-soft)] font-display font-extrabold text-[var(--app-brand-text)]`}>
-      {initials(name)}
-    </div>
-  );
+  return <AvatarInitials name={name} className={`${SIZE_CLASSES[size]} shrink-0`} />;
 }

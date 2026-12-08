@@ -1,0 +1,458 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { prisma } from "@/lib/db/client";
+import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { PendingButton } from "@/components/PendingButton";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { can } from "@/lib/rbac/authorize";
+import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
+import {
+  addDcgMemberAction,
+  assignDcgFacilitatorAction,
+  cancelDcgMeetingAction,
+  createDcgAnnouncementAction,
+  createDcgMeetingAction,
+  decideDcgMembershipAction,
+  deleteDcgResourceAction,
+  openSessionAction,
+  removeDcgFacilitatorAction,
+  removeDcgMemberAction,
+  updateDcgMeetingAction,
+  updateDcgResourceAction,
+  uploadDcgResourceAction,
+} from "@/app/admin/actions";
+
+function errorMessage(error: string): string {
+  switch (error) {
+    case "FORBIDDEN":
+      return "You do not have permission for that DCG action.";
+    case "GENDER_RESTRICTED":
+      return "That member does not match this cell's gender composition.";
+    case "CAMPUS_MISMATCH":
+      return "That member belongs to another campus.";
+    case "ALREADY_MEMBER":
+      return "That member is already active in this cell.";
+    case "NOT_FOUND":
+      return "That record could not be found.";
+    case "INVALID_WINDOW":
+      return "The meeting window is invalid.";
+    case "NO_FILE":
+      return "Choose a file to upload.";
+    case "TITLE_REQUIRED":
+      return "Enter a title.";
+    default:
+      return `That DCG change could not be saved (${error}).`;
+  }
+}
+
+export default async function AdminDcgGroupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<{
+    error?: string;
+    created?: string;
+    updated?: string;
+    assigned?: string;
+    uploaded?: string;
+    deleted?: string;
+  }>;
+}) {
+  const actor = await getWorkspaceActor();
+  if (!actor) return null;
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
+  const { groupId } = await params;
+  const query = await searchParams;
+
+  const group = await prisma.dcgGroup.findUnique({
+    where: { id: groupId },
+    include: {
+      campus: true,
+      facilitatorAssignments: {
+        where: { endedAt: null },
+        include: { user: { select: { id: true, name: true, email: true } } },
+      },
+      memberships: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              gender: true,
+              department: true,
+              academicLevel: true,
+              photoFileId: true,
+              campus: { select: { key: true } },
+            },
+          },
+        },
+        orderBy: [{ status: "asc" }, { joinedAt: "asc" }],
+      },
+      programs: {
+        where: { scope: "DCG" },
+        include: {
+          attendanceSessions: {
+            select: { id: true, status: true, windowStart: true, windowEnd: true, _count: { select: { records: true } } },
+            orderBy: { windowStart: "desc" },
+          },
+        },
+        orderBy: { startsAt: "desc" },
+      },
+      announcements: {
+        where: { dcgGroupId: groupId },
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+        take: 20,
+      },
+      files: {
+        where: { category: "DCG_RESOURCE", scopeDcgGroupId: groupId },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      },
+    },
+  });
+  if (!group) notFound();
+
+  const allowed =
+    can(actor, "dcg:manage", { campusId: group.campusId }) ||
+    can(actor, "dcg:cell.manage", { campusId: group.campusId, dcgGroupId: group.id }) ||
+    can(actor, "system:manage");
+  if (!allowed) return <Notice tone="error">You do not have DCG management access.</Notice>;
+  if (group.campus.key !== "GK") {
+    return <Notice tone="error">DCG currently operates at GK campus only.</Notice>;
+  }
+
+  const canManageFacilitator =
+    can(actor, "dcg:facilitator.manage", { campusId: group.campusId, dcgGroupId: group.id }) ||
+    can(actor, "system:manage");
+  const activeMemberships = group.memberships.filter((membership) => membership.status === "ACTIVE");
+  const pendingMemberships = group.memberships.filter((membership) => membership.status === "PENDING");
+  const facilitator = group.facilitatorAssignments[0]?.user ?? null;
+  const existingMemberIds = new Set(group.memberships.map((membership) => membership.userId));
+  const users = await prisma.user.findMany({
+    where: { campusId: group.campusId, status: "ACTIVE" },
+    select: { id: true, name: true, gender: true },
+    orderBy: { name: "asc" },
+    take: 500,
+  });
+  const facilitatorCandidates = users.filter((user) => user.id !== facilitator?.id);
+  const addCandidates = users.filter((user) => {
+    if (existingMemberIds.has(user.id)) return false;
+    if (group.genderComposition === "MALE_ONLY") return user.gender === "MALE";
+    if (group.genderComposition === "FEMALE_ONLY") return user.gender === "FEMALE";
+    return true;
+  });
+
+  const now = new Date();
+  const defaultMeetingStart = new Date(now.getTime() + 60 * 60 * 1000);
+  const defaultMeetingEnd = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="DCG cell"
+        title={group.name}
+        description={[group.location, group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus", group.genderComposition.toLowerCase().replaceAll("_", " ")].filter(Boolean).join(" · ")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`${base}/dcg`} className="btn-secondary text-xs">All DCG cells</Link>
+            <Link href={`/dcg/${group.id}`} className="btn-secondary text-xs">Open member view</Link>
+            <StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} />
+          </div>
+        }
+      />
+
+      {query.error ? <Notice tone="error">{errorMessage(query.error)}</Notice> : null}
+      {query.created ? <Notice tone="success">Saved.</Notice> : null}
+      {query.updated ? <Notice tone="success">Change saved.</Notice> : null}
+      {query.assigned ? <Notice tone="success">Member assigned.</Notice> : null}
+      {query.uploaded ? <Notice tone="success">Resource uploaded.</Notice> : null}
+      {query.deleted ? <Notice tone="success">Resource removed.</Notice> : null}
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Active members" value={activeMemberships.length} hint="Approved memberships" />
+        <Stat label="Pending" value={pendingMemberships.length} hint="Awaiting decision" />
+        <Stat label="Meetings" value={group.programs.length} hint="DCG programs" />
+        <Stat label="Resources" value={group.files.length} hint="Private files" />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card title="Facilitator" description="The facilitator manages this cell's membership, meetings, attendance, announcements and resources.">
+          {facilitator ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <MemberAvatar name={facilitator.name} src={null} size="sm" />
+                <div>
+                  <p className="text-sm font-semibold text-[var(--app-text)]">{facilitator.name}</p>
+                  <p className="text-xs text-[var(--app-text-muted)]">{facilitator.email}</p>
+                </div>
+              </div>
+              {canManageFacilitator ? <form action={removeDcgFacilitatorAction}>
+                <input type="hidden" name="groupId" value={group.id} />
+                <PendingButton label="End facilitator role" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+              </form> : null}
+            </div>
+          ) : <EmptyState message="No facilitator assigned yet." />}
+          {canManageFacilitator ? <form action={assignDcgFacilitatorAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
+            <input type="hidden" name="groupId" value={group.id} />
+            <label className="field-label min-w-56 flex-1">
+              Assign facilitator
+              <select name="userId" required className="field text-xs">
+                <option value="">Select a member</option>
+                {facilitatorCandidates.map((user) => (
+                  <option key={user.id} value={user.id}>{user.name}</option>
+                ))}
+              </select>
+            </label>
+            <PendingButton label="Assign" pendingLabel="Saving…" className="text-xs" />
+          </form> : null}
+        </Card>
+
+        <Card title="Add a member" description="Adding a member here records an approved DCG membership. Members can also request to join from the member portal.">
+          <form action={addDcgMemberAction} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="groupId" value={group.id} />
+            <label className="field-label min-w-56 flex-1">
+              Member
+              <select name="userId" required className="field text-xs">
+                <option value="">Select a member</option>
+                {addCandidates.map((user) => (
+                  <option key={user.id} value={user.id}>{user.name}</option>
+                ))}
+              </select>
+            </label>
+            <PendingButton label="Add member" pendingLabel="Saving…" className="text-xs" />
+          </form>
+          <p className="mt-2 text-[11px] text-[var(--app-text-muted)]">
+            Only active {group.campus.key} members matching this cell&apos;s composition are listed.
+          </p>
+        </Card>
+      </div>
+
+      <Card title={`Membership decisions (${pendingMemberships.length})`} description="Pending requests do not grant DCG access until approved.">
+        {pendingMemberships.length === 0 ? <EmptyState message="No pending membership requests." /> : (
+          <div className="overflow-x-auto">
+            <table className="app-table min-w-[760px]">
+              <thead><tr><th>Member</th><th>Requested</th><th>Actions</th></tr></thead>
+              <tbody>
+                {pendingMemberships.map((membership) => (
+                  <tr key={membership.id}>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <MemberAvatar name={membership.user.name} src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} size="xs" />
+                        <div>
+                          <p className="text-xs font-semibold text-[var(--app-text)]">{membership.user.name}</p>
+                          <p className="text-[10px] text-[var(--app-text-muted)]">
+                            {[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="text-xs text-[var(--app-text-muted)]">{formatDateTimeWAT(membership.joinedAt)}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-2">
+                        <form action={decideDcgMembershipAction}>
+                          <input type="hidden" name="groupId" value={group.id} />
+                          <input type="hidden" name="membershipId" value={membership.id} />
+                          <input type="hidden" name="status" value="ACTIVE" />
+                          <PendingButton label="Approve" pendingLabel="Saving…" className="btn-primary text-xs" />
+                        </form>
+                        <form action={decideDcgMembershipAction}>
+                          <input type="hidden" name="groupId" value={group.id} />
+                          <input type="hidden" name="membershipId" value={membership.id} />
+                          <input type="hidden" name="status" value="REJECTED" />
+                          <PendingButton label="Reject" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title={`Active members (${activeMemberships.length})`}>
+        {activeMemberships.length === 0 ? <EmptyState message="No active members yet." /> : (
+          <div className="overflow-x-auto">
+            <table className="app-table min-w-[760px]">
+              <thead><tr><th>Member</th><th>Department</th><th>Level</th><th>Actions</th></tr></thead>
+              <tbody>
+                {activeMemberships.map((membership) => (
+                  <tr key={membership.id}>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <MemberAvatar name={membership.user.name} src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} size="xs" />
+                        <div>
+                          <Link href={`${base}/members/${membership.user.id}`} className="text-xs font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
+                            {membership.user.name}
+                          </Link>
+                          <p className="text-[10px] text-[var(--app-text-muted)]">{membership.user.gender ?? "Gender not set"}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="text-xs text-[var(--app-text-muted)]">{membership.user.department ?? "—"}</td>
+                    <td className="text-xs text-[var(--app-text-muted)]">{membership.user.academicLevel ? `${membership.user.academicLevel}L` : "—"}</td>
+                    <td>
+                      <form action={removeDcgMemberAction}>
+                        <input type="hidden" name="groupId" value={group.id} />
+                        <input type="hidden" name="membershipId" value={membership.id} />
+                        <PendingButton label="Remove" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title={`Meetings (${group.programs.length})`} description="Each meeting is a DCG program. Attendance sessions use the same static event QR and manual marking.">
+        <form action={createDcgMeetingAction} className="grid gap-3 border-b border-[var(--app-border)] pb-4 sm:grid-cols-2 xl:grid-cols-4">
+          <input type="hidden" name="groupId" value={group.id} />
+          <label className="field-label">Title<input name="title" required className="field" /></label>
+          <label className="field-label">Starts<input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(defaultMeetingStart)} className="field" /></label>
+          <label className="field-label">Ends<input name="endsAt" type="datetime-local" defaultValue={formatDateTimeInput(defaultMeetingEnd)} className="field" /></label>
+          <label className="field-label">Venue<input name="venue" defaultValue={group.location ?? ""} className="field" /></label>
+          <label className="field-label sm:col-span-2 xl:col-span-3">Description<textarea name="description" rows={2} className="field" /></label>
+          <div className="flex items-end"><PendingButton label="Create meeting" pendingLabel="Saving…" className="btn-primary text-xs" /></div>
+        </form>
+        {group.programs.length === 0 ? <EmptyState message="No meetings yet." /> : (
+          <div className="mt-4 space-y-3">
+            {group.programs.map((program) => (
+              <div key={program.id} className="rounded-lg border border-[var(--app-border)] p-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--app-text)]">{program.title}</p>
+                    <p className="text-[11px] text-[var(--app-text-muted)]">
+                      {formatDateTimeWAT(program.startsAt)} → {formatDateTimeWAT(program.endsAt ?? program.startsAt)} · {program.venue ?? "Venue not set"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <details>
+                      <summary className="btn-secondary cursor-pointer list-none text-xs">Edit</summary>
+                      <form action={updateDcgMeetingAction} className="mt-2 space-y-2 rounded-lg border border-[var(--app-border)] p-2">
+                        <input type="hidden" name="groupId" value={group.id} />
+                        <input type="hidden" name="programId" value={program.id} />
+                        <input name="title" required defaultValue={program.title} className="field text-xs" />
+                        <input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(program.startsAt)} className="field text-xs" />
+                        <input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? formatDateTimeInput(program.endsAt) : ""} className="field text-xs" />
+                        <input name="venue" defaultValue={program.venue ?? ""} className="field text-xs" />
+                        <textarea name="description" defaultValue={program.description ?? ""} rows={2} className="field text-xs" />
+                        <PendingButton label="Save meeting" pendingLabel="Saving…" className="text-xs" />
+                      </form>
+                    </details>
+                    <form action={cancelDcgMeetingAction}>
+                      <input type="hidden" name="groupId" value={group.id} />
+                      <input type="hidden" name="programId" value={program.id} />
+                      <PendingButton label="Cancel" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+                    </form>
+                  </div>
+                </div>
+                <div className="mt-3 border-t border-[var(--app-border)] pt-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Attendance</p>
+                  {program.attendanceSessions.length === 0 ? (
+                    <form action={openSessionAction} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="programId" value={program.id} />
+                      <label className="field-label">Opens<input name="windowStart" type="datetime-local" required defaultValue={formatDateTimeInput(program.startsAt)} className="field text-xs" /></label>
+                      <label className="field-label">Closes<input name="windowEnd" type="datetime-local" required defaultValue={formatDateTimeInput(program.endsAt ?? program.startsAt)} className="field text-xs" /></label>
+                      <PendingButton label="Open session" pendingLabel="Opening…" className="text-xs" />
+                    </form>
+                  ) : (
+                    <ul className="mt-2 space-y-2">
+                      {program.attendanceSessions.map((session) => (
+                        <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--app-surface-muted)] px-3 py-2 text-xs">
+                          <span>
+                            {formatDateTimeWAT(session.windowStart)} · {session._count.records} records · <StatusBadge status={session.status} />
+                          </span>
+                          <Link href={`${base}/attendance/${session.id}`} className="btn-secondary text-xs">Open attendance</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card title="Announcements" description="Cell announcements are visible to active cell members. Campus DCG announcements are managed from the DCG content page.">
+          <form action={createDcgAnnouncementAction} className="space-y-2">
+            <input type="hidden" name="groupId" value={group.id} />
+            <input name="title" required placeholder="Announcement title" className="field text-xs" />
+            <textarea name="body" required rows={3} placeholder="Write the announcement" className="field text-xs" />
+            <input name="expiresAt" type="datetime-local" className="field text-xs" aria-label="Expiry date and time" />
+            <input name="attachments" type="file" multiple accept="image/*,application/pdf" className="field text-xs" aria-label="Attachments" />
+            <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
+            <PendingButton label="Publish announcement" pendingLabel="Publishing…" className="text-xs" />
+          </form>
+          <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">
+            {group.announcements.length === 0 ? <EmptyState message="No announcements yet." /> : group.announcements.map((announcement) => (
+              <div key={announcement.id} className="rounded-md border border-[var(--app-border)] p-2">
+                <p className="text-xs font-semibold text-[var(--app-text)]">{announcement.title}</p>
+                <p className="mt-1 line-clamp-2 text-[11px] text-[var(--app-text-muted)]">{announcement.body}</p>
+                <p className="mt-1 text-[10px] text-[var(--app-text-subtle)]">{announcement.isPinned ? "Pinned · " : ""}{formatDateTimeWAT(announcement.createdAt)}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Resources" description="Resources are private. Only cell members and authorized administrators can access them.">
+          <form action={uploadDcgResourceAction} className="space-y-2">
+            <input type="hidden" name="groupId" value={group.id} />
+            <input name="title" placeholder="Resource title" className="field text-xs" />
+            <textarea name="description" rows={2} placeholder="Description (optional)" className="field text-xs" />
+            <select name="category" className="field text-xs" defaultValue="GUIDE">
+              <option value="GUIDE">Guide</option>
+              <option value="CURRICULUM">Curriculum</option>
+              <option value="MANUAL">Manual</option>
+              <option value="TEMPLATE">Template</option>
+              <option value="OTHER">Other</option>
+            </select>
+            <input name="file" type="file" required accept="image/*,application/pdf" className="field text-xs" />
+            <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
+          </form>
+          <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">
+            {group.files.length === 0 ? <EmptyState message="No resources yet." /> : group.files.map((file) => (
+              <div key={file.id} className="rounded-md border border-[var(--app-border)] p-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[var(--app-text)]">{file.description ?? file.originalName}</p>
+                    <p className="text-[10px] text-[var(--app-text-muted)]">{file.dcgCategory ?? file.category} · {Math.ceil(file.sizeBytes / 1024)} KB</p>
+                  </div>
+                  <Link href={`/api/files/${file.id}`} className="btn-secondary text-xs">Open</Link>
+                </div>
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[11px] text-[var(--app-link)]">Edit details</summary>
+                  <form action={updateDcgResourceAction} className="mt-2 space-y-2">
+                    <input type="hidden" name="groupId" value={group.id} />
+                    <input type="hidden" name="fileId" value={file.id} />
+                    <input name="title" defaultValue={file.description ?? ""} className="field text-xs" />
+                    <textarea name="description" defaultValue={file.description ?? ""} rows={2} className="field text-xs" />
+                    <select name="category" defaultValue={file.category} className="field text-xs">
+                      <option value="GUIDE">Guide</option>
+                      <option value="CURRICULUM">Curriculum</option>
+                      <option value="MANUAL">Manual</option>
+                      <option value="TEMPLATE">Template</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                    <PendingButton label="Save details" pendingLabel="Saving…" className="text-xs" />
+                  </form>
+                </details>
+                <form action={deleteDcgResourceAction} className="mt-2">
+                  <input type="hidden" name="groupId" value={group.id} />
+                  <input type="hidden" name="fileId" value={file.id} />
+                  <PendingButton label="Remove resource" pendingLabel="Removing…" variant="secondary" className="text-xs" />
+                </form>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

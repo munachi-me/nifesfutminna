@@ -66,6 +66,7 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
       scopeCampusId: scope.campusId ?? params.actor.campusId ?? null,
       scopeUnitId: scope.unitId ?? null,
       scopeFamilyId: scope.familyId ?? null,
+      scopeDcgGroupId: scope.dcgGroupId ?? null,
       programId: params.programId,
       announcementId: params.announcementId,
       visibility: params.visibility ?? "PRIVATE",
@@ -92,7 +93,7 @@ async function memberViewer(userId: string): Promise<ViewerContext | null> {
     include: {
       unitMemberships: { where: { status: "ACTIVE" } },
       familyMemberships: { where: { status: "ACTIVE" } },
-      dcgMemberships: true,
+      dcgMemberships: { where: { status: "ACTIVE" } },
     },
   });
   if (!user) return null;
@@ -111,6 +112,17 @@ async function memberViewer(userId: string): Promise<ViewerContext | null> {
  * without an administrative permission. Draft and archived content stays
  * restricted to administrators.
  */
+async function canMemberReadDcgResource(
+  actor: Actor,
+  file: { category: string; scopeCampusId: string | null; scopeDcgGroupId: string | null },
+): Promise<boolean> {
+  if (file.category !== "DCG_RESOURCE") return false;
+  const viewer = await memberViewer(actor.id);
+  if (!viewer || viewer.status !== "ACTIVE") return false;
+  if (file.scopeDcgGroupId) return (viewer.dcgGroupIds ?? []).includes(file.scopeDcgGroupId);
+  return Boolean(viewer.campusId && viewer.campusId === file.scopeCampusId && (viewer.dcgGroupIds ?? []).length > 0);
+}
+
 async function canMemberReadContentFile(
   actor: Actor,
   file: { announcementId: string | null; programId: string | null },
@@ -198,10 +210,15 @@ export async function retrieveFile(fileId: string, actor: Actor | null): Promise
     scopeCampusId: file.scopeCampusId,
     scopeUnitId: file.scopeUnitId,
     scopeFamilyId: file.scopeFamilyId,
+    scopeDcgGroupId: file.scopeDcgGroupId,
   });
   if (!decision.granted && actor && (file.announcementId || file.programId)) {
     const audienceGranted = await canMemberReadContentFile(actor, file);
     if (audienceGranted) decision = { granted: true };
+  }
+  if (!decision.granted && actor && file.category === "DCG_RESOURCE") {
+    const dcgGranted = await canMemberReadDcgResource(actor, file);
+    if (dcgGranted) decision = { granted: true };
   }
 
   return streamFile(file, actor, decision);
@@ -259,6 +276,7 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: bo
     campusId: file.scopeCampusId,
     unitId: file.scopeUnitId,
     familyId: file.scopeFamilyId,
+    dcgGroupId: file.scopeDcgGroupId,
   });
   if (!isOwner && !scoped) return { ok: false, reason: "FORBIDDEN" };
   if (!isStorageConfigured()) return { ok: false, reason: "STORAGE_NOT_CONFIGURED" };

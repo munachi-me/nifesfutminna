@@ -2,15 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
+import { AvatarInitials } from "./AvatarInitials";
 
 export function ProfileImage({
   name,
@@ -27,11 +19,7 @@ export function ProfileImage({
 }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
-    return (
-      <div className={`grid place-items-center bg-[var(--app-brand-soft)] font-display font-extrabold text-[var(--app-brand-text)] ${className}`} role="img" aria-label={`${name} profile placeholder`}>
-        <span aria-hidden>{initials(name)}</span>
-      </div>
-    );
+    return <AvatarInitials name={name} className={`h-full w-full ${className}`} />;
   }
   return (
     <Image

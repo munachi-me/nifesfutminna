@@ -31,6 +31,10 @@ export const PERMISSIONS = [
   "families:reassign",
   // DCG (GK only)
   "dcg:manage",
+  "dcg:cell.manage",
+  "dcg:facilitator.manage",
+  "dcg:content.manage",
+  "dcg:membership.decide",
   // Programs and announcements
   "programs:manage",
   "programs:approve",
@@ -67,6 +71,7 @@ export const ROLE_KEYS = [
   "CAMPUS_BROTHERS_CORD",
   "UNIT_HEAD",
   "FAMILY_HEAD",
+  "DCG_FACILITATOR",
   "UNIT_ANNOUNCEMENTS_EXECUTIVE",
   "FAMILY_ANNOUNCEMENTS_EXECUTIVE",
   "MEMBER",
@@ -90,6 +95,10 @@ const GENERAL_CAMPUS_ADMIN: readonly PermissionKey[] = [
   "families:head.assign",
   "families:reassign",
   "dcg:manage",
+  "dcg:cell.manage",
+  "dcg:facilitator.manage",
+  "dcg:content.manage",
+  "dcg:membership.decide",
   "programs:manage",
   "programs:approve",
   "announcements:manage",
@@ -131,6 +140,23 @@ const FAMILY_HEAD_PERMISSIONS: readonly PermissionKey[] = [
 ];
 
 /**
+ * A facilitator is an operational DCG assignment, never an Exco designation.
+ * Permissions are intentionally cell-scoped through a DCG RoleAssignment.
+ */
+const DCG_FACILITATOR_PERMISSIONS: readonly PermissionKey[] = [
+  "dcg:cell.manage",
+  "dcg:membership.decide",
+  "programs:manage",
+  "announcements:manage",
+  "attendance:manage",
+  "attendance:mark",
+  "attendance:correct",
+  "members:read",
+  "files:manage",
+  "files:read.private",
+];
+
+/**
  * Default templates. The seed writes these into RolePermission rows; they are
  * configurable by the Super Administrator afterwards.
  */
@@ -147,6 +173,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]>
   CAMPUS_BROTHERS_CORD: ["members:read.brothers", "members:manage.brothers"],
   UNIT_HEAD: UNIT_HEAD_PERMISSIONS,
   FAMILY_HEAD: FAMILY_HEAD_PERMISSIONS,
+  DCG_FACILITATOR: DCG_FACILITATOR_PERMISSIONS,
   // Appointment by the Unit/Family Head. Announcements only; no member,
   // program, attendance, finance or organizational administration.
   UNIT_ANNOUNCEMENTS_EXECUTIVE: ["announcements:manage"],
@@ -166,6 +193,7 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   CAMPUS_BROTHERS_CORD: "Brothers Cord",
   UNIT_HEAD: "Unit Head",
   FAMILY_HEAD: "Forum Head",
+  DCG_FACILITATOR: "DCG Facilitator",
   UNIT_ANNOUNCEMENTS_EXECUTIVE: "Unit Announcement Executive",
   FAMILY_ANNOUNCEMENTS_EXECUTIVE: "Family Announcement Executive",
   MEMBER: "Member",

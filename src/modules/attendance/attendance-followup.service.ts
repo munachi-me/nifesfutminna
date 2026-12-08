@@ -44,7 +44,7 @@ export async function getSessionFollowUp(actor: Actor, sessionId: string) {
           ? { unitMemberships: { some: { unitId: program.unitId ?? "none", status: "ACTIVE" } } }
           : program.scope === "FAMILY"
             ? { familyMemberships: { some: { familyId: program.familyId ?? "none", status: "ACTIVE" } } }
-            : { dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none" } } }),
+            : { dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none", status: "ACTIVE" } } }),
     },
     select: {
       id: true,

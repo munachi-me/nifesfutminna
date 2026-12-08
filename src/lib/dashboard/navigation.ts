@@ -26,7 +26,7 @@ const FAMILY_PERMISSIONS: readonly PermissionKey[] = ["families:manage", "famili
 const ATTENDANCE_PERMISSIONS: readonly PermissionKey[] = ["attendance:manage", "attendance:mark", "attendance:correct"];
 const SERVICE_PERMISSIONS: readonly PermissionKey[] = ["services:manage", "services:review"];
 
-export function memberNavigation(): DashboardNavGroup[] {
+export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): DashboardNavGroup[] {
   return [
     {
       label: "Your space",
@@ -45,6 +45,9 @@ export function memberNavigation(): DashboardNavGroup[] {
         { label: "My unit", href: "/units", icon: "units" },
         { label: "My forum", href: "/families", icon: "families" },
         { label: "DCG", href: "/dcg", icon: "dcg" },
+        ...(options.dcgFacilitator
+          ? [{ label: "Facilitator workspace", href: "/dcg/manage", icon: "dcg" as const }]
+          : []),
       ],
     },
     {
@@ -146,6 +149,8 @@ export async function buildAdminNavigation(actor: Actor) {
     ...FAMILY_PERMISSIONS,
     "leadership:manage",
     "dcg:manage",
+    "dcg:cell.manage",
+    "dcg:content.manage",
     "programs:manage",
     "announcements:manage",
     ...ATTENDANCE_PERMISSIONS,
@@ -224,8 +229,11 @@ export async function buildAdminNavigation(actor: Actor) {
     ...(hasPermissionAssignment(actor, ["members:manage", "families:reassign"])
       ? [{ label: "Forum promotion", href: "/admin/forums", icon: "families" as const }]
       : []),
-    ...(hasPermissionAssignment(actor, ["dcg:manage"])
+    ...(hasPermissionAssignment(actor, ["dcg:manage", "dcg:cell.manage"])
       ? [{ label: "DCG", href: "/admin/dcg", icon: "dcg" as const }]
+      : []),
+    ...(hasPermissionAssignment(actor, ["dcg:content.manage"])
+      ? [{ label: "DCG content", href: "/admin/dcg/content", icon: "announcements" as const }]
       : []),
   ];
 

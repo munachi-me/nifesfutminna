@@ -14,6 +14,7 @@ export interface FileRecordLike {
   scopeCampusId?: string | null;
   scopeUnitId?: string | null;
   scopeFamilyId?: string | null;
+  scopeDcgGroupId?: string | null;
 }
 
 export type FileAccessDecision =
@@ -34,7 +35,7 @@ export function canAccessFile(
     campusId: file.scopeCampusId ?? extraScope.campusId,
     unitId: file.scopeUnitId ?? extraScope.unitId,
     familyId: file.scopeFamilyId ?? extraScope.familyId,
-    dcgGroupId: extraScope.dcgGroupId,
+    dcgGroupId: file.scopeDcgGroupId ?? extraScope.dcgGroupId,
   });
   return granted ? { granted: true } : { granted: false, reason: "NO_PERMISSION" };
 }
