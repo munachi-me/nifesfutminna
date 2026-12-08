@@ -89,7 +89,7 @@ export default async function AdminAttendance({
         title="Attendance"
         description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited."
         actions={
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/follow-up`}>Follow-up</Link>
             <ExportLinks type="attendance" params={{ program }} />
           </div>

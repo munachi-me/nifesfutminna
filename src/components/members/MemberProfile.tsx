@@ -84,8 +84,8 @@ export function MemberProfileHero({
         </div>
 
         <div className="min-w-0">
-          <h1 id="member-profile-name" className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-3xl">{member.name}</h1>
-          <p className="mt-1 text-sm text-[var(--app-text-muted)]">{meta.join(" · ") || "Profile details not set"}</p>
+          <h1 id="member-profile-name" className="break-words font-display text-2xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-3xl">{member.name}</h1>
+          <p className="mt-1 break-words text-sm text-[var(--app-text-muted)]">{meta.join(" · ") || "Profile details not set"}</p>
         </div>
 
         {member.tags.length > 0 || member.positions.length > 0 ? (
@@ -161,7 +161,7 @@ export function MemberProfileDetails({
         {details.map((item) => (
           <div key={item.label}>
             <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{item.label}</dt>
-            <dd className="mt-1 text-sm text-[var(--app-text-secondary)]">{item.value || "—"}</dd>
+            <dd className="mt-1 break-words text-sm text-[var(--app-text-secondary)]">{item.value || "—"}</dd>
           </div>
         ))}
         <div className="sm:col-span-2 lg:col-span-3">
