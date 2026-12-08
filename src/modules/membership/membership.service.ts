@@ -4,7 +4,7 @@ import { notify } from "@/modules/notifications/services/notification.service";
 import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
 import { canTransitionApplication, familyMatchesForum } from "./membership.rules";
-import { syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
+import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
 async function unitWithCampus(unitId: string) {
@@ -329,14 +329,30 @@ export async function assignFamilyHead(params: {
   if (user.academicLevel !== family.academicLevel) return { ok: false as const, reason: "FORUM_MISMATCH" };
 
   const current = await prisma.familyHeadTerm.findMany({ where: { familyId: params.familyId, endedAt: null } });
-  if (current.some((term) => term.userId !== params.userId)) {
-    return { ok: false as const, reason: "POSITION_OCCUPIED" };
-  }
   const alreadyHead = current.some((term) => term.userId === params.userId);
+  const replaced = current.filter((term) => term.userId !== params.userId);
   const familyHeadRole = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
 
   try {
     await prisma.$transaction(async (tx) => {
+      for (const term of replaced) {
+        await tx.familyHeadTerm.update({ where: { id: term.id }, data: { endedAt: new Date() } });
+        await tx.familyMembership.updateMany({
+          where: { familyId: params.familyId, userId: term.userId, role: "HEAD" },
+          data: { role: "MEMBER" },
+        });
+        if (familyHeadRole) {
+          await tx.roleAssignment.updateMany({
+            where: {
+              userId: term.userId,
+              roleId: familyHeadRole.id,
+              familyId: params.familyId,
+              effectiveUntil: null,
+            },
+            data: { effectiveUntil: new Date() },
+          });
+        }
+      }
       if (!alreadyHead) {
         await tx.familyHeadTerm.create({
           data: {
@@ -374,6 +390,11 @@ export async function assignFamilyHead(params: {
     throw error;
   }
 
+  for (const term of replaced) {
+    await endTag({ userId: term.userId, key: "FAMILY_HEAD", scope: { campusId: family.campusId, familyId: params.familyId } });
+    await endTag({ userId: term.userId, key: "FYB_CORD", scope: { campusId: family.campusId, familyId: params.familyId } });
+  }
+
   // The FYB Cord is applied to the same person when this family is 500L.
   await syncFamilyHeadTags({
     userId: params.userId,
@@ -403,6 +424,61 @@ export async function assignFamilyHead(params: {
   return { ok: true as const, fybCord: family.academicLevel === "500" };
 }
 
+export async function removeFamilyHead(params: {
+  actor: Actor;
+  familyId: string;
+  reason: string;
+}) {
+  const family = await familyWithIdentity(params.familyId);
+  if (!family) return { ok: false as const, reason: "FAMILY_NOT_FOUND" };
+  if (!canForFamily(params.actor, "families:head.assign", family)) return { ok: false as const, reason: "FORBIDDEN" };
+  if (!canManageAdministrativeAssignments(params.actor, family.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
+  }
+  const current = await prisma.familyHeadTerm.findMany({ where: { familyId: params.familyId, endedAt: null } });
+  if (current.length === 0) return { ok: false as const, reason: "NOT_FOUND" };
+  const role = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
+
+  await prisma.$transaction(async (tx) => {
+    await tx.familyHeadTerm.updateMany({
+      where: { familyId: params.familyId, endedAt: null },
+      data: { endedAt: new Date() },
+    });
+    await tx.familyMembership.updateMany({
+      where: { familyId: params.familyId, role: "HEAD" },
+      data: { role: "MEMBER" },
+    });
+    if (role) {
+      await tx.roleAssignment.updateMany({
+        where: { roleId: role.id, familyId: params.familyId, effectiveUntil: null },
+        data: { effectiveUntil: new Date() },
+      });
+    }
+  });
+  for (const term of current) {
+    await endTag({ userId: term.userId, key: "FAMILY_HEAD", scope: { campusId: family.campusId, familyId: params.familyId } });
+    await endTag({ userId: term.userId, key: "FYB_CORD", scope: { campusId: family.campusId, familyId: params.familyId } });
+  }
+  await recordAudit({
+    ...actorAuditFields(params.actor),
+    action: "family.head.remove",
+    entityType: "CampusFamily",
+    entityId: params.familyId,
+    before: { holders: current.map((term) => term.userId) },
+    reason: params.reason,
+  });
+  for (const term of current) {
+    await notify({
+      userId: term.userId,
+      title: "Forum Head appointment ended",
+      body: `Your appointment as Forum Head of ${family.identity.name} has ended.`,
+      category: "MEMBERSHIP",
+      email: true,
+    }).catch(() => undefined);
+  }
+  return { ok: true as const };
+}
+
 export async function assignUnitHead(params: {
   actor: Actor;
   unitId: string;
@@ -426,12 +502,19 @@ export async function assignUnitHead(params: {
   const current = await prisma.unitMembership.findMany({
     where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE" },
   });
-  if (current.some((membership) => membership.userId !== params.userId)) {
-    return { ok: false as const, reason: "POSITION_OCCUPIED" };
-  }
+  const replaced = current.filter((membership) => membership.userId !== params.userId);
 
   try {
     await prisma.$transaction(async (tx) => {
+      for (const membership of replaced) {
+        await tx.unitMembership.update({ where: { id: membership.id }, data: { role: "MEMBER" } });
+        if (unitHeadRole) {
+          await tx.roleAssignment.updateMany({
+            where: { userId: membership.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
+            data: { effectiveUntil: new Date() },
+          });
+        }
+      }
       await tx.unitMembership.upsert({
         where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
         update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
@@ -460,6 +543,10 @@ export async function assignUnitHead(params: {
     throw error;
   }
 
+  for (const membership of replaced) {
+    await removeUnitHeadTag({ userId: membership.userId, unitId: params.unitId, campusId: unit.campusId });
+  }
+
   await syncUnitHeadTag({
     userId: params.userId,
     unitId: params.unitId,
@@ -484,6 +571,60 @@ export async function assignUnitHead(params: {
     category: "MEMBERSHIP",
     email: true,
   });
+  return { ok: true as const };
+}
+
+export async function removeUnitHead(params: {
+  actor: Actor;
+  unitId: string;
+  reason: string;
+}) {
+  const unit = await unitWithCampus(params.unitId);
+  if (!unit) return { ok: false as const, reason: "UNIT_NOT_FOUND" };
+  const allowed =
+    canForUnit(params.actor, "units:manage", unit) || can(params.actor, "leadership:manage", { campusId: unit.campusId });
+  if (!allowed) return { ok: false as const, reason: "FORBIDDEN" };
+  if (!canManageAdministrativeAssignments(params.actor, unit.campusId)) {
+    return { ok: false as const, reason: "ASSIGNMENT_FORBIDDEN" };
+  }
+  const current = await prisma.unitMembership.findMany({
+    where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE" },
+  });
+  if (current.length === 0) return { ok: false as const, reason: "NOT_FOUND" };
+  const role = await prisma.role.findUnique({ where: { key: "UNIT_HEAD" } });
+
+  await prisma.$transaction(async (tx) => {
+    await tx.unitMembership.updateMany({
+      where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE" },
+      data: { role: "MEMBER" },
+    });
+    if (role) {
+      await tx.roleAssignment.updateMany({
+        where: { roleId: role.id, unitId: params.unitId, effectiveUntil: null },
+        data: { effectiveUntil: new Date() },
+      });
+    }
+  });
+  for (const membership of current) {
+    await removeUnitHeadTag({ userId: membership.userId, unitId: params.unitId, campusId: unit.campusId });
+  }
+  await recordAudit({
+    ...actorAuditFields(params.actor),
+    action: "unit.head.remove",
+    entityType: "Unit",
+    entityId: params.unitId,
+    before: { holders: current.map((membership) => membership.userId) },
+    reason: params.reason,
+  });
+  for (const membership of current) {
+    await notify({
+      userId: membership.userId,
+      title: "Unit Head appointment ended",
+      body: `Your appointment as ${unit.headDesignation} of ${unit.name} has ended.`,
+      category: "MEMBERSHIP",
+      email: true,
+    }).catch(() => undefined);
+  }
   return { ok: true as const };
 }
 

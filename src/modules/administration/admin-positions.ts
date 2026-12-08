@@ -15,6 +15,7 @@ const CAMPUS_ROLE_TITLES: Partial<Record<RoleKey, string>> = {
 const NON_MEMBER_ADMIN_ROLES = new Set<string>(Object.keys(CAMPUS_ROLE_TITLES));
 NON_MEMBER_ADMIN_ROLES.add("UNIT_HEAD");
 NON_MEMBER_ADMIN_ROLES.add("FAMILY_HEAD");
+NON_MEMBER_ADMIN_ROLES.add("DCG_FACILITATOR");
 NON_MEMBER_ADMIN_ROLES.add("UNIT_ANNOUNCEMENTS_EXECUTIVE");
 NON_MEMBER_ADMIN_ROLES.add("FAMILY_ANNOUNCEMENTS_EXECUTIVE");
 
@@ -40,6 +41,7 @@ type AssignmentWithScope = {
   campus?: { key: string; name: string } | null;
   unit?: { name: string; headDesignation: string } | null;
   family?: { academicLevel: string; identity: { name: string } } | null;
+  dcgGroup?: { name: string } | null;
 };
 
 export function isMemberAdminRole(roleKey: string): boolean {
@@ -63,6 +65,9 @@ export function adminPositionLabel(assignment: AssignmentWithScope): string {
   if (assignment.role.key === "FAMILY_ANNOUNCEMENTS_EXECUTIVE" && assignment.family) {
     return `${assignment.family.identity.name} Announcement Executive — ${campus}`;
   }
+  if (assignment.role.key === "DCG_FACILITATOR" && assignment.dcgGroup) {
+    return `DCG Facilitator — ${assignment.dcgGroup.name}, ${campus}`;
+  }
   return assignment.role.key.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
@@ -71,6 +76,7 @@ const assignmentInclude = {
   campus: { select: { key: true, name: true } },
   unit: { select: { name: true, headDesignation: true } },
   family: { select: { academicLevel: true, identity: { select: { name: true } } } },
+  dcgGroup: { select: { name: true } },
 } as const;
 
 function toOption(assignment: {
@@ -84,12 +90,14 @@ function toOption(assignment: {
   campus: { key: string; name: string } | null;
   unit: { name: string; headDesignation: string } | null;
   family: { academicLevel: string; identity: { name: string } } | null;
+  dcgGroup: { name: string } | null;
 }): AdminPositionOption | null {
   if (!isMemberAdminRole(assignment.role.key)) return null;
   if (assignment.role.rolePerms.length === 0) return null;
   if (assignment.scopeType === "CAMPUS" && !assignment.campusId) return null;
   if (assignment.scopeType === "UNIT" && !assignment.unitId) return null;
   if (assignment.scopeType === "FAMILY" && !assignment.familyId) return null;
+  if (assignment.scopeType === "DCG" && !assignment.dcgGroupId) return null;
   if (assignment.scopeType === "SYSTEM") return null;
   return {
     assignmentId: assignment.id,

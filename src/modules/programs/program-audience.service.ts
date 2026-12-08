@@ -31,7 +31,7 @@ export function programAudienceWhere(program: ProgramAudienceSource): Prisma.Use
     case "DCG":
       return {
         status: "ACTIVE",
-        dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none" } },
+        dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none", status: "ACTIVE" } },
       };
     default:
       return { id: "none" };

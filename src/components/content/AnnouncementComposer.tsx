@@ -19,7 +19,7 @@ export function AnnouncementComposer({
   dcgGroups,
   programs = [],
   programId,
-  allowedAudiences = ["CAMPUS", "UNIT", "FAMILY", "DCG", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"],
+  allowedAudiences = ["CAMPUS", "UNIT", "FAMILY", "DCG", "DCG_ALL", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"],
   defaultAudience = "CAMPUS",
   defaultCampusId,
 }: {
@@ -41,7 +41,8 @@ export function AnnouncementComposer({
     CAMPUS: "Campus",
     UNIT: "Unit",
     FAMILY: "Family",
-    DCG: "DCG",
+    DCG: "DCG cell",
+    DCG_ALL: "All DCG members (campus)",
     PUBLIC: "Public visitors",
     ALL_MEMBERS: "All NIFES members",
     BOTH_CAMPUSES: "Both campuses",

@@ -23,7 +23,7 @@ export interface KpiUser {
   campusId: string | null;
   unitMemberships: { unitId: string }[];
   familyMemberships: { familyId: string }[];
-  dcgMemberships: { dcgGroupId: string }[];
+  dcgMemberships: { dcgGroupId: string; status?: string }[];
 }
 
 export interface KpiSession {
@@ -62,7 +62,7 @@ function eligibleForProgram(user: KpiUser, program: KpiSession["program"]): bool
     case "FAMILY":
       return Boolean(program.familyId) && user.familyMemberships.some((membership) => membership.familyId === program.familyId);
     case "DCG":
-      return Boolean(program.dcgGroupId) && user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId);
+      return Boolean(program.dcgGroupId) && user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId && (!membership.status || membership.status === "ACTIVE"));
     default:
       return false;
   }
@@ -186,7 +186,7 @@ export async function getAttendanceKpis(
         campusId: true,
         unitMemberships: { where: { status: "ACTIVE" }, select: { unitId: true } },
         familyMemberships: { where: { status: "ACTIVE" }, select: { familyId: true } },
-        dcgMemberships: { select: { dcgGroupId: true } },
+        dcgMemberships: { where: { status: "ACTIVE" }, select: { dcgGroupId: true } },
       },
     }),
     prisma.attendanceRecord.findMany({

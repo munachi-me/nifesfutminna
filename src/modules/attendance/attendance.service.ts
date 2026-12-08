@@ -27,7 +27,9 @@ async function sessionProgram(sessionId: string) {
 
 function canManageAttendance(actor: Actor, scope: ResourceScope, scopeType: string): boolean {
   if (can(actor, "attendance:manage", scope)) return true;
-  if (scopeType === "DCG" && can(actor, "dcg:manage", { campusId: scope.campusId })) return true;
+  if (scopeType === "DCG") {
+    return can(actor, "dcg:manage", { campusId: scope.campusId }) || can(actor, "dcg:cell.manage", scope);
+  }
   return false;
 }
 

@@ -37,7 +37,7 @@ async function eligibleUserIds(program: {
           : program.scope === "FAMILY"
             ? { familyMemberships: { some: { familyId: program.familyId ?? "none", status: "ACTIVE" } } }
             : program.scope === "DCG"
-              ? { dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none" } } }
+              ? { dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none", status: "ACTIVE" } } }
               : { id: "none" }),
     },
     select: { id: true },

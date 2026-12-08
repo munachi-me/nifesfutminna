@@ -12,6 +12,8 @@ import {
   decideFamilyApplication,
   decideUnitApplication,
   reassignFamily,
+  removeFamilyHead,
+  removeUnitHead,
   setMembershipStatus,
 } from "@/modules/membership/membership.service";
 import { assignCampusPosition, removeCampusPosition } from "@/modules/leadership/leadership.service";
@@ -30,7 +32,23 @@ import {
   reopenSession,
 } from "@/modules/attendance/attendance.service";
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
-import { createDcgGroup, updateDcgGroup } from "@/modules/dcg/dcg.service";
+import {
+  addDcgMember,
+  assignDcgFacilitator,
+  cancelDcgMeeting,
+  createDcgAnnouncement,
+  createDcgGroup,
+  createDcgMeeting,
+  decideDcgMembership,
+  deleteDcgResource,
+  removeDcgFacilitator,
+  removeDcgMember,
+  setDcgGroupActive,
+  updateDcgGroup,
+  updateDcgMeeting,
+  updateDcgResource,
+  uploadDcgResource,
+} from "@/modules/dcg/dcg.service";
 import {
   deleteAnnouncement,
   deleteDcgGroup,
@@ -200,6 +218,30 @@ export async function assignFamilyHeadAction(form: FormData) {
   });
   revalidatePath("/admin");
   workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function removeUnitHeadAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const result = await removeUnitHead({
+    actor,
+    unitId: value(form, "unitId"),
+    reason: value(form, "reason") || "Appointment ended",
+  });
+  revalidatePath("/admin/leadership");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/leadership")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function removeFamilyHeadAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const result = await removeFamilyHead({
+    actor,
+    familyId: value(form, "familyId"),
+    reason: value(form, "reason") || "Appointment ended",
+  });
+  revalidatePath("/admin/leadership");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/leadership")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function reassignFamilyAction(form: FormData) {
@@ -589,7 +631,10 @@ export async function createDcgGroupAction(form: FormData) {
   const result = await createDcgGroup(actor, {
     campusId: value(form, "campusId"),
     name: value(form, "name"),
-    location: optional(form, "location") ?? undefined,
+    locationName: optional(form, "location") ?? undefined,
+    cellType: (optional(form, "cellType") as "ON_CAMPUS" | "OFF_CAMPUS" | null) ?? undefined,
+    genderComposition: (optional(form, "genderComposition") as "MALE_ONLY" | "FEMALE_ONLY" | "MIXED" | null) ?? undefined,
+    meetingSchedule: optional(form, "meetingSchedule") ?? undefined,
   });
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "created=1" : `error=${result.reason}`}`);
@@ -598,11 +643,13 @@ export async function createDcgGroupAction(form: FormData) {
 export async function updateDcgGroupAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await updateDcgGroup(actor, {
-    groupId: value(form, "groupId"),
+  const groupId = value(form, "groupId");
+  const result = await updateDcgGroup(actor, groupId, {
     name: value(form, "name"),
-    location: optional(form, "location") ?? undefined,
-    isActive: value(form, "isActive") === "on",
+    locationName: optional(form, "location") ?? undefined,
+    cellType: (optional(form, "cellType") as "ON_CAMPUS" | "OFF_CAMPUS" | null) ?? undefined,
+    genderComposition: (optional(form, "genderComposition") as "MALE_ONLY" | "FEMALE_ONLY" | "MIXED" | null) ?? undefined,
+    meetingSchedule: optional(form, "meetingSchedule") ?? undefined,
   });
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -614,6 +661,188 @@ export async function deleteDcgGroupAction(form: FormData) {
   const result = await deleteDcgGroup(actor, value(form, "groupId"), value(form, "reason"));
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function setDcgGroupActiveAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const active = value(form, "active") === "true";
+  const result = await setDcgGroupActive(actor, groupId, active);
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function assignDcgFacilitatorAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await assignDcgFacilitator({
+    actor,
+    groupId,
+    userId: value(form, "userId"),
+    notes: optional(form, "notes") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function removeDcgFacilitatorAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await removeDcgFacilitator(actor, groupId);
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function addDcgMemberAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await addDcgMember({ actor, groupId, userId: value(form, "userId") });
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function decideDcgMembershipAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const status = value(form, "status") === "REJECTED" ? "REJECTED" : "ACTIVE";
+  const result = await decideDcgMembership({
+    actor,
+    membershipId: value(form, "membershipId"),
+    status,
+    note: optional(form, "note") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function removeDcgMemberAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await removeDcgMember(actor, value(form, "membershipId"));
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function createDcgMeetingAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await createDcgMeeting(actor, groupId, {
+    title: value(form, "title"),
+    description: optional(form, "description") ?? undefined,
+    startsAt: dateTime(form, "startsAt"),
+    endsAt: optionalDateTime(form, "endsAt"),
+    venue: optional(form, "venue") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "created=1" : `error=${result.reason}`}`);
+}
+
+export async function updateDcgMeetingAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await updateDcgMeeting(actor, value(form, "programId"), {
+    title: value(form, "title"),
+    description: optional(form, "description") ?? undefined,
+    startsAt: dateTime(form, "startsAt"),
+    endsAt: optionalDateTime(form, "endsAt"),
+    venue: optional(form, "venue") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function cancelDcgMeetingAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = value(form, "groupId");
+  const result = await cancelDcgMeeting(actor, value(form, "programId"));
+  revalidatePath("/admin/dcg");
+  revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function createDcgAnnouncementAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = optional(form, "groupId");
+  const result = await createDcgAnnouncement(actor, {
+    title: value(form, "title"),
+    body: value(form, "body"),
+    groupId,
+    isPinned: value(form, "isPinned") === "on",
+    expiresAt: optionalDateTime(form, "expiresAt") ?? null,
+    publish: true,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath("/admin/dcg/content");
+  if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? "created=1" : `error=${result.reason}`}`);
+}
+
+export async function uploadDcgResourceAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = optional(form, "groupId");
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?error=NO_FILE`);
+  }
+  const result = await uploadDcgResource({
+    actor,
+    groupId,
+    name: file.name,
+    mimeType: file.type,
+    content: Buffer.from(await file.arrayBuffer()),
+    title: optional(form, "title") ?? undefined,
+    description: optional(form, "description") ?? undefined,
+    category: optional(form, "category") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath("/admin/dcg/content");
+  if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? "uploaded=1" : `error=${result.reason}`}`);
+}
+
+export async function updateDcgResourceAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = optional(form, "groupId");
+  const result = await updateDcgResource(actor, value(form, "fileId"), {
+    title: optional(form, "title") ?? undefined,
+    description: optional(form, "description") ?? undefined,
+    category: optional(form, "category") ?? undefined,
+  });
+  revalidatePath("/admin/dcg");
+  revalidatePath("/admin/dcg/content");
+  if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+export async function deleteDcgResourceAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const groupId = optional(form, "groupId");
+  const result = await deleteDcgResource(actor, value(form, "fileId"));
+  revalidatePath("/admin/dcg");
+  revalidatePath("/admin/dcg/content");
+  if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
+  workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
 }
 
 export async function deleteUnitAction(form: FormData) {

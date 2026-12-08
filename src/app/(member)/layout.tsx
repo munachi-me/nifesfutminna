@@ -14,7 +14,7 @@ export default async function MemberLayout({ children }: { children: React.React
   if (!actor) redirect("/login");
   if (actor.status === "DEACTIVATED") redirect("/login");
 
-  const [user, unreadCount] = await Promise.all([
+  const [user, unreadCount, dcgFacilitator] = await Promise.all([
     prisma.user.findUnique({
       where: { id: actor.id },
       select: {
@@ -26,6 +26,10 @@ export default async function MemberLayout({ children }: { children: React.React
       },
     }),
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
+    prisma.dcgFacilitatorAssignment.findFirst({
+      where: { userId: actor.id, endedAt: null, dcgGroup: { isActive: true } },
+      select: { id: true },
+    }),
   ]);
   if (!user) redirect("/login");
   if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
@@ -37,7 +41,7 @@ export default async function MemberLayout({ children }: { children: React.React
   return (
     <DashboardShell
       variant="member"
-      nav={memberNavigation()}
+      nav={memberNavigation({ dcgFacilitator: Boolean(dcgFacilitator) })}
       unreadCount={unreadCount}
       workspace={{
         mode: "member",

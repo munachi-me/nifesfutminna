@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/dashboard/Icon";
+import { AvatarInitials } from "@/components/media/AvatarInitials";
 import { whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface PersonRowData {
@@ -16,24 +17,11 @@ export interface PersonRowData {
   note?: string | null;
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 function Avatar({ member }: { member: PersonRowData }) {
   if (member.photoUrl) {
     return <Image src={member.photoUrl} alt={`${member.name} portrait`} width={64} height={64} unoptimized className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--app-border)]" />;
   }
-  return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--app-brand-soft)] text-[11px] font-bold text-[var(--app-brand-text)]">
-      {initials(member.name)}
-    </span>
-  );
+  return <AvatarInitials name={member.name} className="h-9 w-9 shrink-0 rounded-full" />;
 }
 
 export function PersonRow({

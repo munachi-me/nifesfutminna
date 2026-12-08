@@ -7,7 +7,8 @@ export type AnnouncementAudience =
   | "CAMPUS"
   | "UNIT"
   | "FAMILY"
-  | "DCG";
+  | "DCG"
+  | "DCG_ALL";
 
 export interface AnnouncementScope {
   audience: AnnouncementAudience;
@@ -51,6 +52,8 @@ export function canViewAnnouncement(
       return Boolean(announcement.familyId) && (viewer.familyIds ?? []).includes(announcement.familyId!);
     case "DCG":
       return Boolean(announcement.dcgGroupId) && (viewer.dcgGroupIds ?? []).includes(announcement.dcgGroupId!);
+    case "DCG_ALL":
+      return Boolean(viewer.campusId) && viewer.campusId === announcement.campusId && (viewer.dcgGroupIds ?? []).length > 0;
     default:
       return false;
   }
@@ -84,8 +87,11 @@ export function canPublishAnnouncement(actor: Actor, announcement: AnnouncementS
     case "DCG":
       return (
         can(actor, "announcements:manage", { dcgGroupId: announcement.dcgGroupId }) ||
+        can(actor, "dcg:cell.manage", { campusId: announcement.campusId, dcgGroupId: announcement.dcgGroupId }) ||
         can(actor, "dcg:manage", { campusId: announcement.campusId })
       );
+    case "DCG_ALL":
+      return can(actor, "dcg:content.manage", { campusId: announcement.campusId });
     default:
       return false;
   }
@@ -104,6 +110,12 @@ export function canDeleteAnnouncement(actor: Actor, announcement: AnnouncementSc
   if (announcement.audience === "FAMILY" && announcement.familyId) {
     return can(actor, "announcements:manage", { familyId: announcement.familyId });
   }
+  if (announcement.audience === "DCG" && announcement.dcgGroupId) {
+    return can(actor, "dcg:cell.manage", { campusId: announcement.campusId, dcgGroupId: announcement.dcgGroupId });
+  }
+  if (announcement.audience === "DCG_ALL") {
+    return can(actor, "dcg:content.manage", { campusId: announcement.campusId });
+  }
   return false;
 }
 
@@ -117,6 +129,8 @@ export function validateAnnouncementScope(announcement: AnnouncementScope): stri
       return announcement.familyId ? null : "FAMILY_REQUIRED";
     case "DCG":
       return announcement.dcgGroupId ? null : "DCG_REQUIRED";
+    case "DCG_ALL":
+      return announcement.campusId ? null : "CAMPUS_REQUIRED";
     default:
       return null;
   }
@@ -135,6 +149,9 @@ export function memberAudienceWhere(viewer: ViewerContext) {
       { audience: "UNIT" as const, unitId: { in: unitIds.length ? unitIds : ["none"] } },
       { audience: "FAMILY" as const, familyId: { in: familyIds.length ? familyIds : ["none"] } },
       { audience: "DCG" as const, dcgGroupId: { in: dcgGroupIds.length ? dcgGroupIds : ["none"] } },
+      ...(viewer.campusId && dcgGroupIds.length > 0
+        ? [{ audience: "DCG_ALL" as const, campusId: viewer.campusId }]
+        : []),
     ],
   };
 }
