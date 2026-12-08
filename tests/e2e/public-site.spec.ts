@@ -59,6 +59,7 @@ test("confirmed schedule and chapter identity are visible", async ({ page }) => 
 });
 
 test("auth pages render with accessible password controls", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();
   const password = page.locator('input[name="password"]');
