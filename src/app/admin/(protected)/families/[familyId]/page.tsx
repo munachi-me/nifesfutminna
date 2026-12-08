@@ -7,6 +7,7 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
@@ -119,7 +120,13 @@ export default async function FamilyAdmin({
         description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Forum Head" : ""}`}
         actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
       />
-      {error ? <Notice tone="error">That family change could not be completed ({error}).</Notice> : null}
+      {error ? (
+        <Notice tone="error">
+          {error === "POSITION_OCCUPIED"
+            ? "That position already has an active holder. End the current appointment before assigning another person."
+            : `That family change could not be completed (${error}).`}
+        </Notice>
+      ) : null}
       {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this family&apos;s announcements.</Notice> : null}
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
       <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Forum attendance consistency" />
@@ -160,7 +167,7 @@ export default async function FamilyAdmin({
                 </div>
                 <span className="app-assignment-position"><span className="app-position-badge">Family Head</span></span>
                 <span className="app-assignment-meta">{family.campus.key}</span>
-                {canManage ? (
+                {canManage && !head ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
                       <form action={assignFamilyHeadAction} className="space-y-2 p-2">
@@ -180,57 +187,81 @@ export default async function FamilyAdmin({
 
       <Card title={`Pending applications (${family.applications.length})`}>
         {family.applications.length === 0 ? <EmptyState message="No pending applications." /> : (
-          <ul className="space-y-2 text-sm">
-            {family.applications.map((application) => (
-              <li key={application.id} className="rounded-md border border-slate-100 p-2">
-                <p>{application.user.name}{application.note ? ` — ${application.note}` : ""}</p>
-                {canDecide ? (
-                  <div className="mt-1 flex gap-2">
-                    <form action={decideFamilyApplicationAction}>
-                      <input type="hidden" name="applicationId" value={application.id} />
-                      <input type="hidden" name="decision" value="APPROVED" />
-                      <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                      <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
-                    </form>
-                    <form action={decideFamilyApplicationAction}>
-                      <input type="hidden" name="applicationId" value={application.id} />
-                      <input type="hidden" name="decision" value="REJECTED" />
-                      <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                      <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
-                    </form>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[620px]">
+              <thead><tr><th>Applicant</th><th>Note</th><th>Applied</th><th className="text-right">Actions</th></tr></thead>
+              <tbody>
+                {family.applications.map((application) => (
+                  <tr key={application.id}>
+                    <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                    <td className="max-w-[20rem]"><span className="block truncate text-[var(--app-text-muted)]" title={application.note ?? ""}>{application.note ?? "—"}</span></td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                    <td className="text-right">
+                      {canDecide ? (
+                        <RowActionMenu label={`Actions for ${application.user.name} family application`} menuWidth={260}>
+                          <form action={decideFamilyApplicationAction} className="p-1">
+                            <input type="hidden" name="applicationId" value={application.id} />
+                            <input type="hidden" name="decision" value="APPROVED" />
+                            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                            <PendingButton label="Approve" pendingLabel="Approving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="check" className="h-4 w-4" /> Approve
+                            </PendingButton>
+                          </form>
+                          <form action={decideFamilyApplicationAction} className="border-t border-[var(--app-border)] p-1">
+                            <input type="hidden" name="applicationId" value={application.id} />
+                            <input type="hidden" name="decision" value="REJECTED" />
+                            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                            <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="close" className="h-4 w-4" /> Reject
+                            </PendingButton>
+                          </form>
+                        </RowActionMenu>
+                      ) : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 
       <Card title={`Members (${family.memberships.length})`}>
-        <ul className="divide-y divide-slate-100 text-sm">
-          {family.memberships.map((membership) => (
-            <li key={membership.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="flex items-center gap-3">{membership.user.name} {membership.role === "HEAD" ? "(Head)" : ""}<AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></span>
-              {canManage && membership.role !== "HEAD" ? (
-                <form action={setMembershipStatusAction} className="flex items-center gap-1">
-                  <input type="hidden" name="kind" value="family" />
-                  <input type="hidden" name="membershipId" value={membership.id} />
-                  <input type="hidden" name="status" value="REMOVED" />
-                  <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                  <input name="reason" placeholder="Reason" required className="w-32 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-1 text-xs" />
-                  <ConfirmSubmit
-                    label="Remove"
-                    pendingLabel="Removing…"
-                    confirmLabel="Remove member"
-                    title="Remove this member from the family?"
-                    description={`${membership.user.name} will lose active membership in ${family.identity.name} Family. Historical membership records are retained.`}
-                    className="btn-danger-soft px-2 py-1 text-xs"
-                  />
-                </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div className="app-table-wrap">
+          <table className="app-table min-w-[760px]">
+            <thead><tr><th>Member</th><th>Role</th><th>Attendance</th><th className="text-right">Actions</th></tr></thead>
+            <tbody>
+              {family.memberships.map((membership) => (
+                <tr key={membership.id}>
+                  <td className="max-w-[18rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{membership.user.name}</span></td>
+                  <td>{membership.role === "HEAD" ? "Head" : "Member"}</td>
+                  <td><AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
+                  <td className="text-right">
+                    {canManage && membership.role !== "HEAD" ? (
+                      <RowActionMenu label={`Actions for ${membership.user.name}`} menuWidth={300}>
+                        <form action={setMembershipStatusAction} data-row-menu-keep-open className="space-y-2 p-2">
+                          <input type="hidden" name="kind" value="family" />
+                          <input type="hidden" name="membershipId" value={membership.id} />
+                          <input type="hidden" name="status" value="REMOVED" />
+                          <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                          <input name="reason" placeholder="Reason" required className="field text-xs" />
+                          <ConfirmSubmit
+                            label="Remove member"
+                            pendingLabel="Removing…"
+                            confirmLabel="Remove member"
+                            title="Remove this member from the family?"
+                            description={`${membership.user.name} will lose active membership in ${family.identity.name}. Historical membership records are retained.`}
+                            className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                          />
+                        </form>
+                      </RowActionMenu>
+                    ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       {canManage ? (

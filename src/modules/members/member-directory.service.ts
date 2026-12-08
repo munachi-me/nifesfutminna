@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
+import { isMainHouseExecutive } from "@/modules/members/member-positions";
 
 export const DIRECTORY_PAGE_SIZE = 24;
 
@@ -29,7 +30,22 @@ const DIRECTORY_SELECT = {
   },
 } satisfies Prisma.UserSelect;
 
-export type DirectoryMember = Prisma.UserGetPayload<{ select: typeof DIRECTORY_SELECT }>;
+type DirectoryBaseMember = Prisma.UserGetPayload<{ select: typeof DIRECTORY_SELECT }>;
+export type DirectoryMember = DirectoryBaseMember & { phone?: string | null };
+
+/** Main House executive phone numbers are public; other members never receive a phone field. */
+async function attachExecutivePhones<T extends DirectoryBaseMember>(members: T[]): Promise<Array<T & { phone?: string | null }>> {
+  const executiveIds = members.filter(isMainHouseExecutive).map((member) => member.id);
+  if (executiveIds.length === 0) return members;
+  const phones = await prisma.user.findMany({
+    where: { id: { in: executiveIds } },
+    select: { id: true, phone: true },
+  });
+  const phoneById = new Map(phones.map((member) => [member.id, member.phone]));
+  return members.map((member) =>
+    isMainHouseExecutive(member) ? { ...member, phone: phoneById.get(member.id) ?? null } : member,
+  );
+}
 
 export interface DirectoryFilters {
   q?: string;
@@ -73,7 +89,7 @@ export async function listDirectoryMembers(filters: DirectoryFilters) {
     prisma.user.count({ where }),
   ]);
   return {
-    members,
+    members: await attachExecutivePhones(members),
     total,
     page,
     pageCount: Math.max(1, Math.ceil(total / DIRECTORY_PAGE_SIZE)),
@@ -81,7 +97,7 @@ export async function listDirectoryMembers(filters: DirectoryFilters) {
 }
 
 export async function getDirectoryMember(userId: string): Promise<DirectoryMember | null> {
-  return prisma.user.findFirst({
+  const member = await prisma.user.findFirst({
     where: {
       id: userId,
       status: "ACTIVE",
@@ -92,6 +108,8 @@ export async function getDirectoryMember(userId: string): Promise<DirectoryMembe
     },
     select: DIRECTORY_SELECT,
   });
+  if (!member) return null;
+  return (await attachExecutivePhones([member]))[0] ?? null;
 }
 
 export async function directoryFilterOptions(campusId?: string) {

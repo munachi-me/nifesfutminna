@@ -10,10 +10,21 @@ export function AttendanceKpi({
   compact?: boolean;
 }) {
   if (kpi.percentage === null) {
+    if (compact) {
+      return (
+        <span
+          className="inline-flex tabular-nums text-xs font-semibold text-[var(--app-text-muted)]"
+          title="No eligible finalized sessions."
+          aria-label="Attendance not available: no eligible finalized sessions"
+        >
+          N/A
+        </span>
+      );
+    }
     return (
-      <div className={compact ? "text-right" : "rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3"}>
+      <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3">
         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{label}</p>
-        <p className={`${compact ? "text-xs" : "mt-1 text-sm"} font-semibold text-[var(--app-text-muted)]`}>N/A</p>
+        <p className="mt-1 text-sm font-semibold text-[var(--app-text-muted)]">N/A</p>
         <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">No eligible finalized sessions.</p>
       </div>
     );
@@ -21,10 +32,13 @@ export function AttendanceKpi({
 
   if (compact) {
     return (
-      <div className="text-right">
-        <p className="text-sm font-bold tabular-nums text-[var(--app-text)]">{kpi.percentage}%</p>
-        <p className="text-[10px] text-[var(--app-text-subtle)]">{kpi.attended}/{kpi.eligible} sessions</p>
-      </div>
+      <span
+        className="inline-flex tabular-nums text-sm font-bold text-[var(--app-text)]"
+        title={`${kpi.attended} of ${kpi.eligible} eligible session${kpi.eligible === 1 ? "" : "s"} attended.`}
+        aria-label={`${kpi.percentage}% attendance, ${kpi.attended} of ${kpi.eligible} eligible sessions`}
+      >
+        {kpi.percentage}%
+      </span>
     );
   }
 

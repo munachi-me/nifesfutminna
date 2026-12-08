@@ -7,8 +7,9 @@ import { PositionBadges } from "@/components/app/PositionBadges";
 import { ProfileCard } from "@/components/members/ProfileCard";
 import { MembershipInventoryViewToggle, type InventoryView } from "@/components/members/MembershipInventoryViewToggle";
 import { filterHref } from "@/lib/filters";
-import { memberPositions } from "@/modules/members/member-positions";
+import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
 import { directoryFilterOptions, listDirectoryMembers } from "@/modules/members/member-directory.service";
+import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
 
 const LEVELS = ["100", "200", "300", "400", "500"];
 
@@ -50,7 +51,7 @@ export default async function MemberDirectoryPage({
       <PageHeader
         eyebrow="Community"
         title="Membership inventory"
-        description="Discover active NIFES FUTMinna members across GK and Bosso. Contact details, attendance and administrative records remain private."
+        description="Discover active NIFES FUTMinna members across GK and Bosso. Main House executive phone numbers are public; other contact details, attendance and administrative records remain private."
         actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{total} members</span>}
       />
 
@@ -93,9 +94,10 @@ export default async function MemberDirectoryPage({
       {members.length === 0 ? (
         <EmptyState message="No active members match these filters." />
       ) : view === "grid" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div data-inventory-grid="grid" className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-5">
           {members.map((member) => {
             const positions = memberPositions(member);
+            const executive = isMainHouseExecutive(member);
             const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
             const units = member.unitMemberships.map((membership) => membership.unit.name);
             const description = [
@@ -105,6 +107,7 @@ export default async function MemberDirectoryPage({
             return (
               <ProfileCard
                 key={member.id}
+                compact
                 member={{
                   id: member.id,
                   name: member.name,
@@ -117,7 +120,9 @@ export default async function MemberDirectoryPage({
                   href: `/directory/${member.id}`,
                   actionLabel: "View member",
                   personRowVariant: "directory",
+                  phone: executive ? member.phone : null,
                 }}
+                showContact={executive}
               />
             );
           })}
@@ -129,11 +134,11 @@ export default async function MemberDirectoryPage({
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Campus</th>
                   <th>Level</th>
                   <th>Forum</th>
                   <th>Unit</th>
                   <th>Position</th>
+                  <th>Campus</th>
                   <th>Department</th>
                   <th className="text-right">Actions</th>
                 </tr>
@@ -141,6 +146,8 @@ export default async function MemberDirectoryPage({
               <tbody>
                 {members.map((member) => {
                   const positions = memberPositions(member);
+                  const executive = isMainHouseExecutive(member);
+                  const phone = executive && isValidContactPhone(member.phone) ? member.phone : null;
                   const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
                   const units = member.unitMemberships.map((membership) => membership.unit.name);
                   return (
@@ -148,15 +155,18 @@ export default async function MemberDirectoryPage({
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
-                          <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                          <div className="min-w-0">
+                            <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                            {phone ? <a href={phoneHref(phone)} className="ml-2 text-[11px] font-medium text-[var(--app-link)] hover:underline">{phone}</a> : null}
+                          </div>
                         </div>
                       </td>
-                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
-                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
+                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
+                      <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
                     </tr>
                   );

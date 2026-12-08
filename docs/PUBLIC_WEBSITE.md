@@ -20,7 +20,7 @@ The public site lives under `src/app/(public)` and shares one layout, header and
 | `/announcements` | Public announcements only |
 | `/services` | Available service types, grouped by name with campus coverage |
 | `/services/request` | No-account service request form |
-| `/contact` | GK and Bosso locations, directions, weekly schedule, campus President phones, email and social links |
+| `/contact` | GK and Bosso locations, directions, weekly schedule, campus President phones, email, social links and a link to all executive contacts |
 | `/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password`, `/reset-password` | Member authentication screens with the shared public-facing auth shell |
 | `/privacy`, `/terms` | Public policy pages |
 
@@ -43,7 +43,9 @@ Both campuses meet at Chapel of Grace, FUT Minna. The contact and campus pages s
 
 The public campus President phone is resolved server-side from the current active `LeadershipAssignment` for the `PRESIDENT` position. It uses the assigned user's profile phone, requires an active user account and an assignment that has started and not ended. There is no publication-consent toggle. If the position is vacant, the assignment is inactive, the user is inactive or no phone is on file, the page shows a fallback to the official social media channels.
 
-`/leadership` is a live public projection of the current Main House Executive Councils. It reads campus leadership assignments, active Unit Heads and the current 500L Forum Head (FYB Cord) directly from the database. Each card shows the person's current position(s), profile photo, phone and email. A super-administrator reassignment therefore appears on the public page immediately; no page content is edited by hand. The page is force-dynamic and separates GK and Bosso with campus anchors. Executive photos are delivered through `/api/leaders/[userId]/photo`, which only serves a profile photo while the user holds a current public leadership record. Contact details are published for official fellowship enquiries.
+`/leadership` is a live public projection of the current Main House Executive Councils. It reads campus leadership assignments, active Unit Heads and the current 500L Forum Head (FYB Cord) directly from the database. Each card shows the person's current position(s), profile photo, phone and email. A super-administrator reassignment therefore appears on the public page immediately; no page content is edited by hand. The page is force-dynamic and separates GK and Bosso with campus anchors. Executive photos are delivered through `/api/leaders/[userId]/photo`, which only serves a profile photo while the user holds a current public leadership record.
+
+All Main House executive phone numbers are public. Campus pages list the phone number for every council position and every Unit Head. Signed-in members also see executive phone numbers in the directory and on executive directory profiles. Ordinary member phone numbers, email addresses and other contact details remain private.
 
 ## Authentication screens
 

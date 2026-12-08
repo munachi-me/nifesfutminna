@@ -10,6 +10,7 @@ const attendeeEmail = `e2e-attendee-${Date.now()}@example.com`;
 const manualAttendeeEmail = `e2e-manual-${Date.now()}@example.com`;
 
 let memberId = "";
+let unitId = "";
 let councilUserId = "";
 let programId = "";
 let memberAnnouncementId = "";
@@ -35,7 +36,15 @@ test.beforeAll(async ({ request }) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
   memberId = user.id;
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
-  const unit = await prisma.unit.findFirstOrThrow({ where: { campusId: campus.id, key: "PRAYER" } });
+  const unit = await prisma.unit.create({
+    data: {
+      campusId: campus.id,
+      key: `E2E_PRAYER_${Date.now()}`,
+      name: "E2E Prayer",
+      headDesignation: "Prayer Cord",
+    },
+  });
+  unitId = unit.id;
   const role = await prisma.role.findUniqueOrThrow({ where: { key: "UNIT_HEAD" } });
 
   await prisma.user.update({
@@ -276,7 +285,7 @@ test.beforeAll(async ({ request }) => {
 
   const councilUser = await prisma.user.create({
     data: {
-      name: "E2E Council President",
+      name: "E2E Council Leader",
       email: councilEmail,
       emailVerified: true,
       campusId: campus.id,
@@ -288,7 +297,8 @@ test.beforeAll(async ({ request }) => {
   });
   councilUserId = councilUser.id;
   const position = await prisma.campusLeadershipPosition.findFirstOrThrow({
-    where: { campusId: campus.id, key: "PRESIDENT" },
+    where: { campusId: campus.id, isActive: true, assignments: { none: { effectiveUntil: null } } },
+    orderBy: { sortOrder: "asc" },
   });
   const assignment = await prisma.leadershipAssignment.create({
     data: { positionId: position.id, userId: councilUserId },
@@ -303,6 +313,7 @@ test.afterAll(async () => {
   await prisma.program.deleteMany({ where: { id: { in: [programId, attendanceProgramId] } } });
   await prisma.leadershipAssignment.deleteMany({ where: { id: leadershipAssignmentId } });
   await prisma.user.deleteMany({ where: { id: { in: [memberId, councilUserId, attendeeId, manualAttendeeId] } } });
+  if (unitId) await prisma.unit.deleteMany({ where: { id: unitId } });
   await prisma.$disconnect();
 });
 
@@ -327,7 +338,7 @@ test("authentication uses a focused centred layout", async ({ page }) => {
 });
 
 test("member portal separates its identity, shows compact updates and profile cards", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await loginAsMember(page);
 
   await expect(page.locator('[data-workspace="member"]')).toBeVisible({ timeout: 20_000 });
@@ -363,9 +374,60 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(program).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await program.click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 20_000 });
+  await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
+});
+
+test("membership inventory uses a compact responsive grid and profile card layout", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+
+  for (const [width, columns] of [[390, 2], [480, 3], [1280, 4]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/directory");
+    const grid = page.locator('[data-inventory-grid="grid"]');
+    await expect(grid).toBeVisible();
+    expect(await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(columns);
+    await expect(page.locator('[data-compact="true"]').first()).toBeVisible();
+  }
+
+  const firstCard = page.locator('[data-person-row="directory"]').first();
+  await firstCard.getByRole("link", { name: /View member/i }).click();
+  await expect(page).toHaveURL(/\/directory\/[^/]+$/, { timeout: 20_000 });
+  await expect(page.locator("[data-profile-hero]")).toBeVisible();
+  await expect(page.locator("[data-profile-cover]")).toBeVisible();
+  await expect(page.locator("[data-profile-avatar]")).toBeVisible();
+  await expect(page.locator("[data-profile-stats]")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("member tables use the requested column order and percentage-only attendance", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+
+  await page.goto("/directory?view=list");
+  const directoryHeaders = await page.locator("table.app-table thead th").allTextContents();
+  expect(directoryHeaders.map((header) => header.trim())).toEqual([
+    "Name", "Level", "Forum", "Unit", "Position", "Campus", "Department", "Actions",
+  ]);
+
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.waitForURL(/\/admin\/units\//, { timeout: 20_000 });
+  await page.goto("/admin/members");
+
+  const headers = await page.locator("table.app-table thead th").allTextContents();
+  expect(headers.map((header) => header.trim())).toEqual([
+    "Name", "Level", "Family", "Unit", "Position", "Campus", "Department", "Attendance", "Actions",
+  ]);
+
+  const attendanceCells = page.locator("table.app-table tbody tr td:nth-child(8)");
+  await expect(attendanceCells.first()).toBeVisible();
+  const values = await attendanceCells.allTextContents();
+  expect(values.length).toBeGreaterThan(0);
+  for (const value of values) expect(value.trim()).toMatch(/^(\d+%|N\/A)$/);
+  await expect(attendanceCells.first().locator("[title]")).toHaveAttribute("title", /eligible/i);
 });
 
 test("member self check-in records attendance from the member portal", async ({ page }) => {
@@ -382,7 +444,7 @@ test("unit administration can mark attendance manually after the member portal",
   test.setTimeout(60_000);
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto(`/admin/attendance/${attendanceSessionId}`);
@@ -396,7 +458,7 @@ test("member can enter unit administration and return to the member portal", asy
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
   await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
   await expect(page.locator(".app-theme--admin")).toBeVisible();
@@ -412,7 +474,7 @@ test("ordinary campus routes keep the campus segment through refresh", async ({ 
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/campus/gk/units");
@@ -429,34 +491,31 @@ test("ordinary administration cannot enter Super Administrator routes", async ({
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/super-admin");
-  await expect(page).toHaveURL(/\/super-admin\/login$/);
+  await expect(page).toHaveURL(/\/super-admin\/login$/, { timeout: 20_000 });
 
   await page.goto("/admin/system");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
 });
 
 test("row action menu floats without shifting rows and closes accessibly", async ({ page }) => {
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
   await page.goto("/admin/units");
-  page.on("pageerror", (error) => console.log("PAGEERROR", error.message));
-  page.on("console", (message) => { if (message.type() === "error") console.log("CONSOLE", message.text()); });
-  await page.waitForTimeout(1500);
 
-  const trigger = page.getByRole("button", { name: /Actions for Prayer/ }).first();
+  const trigger = page.getByRole("button", { name: /Actions for E2E Prayer/ }).first();
   await expect(trigger).toBeVisible();
   const row = trigger.locator("xpath=ancestor::tr");
   const before = await row.boundingBox();
   expect(before).not.toBeNull();
 
   await trigger.click();
-  const menu = page.getByRole("menu", { name: /Actions for Prayer/ }).first();
+  const menu = page.getByRole("menu", { name: /Actions for E2E Prayer/ }).first();
   await expect(menu).toBeVisible();
   expect(await menu.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
   const surface = await menu.evaluate((element) => {
@@ -493,6 +552,43 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
+test("admin record lists use compact rows with floating actions", async ({ page }) => {
+  await loginAsMember(page);
+  await page.locator('summary[aria-label="Workspace switcher"]').click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.waitForURL(/\/admin\/units\//);
+
+  await page.goto("/admin/programs");
+  const programRow = page.getByRole("row", { name: /E2E attendance program/ }).first();
+  await expect(programRow).toBeVisible();
+  expect((await programRow.boundingBox())?.height ?? 999).toBeLessThan(80);
+  const programTrigger = programRow.getByRole("button", { name: /^Actions for / });
+  await programTrigger.click();
+  const programMenu = page.getByRole("menu", { name: /^Actions for / }).first();
+  await expect(programMenu).toBeVisible();
+  expect(await programMenu.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
+  await expect(programMenu.getByRole("menuitem", { name: "Open program" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(programMenu).toBeHidden();
+
+  await page.goto("/admin/attendance");
+  const sessionRow = page.getByRole("row", { name: /E2E attendance program/ }).first();
+  await expect(sessionRow).toBeVisible();
+  expect((await sessionRow.boundingBox())?.height ?? 999).toBeLessThan(80);
+  const sessionTrigger = sessionRow.getByRole("button", { name: /^Actions for / });
+  await sessionTrigger.click();
+  const sessionMenu = page.getByRole("menu", { name: /^Actions for / }).first();
+  await expect(sessionMenu).toBeVisible();
+  await expect(sessionMenu.getByRole("menuitem", { name: "Open register" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/admin/members");
+  const memberRow = page.getByRole("row", { name: /E2E Attendance Member/ }).first();
+  await expect(memberRow).toBeVisible();
+  expect((await memberRow.boundingBox())?.height ?? 999).toBeLessThan(80);
+  await expect(memberRow.getByRole("button", { name: /^Actions for / })).toBeVisible();
+});
+
 test("navigation highlights only the most specific route", async ({ page }) => {
   await loginAsMember(page);
 
@@ -509,7 +605,7 @@ test("navigation highlights only the most specific route", async ({ page }) => {
   expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/units");
@@ -537,7 +633,7 @@ test("member and admin layouts avoid page overflow at mobile, tablet and desktop
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dashboard");
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — Prayer, GK Campus/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//, { timeout: 20_000 });
   const unitUrl = page.url();
   for (const width of [375, 768, 1280]) {
@@ -569,13 +665,13 @@ test("public content cards show uploaded media and compact leadership profiles",
 
   await page.goto("/leadership");
   await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
-  const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council President" }).first();
+  const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council Leader" }).first();
   await expect(profile).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Call E2E Council President" })).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Email E2E Council President" })).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Chat with E2E Council President on WhatsApp" })).toHaveAttribute("href", "https://wa.me/2348111111111");
+  await expect(profile.getByRole("link", { name: "Call E2E Council Leader" })).toBeVisible();
+  await expect(profile.getByRole("link", { name: "Email E2E Council Leader" })).toBeVisible();
+  await expect(profile.getByRole("link", { name: "Chat with E2E Council Leader on WhatsApp" })).toHaveAttribute("href", "https://wa.me/2348111111111");
   await page.getByRole("tab", { name: "Bosso Campus" }).click();
-  await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council President");
+  await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council Leader");
 });
 
 test("administration surfaces uploaded media for content managers", async ({ page }) => {
@@ -595,6 +691,24 @@ test("administration surfaces uploaded media for content managers", async ({ pag
   await expect(page.getByRole("link", { name: "Open image E2E member image.png" })).toBeVisible();
 });
 
+
+test("Main House executive phone numbers are public", async ({ page }) => {
+  await page.goto("/leadership");
+  await expect(page.getByText("+2348111111111").first()).toBeVisible();
+
+  await page.goto("/campuses/gk");
+  await expect(page.getByText("+2348111111111").first()).toBeVisible();
+
+  await loginAsMember(page);
+  await page.goto(`/directory/${councilUserId}`);
+  await expect(page.getByText("+2348111111111").first()).toBeVisible();
+  await expect(page.getByText(/Main House executive phone numbers are public/i).first()).toBeVisible();
+
+  await page.goto(`/directory/${attendeeId}`);
+  await expect(page.getByText("+2348111111111")).toHaveCount(0);
+  await expect(page.getByText("+2348000000000")).toHaveCount(0);
+  await expect(page.getByText(/Contact details, attendance records and administrative information are private/i)).toBeVisible();
+});
 
 test("campus navigation keeps the campus in the URL and preserves the section", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");

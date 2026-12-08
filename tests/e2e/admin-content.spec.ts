@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("super administrator content editors open without document replacement errors", async ({ page, request }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured");
+  test.setTimeout(90_000);
 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -31,13 +32,40 @@ test("super administrator content editors open without document replacement erro
 
   await page.goto("/super-admin/programs");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const editProgram = page.getByText("Edit program details", { exact: true }).first();
-  if (await editProgram.count()) {
-    await editProgram.click();
-    await expect(page.getByLabel("Title").first()).toBeVisible();
+  const emptyPrograms = page.getByText("No programs in this campus context.");
+  if (await emptyPrograms.count()) {
+    await expect(emptyPrograms).toBeVisible();
   } else {
-    await expect(page.getByText("No programs in this campus context.")).toBeVisible();
+    await page.getByRole("button", { name: /^Actions for / }).first().click();
+    await page.getByText("Edit program details", { exact: true }).click();
+    await expect(page.getByLabel("Title").first()).toBeVisible();
+    await page.keyboard.press("Escape");
   }
+
+  await page.goto("/super-admin/programs?campus=gk");
+  const gkTab = page.getByRole("tab", { name: "GK Campus", exact: true });
+  const bossoTab = page.getByRole("tab", { name: /Bosso Campus/i });
+  await expect(gkTab).toHaveAttribute("aria-selected", "true");
+  await expect(bossoTab).toHaveAttribute("aria-selected", "false");
+  const tabStyles = await page.evaluate(() => {
+    const active = document.querySelector<HTMLElement>('.app-campus-tab[aria-selected="true"]');
+    const inactive = document.querySelector<HTMLElement>('.app-campus-tab[aria-selected="false"]');
+    if (!active || !inactive) return null;
+    const activeStyle = getComputedStyle(active);
+    const inactiveStyle = getComputedStyle(inactive);
+    return {
+      activeBackground: activeStyle.backgroundColor,
+      activeImage: activeStyle.backgroundImage,
+      activeColor: activeStyle.color,
+      inactiveBackground: inactiveStyle.backgroundColor,
+      inactiveColor: inactiveStyle.color,
+    };
+  });
+  expect(tabStyles).not.toBeNull();
+  expect(tabStyles!.activeBackground).not.toBe("rgba(0, 0, 0, 0)");
+  expect(tabStyles!.activeBackground).not.toBe(tabStyles!.inactiveBackground);
+  expect(tabStyles!.activeImage).toContain("linear-gradient");
+  expect(tabStyles!.activeColor).not.toBe(tabStyles!.inactiveColor);
 
   await page.goto("/super-admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

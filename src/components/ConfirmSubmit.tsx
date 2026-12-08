@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFormStatus } from "react-dom";
 
 export function ConfirmSubmit({
@@ -21,11 +22,22 @@ export function ConfirmSubmit({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [themeClass, setThemeClass] = useState("app-theme");
   const { pending } = useFormStatus();
   const titleId = useId();
   const descriptionId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  function openDialog() {
+    const theme = triggerRef.current?.closest(".app-theme");
+    setThemeClass(
+      theme
+        ? Array.from(theme.classList).filter((name) => name === "app-theme" || name.startsWith("app-theme--")).join(" ")
+        : "app-theme",
+    );
+    setOpen(true);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -64,7 +76,7 @@ export function ConfirmSubmit({
         ref={triggerRef}
         type="button"
         className={className ?? buttonClass}
-        onClick={() => setOpen(true)}
+        onClick={openDialog}
         disabled={pending}
         aria-busy={pending || undefined}
         data-pending={pending ? "true" : undefined}
@@ -81,36 +93,41 @@ export function ConfirmSubmit({
           label
         )}
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4" role="presentation">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={descriptionId}
-            className="w-full max-w-md rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
-          >
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-accent-text)]">Please confirm</p>
-            <h2 id={titleId} className="mt-1 text-lg font-bold text-[var(--app-text)]">{title}</h2>
-            <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setOpen(false);
-                  triggerRef.current?.focus();
-                }}
-              >
-                Cancel
-              </button>
-              <button ref={confirmRef} type="button" className={buttonClass} onClick={confirm}>
-                {confirmLabel}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div className={themeClass}>
+              <div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-4" role="presentation">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby={titleId}
+                  aria-describedby={descriptionId}
+                  className="w-full max-w-md rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
+                >
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-accent-text)]">Please confirm</p>
+                  <h2 id={titleId} className="mt-1 text-lg font-bold text-[var(--app-text)]">{title}</h2>
+                  <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setOpen(false);
+                        triggerRef.current?.focus();
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button ref={confirmRef} type="button" className={buttonClass} onClick={confirm}>
+                      {confirmLabel}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

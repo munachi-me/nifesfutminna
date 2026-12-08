@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { memberPositions } from "@/modules/members/member-positions";
+import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
 
 describe("member position visibility", () => {
   it("shows Main House positions from active leadership assignments", () => {
@@ -53,5 +53,20 @@ describe("member position visibility", () => {
       ],
     });
     expect(positions).toEqual(["President"]);
+  });
+});
+
+describe("Main House executive contact visibility", () => {
+  it("treats campus leadership positions, unit heads and the 500L family head as executives", () => {
+    expect(isMainHouseExecutive({ leadershipAssignments: [{ position: { key: "PRESIDENT" } }] })).toBe(true);
+    expect(isMainHouseExecutive({ unitMemberships: [{ role: "HEAD", status: "ACTIVE", unit: {} }] })).toBe(true);
+    expect(isMainHouseExecutive({ familyHeadTerms: [{ family: { academicLevel: "500" } }] })).toBe(true);
+  });
+
+  it("does not publish phone numbers for ordinary members, unit executives or lower-level family heads", () => {
+    expect(isMainHouseExecutive({})).toBe(false);
+    expect(isMainHouseExecutive({ unitMemberships: [{ role: "EXECUTIVE", status: "ACTIVE", unit: {} }] })).toBe(false);
+    expect(isMainHouseExecutive({ unitMemberships: [{ role: "HEAD", status: "PENDING", unit: {} }] })).toBe(false);
+    expect(isMainHouseExecutive({ familyHeadTerms: [{ family: { academicLevel: "400" } }] })).toBe(false);
   });
 });

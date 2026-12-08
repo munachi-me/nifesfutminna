@@ -90,12 +90,15 @@ export async function listAssignablePositions(actor: Actor, campusId: string): P
   if (!canManageTarget(actor, campusId)) return [];
   const [positions, units, families] = await Promise.all([
     prisma.campusLeadershipPosition.findMany({
-      where: { campusId, isActive: true },
+      where: { campusId, isActive: true, assignments: { none: { effectiveUntil: null } } },
       orderBy: { sortOrder: "asc" },
     }),
-    prisma.unit.findMany({ where: { campusId, isActive: true }, orderBy: { name: "asc" } }),
+    prisma.unit.findMany({
+      where: { campusId, isActive: true, memberships: { none: { role: "HEAD", status: "ACTIVE" } } },
+      orderBy: { name: "asc" },
+    }),
     prisma.campusFamily.findMany({
-      where: { campusId, isActive: true },
+      where: { campusId, isActive: true, headTerms: { none: { endedAt: null } } },
       include: { identity: true },
       orderBy: { academicLevel: "asc" },
     }),

@@ -90,55 +90,53 @@ export async function assignCampusPosition(params: {
   const current = await prisma.leadershipAssignment.findMany({
     where: { positionId: position.id, effectiveUntil: null },
   });
-
-  await prisma.$transaction(async (tx) => {
-    for (const assignment of current) {
-      await tx.leadershipAssignment.update({ where: { id: assignment.id }, data: { effectiveUntil: new Date() } });
-      if (role) {
-        await tx.roleAssignment.updateMany({
-          where: {
-            userId: assignment.userId,
-            roleId: role.id,
-            campusId: params.campusId,
-            effectiveUntil: null,
-          },
-          data: { effectiveUntil: new Date() },
-        });
-      }
-    }
-    await tx.leadershipAssignment.create({
-      data: {
-        positionId: position.id,
-        userId: params.userId,
-        appointedById: actorUserId(params.actor),
-        notes: params.notes,
-      },
-    });
-    if (role) {
-      const existing = await tx.roleAssignment.findFirst({
-        where: { userId: params.userId, roleId: role.id, campusId: params.campusId, effectiveUntil: null },
-      });
-      if (!existing) {
-        await tx.roleAssignment.create({
-          data: {
-            userId: params.userId,
-            roleId: role.id,
-            scopeType: "CAMPUS",
-            campusId: params.campusId,
-            grantedById: actorUserId(params.actor),
-            genderScope:
-              position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null,
-          },
-        });
-      }
-    }
-  });
-
-  for (const assignment of current) {
-    if (assignment.userId !== params.userId) {
-      await removePositionTags({ userId: assignment.userId, campusId: params.campusId, positionKey: position.key });
-    }
+  if (current.some((assignment) => assignment.userId !== params.userId)) {
+    return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
+  if (current.some((assignment) => assignment.userId === params.userId)) {
+    await syncPositionTags({
+      userId: params.userId,
+      campusId: params.campusId,
+      positionKey: position.key,
+      assignedById: actorUserId(params.actor),
+    });
+    return { ok: true as const, designations: designationsForPosition(position.key) };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.leadershipAssignment.create({
+        data: {
+          positionId: position.id,
+          userId: params.userId,
+          appointedById: actorUserId(params.actor),
+          notes: params.notes,
+        },
+      });
+      if (role) {
+        const existing = await tx.roleAssignment.findFirst({
+          where: { userId: params.userId, roleId: role.id, campusId: params.campusId, effectiveUntil: null },
+        });
+        if (!existing) {
+          await tx.roleAssignment.create({
+            data: {
+              userId: params.userId,
+              roleId: role.id,
+              scopeType: "CAMPUS",
+              campusId: params.campusId,
+              grantedById: actorUserId(params.actor),
+              genderScope:
+                position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null,
+            },
+          });
+        }
+      }
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
+    throw error;
+  }
+
   await syncPositionTags({
     userId: params.userId,
     campusId: params.campusId,

@@ -1,10 +1,12 @@
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
 import { reviewServiceRequestAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
+import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 
 const STATUSES = ["UNDER_REVIEW", "APPROVED", "DECLINED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] as const;
 
@@ -32,29 +34,60 @@ export default async function AdminServices({
             {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       {requests.length === 0 ? <EmptyState message="No service requests in your scope." /> : (
-        <div className="space-y-3">
-          {requests.map((request) => (
-            <Card key={request.id} title={`${request.requesterName} — ${request.serviceType.name}`}>
-              <p className="text-sm text-slate-700">{request.details}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {request.requesterEmail}{request.requesterPhone ? ` · ${request.requesterPhone}` : ""}
-                {request.externalOrg ? ` · ${request.externalOrg}` : ""}
-              </p>
-              <p className="text-xs text-slate-500">
-                Status: {request.status.toLowerCase().replaceAll("_", " ")}
-                {request.eventDateTime ? ` · Event ${request.eventDateTime.toISOString().slice(0, 16).replace("T", " ")}` : ""}
-                {request.serviceType.unit ? ` · ${request.serviceType.unit.name} (${request.serviceType.unit.campus.key})` : ""}
-              </p>
-              <form action={reviewServiceRequestAction} className="mt-2 flex flex-wrap items-end gap-2">
-                <input type="hidden" name="requestId" value={request.id} />
-                <select name="status" required className="rounded-md border border-slate-300 p-1.5 text-sm">
-                  {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
-                </select>
-                <input name="note" placeholder="Decision note" className="rounded-md border border-slate-300 p-1.5 text-sm" />
-                <PendingButton label="Update" pendingLabel="Updating…" className="px-3 py-1.5 text-sm" />
-              </form>
-            </Card>
-          ))}
+        <div className="app-panel overflow-hidden">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[1080px]">
+              <thead>
+                <tr><th>Requester</th><th>Service</th><th>Request</th><th>Event</th><th>Contact</th><th>Status</th><th className="text-right">Actions</th></tr>
+              </thead>
+              <tbody>
+                {requests.map((request) => (
+                  <tr key={request.id}>
+                    <td className="max-w-[15rem]">
+                      <span className="block truncate font-semibold text-[var(--app-text)]" title={request.requesterName}>{request.requesterName}</span>
+                    </td>
+                    <td className="max-w-[14rem]">
+                      <span className="block truncate" title={`${request.serviceType.name}${request.serviceType.unit ? ` · ${request.serviceType.unit.name} (${request.serviceType.unit.campus.key})` : ""}`}>
+                        {request.serviceType.name}
+                        {request.serviceType.unit ? <span className="text-[var(--app-text-muted)]"> · {request.serviceType.unit.name}</span> : null}
+                      </span>
+                    </td>
+                    <td className="max-w-[22rem]">
+                      <span className="block truncate text-[var(--app-text-muted)]" title={request.details}>{request.details}</span>
+                    </td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">
+                      {request.eventDateTime ? request.eventDateTime.toISOString().slice(0, 16).replace("T", " ") : "—"}
+                    </td>
+                    <td className="max-w-[16rem]">
+                      <span className="block truncate" title={`${request.requesterEmail}${request.requesterPhone ? ` · ${request.requesterPhone}` : ""}${request.externalOrg ? ` · ${request.externalOrg}` : ""}`}>
+                        {request.requesterEmail}
+                        {request.requesterPhone ? <span className="text-[var(--app-text-muted)]"> · {request.requesterPhone}</span> : null}
+                      </span>
+                    </td>
+                    <td><StatusBadge status={request.status} /></td>
+                    <td className="text-right">
+                      <RowActionMenu label={`Actions for ${request.requesterName}`} menuWidth={320}>
+                        <form action={reviewServiceRequestAction} className="space-y-2 p-2">
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <label className="field-label text-xs">Status
+                            <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
+                              {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
+                            </select>
+                          </label>
+                          <label className="field-label text-xs">Decision note
+                            <input name="note" placeholder="Optional note" className="field mt-1 text-xs" />
+                          </label>
+                          <PendingButton label="Update request" pendingLabel="Updating…" className="w-full justify-start px-2 py-1.5 text-xs">
+                            <Icon name="check" className="h-4 w-4" /> Update request
+                          </PendingButton>
+                        </form>
+                      </RowActionMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

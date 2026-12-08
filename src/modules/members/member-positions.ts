@@ -46,3 +46,14 @@ export function memberPositions(member: MemberPositionSource): string[] {
 export function primaryPosition(member: MemberPositionSource): string | null {
   return memberPositions(member)[0] ?? null;
 }
+
+/**
+ * Main House Executive Council membership: a current campus leadership
+ * position, an active unit head, or the 500L family head who doubles as FYB Cord.
+ * Other unit/family executives are not Main House executives.
+ */
+export function isMainHouseExecutive(member: MemberPositionSource): boolean {
+  if ((member.leadershipAssignments ?? []).some((assignment) => Boolean(assignment.position?.key))) return true;
+  if ((member.unitMemberships ?? []).some((membership) => membership.status === "ACTIVE" && membership.role === "HEAD")) return true;
+  return (member.familyHeadTerms ?? []).some((term) => term.family?.academicLevel === "500");
+}
