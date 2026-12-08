@@ -5,14 +5,15 @@ import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
-import { openSessionAction } from "@/app/admin/actions";
+import { closeSessionAction, openSessionAction, reopenSessionAction } from "@/app/admin/actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
-import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionExternalLink, RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 
 export default async function AdminAttendance({
@@ -169,25 +170,53 @@ export default async function AdminAttendance({
         {filteredSessions.length === 0 ? <EmptyState message={sessions.length === 0 ? "No attendance sessions in this campus context." : "No sessions match these filters."} /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th></tr></thead>
               <tbody>
                 {filteredSessions.map((session) => (
                   <tr key={session.id}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${session.title ?? session.program.title}`}>
+                        <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
+                        <RowActionLink href={`${base}/programs/${session.programId}`} icon="programs">Open program</RowActionLink>
+                        <RowActionSeparator />
+                        <RowActionGroupLabel>Session</RowActionGroupLabel>
+                        {session.status === "OPEN" ? (
+                          <form action={closeSessionAction} data-row-menu-keep-open>
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <input type="hidden" name="programId" value={session.programId} />
+                            <input type="hidden" name="returnTo" value={`${base}/attendance`} />
+                            <ConfirmSubmit
+                              label="Close check-in"
+                              pendingLabel="Closing…"
+                              confirmLabel="Close check-in"
+                              title="Close this check-in session?"
+                              description="Members will no longer be able to check in to this session. Authorized administrators can still correct records."
+                              className="app-menu-item w-full justify-start"
+                              icon="check"
+                            />
+                          </form>
+                        ) : (
+                          <form action={reopenSessionAction}>
+                            <input type="hidden" name="sessionId" value={session.id} />
+                            <input type="hidden" name="returnTo" value={`${base}/attendance`} />
+                            <PendingButton label="Reopen check-in" pendingLabel="Reopening…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                              <Icon name="check" className="h-4 w-4" /> Reopen check-in
+                            </PendingButton>
+                          </form>
+                        )}
+                        <RowActionSeparator />
+                        <RowActionGroupLabel>Export</RowActionGroupLabel>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=csv&session=${session.id}`} icon="download">Export CSV</RowActionExternalLink>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=xlsx&session=${session.id}`} icon="download">Export Excel</RowActionExternalLink>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
+                      </RowActionMenu>
+                    </td>
                     <td className="font-semibold text-[var(--app-text)]">{session.title ?? session.program.title}</td>
                     <td>{session.program.title}</td>
                     <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
                     <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
                     <td>{session.status.toLowerCase()}</td>
                     <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
-                    <td className="text-right">
-                      <RowActionMenu label={`Actions for ${session.title ?? session.program.title}`}>
-                        <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
-                        <RowActionLink href={`${base}/programs/${session.programId}`} icon="programs">Open program</RowActionLink>
-                        <RowActionExternalLink href={`/api/exports/attendance?format=csv&session=${session.id}`} icon="download">Export CSV</RowActionExternalLink>
-                        <RowActionExternalLink href={`/api/exports/attendance?format=xlsx&session=${session.id}`} icon="download">Export Excel</RowActionExternalLink>
-                        <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
-                      </RowActionMenu>
-                    </td>
                   </tr>
                 ))}
               </tbody>

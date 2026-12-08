@@ -16,7 +16,7 @@ import { richTextToPlainText } from "@/lib/content/rich-text";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 
 function inputDate(date: Date | null): string {
@@ -26,7 +26,7 @@ function inputDate(date: Date | null): string {
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; edit?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -34,7 +34,7 @@ export default async function AdminAnnouncements({
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { campus: campusKey, error, created, updated, deleted, attachmentFailures } = await searchParams;
+  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, edit } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -93,6 +93,8 @@ export default async function AdminAnnouncements({
     }),
   ]);
 
+  const editing = edit ? announcements.find((announcement) => announcement.id === edit) ?? null : null;
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -130,12 +132,28 @@ export default async function AdminAnnouncements({
         defaultCampusId={selectedCampus?.id}
       />
 
+      {editing ? (
+        <Card id="edit-announcement" title="Edit announcement" description="Audience and scope stay unchanged here; publishing and deletion remain separately authorized.">
+          <form action={updateAnnouncementAction} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="announcementId" value={editing.id} />
+            <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={editing.title} className="field" /></label>
+            <div className="sm:col-span-2"><RichTextEditor name="body" initialValue={editing.body} label="Content" /></div>
+            <label className="field-label">Expires at<input name="expiresAt" type="datetime-local" defaultValue={inputDate(editing.expiresAt)} className="field" /></label>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" defaultChecked={editing.isPinned} /> Pin announcement</label>
+            <div className="flex flex-wrap gap-2 border-t border-[var(--app-border)] pt-3 sm:col-span-2">
+              <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
+              <a href={`${base}/announcements`} className="btn-secondary">Cancel</a>
+            </div>
+          </form>
+        </Card>
+      ) : null}
+
       <Card title="Announcements in this campus context" description="One compact row per announcement. Open the row actions to edit, publish, archive or delete.">
         {announcements.length === 0 ? <EmptyState message="No announcements in this campus context." /> : (
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th><th className="text-right">Actions</th></tr>
+                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th></tr>
               </thead>
               <tbody>
                 {announcements.map((announcement) => {
@@ -152,6 +170,53 @@ export default async function AdminAnnouncements({
                   });
                   return (
                     <tr key={announcement.id}>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${announcement.title}`}>
+                          <RowActionGroupLabel>Manage</RowActionGroupLabel>
+                          <RowActionLink href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} icon="pencil">Edit announcement</RowActionLink>
+                          {announcement.status !== "PUBLISHED" ? (
+                            <form action={announcementStatusAction} data-row-menu-keep-open>
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <input type="hidden" name="action" value="publish" />
+                              <PendingButton label="Publish announcement" pendingLabel="Publishing…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                                <Icon name="check" className="h-4 w-4" /> Publish
+                              </PendingButton>
+                            </form>
+                          ) : null}
+                          {announcement.status !== "ARCHIVED" ? (
+                            <form action={announcementStatusAction} data-row-menu-keep-open>
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <input type="hidden" name="action" value="archive" />
+                              <ConfirmSubmit
+                                label="Archive announcement"
+                                pendingLabel="Archiving…"
+                                confirmLabel="Archive announcement"
+                                title="Archive this announcement?"
+                                description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
+                                className="app-menu-item app-menu-warning w-full justify-start"
+                                icon="close"
+                              />
+                            </form>
+                          ) : null}
+                          {deletable ? (
+                            <>
+                              <RowActionSeparator />
+                              <form action={deleteAnnouncementAction} data-row-menu-keep-open>
+                                <input type="hidden" name="announcementId" value={announcement.id} />
+                                <ConfirmSubmit
+                                  label="Delete announcement"
+                                  pendingLabel="Deleting…"
+                                  confirmLabel="Delete permanently"
+                                  title="Delete this announcement permanently?"
+                                  description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
+                                  className="app-menu-item app-menu-danger w-full justify-start"
+                                  icon="trash"
+                                />
+                              </form>
+                            </>
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
                       <td className="max-w-[22rem]">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate font-semibold text-[var(--app-text)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</span>
@@ -173,62 +238,6 @@ export default async function AdminAnnouncements({
                             <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
                           </div>
                         ) : <span className="text-[var(--app-text-subtle)]">—</span>}
-                      </td>
-                      <td className="text-right">
-                        <RowActionMenu label={`Actions for ${announcement.title}`} menuWidth={460}>
-                          <details>
-                            <summary className="app-menu-item cursor-pointer list-none">
-                              <Icon name="pencil" className="h-4 w-4 shrink-0" /> Edit announcement
-                            </summary>
-                            <form action={updateAnnouncementAction} className="grid gap-2 border-t border-[var(--app-border)] p-2 pt-3 sm:grid-cols-2">
-                              <input type="hidden" name="announcementId" value={announcement.id} />
-                              <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={announcement.title} className="field text-xs" /></label>
-                              <div className="sm:col-span-2"><RichTextEditor name="body" initialValue={announcement.body} label="Content" /></div>
-                              <label className="field-label">Expires at<input name="expiresAt" type="datetime-local" defaultValue={inputDate(announcement.expiresAt)} className="field text-xs" /></label>
-                              <label className="flex items-center gap-2 self-end pb-1 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" defaultChecked={announcement.isPinned} /> Pin announcement</label>
-                              <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full"><Icon name="check" className="h-4 w-4" /> Save changes</PendingButton></div>
-                            </form>
-                          </details>
-                          {announcement.status !== "PUBLISHED" ? (
-                            <form action={announcementStatusAction} className="p-1">
-                              <input type="hidden" name="announcementId" value={announcement.id} />
-                              <input type="hidden" name="action" value="publish" />
-                              <PendingButton label="Publish announcement" pendingLabel="Publishing…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
-                                <Icon name="check" className="h-4 w-4" /> Publish announcement
-                              </PendingButton>
-                            </form>
-                          ) : null}
-                          {announcement.status !== "ARCHIVED" ? (
-                            <form action={announcementStatusAction} data-row-menu-keep-open className="p-1">
-                              <input type="hidden" name="announcementId" value={announcement.id} />
-                              <input type="hidden" name="action" value="archive" />
-                              <ConfirmSubmit
-                                label="Archive announcement"
-                                pendingLabel="Archiving…"
-                                confirmLabel="Archive announcement"
-                                title="Archive this announcement?"
-                                description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
-                                className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
-                                icon="close"
-                              />
-                            </form>
-                          ) : null}
-                          {deletable ? (
-                            <form action={deleteAnnouncementAction} data-row-menu-keep-open className="space-y-2 border-t border-[var(--app-border)] p-2">
-                              <input type="hidden" name="announcementId" value={announcement.id} />
-                              <label className="field-label text-xs">Deletion reason<input name="reason" required className="field mt-1 text-xs" /></label>
-                              <ConfirmSubmit
-                                label="Delete announcement"
-                                pendingLabel="Deleting…"
-                                confirmLabel="Delete permanently"
-                                title="Delete this announcement permanently?"
-                                description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
-                                className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
-                                icon="trash"
-                              />
-                            </form>
-                          ) : null}
-                        </RowActionMenu>
                       </td>
                     </tr>
                   );

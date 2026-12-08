@@ -4,14 +4,12 @@ import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listMembers } from "@/modules/members/member.service";
 import { prisma } from "@/lib/db/client";
-import { setAccountStatusAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { PendingButton } from "@/components/PendingButton";
-import { RowActionMenu } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
+import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { PositionBadges } from "@/components/app/PositionBadges";
@@ -79,24 +77,6 @@ export default async function MembersPage({
       can(actor, "members:manage", { campusId: member.campusId }) ||
       (member.gender === "MALE" && can(actor, "members:manage.brothers", { campusId: member.campusId, subjectGender: "MALE" })) ||
       (member.gender === "FEMALE" && can(actor, "members:manage.sisters", { campusId: member.campusId, subjectGender: "FEMALE" }))
-    );
-  }
-
-  function statusForm(member: (typeof members)[number]) {
-    return (
-      <form action={setAccountStatusAction} className="space-y-2 p-2">
-        <input type="hidden" name="userId" value={member.id} />
-        <select name="status" defaultValue={member.status} className="field text-xs">
-          <option value="ACTIVE">Active</option>
-          <option value="SUSPENDED">Suspended</option>
-          <option value="GRADUATED">Graduated</option>
-          <option value="DEACTIVATED">Deactivated</option>
-        </select>
-        <input name="reason" placeholder="Reason" required className="field text-xs" />
-        <PendingButton label="Save status" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs">
-          <Icon name="check" className="h-3.5 w-3.5" /> Save status
-        </PendingButton>
-      </form>
     );
   }
 
@@ -178,6 +158,7 @@ export default async function MembersPage({
             <table className="app-table min-w-[1180px]">
               <thead>
                 <tr>
+                  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                   <th>Member</th>
                   <th>Position</th>
                   <th>Campus</th>
@@ -186,7 +167,6 @@ export default async function MembersPage({
                   <th>Attendance</th>
                   <th>Level</th>
                   <th>Department</th>
-                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -199,6 +179,22 @@ export default async function MembersPage({
                   const phone = contact && isValidContactPhone(member.phone) ? member.phone : null;
                   return (
                     <tr key={member.id}>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${member.name}`}>
+                          <RowActionLink href={`${base}/members/${member.id}`} icon="eye">
+                            {canManageAssignments ? "View / manage positions" : "View member"}
+                          </RowActionLink>
+                          {canManage ? (
+                            <RowActionLink href={`${base}/members/${member.id}#account-status`} icon="pencil">Edit status</RowActionLink>
+                          ) : null}
+                          {canDelete ? (
+                            <>
+                              <RowActionSeparator />
+                              <RowActionLink href={`${base}/members/${member.id}#delete-member`} icon="trash" tone="danger">Delete member</RowActionLink>
+                            </>
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
@@ -223,21 +219,6 @@ export default async function MembersPage({
                       <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
-                      <td className="text-right">
-                        <RowActionMenu label={`Actions for ${member.name}`}>
-                          <Link href={`${base}/members/${member.id}`} role="menuitem" className="app-menu-item">
-                            <Icon name="eye" className="h-4 w-4 shrink-0" />
-                            <span className="min-w-0 truncate">{canManageAssignments ? "View / manage positions" : "View member"}</span>
-                          </Link>
-                          {canManage ? <div className="border-t border-[var(--app-border)]">{statusForm(member)}</div> : null}
-                          {canDelete ? (
-                            <Link href={`${base}/members/${member.id}#delete-member`} role="menuitem" className="app-menu-item app-menu-danger">
-                              <Icon name="trash" className="h-4 w-4 shrink-0" />
-                              <span className="min-w-0 truncate">Delete member</span>
-                            </Link>
-                          ) : null}
-                        </RowActionMenu>
-                      </td>
                     </tr>
                   );
                 })}

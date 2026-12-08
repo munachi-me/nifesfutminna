@@ -161,6 +161,7 @@ const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: "bg-sky-50 text-sky-700 ring-sky-200",
   ONGOING: "bg-sky-50 text-sky-700 ring-sky-200",
   OPEN: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  REGISTERED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
 };
 
 export function StatusBadge({ status }: { status: string }) {

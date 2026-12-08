@@ -4,7 +4,7 @@ import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listAccountDeletionRequests } from "@/modules/members/account-deletion.service";
 import { reviewAccountDeletionAction } from "@/app/admin/actions";
 import { PendingButton } from "@/components/PendingButton";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionMenu, RowActionNote, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 
 export default async function AccountDeletionRequestsPage({
@@ -50,38 +50,33 @@ export default async function AccountDeletionRequestsPage({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1000px]">
               <thead>
-                <tr><th>Member</th><th>Campus</th><th>Level</th><th>Department</th><th>Contact</th><th>Requested</th><th>Status</th><th className="text-right">Actions</th></tr>
+                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Campus</th><th>Level</th><th>Department</th><th>Contact</th><th>Requested</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {pending.map((request) => (
                   <tr key={request.id}>
-                    <td className="max-w-[14rem]"><span className="block truncate font-semibold text-[var(--app-text)]" title={request.user.name}>{request.user.name}</span></td>
-                    <td>{request.user.campus?.name ?? "Not set"}</td>
-                    <td>{request.user.academicLevel ? `${request.user.academicLevel}L` : "Not set"}</td>
-                    <td className="max-w-[13rem]"><span className="block truncate">{request.user.department ?? "Not set"}</span></td>
-                    <td className="max-w-[18rem]"><span className="block truncate" title={`${request.user.email}${request.user.phone ? ` · ${request.user.phone}` : ""}`}>{request.user.email}{request.user.phone ? <span className="text-[var(--app-text-muted)]"> · {request.user.phone}</span> : null}</span></td>
-                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.requestedAt.toLocaleDateString("en-NG")}</td>
-                    <td><StatusBadge status={request.status} /></td>
-                    <td className="text-right">
-                      <RowActionMenu label={`Actions for ${request.user.name}`} menuWidth={330}>
-                        {request.reason ? <p className="border-b border-[var(--app-border)] px-2 py-2 text-xs leading-5 text-[var(--app-text-muted)]">{request.reason}</p> : null}
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${request.user.name}`}>
+                        {request.reason ? <RowActionNote>{request.reason}</RowActionNote> : null}
                         {request.userId === actor.id ? (
-                          <p className="px-2 py-2 text-xs leading-5 text-[var(--app-text-muted)]">This is your own request. Another authorized administrator must review it.</p>
+                          <RowActionNote>This is your own request. Another authorized administrator must review it.</RowActionNote>
                         ) : (
                           <>
-                            <form action={reviewAccountDeletionAction} className="space-y-2 p-2">
+                            <RowActionGroupLabel>Review</RowActionGroupLabel>
+                            <form action={reviewAccountDeletionAction} className="space-y-2 p-1.5">
                               <input type="hidden" name="requestId" value={request.id} />
                               <input type="hidden" name="decision" value="APPROVED" />
                               <input name="note" placeholder="Decision note (optional)" className="field text-xs" />
-                              <PendingButton label="Approve deletion" pendingLabel="Approving…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Approve deletion" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
                                 <Icon name="trash" className="h-4 w-4" /> Approve deletion
                               </PendingButton>
                             </form>
-                            <form action={reviewAccountDeletionAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
+                            <RowActionSeparator />
+                            <form action={reviewAccountDeletionAction} className="space-y-2 p-1.5">
                               <input type="hidden" name="requestId" value={request.id} />
                               <input type="hidden" name="decision" value="REJECTED" />
-                              <input name="note" placeholder="Reason for rejection" className="field text-xs" />
-                              <PendingButton label="Reject request" pendingLabel="Rejecting…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <input name="note" placeholder="Reason for rejection (optional)" className="field text-xs" />
+                              <PendingButton label="Reject request" pendingLabel="Rejecting…" variant="plain" className="app-menu-item w-full justify-start">
                                 <Icon name="close" className="h-4 w-4" /> Reject request
                               </PendingButton>
                             </form>
@@ -89,6 +84,13 @@ export default async function AccountDeletionRequestsPage({
                         )}
                       </RowActionMenu>
                     </td>
+                    <td className="max-w-[14rem]"><span className="block truncate font-semibold text-[var(--app-text)]" title={request.user.name}>{request.user.name}</span></td>
+                    <td>{request.user.campus?.name ?? "Not set"}</td>
+                    <td>{request.user.academicLevel ? `${request.user.academicLevel}L` : "Not set"}</td>
+                    <td className="max-w-[13rem]"><span className="block truncate">{request.user.department ?? "Not set"}</span></td>
+                    <td className="max-w-[18rem]"><span className="block truncate" title={`${request.user.email}${request.user.phone ? ` · ${request.user.phone}` : ""}`}>{request.user.email}{request.user.phone ? <span className="text-[var(--app-text-muted)]"> · {request.user.phone}</span> : null}</span></td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.requestedAt.toLocaleDateString("en-NG")}</td>
+                    <td><StatusBadge status={request.status} /></td>
                   </tr>
                 ))}
               </tbody>

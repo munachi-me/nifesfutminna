@@ -16,7 +16,6 @@ import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
 import {
   listAssignablePositions,
   listAssignmentHistory,
@@ -168,18 +167,18 @@ export default async function MemberAdministrationPage({
               {!isSelf ? (
                 <div className="app-assignment-actions">
                   <RowActionMenu label={`Manage ${assignment.label}`}>
-                    <form action={revokeAdministrativeAssignmentAction} className="space-y-2 p-2">
+                    <form action={revokeAdministrativeAssignmentAction} data-row-menu-keep-open>
                       <input type="hidden" name="userId" value={member.id} />
                       <input type="hidden" name="assignmentId" value={assignment.id} />
-                      <input name="reason" required placeholder="Reason for removal" className="field text-xs" />
-                      <PendingButton
+                      <ConfirmSubmit
                         label="Remove position"
                         pendingLabel="Removing…"
-                        variant="danger"
-                        className="w-full justify-start px-2 py-1.5 text-xs"
-                      >
-                        <Icon name="trash" className="h-4 w-4" /> Remove position
-                      </PendingButton>
+                        confirmLabel="Remove position"
+                        title="Remove this administrative position?"
+                        description={`${member.name} will lose the ${assignment.label} assignment and its permissions. The member account is kept.`}
+                        className="app-menu-item app-menu-danger w-full justify-start"
+                        icon="trash"
+                      />
                     </form>
                   </RowActionMenu>
                 </div>
@@ -216,7 +215,7 @@ export default async function MemberAdministrationPage({
       ) : null}
 
       {canManage ? (
-      <Card title="Account status">
+      <Card id="account-status" title="Account status">
         <p className="mt-1 text-sm text-slate-500">
           Changing status does not delete the member. Graduated accounts keep their historical records.
         </p>

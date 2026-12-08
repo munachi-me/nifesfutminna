@@ -67,6 +67,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOT_ELIGIBLE: "You are not eligible for that program.",
   CAPACITY_REACHED: "That program is full.",
   REGISTRATION_NOT_OPEN: "That program does not require registration.",
+  HAS_ATTENDANCE_HISTORY: "This program has attendance history and cannot be permanently deleted. Cancel it to retain those records.",
+  DELETE_FAILED: "The record could not be deleted. No records were removed. Try again, or use the available cancel/archive action.",
+  HAS_DEPENDENCIES: "This record still has linked data. Remove or archive the linked records first.",
 };
 
 const DEFAULT_ERROR = "That action could not be completed. Please review the form and try again.";

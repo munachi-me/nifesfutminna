@@ -2,7 +2,8 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { Icon } from "@/components/dashboard/Icon";
 import { can } from "@/lib/rbac/authorize";
 import { createDcgGroupAction, deleteDcgGroupAction, updateDcgGroupAction } from "@/app/admin/actions";
@@ -80,41 +81,50 @@ export default async function AdminDcg({
         {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[780px]">
-              <thead><tr><th>Cell</th><th>Location</th><th>Members</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Cell</th><th>Location</th><th>Members</th><th>Status</th></tr></thead>
               <tbody>
                 {groups.map((group) => (
                   <tr key={group.id}>
-                    <td className="font-semibold text-[var(--app-text)]">{group.name}</td>
-                    <td>{group.location ?? "Location not set"}</td>
-                    <td>{group._count.memberships}</td>
-                    <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
-                    <td className="text-right">
+                    <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${group.name}`}>
+                        <RowActionGroupLabel>Manage</RowActionGroupLabel>
                         <details>
                           <summary className="app-menu-item cursor-pointer list-none">
                             <Icon name="dcg" className="h-4 w-4 shrink-0" /> Edit cell
                           </summary>
-                          <form action={updateDcgGroupAction} className="space-y-2 p-2">
+                          <form action={updateDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2 pt-3">
                             <input type="hidden" name="groupId" value={group.id} />
                             <input name="name" required defaultValue={group.name} className="field text-xs" />
                             <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
                             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active</label>
-                            <PendingButton label="Save changes" pendingLabel="Saving…" className="w-full justify-start px-2 py-1.5 text-xs">
+                            <PendingButton label="Save changes" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                               <Icon name="check" className="h-4 w-4" /> Save changes
                             </PendingButton>
                           </form>
                         </details>
                         {canDelete ? (
-                          <form action={deleteDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
-                            <input type="hidden" name="groupId" value={group.id} />
-                            <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
-                              <Icon name="trash" className="h-4 w-4" /> Delete permanently
-                            </PendingButton>
-                          </form>
+                          <>
+                            <RowActionSeparator />
+                            <form action={deleteDcgGroupAction} data-row-menu-keep-open>
+                              <input type="hidden" name="groupId" value={group.id} />
+                              <ConfirmSubmit
+                                label="Delete cell permanently"
+                                pendingLabel="Deleting…"
+                                confirmLabel="Delete permanently"
+                                title="Delete this DCG cell permanently?"
+                                description={`“${group.name}” will be removed if it has no linked members, programs, announcements or files. Archive it instead to keep its history.`}
+                                className="app-menu-item app-menu-danger w-full justify-start"
+                                icon="trash"
+                              />
+                            </form>
+                          </>
                         ) : null}
                       </RowActionMenu>
                     </td>
+                    <td className="font-semibold text-[var(--app-text)]">{group.name}</td>
+                    <td>{group.location ?? "Location not set"}</td>
+                    <td>{group._count.memberships}</td>
+                    <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
                   </tr>
                 ))}
               </tbody>

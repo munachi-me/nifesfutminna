@@ -5,7 +5,8 @@ import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { assignPositionAction, reconcileFybAction, removePositionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import { RowActionMenu } from "@/components/RowActionMenu";
+import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -98,7 +99,7 @@ export default async function LeadershipPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th>Person</th><th>Position</th><th>Campus</th><th>Level</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Person</th><th>Position</th><th>Campus</th><th>Level</th><th>Status</th></tr></thead>
               <tbody>
                 {positions.map((position) => {
                   const eligible = pickerMembers.filter((member) =>
@@ -109,47 +110,54 @@ export default async function LeadershipPage({
                   if (position.assignments.length === 0) {
                     return (
                       <tr key={position.id}>
-                        <td className="text-[var(--app-text-muted)]">Vacant</td>
-                        <td className="font-semibold text-[var(--app-text)]">{position.title}</td>
-                        <td>{campus.key}</td>
-                        <td>—</td>
-                        <td><span className="text-xs text-[var(--app-text-subtle)]">Unassigned</span></td>
-                        <td className="text-right">
+                        <td className="app-action-cell">
                           <RowActionMenu label={`Assign ${position.title}`}>
-                            <form action={assignPositionAction} className="space-y-2 p-2">
+                            <form action={assignPositionAction} className="space-y-2 p-1.5">
                               <input type="hidden" name="campusId" value={campus.id} />
                               <input type="hidden" name="positionKey" value={position.key} />
                               <input type="hidden" name="returnTo" value={returnTo} />
                               <MemberCombobox members={eligible} label="Eligible member" placeholder="Search eligible member" required />
-                              <PendingButton label="Assign" pendingLabel="Assigning…" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                 <Icon name="check" className="h-4 w-4" /> Assign
                               </PendingButton>
                             </form>
                           </RowActionMenu>
                         </td>
+                        <td className="text-[var(--app-text-muted)]">Vacant</td>
+                        <td className="font-semibold text-[var(--app-text)]">{position.title}</td>
+                        <td>{campus.key}</td>
+                        <td>—</td>
+                        <td><span className="text-xs text-[var(--app-text-subtle)]">Unassigned</span></td>
                       </tr>
                     );
                   }
                   return position.assignments.map((assignment) => (
                     <tr key={assignment.id}>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${position.title}`}>
+                          <RowActionLink href={`${base}/members/${assignment.user.id}`} icon="eye">View member</RowActionLink>
+                          <RowActionSeparator />
+                          <form action={removePositionAction} data-row-menu-keep-open>
+                            <input type="hidden" name="campusId" value={campus.id} />
+                            <input type="hidden" name="positionKey" value={position.key} />
+                            <input type="hidden" name="returnTo" value={returnTo} />
+                            <ConfirmSubmit
+                              label="End appointment"
+                              pendingLabel="Ending…"
+                              confirmLabel="End appointment"
+                              title="End this appointment?"
+                              description={`${assignment.user.name} will no longer hold ${position.title} at ${campus.key}. Their member account and history are kept.`}
+                              className="app-menu-item app-menu-danger w-full justify-start"
+                              icon="trash"
+                            />
+                          </form>
+                        </RowActionMenu>
+                      </td>
                       <td className="font-semibold text-[var(--app-text)]">{assignment.user.name}</td>
                       <td>{position.title}</td>
                       <td>{campus.key}</td>
                       <td>{assignment.user.academicLevel ? `${assignment.user.academicLevel}L` : "—"}</td>
                       <td><span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Active</span></td>
-                      <td className="text-right">
-                        <RowActionMenu label={`Actions for ${position.title}`}>
-                          <form action={removePositionAction} className="space-y-2 p-2">
-                            <input type="hidden" name="campusId" value={campus.id} />
-                            <input type="hidden" name="positionKey" value={position.key} />
-                            <input type="hidden" name="returnTo" value={returnTo} />
-                            <input name="reason" required placeholder="Reason for ending appointment" className="field text-xs" />
-                            <PendingButton label="End appointment" pendingLabel="Ending…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
-                              <Icon name="trash" className="h-4 w-4" /> End appointment
-                            </PendingButton>
-                          </form>
-                        </RowActionMenu>
-                      </td>
                     </tr>
                   ));
                 })}

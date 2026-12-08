@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteUnitAction } from "@/app/admin/actions";
-import { RowActionMenu } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
-import { PendingButton } from "@/components/PendingButton";
+import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -59,32 +57,38 @@ export default async function AdminUnitsPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Members</th><th>Applications</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Members</th><th>Applications</th></tr></thead>
               <tbody>
                 {units.map((unit) => (
                   <tr key={unit.id}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
+                        <RowActionLink href={`${base}/units/${unit.id}`} icon="units">Manage unit</RowActionLink>
+                        {canDelete ? (
+                          <>
+                            <RowActionSeparator />
+                            <form action={deleteUnitAction} data-row-menu-keep-open>
+                              <input type="hidden" name="unitId" value={unit.id} />
+                              <ConfirmSubmit
+                                label="Delete unit permanently"
+                                pendingLabel="Deleting…"
+                                confirmLabel="Delete permanently"
+                                title="Delete this unit permanently?"
+                                description={`“${unit.name}” will be removed if it has no linked programs, announcements, service requests or files. Deactivate it instead to keep its history.`}
+                                className="app-menu-item app-menu-danger w-full justify-start"
+                                icon="trash"
+                              />
+                            </form>
+                          </>
+                        ) : null}
+                      </RowActionMenu>
+                    </td>
                     <td className="font-semibold text-[var(--app-text)]">{unit.name}{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
                     <td>{unit.campus.key}</td>
                     <td>{unit.headDesignation}</td>
                     <td>{unit.memberships[0]?.user.name ?? "Vacant"}</td>
                     <td>{unit._count.memberships}</td>
                     <td>{unit._count.applications}</td>
-                    <td className="text-right">
-                      <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
-                        <Link href={`${base}/units/${unit.id}`} role="menuitem" className="app-menu-item">
-                          <Icon name="units" className="h-4 w-4 shrink-0" /> Manage unit
-                        </Link>
-                        {canDelete ? (
-                          <form action={deleteUnitAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
-                            <input type="hidden" name="unitId" value={unit.id} />
-                            <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
-                              <Icon name="trash" className="h-4 w-4" /> Delete permanently
-                            </PendingButton>
-                          </form>
-                        ) : null}
-                      </RowActionMenu>
-                    </td>
                   </tr>
                 ))}
               </tbody>
