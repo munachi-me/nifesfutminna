@@ -186,7 +186,7 @@ export default async function AdminAnnouncements({
                               <div className="sm:col-span-2"><RichTextEditor name="body" initialValue={announcement.body} label="Content" /></div>
                               <label className="field-label">Expires at<input name="expiresAt" type="datetime-local" defaultValue={inputDate(announcement.expiresAt)} className="field text-xs" /></label>
                               <label className="flex items-center gap-2 self-end pb-1 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" defaultChecked={announcement.isPinned} /> Pin announcement</label>
-                              <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full" /></div>
+                              <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full"><Icon name="check" className="h-4 w-4" /> Save changes</PendingButton></div>
                             </form>
                           </details>
                           {announcement.status !== "PUBLISHED" ? (
@@ -209,6 +209,7 @@ export default async function AdminAnnouncements({
                                 title="Archive this announcement?"
                                 description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
                                 className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                                icon="close"
                               />
                             </form>
                           ) : null}
@@ -223,6 +224,7 @@ export default async function AdminAnnouncements({
                                 title="Delete this announcement permanently?"
                                 description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
                                 className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                                icon="trash"
                               />
                             </form>
                           ) : null}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
@@ -11,14 +11,14 @@ import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { formatDateTimeWAT } from "@/lib/datetime";
-import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 
 export default async function AdminAttendance({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; program?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; program?: string; q?: string; status?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -26,11 +26,24 @@ export default async function AdminAttendance({
   if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have attendance management access.</p>;
   }
-  const { campus: campusKey, error, program } = await searchParams;
+  const { campus: campusKey, error, program, q, status: rawStatus } = await searchParams;
+  const search = q?.trim() ?? "";
+  const sessionStatus = ["OPEN", "CLOSED", "SCHEDULED"].includes(rawStatus ?? "") ? rawStatus : "";
 
   const campusContext = await resolveCampusContext(actor, ["attendance:manage", "attendance:mark", "attendance:correct"], campusKey);
   const selectedCampus = campusContext.selected;
   const sessions = await listSessionsForActor(actor, { campusId: selectedCampus?.id });
+  const filteredSessions = sessions.filter((session) => {
+    if (sessionStatus && session.status !== sessionStatus) return false;
+    if (!search) return true;
+    const haystack = [session.title, session.program.title, session.program.venue].filter(Boolean).join(" ").toLowerCase();
+    return haystack.includes(search.toLowerCase());
+  });
+  const sessionStats = {
+    open: sessions.filter((session) => session.status === "OPEN").length,
+    checkIns: sessions.reduce((total, session) => total + session._count.records, 0),
+    corrections: sessions.reduce((total, session) => total + session._count.corrections, 0),
+  };
   const campusIds = campusIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const unitIds = unitIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const familyIds = familyIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
@@ -90,7 +103,13 @@ export default async function AdminAttendance({
         canSwitch={campusContext.canSwitch}
       />
       {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
-      <AttendanceKpi kpi={campusAttendance} label={selectedCampus ? `${selectedCampus.key} campus attendance consistency` : "Campus attendance consistency"} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <Stat label="Sessions" value={sessions.length} hint="In this campus context" />
+        <Stat label="Open now" value={sessionStats.open} hint="Accepting check-ins" />
+        <Stat label="Check-ins" value={sessionStats.checkIns} hint="Recorded across sessions" />
+        <Stat label="Corrections" value={sessionStats.corrections} hint="Audited changes" />
+        <Stat label="Attendance" value={campusAttendance.percentage === null ? "N/A" : `${campusAttendance.percentage}%`} hint="Campus consistency" />
+      </div>
 
       <Card title="Open an attendance session">
         <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">
@@ -127,12 +146,33 @@ export default async function AdminAttendance({
       </Card>
 
       <Card title="Sessions">
-        {sessions.length === 0 ? <EmptyState message="No attendance sessions in this campus context." /> : (
+        <form action={`${base}/attendance`} className="app-toolbar" role="search">
+          {selectedCampus ? <input type="hidden" name="campus" value={selectedCampus.key.toLowerCase()} /> : null}
+          <label className="field-label text-xs">
+            Search
+            <span className="relative mt-1 block">
+              <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-subtle)]" />
+              <input name="q" defaultValue={search} placeholder="Session, program or venue" className="field mt-0 pl-8 text-xs" />
+            </span>
+          </label>
+          <label className="field-label text-xs">
+            Status
+            <select name="status" defaultValue={sessionStatus} className="field mt-1 text-xs">
+              <option value="">All statuses</option>
+              <option value="OPEN">Open</option>
+              <option value="CLOSED">Closed</option>
+              <option value="SCHEDULED">Scheduled</option>
+            </select>
+          </label>
+          <button type="submit" className="btn-secondary app-filter-trigger text-xs">Apply</button>
+          {search || sessionStatus ? <Link href={`${base}/attendance${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`} className="btn-ghost text-xs">Clear</Link> : null}
+        </form>
+        {filteredSessions.length === 0 ? <EmptyState message={sessions.length === 0 ? "No attendance sessions in this campus context." : "No sessions match these filters."} /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[900px]">
               <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th><th className="text-right">Actions</th></tr></thead>
               <tbody>
-                {sessions.map((session) => (
+                {filteredSessions.map((session) => (
                   <tr key={session.id}>
                     <td className="font-semibold text-[var(--app-text)]">{session.title ?? session.program.title}</td>
                     <td>{session.program.title}</td>

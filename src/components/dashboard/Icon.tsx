@@ -46,7 +46,8 @@ export type IconName =
   | "image"
   | "eye"
   | "eyeOff"
-  | "whatsapp";
+  | "whatsapp"
+  | "plus";
 
 const PATHS: Record<IconName, ReactNode> = {
   overview: (
@@ -210,6 +211,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12 4 4L19 6" />,
+  plus: (
+    <>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </>
+  ),
   checkCheck: (
     <>
       <path d="m2 12 4 4 8-8" />

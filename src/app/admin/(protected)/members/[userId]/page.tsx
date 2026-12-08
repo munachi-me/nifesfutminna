@@ -16,6 +16,7 @@ import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import {
   listAssignablePositions,
   listAssignmentHistory,
@@ -173,10 +174,12 @@ export default async function MemberAdministrationPage({
                       <input name="reason" required placeholder="Reason for removal" className="field text-xs" />
                       <PendingButton
                         label="Remove position"
-                          pendingLabel="Removing…"
+                        pendingLabel="Removing…"
                         variant="danger"
-                        className="w-full px-2 py-1.5 text-xs"
-                      />
+                        className="w-full justify-start px-2 py-1.5 text-xs"
+                      >
+                        <Icon name="trash" className="h-4 w-4" /> Remove position
+                      </PendingButton>
                     </form>
                   </RowActionMenu>
                 </div>

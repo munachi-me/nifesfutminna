@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -12,6 +13,10 @@ import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { ProgramImage } from "@/components/media/ProgramImage";
+import { programImageId } from "@/components/programs/ProgramCard";
+
+const PROGRAM_STATUSES = ["SCHEDULED", "ONGOING", "COMPLETED", "CANCELLED"] as const;
 
 function inputDate(date: Date): string {
   return formatDateTimeInput(date);
@@ -20,7 +25,7 @@ function inputDate(date: Date): string {
 export default async function AdminPrograms({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; deleted?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string; q?: string; status?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -28,7 +33,9 @@ export default async function AdminPrograms({
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
-  const { campus: campusKey, error, deleted } = await searchParams;
+  const { campus: campusKey, error, deleted, q, status: rawStatus } = await searchParams;
+  const search = q?.trim() ?? "";
+  const status = (PROGRAM_STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as (typeof PROGRAM_STATUSES)[number]) : "";
 
   const system = can(actor, "programs:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -59,6 +66,11 @@ export default async function AdminPrograms({
             { family: { campusId: selectedCampus.id } },
             { dcgGroup: { campusId: selectedCampus.id } },
           ] }] : []),
+          ...(search ? [{ OR: [
+            { title: { contains: search, mode: "insensitive" as const } },
+            { venue: { contains: search, mode: "insensitive" as const } },
+          ] }] : []),
+          ...(status ? [{ status }] : []),
         ],
       },
       include: {
@@ -66,6 +78,7 @@ export default async function AdminPrograms({
         unit: { include: { campus: { select: { key: true, name: true } } } },
         family: { include: { identity: true, campus: { select: { key: true, name: true } } } },
         dcgGroup: { include: { campus: { select: { key: true, name: true } } } },
+        files: { select: { id: true, mimeType: true } },
         _count: { select: { registrations: true, attendanceSessions: true } },
       },
       orderBy: { startsAt: "desc" },
@@ -103,6 +116,11 @@ export default async function AdminPrograms({
           <div className="flex flex-wrap items-center gap-3">
             <ExportLinks type="programs" />
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{programs.length} in scope</span>
+            {canCreate ? (
+              <a href="#create-program" className="btn-primary text-xs">
+                <Icon name="plus" className="h-3.5 w-3.5" /> Create program
+              </a>
+            ) : null}
           </div>
         }
       />
@@ -127,6 +145,25 @@ export default async function AdminPrograms({
       ) : null}
 
       <Card title="Programs in this campus context" description="One compact row per program. Open the row actions for approval, editing, attendance and deletion.">
+        <form action={`${base}/programs`} className="app-toolbar" role="search">
+          {selectedCampus ? <input type="hidden" name="campus" value={selectedCampus.key.toLowerCase()} /> : null}
+          <label className="field-label text-xs">
+            Search
+            <span className="relative mt-1 block">
+              <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-subtle)]" />
+              <input name="q" defaultValue={search} placeholder="Title or venue" className="field mt-0 pl-8 text-xs" />
+            </span>
+          </label>
+          <label className="field-label text-xs">
+            Status
+            <select name="status" defaultValue={status} className="field mt-1 text-xs">
+              <option value="">All statuses</option>
+              {PROGRAM_STATUSES.map((item) => <option key={item} value={item}>{item.toLowerCase()}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="btn-secondary app-filter-trigger text-xs">Apply</button>
+          {search || status ? <Link href={`${base}/programs${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`} className="btn-ghost text-xs">Clear</Link> : null}
+        </form>
         {programs.length === 0 ? <EmptyState message="No programs in this campus context." /> : (
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
@@ -137,10 +174,16 @@ export default async function AdminPrograms({
                 {programs.map((program) => {
                   const campusKey = program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both";
                   const target = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
+                  const imageId = programImageId(program.files);
                   return (
                     <tr key={program.id}>
-                      <td className="max-w-[18rem]">
-                        <span className="block truncate font-semibold text-[var(--app-text)]" title={program.title}>{program.title}</span>
+                      <td className="max-w-[20rem]">
+                        <div className="flex items-center gap-3">
+                          <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
+                            <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} sizes="56px" />
+                          </span>
+                          <span className="block truncate font-semibold text-[var(--app-text)]" title={program.title}>{program.title}</span>
+                        </div>
                       </td>
                       <td className="max-w-[15rem]">
                         <span className="block truncate" title={`${program.scope.toLowerCase()} · ${target}`}>{program.scope.toLowerCase()} · {target}</span>
@@ -172,6 +215,7 @@ export default async function AdminPrograms({
                               title="Cancel this program?"
                               description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
                               className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                              icon="close"
                             />
                           </form>
                           {hasPermissionAssignment(actor, ["programs:manage"]) ? (
@@ -209,6 +253,7 @@ export default async function AdminPrograms({
                                 title="Delete this program permanently?"
                                 description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
                                 className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                                icon="trash"
                               />
                             </form>
                           ) : null}

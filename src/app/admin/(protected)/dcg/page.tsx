@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { can } from "@/lib/rbac/authorize";
 import { createDcgGroupAction, deleteDcgGroupAction, updateDcgGroupAction } from "@/app/admin/actions";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -90,20 +91,26 @@ export default async function AdminDcg({
                     <td className="text-right">
                       <RowActionMenu label={`Actions for ${group.name}`}>
                         <details>
-                          <summary className="app-menu-item cursor-pointer list-none">Edit cell</summary>
+                          <summary className="app-menu-item cursor-pointer list-none">
+                            <Icon name="dcg" className="h-4 w-4 shrink-0" /> Edit cell
+                          </summary>
                           <form action={updateDcgGroupAction} className="space-y-2 p-2">
                             <input type="hidden" name="groupId" value={group.id} />
                             <input name="name" required defaultValue={group.name} className="field text-xs" />
                             <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
                             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isActive" type="checkbox" defaultChecked={group.isActive} /> Active</label>
-                            <PendingButton label="Save changes" pendingLabel="Saving…" className="w-full px-2 py-1.5 text-xs" />
+                            <PendingButton label="Save changes" pendingLabel="Saving…" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="check" className="h-4 w-4" /> Save changes
+                            </PendingButton>
                           </form>
                         </details>
                         {canDelete ? (
                           <form action={deleteDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2">
                             <input type="hidden" name="groupId" value={group.id} />
                             <input name="reason" required placeholder="Deletion reason" className="field text-xs" />
-                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
+                            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                              <Icon name="trash" className="h-4 w-4" /> Delete permanently
+                            </PendingButton>
                           </form>
                         ) : null}
                       </RowActionMenu>

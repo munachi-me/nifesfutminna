@@ -5,6 +5,7 @@ import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { decideFamilyApplicationAction, decideUnitApplicationAction } from "@/app/admin/actions";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterResultCount } from "@/components/app/FilterBar";
@@ -22,14 +23,18 @@ function DecisionMenu({ kind, applicationId, returnTo }: { kind: "unit" | "forum
         <input type="hidden" name="decision" value="APPROVED" />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
-        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="w-full rounded-md bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-60" />
+        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="w-full justify-start rounded-md bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-60">
+          <Icon name="check" className="h-4 w-4" /> Approve
+        </PendingButton>
       </form>
       <form action={action} className="space-y-2 border-t border-[var(--app-border)] p-2">
         <input type="hidden" name="applicationId" value={applicationId} />
         <input type="hidden" name="decision" value="REJECTED" />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input name="reason" placeholder="Reason for rejection" className="field text-xs" />
-        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full px-2 py-1.5 text-xs" />
+        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+          <Icon name="close" className="h-4 w-4" /> Reject
+        </PendingButton>
       </form>
     </RowActionMenu>
   );

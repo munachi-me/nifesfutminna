@@ -1,4 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import Link from "next/link";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { can, canPurge } from "@/lib/rbac/authorize";
@@ -30,7 +31,7 @@ export default async function NotificationHistoryPage({
         }
       : {}),
   };
-  const [notifications, unread, categories] = await Promise.all([
+  const [notifications, unread, categories, openAlerts] = await Promise.all([
     prisma.notification.findMany({
       where,
       include: { user: { select: { name: true, email: true } } },
@@ -39,21 +40,39 @@ export default async function NotificationHistoryPage({
     }),
     prisma.notification.count({ where: { readAt: null } }),
     prisma.notification.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Communications"
-        title="Notification history"
-        description="In-app notifications are independent of email delivery. This view shows what the platform recorded for members; it does not expose private message bodies beyond the notification text."
+        title="Notification inbox & history"
+        description="System-wide notification permissions. Open any record to read its full message in the shared detail dialog. Ordinary member notifications are visible only in this authorized Super Administrator view."
+        actions={<Link href="/super-admin/system/alerts" className="btn-secondary">Security alerts</Link>}
       />
       {cleared ? <Notice tone="success">All in-app notifications were cleared.</Notice> : null}
       {clearError ? <Notice tone="error">Notifications could not be cleared ({clearError}).</Notice> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Records shown" value={notifications.length} hint="Latest 200 matching notifications" />
         <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
+        <Stat label="Unresolved alerts" value={openAlerts.length} hint="Security and anomaly signals" />
       </div>
+      {openAlerts.length > 0 ? (
+        <Card title="System alerts needing review" description="Acknowledging an alert is handled in the security workspace." action={<Link href="/super-admin/system/alerts" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Review alerts</Link>}>
+          <ul className="divide-y divide-[var(--app-border)] text-sm">
+            {openAlerts.map((alert) => (
+              <li key={alert.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.category}</p>
+                  <p className="mt-0.5 truncate text-[var(--app-text-secondary)]" title={alert.message}>{alert.message}</p>
+                </div>
+                <time className="text-[10px] text-[var(--app-text-subtle)]">{formatDateTimeWAT(alert.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       {canPurge(actor) ? (
         <details className="surface-card rounded-xl p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
