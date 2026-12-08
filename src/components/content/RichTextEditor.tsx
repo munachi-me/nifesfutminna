@@ -139,7 +139,7 @@ export function RichTextEditor({
               <input
                 value={linkUrl}
                 onChange={(event) => setLinkUrl(event.target.value)}
-                className="field"
+                className="field min-w-0"
                 placeholder="https://example.com"
                 aria-label="Link URL"
               />

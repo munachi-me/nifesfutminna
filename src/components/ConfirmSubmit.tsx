@@ -108,11 +108,11 @@ export function ConfirmSubmit({
                   aria-modal="true"
                   aria-labelledby={titleId}
                   aria-describedby={descriptionId}
-                  className="w-full max-w-md rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
+                  className="max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-md overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
                 >
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-accent-text)]">Please confirm</p>
-                  <h2 id={titleId} className="mt-1 text-lg font-bold text-[var(--app-text)]">{title}</h2>
-                  <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
+                  <h2 id={titleId} className="mt-1 break-words text-lg font-bold text-[var(--app-text)]">{title}</h2>
+                  <p id={descriptionId} className="mt-2 break-words text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
                   <div className="mt-5 flex justify-end gap-2">
                     <button
                       type="button"

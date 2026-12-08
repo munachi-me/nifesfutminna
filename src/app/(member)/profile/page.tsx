@@ -42,8 +42,8 @@ export default async function ProfilePage({
       />
       {error ? <Notice tone="error">{error === "UPLOAD_FAILED" ? "The photo could not be uploaded. Choose a JPEG, PNG or WebP image and try again." : "That change could not be saved. Check the form and try again."}</Notice> : null}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
           <Card title="About you">
             <div className="flex flex-wrap items-start gap-5">
               {user.photoFileId ? (
@@ -110,11 +110,11 @@ export default async function ProfilePage({
           </Card>
         </div>
 
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           <Card title="Profile photo">
             <form action={uploadProfilePhotoAction} encType="multipart/form-data" className="space-y-3">
               <input type="hidden" name="returnTo" value="/profile" />
-              <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full text-sm" />
+              <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full min-w-0 max-w-full text-sm" />
               <PendingButton label="Upload photo" pendingLabel="Uploading…" className="btn-secondary w-full" />
             </form>
             <p className="mt-3 text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Images are compressed for delivery.</p>

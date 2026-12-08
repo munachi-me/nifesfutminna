@@ -49,7 +49,7 @@ export function ProfileCard({
     <article
       data-person-row={member.personRowVariant}
       data-compact={compact ? "true" : undefined}
-      className={`group flex h-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
+      className={`group flex h-full min-w-0 max-w-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
         compact ? "rounded-xl" : "rounded-2xl"
       } ${
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
@@ -72,10 +72,10 @@ export function ProfileCard({
       </div>
       <div className={`flex flex-1 flex-col ${compact ? "gap-1 p-2 sm:p-2.5" : "gap-3 p-4"}`}>
         <div className="min-w-0">
-          <h3 className={`font-display tracking-[-0.02em] ${compact ? "line-clamp-2 text-[12px] font-bold leading-4 sm:text-[13px]" : "text-lg font-extrabold leading-tight"} ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
-          {meta ? <p className={`line-clamp-2 font-medium ${compact ? "mt-0.5 text-[8px] leading-3 sm:text-[9px]" : "mt-1 text-[11px]"} ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
+          <h3 className={`font-display tracking-[-0.02em] ${compact ? "line-clamp-2 break-words text-[12px] font-bold leading-4 sm:text-[13px]" : "break-words text-lg font-extrabold leading-tight"} ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
+          {meta ? <p className={`line-clamp-2 font-medium ${compact ? "mt-0.5 break-words text-[8px] leading-3 sm:text-[9px]" : "mt-1 break-words text-[11px]"} ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
           {member.description ? (
-            <p className={`${compact ? "mt-1 line-clamp-2 text-[8px] leading-3 sm:text-[9px]" : "mt-2 line-clamp-3 text-xs leading-5"} ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
+            <p className={`${compact ? "mt-1 line-clamp-2 break-words text-[8px] leading-3 sm:text-[9px]" : "mt-2 line-clamp-3 break-words text-xs leading-5"} ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
           ) : null}
           {member.positions && member.positions.length > 1 ? (
             <p className={`${compact ? "mt-1 line-clamp-1 text-[8px] tracking-[0.06em]" : "mt-2 line-clamp-2 text-[10px] tracking-[0.08em]"} font-semibold uppercase ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>

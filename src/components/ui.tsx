@@ -17,14 +17,14 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className={`surface-card rounded-xl ${className}`}>
+    <section id={id} className={`surface-card min-w-0 max-w-full rounded-xl ${className}`}>
       {title || action ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3">
           <div className="min-w-0">
-            {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
-            {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
+            {title ? <h2 className="break-words text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
+            {description ? <p className="mt-0.5 max-w-2xl break-words text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? <div className="min-w-0 max-w-full shrink-0">{action}</div> : null}
         </div>
       ) : null}
       <div className={title || action ? "p-4" : "p-4"}>{children}</div>
@@ -51,7 +51,7 @@ export function CardInteractive({
   href?: string;
   onClick?: () => void;
 }) {
-  const baseClass = `surface-card card-interactive rounded-xl p-4 ${className}`;
+  const baseClass = `surface-card card-interactive min-w-0 max-w-full rounded-xl p-4 ${className}`;
 
   if (href) {
     return (
@@ -120,12 +120,12 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">{title}</h1>
+        <h1 className="mt-0.5 break-words text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">{title}</h1>
         {description ? (
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p>
+          <p className="mt-1 max-w-3xl break-words text-xs leading-5 text-[var(--app-text-muted)]">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -134,7 +134,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   return (
     <div className="app-metric">
       <p className="app-metric-label">{label}</p>
-      <p className="app-metric-value">{value}</p>
+      <p className="app-metric-value break-words">{value}</p>
       {hint ? <p className="mt-0.5 text-[11px] leading-4 text-[var(--app-text-muted)]">{hint}</p> : null}
     </div>
   );
@@ -240,7 +240,7 @@ export function Notice({
   return (
     <p role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs leading-5 ${styles[tone]} ${className}`}>
       {icons[tone]}
-      <span className="flex-1">{children}</span>
+      <span className="min-w-0 flex-1 break-words">{children}</span>
     </p>
   );
 }

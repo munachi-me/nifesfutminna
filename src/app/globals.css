@@ -423,8 +423,14 @@
 
 /* Public website: photo-led editorial surface, separate from the member/admin shells. */
 .public-site {
+  overflow-wrap: anywhere;
   background: #f3efe6;
   color: #111016;
+}
+
+.public-site img,
+.public-site video {
+  max-width: 100%;
 }
 
 .public-site ::selection {
@@ -2103,6 +2109,28 @@ html[data-theme="dark"] .app-theme .app-campus-tab[aria-selected="true"] {
 .app-theme .app-filter-bar,
 .app-theme .app-table-wrap {
   min-width: 0;
+  max-width: 100%;
+}
+
+.app-theme .app-content {
+  overflow-wrap: anywhere;
+}
+
+.app-theme .app-content .grid {
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.app-theme .app-content .grid > * {
+  min-width: 0;
+}
+
+.app-theme .surface-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-theme .app-content img,
+.app-theme .app-content video {
   max-width: 100%;
 }
 
