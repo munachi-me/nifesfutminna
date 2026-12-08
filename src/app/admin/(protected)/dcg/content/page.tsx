@@ -58,6 +58,8 @@ export default async function AdminDcgContentPage({
           <form action={createDcgAnnouncementAction} className="space-y-2">
             <input name="title" required placeholder="Announcement title" className="field text-xs" />
             <textarea name="body" required rows={5} placeholder="Write the announcement" className="field text-xs" />
+            <input name="expiresAt" type="datetime-local" className="field text-xs" aria-label="Expiry date and time" />
+            <input name="attachments" type="file" multiple accept="image/*,application/pdf" className="field text-xs" aria-label="Attachments" />
             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
             <PendingButton label="Publish announcement" pendingLabel="Publishing…" className="text-xs" />
           </form>

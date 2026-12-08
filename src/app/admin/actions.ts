@@ -386,7 +386,13 @@ async function uploadAttachments(
   form: FormData,
   actor: NonNullable<Awaited<ReturnType<typeof getWorkspaceActor>>>,
   category: "ANNOUNCEMENT_ATTACHMENT" | "PROGRAM_ATTACHMENT",
-  target: { announcementId?: string; programId?: string; visibility: "PUBLIC" | "PRIVATE" },
+  target: {
+    announcementId?: string;
+    programId?: string;
+    dcgGroupId?: string;
+    campusId?: string;
+    visibility: "PUBLIC" | "PRIVATE";
+  },
 ): Promise<number> {
   const files = form.getAll("attachments").filter((entry): entry is File => entry instanceof File && entry.size > 0);
   let failures = 0;
@@ -402,9 +408,10 @@ async function uploadAttachments(
         announcementId: target.announcementId,
         programId: target.programId,
         scope: {
-          campusId: optional(form, "campusId"),
+          campusId: target.campusId ?? optional(form, "campusId"),
           unitId: optional(form, "unitId"),
           familyId: optional(form, "familyId"),
+          dcgGroupId: target.dcgGroupId ?? optional(form, "dcgGroupId"),
         },
       });
     } catch {
@@ -789,10 +796,21 @@ export async function createDcgAnnouncementAction(form: FormData) {
     expiresAt: optionalDateTime(form, "expiresAt") ?? null,
     publish: true,
   });
+  let attachmentFailures = 0;
+  if (result.ok) {
+    attachmentFailures = await uploadAttachments(form, actor, "ANNOUNCEMENT_ATTACHMENT", {
+      announcementId: result.announcementId,
+      dcgGroupId: groupId ?? undefined,
+      visibility: "PRIVATE",
+    });
+  }
   revalidatePath("/admin/dcg");
   revalidatePath("/admin/dcg/content");
   if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
-  workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? "created=1" : `error=${result.reason}`}`);
+  workspaceRedirect(
+    actor,
+    `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?${result.ok ? `created=1${attachmentFailures ? `&attachmentFailures=${attachmentFailures}` : ""}` : `error=${result.reason}`}`,
+  );
 }
 
 export async function uploadDcgResourceAction(form: FormData) {
