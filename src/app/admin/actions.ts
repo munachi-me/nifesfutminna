@@ -98,11 +98,14 @@ function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string },
   // Server-action redirects must land on a real section route. The client
   // restores the canonical campus segment after the navigation completes.
   const campus = actor.workspaceBase.slice(actor.workspaceBase.lastIndexOf("/") + 1);
+  const root = actor.workspaceBase.startsWith("/admin/campus/") ? "/admin" : "/super-admin";
   let target = path;
-  if (target.startsWith(actor.workspaceBase)) target = `/super-admin${target.slice(actor.workspaceBase.length)}`;
-  else if (target.startsWith("/admin")) target = `/super-admin${target.slice("/admin".length)}`;
-  else if (target.startsWith("/super-admin/campuses/")) target = target.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
-  else if (!target.startsWith("/super-admin")) return path;
+  if (target.startsWith(actor.workspaceBase)) target = `${root}${target.slice(actor.workspaceBase.length)}`;
+  else if (target.startsWith("/admin/campus/")) target = target.replace(/^\/admin\/campus\/[^/]+/, root);
+  else if (target.startsWith("/super-admin/campuses/")) target = target.replace(/^\/super-admin\/campuses\/[^/]+/, root);
+  else if (target.startsWith("/admin")) target = `${root}${target.slice("/admin".length)}`;
+  else if (target.startsWith("/super-admin")) target = `${root}${target.slice("/super-admin".length)}`;
+  else return path;
 
   const [pathname, query = ""] = target.split("?");
   const params = new URLSearchParams(query);
@@ -799,6 +802,25 @@ export async function clearEmailRecordsAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   await quickCleanup(actor, "email", form, "/super-admin/system/email");
+}
+
+export async function markAdminNotificationReadSilentAction(notificationId: string) {
+  const actor = await getWorkspaceActor();
+  if (!actor) return { ok: false as const };
+  const updated = await prisma.notification.updateMany({
+    where: { id: notificationId, userId: actor.id, readAt: null },
+    data: { readAt: new Date() },
+  });
+  if (updated.count > 0) revalidatePath("/admin/notifications");
+  return { ok: true as const, updated: updated.count };
+}
+
+export async function markAllAdminNotificationsReadAction() {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  await prisma.notification.updateMany({ where: { userId: actor.id, readAt: null }, data: { readAt: new Date() } });
+  revalidatePath("/admin/notifications");
+  redirect("/admin/notifications?updated=1");
 }
 
 export async function clearNotificationsAction(form: FormData) {

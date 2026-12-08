@@ -44,6 +44,13 @@ export function middleware(req: NextRequest) {
 
   } else if (pathname.startsWith("/admin") || (pathname.startsWith("/api") && referer.includes("/admin"))) {
     requestHeaders.set("x-nifes-workspace", "ordinary");
+    const campusRoute = /^\/admin\/campus\/([^/]+)(\/.*)?$/.exec(pathname);
+    if (campusRoute?.[1]) {
+      const campus = campusRoute[1].toLowerCase();
+      if (campus === "gk" || campus === "bosso") {
+        requestHeaders.set("x-nifes-base-path", `/admin/campus/${campus}`);
+      }
+    }
   }
 
   if (isAppHost && pathname === "/") {

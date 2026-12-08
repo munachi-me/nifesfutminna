@@ -12,7 +12,7 @@ import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
 import { PendingButton } from "@/components/PendingButton";
-import { getActiveHref } from "@/lib/navigation/active-path";
+import { canonicalNavPath, getActiveHref } from "@/lib/navigation/active-path";
 
 export interface DashboardNavItem {
   label: string;
@@ -160,9 +160,10 @@ export function DashboardShell({
   }
 
   const allItems = nav.flatMap((group) => group.items);
-  const activeHref = getActiveHref(pathname, allItems.map((item) => item.href));
+  const navPathname = canonicalNavPath(pathname);
+  const activeHref = getActiveHref(navPathname, allItems.map((item) => item.href));
   const activeItem = activeHref ? allItems.find((item) => item.href === activeHref) ?? null : null;
-  const pageTitle = activeItem?.label ?? titleFromPath(pathname);
+  const pageTitle = activeItem?.label ?? titleFromPath(navPathname);
   const areaLabel = variant === "admin" ? "Administration" : "Member portal";
   const homeHref = variant === "admin" ? "/admin" : "/dashboard";
   const logout = variant === "admin" ? (isSuperAdmin ? superAdminLogoutAction : adminLogoutAction) : logoutAction;

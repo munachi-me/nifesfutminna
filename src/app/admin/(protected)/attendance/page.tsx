@@ -11,6 +11,8 @@ import { PendingButton } from "@/components/PendingButton";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { formatDateTimeWAT } from "@/lib/datetime";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 
 export default async function AdminAttendance({
   searchParams,
@@ -31,6 +33,12 @@ export default async function AdminAttendance({
   const campusIds = campusIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const unitIds = unitIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
   const familyIds = familyIdsFor(actor, ["attendance:manage", "attendance:mark", "attendance:correct"]);
+  const attendanceMembers = selectedCampus
+    ? await prisma.user.findMany({ where: { campusId: selectedCampus.id, status: "ACTIVE" }, select: { id: true } })
+    : [];
+  const campusAttendance = selectedCampus
+    ? aggregateAttendanceKpis((await getAttendanceKpis(attendanceMembers.map((member) => member.id), { campusId: selectedCampus.id })).values())
+    : EMPTY_ATTENDANCE_KPI;
   const programs = await prisma.program.findMany({
     where: {
       AND: [
@@ -81,6 +89,7 @@ export default async function AdminAttendance({
         canSwitch={campusContext.canSwitch}
       />
       {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
+      <AttendanceKpi kpi={campusAttendance} label={selectedCampus ? `${selectedCampus.key} campus attendance consistency` : "Campus attendance consistency"} />
 
       <Card title="Open an attendance session">
         <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">

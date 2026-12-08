@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAttendanceKpis, type KpiRecord, type KpiSession, type KpiUser } from "@/modules/attendance/attendance-kpi.service";
+import { aggregateAttendanceKpis, computeAttendanceKpis, type KpiRecord, type KpiSession, type KpiUser } from "@/modules/attendance/attendance-kpi.service";
 
 const user: KpiUser = {
   id: "user-1",
@@ -75,6 +75,15 @@ describe("attendance KPI calculation", () => {
     ];
     const result = computeAttendanceKpis([user], [campusSession], records).get(user.id)!;
     expect(result).toEqual({ percentage: 100, attended: 1, eligible: 1, exempted: 0 });
+  });
+
+  it("aggregates member KPIs without double-counting and returns N/A when empty", () => {
+    expect(aggregateAttendanceKpis([])).toEqual({ percentage: null, attended: 0, eligible: 0, exempted: 0 });
+    const aggregate = aggregateAttendanceKpis([
+      { percentage: 50, attended: 1, eligible: 2, exempted: 0 },
+      { percentage: 100, attended: 2, eligible: 2, exempted: 1 },
+    ]);
+    expect(aggregate).toEqual({ percentage: 75, attended: 3, eligible: 4, exempted: 1 });
   });
 
   it("does not treat another member's record as this member's attendance", () => {

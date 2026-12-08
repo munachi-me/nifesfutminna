@@ -13,7 +13,7 @@ export function AttendanceKpi({
     return (
       <div className={compact ? "text-right" : "rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3"}>
         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{label}</p>
-        <p className={`${compact ? "text-xs" : "mt-1 text-sm"} font-semibold text-[var(--app-text-muted)]`}>No attendance yet</p>
+        <p className={`${compact ? "text-xs" : "mt-1 text-sm"} font-semibold text-[var(--app-text-muted)]`}>N/A</p>
         <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">No eligible finalized sessions.</p>
       </div>
     );
@@ -38,13 +38,22 @@ export function AttendanceKpi({
             {kpi.attended} attended / {kpi.eligible} eligible session{kpi.eligible === 1 ? "" : "s"}
           </p>
         </div>
-        <div
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
-          style={{ background: `conic-gradient(var(--app-brand-solid) ${kpi.percentage * 3.6}deg, var(--app-surface-strong) 0deg)` }}
-          role="img"
-          aria-label={`${kpi.percentage} percent attendance`}
-        >
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-[var(--app-surface-muted)] text-[10px] font-bold text-[var(--app-text)]">
+        <div className="relative h-16 w-16 shrink-0" role="img" aria-label={`${kpi.percentage} percent attendance`}>
+          <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden>
+            <circle cx="32" cy="32" r="27" fill="none" stroke="var(--app-surface-strong)" strokeWidth="6" />
+            <circle
+              cx="32"
+              cy="32"
+              r="27"
+              fill="none"
+              stroke="var(--app-brand-solid)"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 27}
+              strokeDashoffset={2 * Math.PI * 27 * (1 - kpi.percentage / 100)}
+            />
+          </svg>
+          <span className="absolute inset-0 grid place-items-center text-[10px] font-bold text-[var(--app-text)]">
             {kpi.percentage}%
           </span>
         </div>

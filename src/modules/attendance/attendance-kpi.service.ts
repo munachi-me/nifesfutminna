@@ -106,6 +106,24 @@ export function computeAttendanceKpis(
   return result;
 }
 
+/** Aggregate member KPIs without ever double-counting a session per member. */
+export function aggregateAttendanceKpis(kpis: Iterable<AttendanceKpi>): AttendanceKpi {
+  let attended = 0;
+  let eligible = 0;
+  let exempted = 0;
+  for (const kpi of kpis) {
+    attended += kpi.attended;
+    eligible += kpi.eligible;
+    exempted += kpi.exempted;
+  }
+  return {
+    percentage: eligible > 0 ? Math.round((attended / eligible) * 100) : null,
+    attended,
+    eligible,
+    exempted,
+  };
+}
+
 export async function getAttendanceKpis(
   userIds: string[],
   filters: AttendanceKpiFilters = {},

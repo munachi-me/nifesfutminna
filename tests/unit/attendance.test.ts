@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkInAllowed,
+  manualMarkAllowed,
   buildCorrection,
   effectiveStatus,
   memberAttendanceWhere,
@@ -45,8 +46,15 @@ describe("attendance check-in rules (spec 8.3)", () => {
     expect(session.windowStart.toISOString()).toBe("2026-12-04T09:00:00.000Z");
     expect(checkInAllowed(session, new Date("2026-12-04T09:30:00Z"), false)).toEqual({ allowed: true });
   });
+  it("allows authorized manual marking outside the self-check-in window", () => {
+    expect(manualMarkAllowed({ status: "OPEN" }, false)).toEqual({ allowed: true });
+    expect(manualMarkAllowed({ status: "OPEN" }, true)).toEqual({ allowed: false, reason: "DUPLICATE_CHECKIN" });
+    expect(manualMarkAllowed({ status: "CLOSED" }, false)).toEqual({ allowed: false, reason: "SESSION_CLOSED" });
+    expect(manualMarkAllowed({ status: "OPEN" }, false, false)).toEqual({ allowed: false, reason: "NOT_ELIGIBLE" });
+  });
   it("shows actionable copy for window failures", () => {
     expect(attendanceErrorMessage("OUTSIDE_WINDOW")).toContain("during the event window");
+    expect(attendanceErrorMessage("OUTPUT_WINDOW")).toContain("during the event window");
     expect(attendanceErrorMessage("INVALID_WINDOW")).toContain("end time");
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ProfileImage } from "@/components/media/ProfileImage";
 import { PositionBadges } from "@/components/app/PositionBadges";
+import { isValidContactEmail, isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
 
 export interface MemberProfileData {
   id: string;
@@ -35,6 +36,8 @@ export function MemberProfileHero({
   actions?: ReactNode;
 }) {
   const meta = [member.campusName, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean);
+  const emailHref = isValidContactEmail(member.email) ? `mailto:${member.email}` : null;
+  const callHref = isValidContactPhone(member.phone) ? phoneHref(member.phone!) : null;
   return (
     <section className="app-panel overflow-hidden" aria-labelledby="member-profile-name">
       <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--app-border)] bg-[var(--app-surface-muted)] sm:aspect-[16/9]">
@@ -62,8 +65,8 @@ export function MemberProfileHero({
       </div>
       {showPrivateContact ? (
         <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--app-border)] px-5 py-3 text-xs text-[var(--app-text-muted)] sm:px-7">
-          {member.email ? <a href={`mailto:${member.email}`} className="font-medium text-[var(--app-link)] hover:underline">{member.email}</a> : <span>Email not provided</span>}
-          {member.phone ? <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} className="font-medium text-[var(--app-link)] hover:underline">{member.phone}</a> : <span>Phone not provided</span>}
+          {emailHref ? <a href={emailHref} className="font-medium text-[var(--app-link)] hover:underline">{member.email}</a> : <span>Email not provided</span>}
+          {callHref ? <a href={callHref} className="font-medium text-[var(--app-link)] hover:underline">{member.phone}</a> : <span>Phone not provided</span>}
         </div>
       ) : null}
     </section>

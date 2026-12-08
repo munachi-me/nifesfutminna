@@ -8,6 +8,8 @@ import { can } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { memberPositions } from "@/modules/members/member-positions";
+import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { aggregateAttendanceKpis, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
   assignFamilyHeadAction,
   assignPositionAction,
@@ -103,6 +105,9 @@ export default async function CampusAdmin({
     photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
     positions: memberPositions(member),
   }));
+  const campusAttendance = aggregateAttendanceKpis(
+    (await getAttendanceKpis(members.map((member) => member.id), { campusId: campus.id })).values(),
+  );
   const canManageLeadership = can(actor, "leadership:manage", { campusId: campus.id });
   const canManageUnits = can(actor, "units:manage", { campusId: campus.id });
   const canManageFamilies = can(actor, "families:manage", { campusId: campus.id });
@@ -116,6 +121,8 @@ export default async function CampusAdmin({
       {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Assignment updated.</p> : null}
       {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
       {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+
+      <AttendanceKpi kpi={campusAttendance} label="Campus attendance consistency" />
 
       <Card title="Main House Executive Council" description="One compact row per holder. Vacant positions stay visible and assignable without expanding the page.">
         {council.length === 0 ? <EmptyState message="No council positions configured." /> : (

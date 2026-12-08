@@ -9,7 +9,7 @@ import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombob
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
-import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
   appointUnitAnnouncementExcoAction,
   assignUnitHeadAction,
@@ -115,6 +115,7 @@ export default async function UnitAdmin({
       {error ? <Notice tone="error">That unit change could not be completed ({error}).</Notice> : null}
       {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this unit&apos;s announcements.</Notice> : null}
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
+      <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Unit attendance consistency" />
 
       {canManage ? (
         <Card title="Unit configuration" description="These values are configurable records. Changing them does not create a new unit or duplicate the Unit Head identity.">

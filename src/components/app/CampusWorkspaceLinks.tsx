@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const CAMPUS_PREFIX = "/super-admin/campuses/";
+const CAMPUS_PREFIXES = ["/super-admin/campuses/", "/admin/campus/"];
 
 /** Canonical campus links need a document navigation because middleware scopes them. */
 export function CampusWorkspaceLinks() {
@@ -15,7 +15,7 @@ export function CampusWorkspaceLinks() {
       if (!(anchor instanceof HTMLAnchorElement)) return;
       if ((anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
       const target = new URL(anchor.href, window.location.href);
-      if (target.origin !== window.location.origin || !target.pathname.startsWith(CAMPUS_PREFIX)) return;
+      if (target.origin !== window.location.origin || !CAMPUS_PREFIXES.some((prefix) => target.pathname.startsWith(prefix))) return;
       event.preventDefault();
       window.location.assign(target.href);
     };
@@ -33,9 +33,15 @@ export function CampusWorkspaceUrl() {
   useEffect(() => {
     const url = new URL(window.location.href);
     const campus = url.searchParams.get("campus");
-    if ((campus !== "gk" && campus !== "bosso") || url.pathname.startsWith(CAMPUS_PREFIX)) return;
-    if (!url.pathname.startsWith("/super-admin/")) return;
-    url.pathname = `${CAMPUS_PREFIX}${campus}${url.pathname.slice("/super-admin".length)}`;
+    if ((campus !== "gk" && campus !== "bosso") || CAMPUS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
+    const root = url.pathname === "/admin" || url.pathname.startsWith("/admin/")
+      ? "/admin"
+      : url.pathname === "/super-admin" || url.pathname.startsWith("/super-admin/")
+        ? "/super-admin"
+        : null;
+    if (!root) return;
+    const prefix = root === "/admin" ? "/admin/campus/" : "/super-admin/campuses/";
+    url.pathname = `${prefix}${campus}${url.pathname.slice(root.length)}`;
     url.searchParams.delete("campus");
     window.history.replaceState(null, "", url);
   }, [pathname]);

@@ -5,6 +5,7 @@ import { getOrdinaryAdminSessionView } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import { buildAdminNavigation } from "@/lib/dashboard/navigation";
 import { listActiveAdminPositionsForUser } from "@/modules/administration/admin-positions";
+import { CampusWorkspaceLinks, CampusWorkspaceUrl } from "@/components/app/CampusWorkspaceLinks";
 
 export const metadata: Metadata = { title: "Administration" };
 
@@ -32,7 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         showMemberPortal: true,
       }}
       isSuperAdmin={false}
-      notificationsHref="/notifications"
+      notificationsHref="/admin/notifications"
       user={{
         name: session.user.name,
         email: session.user.email,
@@ -42,6 +43,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         imageUrl: session.user.imageUrl,
       }}
     >
+      <CampusWorkspaceLinks />
+      <CampusWorkspaceUrl />
       {children}
     </DashboardShell>
   );
