@@ -6,6 +6,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { issueTrainingCompletionAction } from "@/app/admin/actions";
 import { listCompletionsForAdmin } from "@/modules/training/training.service";
+import { RowActionExternalLink, RowActionMenu } from "@/components/RowActionMenu";
 
 const ERROR_MESSAGES: Record<string, string> = {
   TITLE_REQUIRED: "Enter the training or programme title.",
@@ -93,19 +94,26 @@ export default async function TrainingRecordsPage({
 
       <Card title="Recent certificates" description="Download links are restricted to the member and authorised campus administrators.">
         {completions.length === 0 ? <EmptyState message="No training completions recorded yet." /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[var(--app-text-subtle)]">
-                <tr><th className="px-2 py-2">Member</th><th className="px-2 py-2">Training</th><th className="px-2 py-2">Completed</th><th className="px-2 py-2">Code</th><th className="px-2 py-2"></th></tr>
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[960px]">
+              <thead>
+                <tr><th>Member</th><th>Campus</th><th>Training</th><th>Program</th><th>Completed</th><th>Code</th><th className="text-right">Actions</th></tr>
               </thead>
               <tbody>
                 {completions.map((completion) => (
-                  <tr key={completion.id} className="border-t border-[var(--app-border)]">
-                    <td className="px-2 py-2 font-medium text-[var(--app-text)]">{completion.user.name}<span className="block text-xs text-[var(--app-text-muted)]">{completion.user.campus?.name ?? "No campus"}</span></td>
-                    <td className="px-2 py-2 text-[var(--app-text-muted)]">{completion.title}{completion.program ? <span className="block text-xs">{completion.program.title}</span> : null}</td>
-                    <td className="px-2 py-2 text-[var(--app-text-muted)]">{completion.completedAt.toISOString().slice(0, 10)}</td>
-                    <td className="px-2 py-2 font-mono text-xs text-[var(--app-text-muted)]">{completion.certificateCode}</td>
-                    <td className="px-2 py-2 text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`/api/certificates/${completion.certificateCode}`}>PDF</a></td>
+                  <tr key={completion.id}>
+                    <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{completion.user.name}</span></td>
+                    <td>{completion.user.campus?.name ?? "No campus"}</td>
+                    <td className="max-w-[18rem]"><span className="block truncate" title={completion.title}>{completion.title}</span></td>
+                    <td className="max-w-[15rem]"><span className="block truncate text-[var(--app-text-muted)]" title={completion.program?.title ?? "No linked program"}>{completion.program?.title ?? "—"}</span></td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{completion.completedAt.toISOString().slice(0, 10)}</td>
+                    <td className="whitespace-nowrap font-mono text-xs text-[var(--app-text-muted)]">{completion.certificateCode}</td>
+                    <td className="text-right">
+                      <RowActionMenu label={`Actions for ${completion.user.name} certificate`}>
+                        <RowActionExternalLink href={`/api/certificates/${completion.certificateCode}`} icon="download">Download PDF</RowActionExternalLink>
+                        <RowActionExternalLink href={`/certificates/${completion.certificateCode}`} icon="eye">Verify certificate</RowActionExternalLink>
+                      </RowActionMenu>
+                    </td>
                   </tr>
                 ))}
               </tbody>

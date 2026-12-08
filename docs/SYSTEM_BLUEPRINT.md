@@ -101,4 +101,4 @@ Email uses the existing NIFES Gmail account through SMTP and Nodemailer, with a 
 
 ## Access levels
 
-Public · authenticated member · scoped administrator · Super Administrator. Private member information, contact details and attendance records are restricted. GK and Bosso restricted data remain separated.
+Public · authenticated member · scoped administrator · Super Administrator. Private member information, contact details and attendance records are restricted, except that Main House executive phone numbers are public. GK and Bosso restricted data remain separated.

@@ -4,7 +4,7 @@ import { notify } from "@/modules/notifications/services/notification.service";
 import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
 import { canTransitionApplication, familyMatchesForum } from "./membership.rules";
-import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
+import { syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
 async function unitWithCampus(unitId: string) {
@@ -329,66 +329,49 @@ export async function assignFamilyHead(params: {
   if (user.academicLevel !== family.academicLevel) return { ok: false as const, reason: "FORUM_MISMATCH" };
 
   const current = await prisma.familyHeadTerm.findMany({ where: { familyId: params.familyId, endedAt: null } });
+  if (current.some((term) => term.userId !== params.userId)) {
+    return { ok: false as const, reason: "POSITION_OCCUPIED" };
+  }
+  const alreadyHead = current.some((term) => term.userId === params.userId);
   const familyHeadRole = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
 
-  await prisma.$transaction(async (tx) => {
-    for (const term of current) {
-      await tx.familyHeadTerm.update({ where: { id: term.id }, data: { endedAt: new Date() } });
-      await tx.familyMembership.updateMany({
-        where: { familyId: params.familyId, userId: term.userId, role: "HEAD" },
-        data: { role: "MEMBER" },
-      });
-      if (familyHeadRole) {
-        await tx.roleAssignment.updateMany({
-          where: { userId: term.userId, roleId: familyHeadRole.id, familyId: params.familyId, effectiveUntil: null },
-          data: { effectiveUntil: new Date() },
-        });
-      }
-    }
-    await tx.familyHeadTerm.create({
-      data: {
-        familyId: params.familyId,
-        userId: params.userId,
-        appointedById: actorUserId(params.actor),
-      },
-    });
-    await tx.familyMembership.upsert({
-      where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
-      update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
-      create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
-    });
-    if (familyHeadRole) {
-      const existing = await tx.roleAssignment.findFirst({
-        where: { userId: params.userId, roleId: familyHeadRole.id, familyId: params.familyId, effectiveUntil: null },
-      });
-      if (!existing) {
-        await tx.roleAssignment.create({
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (!alreadyHead) {
+        await tx.familyHeadTerm.create({
           data: {
-            userId: params.userId,
-            roleId: familyHeadRole.id,
-            scopeType: "FAMILY",
-            campusId: family.campusId,
             familyId: params.familyId,
-            grantedById: actorUserId(params.actor),
+            userId: params.userId,
+            appointedById: actorUserId(params.actor),
           },
         });
       }
-    }
-  });
-
-  for (const term of current) {
-    if (term.userId !== params.userId) {
-      await endTag({
-        userId: term.userId,
-        key: "FAMILY_HEAD",
-        scope: { campusId: family.campusId, familyId: params.familyId },
+      await tx.familyMembership.upsert({
+        where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
+        update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+        create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
       });
-      await endTag({
-        userId: term.userId,
-        key: "FYB_CORD",
-        scope: { campusId: family.campusId, familyId: params.familyId },
-      });
-    }
+      if (familyHeadRole) {
+        const existing = await tx.roleAssignment.findFirst({
+          where: { userId: params.userId, roleId: familyHeadRole.id, familyId: params.familyId, effectiveUntil: null },
+        });
+        if (!existing) {
+          await tx.roleAssignment.create({
+            data: {
+              userId: params.userId,
+              roleId: familyHeadRole.id,
+              scopeType: "FAMILY",
+              campusId: family.campusId,
+              familyId: params.familyId,
+              grantedById: actorUserId(params.actor),
+            },
+          });
+        }
+      }
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
+    throw error;
   }
 
   // The FYB Cord is applied to the same person when this family is 500L.
@@ -440,47 +423,43 @@ export async function assignUnitHead(params: {
   if (user.campusId !== unit.campusId) return { ok: false as const, reason: "CAMPUS_MISMATCH" };
 
   const unitHeadRole = await prisma.role.findUnique({ where: { key: "UNIT_HEAD" } });
-  const current = await prisma.unitMembership.findMany({ where: { unitId: params.unitId, role: "HEAD" } });
-
-  await prisma.$transaction(async (tx) => {
-    for (const membership of current) {
-      await tx.unitMembership.update({ where: { id: membership.id }, data: { role: "MEMBER" } });
-      if (unitHeadRole) {
-        await tx.roleAssignment.updateMany({
-          where: { userId: membership.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
-          data: { effectiveUntil: new Date() },
-        });
-      }
-    }
-    await tx.unitMembership.upsert({
-      where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
-      update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
-      create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
-    });
-    if (unitHeadRole) {
-      const existing = await tx.roleAssignment.findFirst({
-        where: { userId: params.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
-      });
-      if (!existing) {
-        await tx.roleAssignment.create({
-          data: {
-            userId: params.userId,
-            roleId: unitHeadRole.id,
-            scopeType: "UNIT",
-            campusId: unit.campusId,
-            unitId: params.unitId,
-            grantedById: actorUserId(params.actor),
-          },
-        });
-      }
-    }
+  const current = await prisma.unitMembership.findMany({
+    where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE" },
   });
-
-  for (const membership of current) {
-    if (membership.userId !== params.userId) {
-      await removeUnitHeadTag({ userId: membership.userId, unitId: params.unitId, campusId: unit.campusId });
-    }
+  if (current.some((membership) => membership.userId !== params.userId)) {
+    return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.unitMembership.upsert({
+        where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
+        update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+        create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
+      });
+      if (unitHeadRole) {
+        const existing = await tx.roleAssignment.findFirst({
+          where: { userId: params.userId, roleId: unitHeadRole.id, unitId: params.unitId, effectiveUntil: null },
+        });
+        if (!existing) {
+          await tx.roleAssignment.create({
+            data: {
+              userId: params.userId,
+              roleId: unitHeadRole.id,
+              scopeType: "UNIT",
+              campusId: unit.campusId,
+              unitId: params.unitId,
+              grantedById: actorUserId(params.actor),
+            },
+          });
+        }
+      }
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
+    throw error;
+  }
+
   await syncUnitHeadTag({
     userId: params.userId,
     unitId: params.unitId,

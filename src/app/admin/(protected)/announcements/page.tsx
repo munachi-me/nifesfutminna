@@ -16,6 +16,8 @@ import { richTextToPlainText } from "@/lib/content/rich-text";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
+import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 
 function inputDate(date: Date | null): string {
   return formatDateTimeInput(date);
@@ -128,108 +130,110 @@ export default async function AdminAnnouncements({
         defaultCampusId={selectedCampus?.id}
       />
 
-      <Card title="Announcements in this campus context" description="Edit content or pin state without changing the audience. Archive when history matters. You may permanently delete an announcement in your own unit or family; campus-wide, cross-campus and DCG announcements remain Super Administrator-only.">
+      <Card title="Announcements in this campus context" description="One compact row per announcement. Open the row actions to edit, publish, archive or delete.">
         {announcements.length === 0 ? <EmptyState message="No announcements in this campus context." /> : (
-          <ul className="space-y-3">
-            {announcements.map((announcement) => (
-              <li key={announcement.id} className="rounded-xl border border-[var(--app-border)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[var(--app-text)]">{announcement.title}</p>
-                      {announcement.isPinned ? <span className="rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
-                      <StatusBadge status={announcement.status} />
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{richTextToPlainText(announcement.body, 220)}</p>
-                    <p className="mt-1 text-xs text-[var(--app-text-subtle)]">
-                      {announcement.campus?.key ?? announcement.unit?.campus.key ?? announcement.family?.campus.key ?? announcement.dcgGroup?.campus.key ?? "Both campuses"} ·{" "}
-                      {announcement.unit?.name ?? announcement.family?.identity.name ?? announcement.dcgGroup?.name ?? "Campus-wide"} ·{" "}
-                      {announcement.audience.toLowerCase().replaceAll("_", " ")} · {announcement.createdAt.toLocaleDateString("en-NG")}
-                      {announcement.expiresAt ? ` · expires ${announcement.expiresAt.toLocaleDateString("en-NG")}` : ""}
-                      {announcement.programId ? " · linked to a program" : ""}
-                    </p>
-                    {announcement.files.length ? (
-                      <div className="mt-2 max-w-md">
-                        <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {announcement.status !== "PUBLISHED" ? (
-                      <form action={announcementStatusAction}>
-                        <input type="hidden" name="announcementId" value={announcement.id} />
-                        <input type="hidden" name="action" value="publish" />
-                        <PendingButton label="Publish" pendingLabel="Publishing…" variant="secondary" />
-                      </form>
-                    ) : null}
-                    {announcement.status !== "ARCHIVED" ? (
-                      <form action={announcementStatusAction}>
-                        <input type="hidden" name="announcementId" value={announcement.id} />
-                        <input type="hidden" name="action" value="archive" />
-                        <ConfirmSubmit
-                          label="Archive"
-                          pendingLabel="Archiving…"
-                          confirmLabel="Archive announcement"
-                          title="Archive this announcement?"
-                          description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
-                          className="btn-secondary px-2.5 py-1.5 text-xs"
-                        />
-                      </form>
-                    ) : null}
-                  </div>
-                </div>
-
-                <details className="mt-3 border-t border-[var(--app-border)] pt-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-[var(--app-link)]">Edit announcement</summary>
-                  <form action={updateAnnouncementAction} className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <input type="hidden" name="announcementId" value={announcement.id} />
-                    <label className="field-label sm:col-span-2">
-                      Title
-                      <input name="title" required defaultValue={announcement.title} className="field" />
-                    </label>
-                    <div className="sm:col-span-2">
-                      <RichTextEditor name="body" initialValue={announcement.body} label="Content" />
-                    </div>
-                    <label className="field-label">
-                      Expires at
-                      <input name="expiresAt" type="datetime-local" defaultValue={inputDate(announcement.expiresAt)} className="field" />
-                    </label>
-                    <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
-                      <input name="isPinned" type="checkbox" defaultChecked={announcement.isPinned} /> Pin announcement
-                    </label>
-                    <div className="sm:col-span-2">
-                      <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
-                    </div>
-                  </form>
-                </details>
-                {canDelete || canDeleteAnnouncement(actor, {
-                  audience: announcement.audience as import("@/modules/announcements/announcement.rules").AnnouncementAudience,
-                  campusId: announcement.campusId,
-                  unitId: announcement.unitId,
-                  familyId: announcement.familyId,
-                  dcgGroupId: announcement.dcgGroupId,
-                  status: announcement.status as "DRAFT" | "PUBLISHED" | "ARCHIVED",
-                  expiresAt: announcement.expiresAt,
-                }) ? (
-                  <form action={deleteAnnouncementAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
-                    <input type="hidden" name="announcementId" value={announcement.id} />
-                    <label className="field-label min-w-48 flex-1 text-xs">
-                      Deletion reason
-                      <input name="reason" required className="field mt-1 text-xs" />
-                    </label>
-                    <ConfirmSubmit
-                      label="Delete announcement"
-                      pendingLabel="Deleting…"
-                      confirmLabel="Delete permanently"
-                      title="Delete this announcement permanently?"
-                      description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
-                      className="btn-danger-soft px-3 py-2 text-xs"
-                    />
-                  </form>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[1120px]">
+              <thead>
+                <tr><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th><th className="text-right">Actions</th></tr>
+              </thead>
+              <tbody>
+                {announcements.map((announcement) => {
+                  const campusKey = announcement.campus?.key ?? announcement.unit?.campus.key ?? announcement.family?.campus.key ?? announcement.dcgGroup?.campus.key ?? "Both";
+                  const target = announcement.unit?.name ?? announcement.family?.identity.name ?? announcement.dcgGroup?.name ?? "Campus-wide";
+                  const deletable = canDelete || canDeleteAnnouncement(actor, {
+                    audience: announcement.audience as import("@/modules/announcements/announcement.rules").AnnouncementAudience,
+                    campusId: announcement.campusId,
+                    unitId: announcement.unitId,
+                    familyId: announcement.familyId,
+                    dcgGroupId: announcement.dcgGroupId,
+                    status: announcement.status as "DRAFT" | "PUBLISHED" | "ARCHIVED",
+                    expiresAt: announcement.expiresAt,
+                  });
+                  return (
+                    <tr key={announcement.id}>
+                      <td className="max-w-[22rem]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-semibold text-[var(--app-text)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</span>
+                          {announcement.isPinned ? <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap">{announcement.audience.toLowerCase().replaceAll("_", " ")}</td>
+                      <td className="max-w-[15rem]">
+                        <span className="block truncate" title={`${campusKey} · ${target}`}>{campusKey} · {target}</span>
+                      </td>
+                      <td><StatusBadge status={announcement.status} /></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">
+                        {announcement.createdAt.toLocaleDateString("en-NG")}
+                        {announcement.expiresAt ? <span className="text-[var(--app-text-subtle)]"> · exp {announcement.expiresAt.toLocaleDateString("en-NG")}</span> : null}
+                      </td>
+                      <td>
+                        {announcement.files.length ? (
+                          <div className="max-w-[8rem]">
+                            <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
+                          </div>
+                        ) : <span className="text-[var(--app-text-subtle)]">—</span>}
+                      </td>
+                      <td className="text-right">
+                        <RowActionMenu label={`Actions for ${announcement.title}`} menuWidth={460}>
+                          <details>
+                            <summary className="app-menu-item cursor-pointer list-none">
+                              <Icon name="pencil" className="h-4 w-4 shrink-0" /> Edit announcement
+                            </summary>
+                            <form action={updateAnnouncementAction} className="grid gap-2 border-t border-[var(--app-border)] p-2 pt-3 sm:grid-cols-2">
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={announcement.title} className="field text-xs" /></label>
+                              <div className="sm:col-span-2"><RichTextEditor name="body" initialValue={announcement.body} label="Content" /></div>
+                              <label className="field-label">Expires at<input name="expiresAt" type="datetime-local" defaultValue={inputDate(announcement.expiresAt)} className="field text-xs" /></label>
+                              <label className="flex items-center gap-2 self-end pb-1 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" defaultChecked={announcement.isPinned} /> Pin announcement</label>
+                              <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full" /></div>
+                            </form>
+                          </details>
+                          {announcement.status !== "PUBLISHED" ? (
+                            <form action={announcementStatusAction} className="p-1">
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <input type="hidden" name="action" value="publish" />
+                              <PendingButton label="Publish announcement" pendingLabel="Publishing…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="check" className="h-4 w-4" /> Publish announcement
+                              </PendingButton>
+                            </form>
+                          ) : null}
+                          {announcement.status !== "ARCHIVED" ? (
+                            <form action={announcementStatusAction} data-row-menu-keep-open className="p-1">
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <input type="hidden" name="action" value="archive" />
+                              <ConfirmSubmit
+                                label="Archive announcement"
+                                pendingLabel="Archiving…"
+                                confirmLabel="Archive announcement"
+                                title="Archive this announcement?"
+                                description={`“${announcement.title}” will stop appearing to its audience. The record remains available for audit and reporting.`}
+                                className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                              />
+                            </form>
+                          ) : null}
+                          {deletable ? (
+                            <form action={deleteAnnouncementAction} data-row-menu-keep-open className="space-y-2 border-t border-[var(--app-border)] p-2">
+                              <input type="hidden" name="announcementId" value={announcement.id} />
+                              <label className="field-label text-xs">Deletion reason<input name="reason" required className="field mt-1 text-xs" /></label>
+                              <ConfirmSubmit
+                                label="Delete announcement"
+                                pendingLabel="Deleting…"
+                                confirmLabel="Delete permanently"
+                                title="Delete this announcement permanently?"
+                                description={`“${announcement.title}” and its ${announcement.files.length} attachment(s) will be queued for removal. This cannot be undone.`}
+                                className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                              />
+                            </form>
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

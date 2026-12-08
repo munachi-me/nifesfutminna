@@ -176,11 +176,11 @@ export default async function MembersPage({
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Campus</th>
                   <th>Level</th>
                   <th>Family</th>
                   <th>Unit</th>
                   <th>Position</th>
+                  <th>Campus</th>
                   <th>Department</th>
                   <th>Attendance</th>
                   <th className="text-right">Actions</th>
@@ -207,11 +207,11 @@ export default async function MembersPage({
                           </div>
                         </div>
                       </td>
-                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
+                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-right">

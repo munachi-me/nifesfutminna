@@ -9,6 +9,7 @@
 - General campus administration only for President, Vice-President, General Secretary and AGS.
 - Unit Head and Forum Head access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit/Forum Head.
 - The public `/leadership` page reads live campus council records and publishes current executives' name, position, phone, email and portrait.
+- Every Main House executive phone number is public on the leadership page, campus pages and the member directory. Other contact details stay private.
 - Brothers Cord and Sisters and Welfare Cord access is gender-restricted and enforced server-side.
 - FYB Cord is the 500L Forum Head, a dual designation on one person.
 - Sisters and Welfare Cord is one person with two designations.

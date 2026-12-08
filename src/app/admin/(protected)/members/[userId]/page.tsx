@@ -36,6 +36,7 @@ const ERROR_LABELS: Record<string, string> = {
   FAMILY_NOT_FOUND: "That family no longer exists.",
   ALREADY_INACTIVE: "That administrative assignment is already inactive.",
   ROLE_NOT_REVOCABLE_HERE: "That assignment cannot be removed from this page.",
+  POSITION_OCCUPIED: "That position already has an active holder. End the current appointment before assigning another person.",
 };
 
 function formatDate(value: Date | null | undefined): string {

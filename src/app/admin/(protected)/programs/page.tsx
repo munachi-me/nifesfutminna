@@ -7,10 +7,11 @@ import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } 
 import { approveProgramAction, cancelProgramAction, createProgramAction, deleteProgramAction, updateProgramAction } from "@/app/admin/actions";
 import { ProgramComposer } from "@/components/content/ProgramComposer";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import Link from "next/link";
-import { formatDateTimeInput } from "@/lib/datetime";
+import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
+import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 
 function inputDate(date: Date): string {
   return formatDateTimeInput(date);
@@ -125,114 +126,100 @@ export default async function AdminPrograms({
         />
       ) : null}
 
-      <Card title="Programs in this campus context" description="Edit details without changing the program's organizational scope.">
+      <Card title="Programs in this campus context" description="One compact row per program. Open the row actions for approval, editing, attendance and deletion.">
         {programs.length === 0 ? <EmptyState message="No programs in this campus context." /> : (
-          <ul className="space-y-3">
-            {programs.map((program) => (
-              <li key={program.id} className="rounded-xl border border-[var(--app-border)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[var(--app-text)]">{program.title}</p>
-                      <StatusBadge status={program.status} />
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--app-text-muted)]">
-                      {program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both campuses"} ·{" "}
-                      {program.scope.toLowerCase()} · {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide"} ·{" "}
-                      {program.startsAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} · {program.venue ?? "Venue not set"}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--app-text-subtle)]">{program._count.registrations} registrations · {program._count.attendanceSessions} attendance sessions</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {can(actor, "programs:approve", { campusId: program.campusId ?? undefined }) && program.status === "SCHEDULED" ? (
-                      <form action={approveProgramAction}>
-                        <input type="hidden" name="programId" value={program.id} />
-                        <input type="hidden" name="approve" value="true" />
-                        <PendingButton label="Approve" pendingLabel="Saving…" variant="secondary" />
-                      </form>
-                    ) : null}
-                    <form action={cancelProgramAction}>
-                      <input type="hidden" name="programId" value={program.id} />
-                      <input type="hidden" name="status" value="CANCELLED" />
-                      <ConfirmSubmit
-                        label="Cancel"
-                        pendingLabel="Cancelling…"
-                        confirmLabel="Cancel program"
-                        title="Cancel this program?"
-                        description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
-                        className="btn-danger-soft px-2.5 py-1.5 text-xs"
-                      />
-                    </form>
-                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/programs/${program.id}`}>Open program</Link>
-                    <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance?program=${program.id}`}>Attendance</Link>
-                  </div>
-                </div>
-
-                {hasPermissionAssignment(actor, ["programs:manage"]) ? (
-                  <details className="mt-3 border-t border-[var(--app-border)] pt-3">
-                    <summary className="cursor-pointer text-xs font-semibold text-[var(--app-link)]">Edit program details</summary>
-                    <form action={updateProgramAction} className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      <input type="hidden" name="programId" value={program.id} />
-                      <label className="field-label sm:col-span-2">
-                        Title
-                        <input name="title" required defaultValue={program.title} className="field" />
-                      </label>
-                      <label className="field-label">
-                        Visibility
-                        <select name="visibility" defaultValue={program.visibility} className="field">
-                          <option value="MEMBERS">Members</option>
-                          <option value="PUBLIC">Public</option>
-                        </select>
-                      </label>
-                      <label className="field-label sm:col-span-2 xl:col-span-3">
-                        Description
-                        <textarea name="description" rows={2} defaultValue={program.description ?? ""} className="field" />
-                      </label>
-                      <label className="field-label">
-                        Starts at
-                        <input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" />
-                      </label>
-                      <label className="field-label">
-                        Ends at
-                        <input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field" />
-                      </label>
-                      <label className="field-label">
-                        Venue
-                        <input name="venue" defaultValue={program.venue ?? ""} className="field" />
-                      </label>
-                      <label className="field-label">
-                        Capacity
-                        <input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field" />
-                      </label>
-                      <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
-                        <input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration
-                      </label>
-                      <div className="flex items-end">
-                        <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full" />
-                      </div>
-                    </form>
-                  </details>
-                ) : null}
-                {canDelete ? (
-                  <form action={deleteProgramAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-red-200 pt-3">
-                    <input type="hidden" name="programId" value={program.id} />
-                    <label className="field-label min-w-48 flex-1 text-xs">
-                      Deletion reason
-                      <input name="reason" required className="field mt-1 text-xs" />
-                    </label>
-                    <ConfirmSubmit
-                      label="Delete program"
-                      pendingLabel="Deleting…"
-                      confirmLabel="Delete permanently"
-                      title="Delete this program permanently?"
-                      description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
-                      className="btn-danger-soft px-3 py-2 text-xs"
-                    />
-                  </form>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[1120px]">
+              <thead>
+                <tr><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th><th className="text-right">Actions</th></tr>
+              </thead>
+              <tbody>
+                {programs.map((program) => {
+                  const campusKey = program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both";
+                  const target = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
+                  return (
+                    <tr key={program.id}>
+                      <td className="max-w-[18rem]">
+                        <span className="block truncate font-semibold text-[var(--app-text)]" title={program.title}>{program.title}</span>
+                      </td>
+                      <td className="max-w-[15rem]">
+                        <span className="block truncate" title={`${program.scope.toLowerCase()} · ${target}`}>{program.scope.toLowerCase()} · {target}</span>
+                      </td>
+                      <td>{campusKey}</td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(program.startsAt)}</td>
+                      <td><StatusBadge status={program.status} /></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{program._count.registrations} regs · {program._count.attendanceSessions} sessions</td>
+                      <td className="text-right">
+                        <RowActionMenu label={`Actions for ${program.title}`} menuWidth={380}>
+                          <RowActionLink href={`${base}/programs/${program.id}`} icon="eye">Open program</RowActionLink>
+                          <RowActionLink href={`${base}/attendance?program=${program.id}`} icon="attendance">Attendance</RowActionLink>
+                          {can(actor, "programs:approve", { campusId: program.campusId ?? undefined }) && program.status === "SCHEDULED" ? (
+                            <form action={approveProgramAction} className="p-1">
+                              <input type="hidden" name="programId" value={program.id} />
+                              <input type="hidden" name="approve" value="true" />
+                              <PendingButton label="Approve program" pendingLabel="Saving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="check" className="h-4 w-4" /> Approve program
+                              </PendingButton>
+                            </form>
+                          ) : null}
+                          <form action={cancelProgramAction} data-row-menu-keep-open className="p-1">
+                            <input type="hidden" name="programId" value={program.id} />
+                            <input type="hidden" name="status" value="CANCELLED" />
+                            <ConfirmSubmit
+                              label="Cancel program"
+                              pendingLabel="Cancelling…"
+                              confirmLabel="Cancel program"
+                              title="Cancel this program?"
+                              description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
+                              className="app-menu-item w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                            />
+                          </form>
+                          {hasPermissionAssignment(actor, ["programs:manage"]) ? (
+                            <details>
+                              <summary className="app-menu-item cursor-pointer list-none">
+                                <Icon name="pencil" className="h-4 w-4 shrink-0" /> Edit program details
+                              </summary>
+                              <form action={updateProgramAction} className="grid gap-2 border-t border-[var(--app-border)] p-2 pt-3 sm:grid-cols-2">
+                                <input type="hidden" name="programId" value={program.id} />
+                                <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field text-xs" /></label>
+                                <label className="field-label">Visibility
+                                  <select name="visibility" defaultValue={program.visibility} className="field text-xs">
+                                    <option value="MEMBERS">Members</option>
+                                    <option value="PUBLIC">Public</option>
+                                  </select>
+                                </label>
+                                <label className="field-label">Venue<input name="venue" defaultValue={program.venue ?? ""} className="field text-xs" /></label>
+                                <label className="field-label sm:col-span-2">Description<textarea name="description" rows={2} defaultValue={program.description ?? ""} className="field text-xs" /></label>
+                                <label className="field-label">Starts at<input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field text-xs" /></label>
+                                <label className="field-label">Ends at<input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field text-xs" /></label>
+                                <label className="field-label">Capacity<input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field text-xs" /></label>
+                                <label className="flex items-center gap-2 self-end pb-1 text-xs text-[var(--app-text-secondary)]"><input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration</label>
+                                <div className="sm:col-span-2"><PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary w-full" /></div>
+                              </form>
+                            </details>
+                          ) : null}
+                          {canDelete ? (
+                            <form action={deleteProgramAction} data-row-menu-keep-open className="space-y-2 border-t border-[var(--app-border)] p-2">
+                              <input type="hidden" name="programId" value={program.id} />
+                              <label className="field-label text-xs">Deletion reason<input name="reason" required className="field mt-1 text-xs" /></label>
+                              <ConfirmSubmit
+                                label="Delete program"
+                                pendingLabel="Deleting…"
+                                confirmLabel="Delete permanently"
+                                title="Delete this program permanently?"
+                                description={`“${program.title}” will be removed with ${program._count.registrations} registration(s) and ${program._count.attendanceSessions} attendance session(s). Attachment cleanup runs in the background. This cannot be undone.`}
+                                className="app-menu-item app-menu-danger w-full justify-start px-2 py-1.5 text-left text-xs font-semibold"
+                              />
+                            </form>
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

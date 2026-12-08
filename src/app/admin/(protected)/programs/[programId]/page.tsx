@@ -15,6 +15,8 @@ import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
+import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 
 function inputDate(date: Date): string {
   return formatDateTimeInput(date);
@@ -164,37 +166,50 @@ export default async function ProgramDetailPage({
               </form>
             ) : null}
             {program.attendanceSessions.length === 0 ? <EmptyState message="No attendance sessions yet." /> : (
-              <ul className="space-y-2">
-                {program.attendanceSessions.map((session) => (
-                  <li key={session.id} className="rounded-xl border border-[var(--app-border)] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-[var(--app-text-secondary)]">{session.title ?? "Attendance session"}</p>
-                        <p className="text-xs text-[var(--app-text-muted)]">{session.status.toLowerCase()} · {formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</p>
-                        <p className="text-xs text-[var(--app-text-subtle)]">{session._count.records} record(s) · {session._count.corrections} correction(s) · static QR</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`${base}/attendance/${session.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open register</Link>
-                        <ExportLinks type="attendance" params={{ session: session.id }} label="Export" />
-                        {session.status === "OPEN" ? (
-                          <form action={closeSessionAction}>
-                            <input type="hidden" name="sessionId" value={session.id} />
-                            <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                            <PendingButton label="Close" pendingLabel="Closing…" variant="secondary" className="px-2 py-1 text-xs" />
-                          </form>
-                        ) : session.status === "CLOSED" ? (
-                          <form action={reopenSessionAction}>
-                            <input type="hidden" name="sessionId" value={session.id} />
-                            <input type="hidden" name="programId" value={program.id} />
-                            <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
-                            <PendingButton label="Reopen" pendingLabel="Reopening…" variant="secondary" className="px-2 py-1 text-xs" />
-                          </form>
-                        ) : null}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="app-table-wrap">
+                <table className="app-table min-w-[880px]">
+                  <thead>
+                    <tr><th>Session</th><th>Window</th><th>Status</th><th>Records</th><th>Corrections</th><th className="text-right">Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    {program.attendanceSessions.map((session) => (
+                      <tr key={session.id}>
+                        <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
+                        <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
+                        <td>{session.status.toLowerCase()}</td>
+                        <td>{session._count.records}</td>
+                        <td>{session._count.corrections}</td>
+                        <td className="text-right">
+                          <RowActionMenu label={`Actions for ${session.title ?? "attendance session"}`} menuWidth={260}>
+                            <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
+                            <RowActionExternalLink href={`/api/exports/attendance?format=csv&session=${session.id}`} icon="download">Export CSV</RowActionExternalLink>
+                            <RowActionExternalLink href={`/api/exports/attendance?format=xlsx&session=${session.id}`} icon="download">Export Excel</RowActionExternalLink>
+                            <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
+                            {session.status === "OPEN" ? (
+                              <form action={closeSessionAction} className="border-t border-[var(--app-border)] p-1">
+                                <input type="hidden" name="sessionId" value={session.id} />
+                                <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
+                                <PendingButton label="Close session" pendingLabel="Closing…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                  <Icon name="close" className="h-4 w-4" /> Close session
+                                </PendingButton>
+                              </form>
+                            ) : session.status === "CLOSED" ? (
+                              <form action={reopenSessionAction} className="border-t border-[var(--app-border)] p-1">
+                                <input type="hidden" name="sessionId" value={session.id} />
+                                <input type="hidden" name="programId" value={program.id} />
+                                <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
+                                <PendingButton label="Reopen session" pendingLabel="Reopening…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                  <Icon name="check" className="h-4 w-4" /> Reopen session
+                                </PendingButton>
+                              </form>
+                            ) : null}
+                          </RowActionMenu>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
         </div>

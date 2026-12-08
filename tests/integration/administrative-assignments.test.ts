@@ -4,12 +4,15 @@ import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike } from "@/lib/rbac/permissions";
 import {
   assignAdministrativePosition,
+  listAssignablePositions,
   revokeAdministrativeAssignment,
 } from "@/modules/administration/administrative-assignments.service";
 import {
   getActiveAdminAssignment,
   listActiveAdminPositionsForUser,
 } from "@/modules/administration/admin-positions";
+import { assignCampusPosition } from "@/modules/leadership/leadership.service";
+import { assignFamilyHead } from "@/modules/membership/membership.service";
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -46,15 +49,20 @@ function superActor(): Actor {
         roleId: "env-super-admin",
         roleKey: "SUPER_ADMIN",
         scopeType: "SYSTEM",
-        permissions: ["members:read", "members:manage", "leadership:manage", "units:manage"] as PermissionKey[],
+        permissions: ["members:read", "members:manage", "leadership:manage", "units:manage", "families:head.assign"] as PermissionKey[],
       },
     ],
   };
 }
 
 suite("member-based administrative assignments", () => {
+  let campusId = "";
   let unitId = "";
+  let familyId = "";
   let memberId = "";
+  let secondMemberId = "";
+  let familyMemberId = "";
+  let secondFamilyMemberId = "";
   let presidentId = "";
   let secretaryId = "";
   let bossoMemberId = "";
@@ -63,12 +71,17 @@ suite("member-based administrative assignments", () => {
   let memberActor: Actor;
 
   beforeAll(async () => {
-    const [gk, bosso, presidentRole, secretaryRole] = await Promise.all([
+    const [gk, bosso, presidentRole, secretaryRole, shalom] = await Promise.all([
       prisma.campus.findUniqueOrThrow({ where: { key: "GK" } }),
       prisma.campus.findUniqueOrThrow({ where: { key: "BOSSO" } }),
       prisma.role.findUniqueOrThrow({ where: { key: "CAMPUS_PRESIDENT" } }),
       prisma.role.findUniqueOrThrow({ where: { key: "CAMPUS_GENERAL_SECRETARY" } }),
+      prisma.campusFamily.findFirstOrThrow({
+        where: { campus: { key: "GK" }, academicLevel: "100" },
+      }),
     ]);
+    campusId = gk.id;
+    familyId = shalom.id;
 
     const unit = await prisma.unit.create({
       data: {
@@ -80,9 +93,18 @@ suite("member-based administrative assignments", () => {
     });
     unitId = unit.id;
 
-    const [member, president, secretary, bossoMember] = await Promise.all([
+    const [member, secondMember, familyMember, secondFamilyMember, president, secretary, bossoMember] = await Promise.all([
       prisma.user.create({
         data: { name: "QA Assignment Member", email: `qa-assignment-member-${suffix}@example.com`, campusId: gk.id, academicLevel: "200", status: "ACTIVE" },
+      }),
+      prisma.user.create({
+        data: { name: "QA Assignment Second Member", email: `qa-assignment-second-${suffix}@example.com`, campusId: gk.id, academicLevel: "200", status: "ACTIVE" },
+      }),
+      prisma.user.create({
+        data: { name: "QA Assignment Family Member", email: `qa-assignment-family-${suffix}@example.com`, campusId: gk.id, academicLevel: "100", status: "ACTIVE" },
+      }),
+      prisma.user.create({
+        data: { name: "QA Assignment Second Family Member", email: `qa-assignment-second-family-${suffix}@example.com`, campusId: gk.id, academicLevel: "100", status: "ACTIVE" },
       }),
       prisma.user.create({
         data: { name: "QA Assignment President", email: `qa-assignment-president-${suffix}@example.com`, campusId: gk.id, status: "ACTIVE" },
@@ -95,6 +117,9 @@ suite("member-based administrative assignments", () => {
       }),
     ]);
     memberId = member.id;
+    secondMemberId = secondMember.id;
+    familyMemberId = familyMember.id;
+    secondFamilyMemberId = secondFamilyMember.id;
     presidentId = president.id;
     secretaryId = secretary.id;
     bossoMemberId = bossoMember.id;
@@ -114,13 +139,23 @@ suite("member-based administrative assignments", () => {
   });
 
   afterAll(async () => {
-    const userIds = [memberId, presidentId, secretaryId, bossoMemberId].filter(Boolean);
+    const userIds = [memberId, secondMemberId, familyMemberId, secondFamilyMemberId, presidentId, secretaryId, bossoMemberId].filter(Boolean);
     await prisma.notification.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.userTag.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.unitMembership.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.familyMembership.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.familyHeadTerm.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.leadershipAssignment.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.roleAssignment.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.auditLog.deleteMany({
-      where: { OR: [{ actorId: { in: userIds } }, { entityType: "Unit", entityId: unitId }, { entityType: "User", entityId: { in: userIds } }] },
+      where: {
+        OR: [
+          { actorId: { in: userIds } },
+          { entityType: "Unit", entityId: unitId },
+          { entityType: "CampusFamily", entityId: familyId },
+          { entityType: "User", entityId: { in: userIds } },
+        ],
+      },
     });
     if (unitId) await prisma.unit.deleteMany({ where: { id: unitId } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
@@ -167,6 +202,24 @@ suite("member-based administrative assignments", () => {
     expect(audit.actorLabel).toBe("super_admin");
   });
 
+  it("rejects a second active unit head and excludes the occupied unit from assignment choices", async () => {
+    const result = await assignAdministrativePosition(superActor(), {
+      userId: secondMemberId,
+      positionKey: `UNIT:${unitId}`,
+      reason: "QA conflicting appointment",
+    });
+    expect(result).toEqual({ ok: false, reason: "POSITION_OCCUPIED" });
+
+    const assignable = await listAssignablePositions(superActor(), campusId);
+    expect(assignable.map((position) => position.key)).not.toContain(`UNIT:${unitId}`);
+
+    await expect(
+      prisma.unitMembership.create({
+        data: { unitId, userId: secondMemberId, role: "HEAD", status: "ACTIVE" },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+  });
+
   it("removes the administrative role, membership head role and tag but keeps the member", async () => {
     const role = await prisma.roleAssignment.findFirstOrThrow({
       where: { userId: memberId, unitId, effectiveUntil: null },
@@ -193,6 +246,87 @@ suite("member-based administrative assignments", () => {
     expect(await listActiveAdminPositionsForUser(memberId)).toHaveLength(0);
     expect(await getActiveAdminAssignment(memberId, role.id)).toBeNull();
     expect((await prisma.user.findUniqueOrThrow({ where: { id: memberId } })).status).toBe("ACTIVE");
+
+    const assignable = await listAssignablePositions(superActor(), campusId);
+    expect(assignable.map((position) => position.key)).toContain(`UNIT:${unitId}`);
+  });
+
+  it("rejects a second active campus position holder and allows the position after removal", async () => {
+    const position = await prisma.campusLeadershipPosition.findFirstOrThrow({
+      where: { campusId, isActive: true, assignments: { none: { effectiveUntil: null } } },
+      orderBy: { sortOrder: "asc" },
+    });
+
+    const first = await assignCampusPosition({
+      actor: superActor(),
+      campusId,
+      positionKey: position.key,
+      userId: memberId,
+      notes: "QA campus appointment",
+    });
+    expect(first.ok).toBe(true);
+
+    const second = await assignCampusPosition({
+      actor: superActor(),
+      campusId,
+      positionKey: position.key,
+      userId: secondMemberId,
+      notes: "QA conflicting campus appointment",
+    });
+    expect(second).toEqual({ ok: false, reason: "POSITION_OCCUPIED" });
+
+    await expect(
+      prisma.leadershipAssignment.create({
+        data: { positionId: position.id, userId: secondMemberId },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+
+    const assignable = await listAssignablePositions(superActor(), campusId);
+    expect(assignable.map((item) => item.key)).not.toContain(`CAMPUS:${position.key}`);
+
+    const removed = await prisma.leadershipAssignment.findFirstOrThrow({
+      where: { positionId: position.id, userId: memberId, effectiveUntil: null },
+    });
+    await prisma.leadershipAssignment.update({
+      where: { id: removed.id },
+      data: { effectiveUntil: new Date() },
+    });
+    const available = await listAssignablePositions(superActor(), campusId);
+    expect(available.map((item) => item.key)).toContain(`CAMPUS:${position.key}`);
+  });
+
+  it("rejects a second active forum head and allows the forum after the term ends", async () => {
+    const first = await assignFamilyHead({
+      actor: superActor(),
+      familyId,
+      userId: familyMemberId,
+      reason: "QA forum appointment",
+    });
+    expect(first.ok).toBe(true);
+
+    const second = await assignFamilyHead({
+      actor: superActor(),
+      familyId,
+      userId: secondFamilyMemberId,
+      reason: "QA conflicting forum appointment",
+    });
+    expect(second).toEqual({ ok: false, reason: "POSITION_OCCUPIED" });
+
+    await expect(
+      prisma.familyHeadTerm.create({
+        data: { familyId, userId: secondFamilyMemberId },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+
+    const assignable = await listAssignablePositions(superActor(), campusId);
+    expect(assignable.map((item) => item.key)).not.toContain(`FAMILY:${familyId}`);
+
+    const term = await prisma.familyHeadTerm.findFirstOrThrow({
+      where: { familyId, userId: familyMemberId, endedAt: null },
+    });
+    await prisma.familyHeadTerm.update({ where: { id: term.id }, data: { endedAt: new Date() } });
+    const available = await listAssignablePositions(superActor(), campusId);
+    expect(available.map((item) => item.key)).toContain(`FAMILY:${familyId}`);
   });
 
   it("rejects self-assignment, general-secretary assignment and cross-campus assignment", async () => {

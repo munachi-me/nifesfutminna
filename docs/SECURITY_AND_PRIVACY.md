@@ -20,8 +20,8 @@
 
 ## Privacy
 
-- Phone and email are private. Contact details require `members:read.contact` in the correct campus scope.
-- The public `/leadership` page is a narrow, intentional exception: it publishes only the current Main House executives' name, position(s), phone, email and profile photo. It does not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
+- Phone numbers for current Main House Executive Council members are public. Every other phone number and all email addresses remain private and require `members:read.contact` in the correct campus scope.
+- The public `/leadership` page publishes the current Main House executives' name, position(s), phone, email and profile photo. The campus pages publish the same executives' phone numbers, and signed-in members see executive phone numbers in the directory. These surfaces do not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
 - Profile photos stay private. `/api/members/[userId]/photo` returns a photo only to the owner, an administrator with `files:read.private` in the target campus, or a signed-in member who shares an active unit or family with the target. Quarantined files and inactive accounts are never served.
 - Members may see appropriate profile information: name, campus, department, level, family and unit memberships.
 - Attendance records are private to the member and authorized administrators.

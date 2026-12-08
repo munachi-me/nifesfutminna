@@ -34,12 +34,20 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
   const campus = await prisma.campus.findUnique({
     where: { key: campusKey.toUpperCase() },
     include: {
-      units: { orderBy: { name: "asc" } },
+      units: {
+        orderBy: { name: "asc" },
+        include: {
+          memberships: {
+            where: { role: "HEAD", status: "ACTIVE" },
+            select: { user: { select: { id: true, name: true, phone: true } } },
+          },
+        },
+      },
       leadershipPositions: {
         include: {
           assignments: {
             where: { effectiveUntil: null },
-            include: { user: { select: { id: true, name: true } } },
+            include: { user: { select: { id: true, name: true, phone: true } } },
           },
         },
         orderBy: { sortOrder: "asc" },
@@ -165,6 +173,16 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
               <div key={unit.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] px-5 py-4 last:col-span-2 sm:last:col-span-1">
                 <p className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{unit.name}</p>
                 <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{unit.headDesignation}</p>
+                {unit.memberships.map((membership) => (
+                  <p key={membership.user.id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-semibold text-[#111016]">
+                    <span>{membership.user.name}</span>
+                    {membership.user.phone ? (
+                      <a href={phoneHref(membership.user.phone)} className="font-semibold text-[#c2186f] hover:underline">{membership.user.phone}</a>
+                    ) : (
+                      <span className="font-medium text-[#6c6570]">Phone not provided</span>
+                    )}
+                  </p>
+                ))}
               </div>
             ))}
           </div>
@@ -193,7 +211,18 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
               {council.map((position) => (
                 <div key={position.id}>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{position.title}</p>
-                  <p className="mt-1 text-sm font-bold text-[#111016]">{position.assignments.map((a) => a.user.name).join(", ")}</p>
+                  {position.assignments.map((assignment) => (
+                    <p key={assignment.id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-[#111016]">
+                      <span>{assignment.user.name}</span>
+                      {assignment.user.phone ? (
+                        <a href={phoneHref(assignment.user.phone)} className="text-xs font-semibold text-[#c2186f] hover:underline">
+                          {assignment.user.phone}
+                        </a>
+                      ) : (
+                        <span className="text-xs font-medium text-[#6c6570]">Phone not provided</span>
+                      )}
+                    </p>
+                  ))}
                 </div>
               ))}
             </div>

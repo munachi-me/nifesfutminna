@@ -53,6 +53,11 @@ export default async function Contact() {
             </p>
           </div>
 
+          <p className="mt-4 text-sm text-[#5c5661]">
+            Every Main House executive phone number is published on the{" "}
+            <Link href="/leadership" className="font-semibold text-[#c2186f] hover:underline">campus leadership page</Link>.
+          </p>
+
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
             {campuses.map((campus) => {
               const contact = contactByCampus.get(campus.id);

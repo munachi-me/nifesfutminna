@@ -3,6 +3,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState } from "@/components/ui";
 import { RowActionMenu } from "@/components/RowActionMenu";
+import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
 import { listCampusCouncil } from "@/modules/leadership/leadership.service";
@@ -120,7 +121,13 @@ export default async function CampusAdmin({
       </div>
       {assigned ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Assignment updated.</p> : null}
       {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
-      {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">Action failed ({error}).</p> : null}
+      {error ? (
+        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+          {error === "POSITION_OCCUPIED"
+            ? "That position already has an active holder. End the current appointment before assigning another person."
+            : `Action failed (${error}).`}
+        </p>
+      ) : null}
 
       <AttendanceKpi kpi={campusAttendance} label="Campus attendance consistency" />
 
@@ -196,7 +203,7 @@ export default async function CampusAdmin({
                   <p className="app-assignment-meta">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit._count.memberships} members · {unit._count.applications} applications</p>
                 </div>
                 <span className="app-assignment-position"><span className="app-position-badge">{unit.headDesignation}</span></span>
-                {canManageUnits ? (
+                {canManageUnits && unit.memberships.length === 0 ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Assign ${unit.headDesignation}`}>
                       <form action={assignUnitHeadAction} className="space-y-2 p-2">
@@ -228,7 +235,7 @@ export default async function CampusAdmin({
                   </p>
                 </div>
                 <span className="app-assignment-position"><span className="app-position-badge">{family.identity.name} Family Head</span></span>
-                {canManageFamilies ? (
+                {canManageFamilies && family.headTerms.length === 0 ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
                       <form action={assignFamilyHeadAction} className="space-y-2 p-2">
@@ -254,57 +261,83 @@ export default async function CampusAdmin({
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Pending unit applications">
           {unitApplications.length === 0 ? <EmptyState message="No pending unit applications." /> : (
-            <ul className="space-y-2 text-sm">
-              {unitApplications.map((application) => (
-                <li key={application.id} className="rounded-md border border-slate-100 p-2">
-                  <p>{application.user.name} → {application.unit.name}</p>
-                  {canManageUnits ? (
-                    <div className="mt-1 flex gap-2">
-                      <form action={decideUnitApplicationAction}>
-                        <input type="hidden" name="applicationId" value={application.id} />
-                        <input type="hidden" name="decision" value="APPROVED" />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
-                      </form>
-                      <form action={decideUnitApplicationAction}>
-                        <input type="hidden" name="applicationId" value={application.id} />
-                        <input type="hidden" name="decision" value="REJECTED" />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
-                      </form>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <div className="app-table-wrap">
+              <table className="app-table min-w-[560px]">
+                <thead><tr><th>Applicant</th><th>Unit</th><th>Applied</th><th className="text-right">Actions</th></tr></thead>
+                <tbody>
+                  {unitApplications.map((application) => (
+                    <tr key={application.id}>
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                      <td className="text-right">
+                        {canManageUnits ? (
+                          <RowActionMenu label={`Actions for ${application.user.name} unit application`} menuWidth={260}>
+                            <form action={decideUnitApplicationAction} className="p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="APPROVED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Approve" pendingLabel="Approving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="check" className="h-4 w-4" /> Approve
+                              </PendingButton>
+                            </form>
+                            <form action={decideUnitApplicationAction} className="border-t border-[var(--app-border)] p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="REJECTED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="close" className="h-4 w-4" /> Reject
+                              </PendingButton>
+                            </form>
+                          </RowActionMenu>
+                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 
         <Card title="Pending family applications">
           {familyApplications.length === 0 ? <EmptyState message="No pending family applications." /> : (
-            <ul className="space-y-2 text-sm">
-              {familyApplications.map((application) => (
-                <li key={application.id} className="rounded-md border border-slate-100 p-2">
-                  <p>{application.user.name} → {application.family.identity.name}</p>
-                  {canManageFamilies ? (
-                    <div className="mt-1 flex gap-2">
-                      <form action={decideFamilyApplicationAction}>
-                        <input type="hidden" name="applicationId" value={application.id} />
-                        <input type="hidden" name="decision" value="APPROVED" />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="text-xs text-green-700 hover:underline" />
-                      </form>
-                      <form action={decideFamilyApplicationAction}>
-                        <input type="hidden" name="applicationId" value={application.id} />
-                        <input type="hidden" name="decision" value="REJECTED" />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-link-danger text-xs" />
-                      </form>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <div className="app-table-wrap">
+              <table className="app-table min-w-[560px]">
+                <thead><tr><th>Applicant</th><th>Family</th><th>Applied</th><th className="text-right">Actions</th></tr></thead>
+                <tbody>
+                  {familyApplications.map((application) => (
+                    <tr key={application.id}>
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                      <td className="text-right">
+                        {canManageFamilies ? (
+                          <RowActionMenu label={`Actions for ${application.user.name} family application`} menuWidth={260}>
+                            <form action={decideFamilyApplicationAction} className="p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="APPROVED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Approve" pendingLabel="Approving…" variant="secondary" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="check" className="h-4 w-4" /> Approve
+                              </PendingButton>
+                            </form>
+                            <form action={decideFamilyApplicationAction} className="border-t border-[var(--app-border)] p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="REJECTED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="danger" className="w-full justify-start px-2 py-1.5 text-xs">
+                                <Icon name="close" className="h-4 w-4" /> Reject
+                              </PendingButton>
+                            </form>
+                          </RowActionMenu>
+                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">No action</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
       </div>

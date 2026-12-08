@@ -27,10 +27,11 @@ export default function Privacy() {
             </p>
             <h2 className="pt-4 font-display text-3xl text-[#17162e]">Who can see it</h2>
             <p>
-              Contact details and attendance records are restricted. Members can see appropriate profile information
-              such as name, campus, department, academic level, forum and unit memberships. Campus-restricted records
-              are not available to administrators of the other campus unless a system-level permission is explicitly
-              granted.
+              Contact details and attendance records are restricted, except that phone numbers for members of the
+              Campus Main House Executive Council are published so members and visitors can reach their executives.
+              Members can see appropriate profile information such as name, campus, department, academic level, forum
+              and unit memberships. Campus-restricted records are not available to administrators of the other campus
+              unless a system-level permission is explicitly granted.
             </p>
             <p>
               Leadership designations identify responsibility. They do not automatically grant access to private

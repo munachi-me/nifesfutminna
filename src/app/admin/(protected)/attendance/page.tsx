@@ -13,6 +13,7 @@ import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { RowActionExternalLink, RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 
 export default async function AdminAttendance({
   searchParams,
@@ -139,7 +140,15 @@ export default async function AdminAttendance({
                     <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
                     <td>{session.status.toLowerCase()}</td>
                     <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
-                    <td className="text-right"><a className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/${session.id}`}>Open session</a></td>
+                    <td className="text-right">
+                      <RowActionMenu label={`Actions for ${session.title ?? session.program.title}`}>
+                        <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
+                        <RowActionLink href={`${base}/programs/${session.programId}`} icon="programs">Open program</RowActionLink>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=csv&session=${session.id}`} icon="download">Export CSV</RowActionExternalLink>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=xlsx&session=${session.id}`} icon="download">Export Excel</RowActionExternalLink>
+                        <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
+                      </RowActionMenu>
+                    </td>
                   </tr>
                 ))}
               </tbody>

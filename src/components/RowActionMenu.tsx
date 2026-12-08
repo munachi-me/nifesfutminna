@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -11,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "@/components/dashboard/Icon";
+import { Icon, type IconName } from "@/components/dashboard/Icon";
 
 const MENU_WIDTH = 232;
 const MENU_GAP = 6;
@@ -20,14 +21,22 @@ const EXIT_MS = 120;
 
 type Placement = "top" | "bottom";
 
-export function RowActionMenu({ label = "More actions", children }: { label?: string; children: ReactNode }) {
+export function RowActionMenu({
+  label = "More actions",
+  menuWidth = MENU_WIDTH,
+  children,
+}: {
+  label?: string;
+  menuWidth?: number;
+  children: ReactNode;
+}) {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [themeClass, setThemeClass] = useState("app-theme");
   const [position, setPosition] = useState({
     top: 0,
     left: 0,
-    width: MENU_WIDTH,
+    width: menuWidth,
     maxHeight: 320,
     placement: "bottom" as Placement,
   });
@@ -76,7 +85,7 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
 
       const viewportWidth = document.documentElement.clientWidth;
       const viewportHeight = window.innerHeight;
-      const width = Math.min(MENU_WIDTH, viewportWidth - VIEWPORT_EDGE * 2);
+      const width = Math.min(menuWidth, viewportWidth - VIEWPORT_EDGE * 2);
       const height = Math.min(menu?.offsetHeight ?? 240, viewportHeight - VIEWPORT_EDGE * 2);
       const rect = trigger.getBoundingClientRect();
       const spaceBelow = viewportHeight - rect.bottom;
@@ -108,11 +117,13 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
     place();
     const frame = window.requestAnimationFrame(place);
     window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
     };
-  }, [mounted]);
+  }, [mounted, menuWidth]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -127,18 +138,12 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
       event.preventDefault();
       closeMenu(true);
     };
-    const onScroll = (event: Event) => {
-      if (menuRef.current?.contains(event.target as Node)) return;
-      closeMenu(false);
-    };
 
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScroll, true);
     };
   }, [mounted, closeMenu]);
 
@@ -234,6 +239,50 @@ export function RowActionMenu({ label = "More actions", children }: { label?: st
           )
         : null}
     </>
+  );
+}
+
+export function RowActionLink({
+  href,
+  icon,
+  children,
+  danger = false,
+}: {
+  href: string;
+  icon: IconName;
+  children: ReactNode;
+  danger?: boolean;
+}) {
+  return (
+    <Link href={href} role="menuitem" className={`app-menu-item${danger ? " app-menu-danger" : ""}`}>
+      <Icon name={icon} className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 truncate">{children}</span>
+    </Link>
+  );
+}
+
+export function RowActionExternalLink({
+  href,
+  icon,
+  children,
+  danger = false,
+}: {
+  href: string;
+  icon: IconName;
+  children: ReactNode;
+  danger?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      role="menuitem"
+      target="_blank"
+      rel="noreferrer"
+      className={`app-menu-item${danger ? " app-menu-danger" : ""}`}
+    >
+      <Icon name={icon} className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 truncate">{children}</span>
+    </a>
   );
 }
 

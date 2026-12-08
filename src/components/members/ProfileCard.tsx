@@ -24,11 +24,13 @@ export function ProfileCard({
   member,
   tone = "app",
   showContact = false,
+  compact = false,
   footer,
 }: {
   member: ProfileCardData;
   tone?: "app" | "public";
   showContact?: boolean;
+  compact?: boolean;
   footer?: ReactNode;
 }) {
   const publicTone = tone === "public";
@@ -40,55 +42,72 @@ export function ProfileCard({
   const contactClass = publicTone
     ? "border-[#111016]/15 bg-[#f1ece2] text-[#111016] hover:border-[#c2186f]/45 hover:text-[#c2186f]"
     : "border-[var(--app-border)] bg-[var(--app-surface-muted)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]";
+  const iconClass = compact ? "h-7 w-7" : "h-8 w-8";
+  const iconSize = compact ? "h-3 w-3" : "h-3.5 w-3.5";
 
   return (
     <article
       data-person-row={member.personRowVariant}
-      className={`group flex h-full flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(17,16,22,0.08)] ${
+      data-compact={compact ? "true" : undefined}
+      className={`group flex h-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
+        compact ? "rounded-xl" : "rounded-2xl"
+      } ${
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-2xl bg-[var(--app-surface-muted)] sm:aspect-[5/4]">
-        <ProfileImage name={member.name} src={member.photoUrl} className="transition duration-300 group-hover:scale-[1.015]" />
+      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-square rounded-t-xl" : "aspect-[4/3] rounded-t-2xl sm:aspect-[5/4]"}`}>
+        <ProfileImage
+          name={member.name}
+          src={member.photoUrl}
+          sizes={compact ? "(min-width: 1536px) 20vw, (min-width: 1024px) 25vw, (min-width: 480px) 33vw, 50vw" : undefined}
+          className="transition duration-300 group-hover:scale-[1.015]"
+        />
         {member.positions?.length ? (
-          <span className={`absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] shadow-sm ${
-            publicTone ? "bg-[#111016] text-white" : "bg-[var(--app-brand-solid)] text-white"
-          }`}>
+          <span className={`absolute truncate rounded-full font-bold uppercase shadow-sm ${
+            compact ? "left-2 top-2 max-w-[calc(100%-1rem)] px-2 py-0.5 text-[9px] tracking-[0.06em]" : "left-3 top-3 max-w-[calc(100%-1.5rem)] px-2.5 py-1 text-[10px] tracking-[0.08em]"
+          } ${publicTone ? "bg-[#111016] text-white" : "bg-[var(--app-brand-solid)] text-white"}`}>
             {primaryPosition}
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div>
-          <h3 className={`font-display text-lg font-extrabold leading-tight tracking-[-0.02em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
-          {meta ? <p className={`mt-1 text-[11px] font-medium ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
+      <div className={`flex flex-1 flex-col ${compact ? "gap-1.5 p-2.5 sm:p-3" : "gap-3 p-4"}`}>
+        <div className="min-w-0">
+          <h3 className={`font-display tracking-[-0.02em] ${compact ? "line-clamp-2 text-[13px] font-bold leading-4 sm:text-sm" : "text-lg font-extrabold leading-tight"} ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{member.name}</h3>
+          {meta ? <p className={`line-clamp-2 font-medium ${compact ? "mt-0.5 text-[9px] leading-3.5" : "mt-1 text-[11px]"} ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{meta}</p> : null}
           {member.description ? (
-            <p className={`mt-2 line-clamp-3 text-xs leading-5 ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
+            <p className={`${compact ? "mt-1 line-clamp-2 text-[9px] leading-3.5" : "mt-2 line-clamp-3 text-xs leading-5"} ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>{member.description}</p>
           ) : null}
           {member.positions && member.positions.length > 1 ? (
-            <p className={`mt-2 line-clamp-2 text-[10px] font-semibold uppercase tracking-[0.08em] ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>
+            <p className={`${compact ? "mt-1 line-clamp-1 text-[8px] tracking-[0.06em]" : "mt-2 line-clamp-2 text-[10px] tracking-[0.08em]"} font-semibold uppercase ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>
               {member.positions.slice(1).join(" · ")}
             </p>
           ) : null}
         </div>
 
         {showContact ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             {callHref ? (
-              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.phone}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
-                <Icon name="phone" className="h-3.5 w-3.5" />
+              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.phone}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
+                <Icon name="phone" className={iconSize} />
               </a>
             ) : null}
             {emailHref ? (
-              <a href={emailHref} aria-label={`Email ${member.name}`} title={member.email ?? undefined} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
-                <Icon name="mail" className="h-3.5 w-3.5" />
+              <a href={emailHref} aria-label={`Email ${member.name}`} title={member.email ?? undefined} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
+                <Icon name="mail" className={iconSize} />
               </a>
             ) : null}
             {chatHref ? (
-              <a href={chatHref} target="_blank" rel="noreferrer" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${contactClass}`}>
-                <Icon name="whatsapp" className="h-3.5 w-3.5" />
+              <a href={chatHref} target="_blank" rel="noreferrer" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
+                <Icon name="whatsapp" className={iconSize} />
               </a>
             ) : null}
+            {callHref ? (
+              <a href={callHref} className={`ml-1 text-[11px] font-semibold hover:underline ${publicTone ? "text-[#c2186f]" : "text-[var(--app-link)]"}`}>
+                {member.phone}
+              </a>
+            ) : (
+              <span className={`ml-1 text-[11px] font-medium ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>Phone not provided</span>
+            )}
           </div>
         ) : null}
 
@@ -96,7 +115,9 @@ export function ProfileCard({
         {member.href ? (
           <Link
             href={member.href}
-            className={`mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition ${
+            className={`mt-auto inline-flex items-center justify-center gap-1 rounded-full border font-bold transition ${
+              compact ? "px-2 py-1 text-[10px]" : "px-3 py-2 text-xs"
+            } ${
               publicTone
                 ? "border-[#111016]/20 text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]"
                 : "border-[var(--app-border)] text-[var(--app-text)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]"

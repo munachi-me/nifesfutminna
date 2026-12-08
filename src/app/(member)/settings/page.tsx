@@ -292,7 +292,7 @@ export default async function SettingsPage({
 
           <Card title="Your data">
             <div className="space-y-3 text-sm leading-6 text-slate-600">
-              <p>Your contact details are visible only to you and authorized leaders. Other members can see your name, campus, department, level, forum and unit memberships.</p>
+              <p>Your contact details are visible only to you and authorized leaders, except that a Main House executive phone number is public. Other members can see your name, campus, department, level, forum and unit memberships.</p>
               <p>Attendance records are private to you and authorized administrators. Historical operational records are kept when an account is deleted so reports remain accurate.</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3 text-xs">
