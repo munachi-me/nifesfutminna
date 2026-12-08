@@ -65,7 +65,7 @@ function facilitatorActor(userId: string, campusId: string, dcgGroupId: string):
         scopeType: "DCG",
         campusId,
         dcgGroupId,
-        permissions: ["dcg:cell.manage", "dcg:membership.decide", "attendance:manage"] as PermissionKey[],
+        permissions: ["dcg:cell.manage", "dcg:membership.decide", "programs:manage", "attendance:manage"] as PermissionKey[],
       }),
     ],
   };

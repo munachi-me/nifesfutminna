@@ -90,6 +90,9 @@ export async function assignCampusPosition(params: {
   const current = await prisma.leadershipAssignment.findMany({
     where: { positionId: position.id, effectiveUntil: null },
   });
+  if (current.some((assignment) => assignment.userId !== params.userId)) {
+    return { ok: false as const, reason: "POSITION_OCCUPIED" };
+  }
   if (current.some((assignment) => assignment.userId === params.userId)) {
     await syncPositionTags({
       userId: params.userId,
@@ -97,24 +100,11 @@ export async function assignCampusPosition(params: {
       positionKey: position.key,
       assignedById: actorUserId(params.actor),
     });
-    return { ok: true as const, designations: designationsForPosition(position.key), replacedUserId: null };
+    return { ok: true as const, designations: designationsForPosition(position.key) };
   }
-  const replaced = current.filter((assignment) => assignment.userId !== params.userId);
 
   try {
     await prisma.$transaction(async (tx) => {
-      for (const assignment of replaced) {
-        await tx.leadershipAssignment.update({
-          where: { id: assignment.id },
-          data: { effectiveUntil: new Date() },
-        });
-        if (role) {
-          await tx.roleAssignment.updateMany({
-            where: { userId: assignment.userId, roleId: role.id, campusId: params.campusId, effectiveUntil: null },
-            data: { effectiveUntil: new Date() },
-          });
-        }
-      }
       await tx.leadershipAssignment.create({
         data: {
           positionId: position.id,
@@ -147,9 +137,6 @@ export async function assignCampusPosition(params: {
     throw error;
   }
 
-  for (const assignment of replaced) {
-    await removePositionTags({ userId: assignment.userId, campusId: params.campusId, positionKey: position.key });
-  }
   await syncPositionTags({
     userId: params.userId,
     campusId: params.campusId,
@@ -164,15 +151,10 @@ export async function assignCampusPosition(params: {
     action: "leadership.position.assign",
     entityType: "CampusLeadershipPosition",
     entityId: position.id,
-    before: { holders: current.map((assignment) => assignment.userId) },
-    after: { userId: params.userId, position: position.key, replaced: replaced.map((assignment) => assignment.userId) },
+    after: { userId: params.userId, position: position.key },
     reason: params.notes,
   });
-  return {
-    ok: true as const,
-    designations: designationsForPosition(position.key),
-    replacedUserId: replaced[0]?.userId ?? null,
-  };
+  return { ok: true as const, designations: designationsForPosition(position.key) };
 }
 
 export async function removeCampusPosition(params: { actor: Actor; campusId: string; positionKey: string; reason: string }) {
