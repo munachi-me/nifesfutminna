@@ -109,19 +109,12 @@ test("member notification dialog and directory grid stay inside mobile viewports
   expect((await documentOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
-  await page.goto("/directory");
   for (const [width, columns] of [[320, 2], [430, 2], [480, 3], [768, 4]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.waitForFunction((expected) => window.innerWidth === expected, width);
-    const diagnostics = await page.locator('[data-inventory-grid="grid"]').evaluate((element) => ({
-      innerWidth: window.innerWidth,
-      clientWidth: document.documentElement.clientWidth,
-      media: window.matchMedia("(min-width: 480px)").matches,
-      className: element.className,
-      columns: getComputedStyle(element).gridTemplateColumns,
-    }));
-    console.log("GRID_DIAGNOSTICS", width, diagnostics);
-    const count = await page.locator('[data-inventory-grid="grid"]').evaluate((element) =>
+    await page.goto("/directory");
+    const grid = page.locator('[data-inventory-grid="grid"]');
+    await expect(grid).toBeVisible();
+    const count = await grid.evaluate((element) =>
       getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean).length,
     );
     expect(count, `directory grid at ${width}px`).toBe(columns);
