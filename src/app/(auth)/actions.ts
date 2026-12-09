@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authForCampus } from "@/lib/auth/auth";
+import { getAnyAuthSession } from "@/lib/auth/server";
 import { bossoPrisma, getCampusPrisma, gkPrisma } from "@/lib/db/client";
 import { clearActiveCampus, getActiveCampusKeyOrNull, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
@@ -48,6 +49,9 @@ async function campusForEmail(email: string): Promise<CampusKey | null> {
   return gkKey ?? bossoKey;
 }
 export async function registerAction(form: FormData) {
+  const existingSession = await getAnyAuthSession();
+  if (existingSession) redirect("/register?error=ALREADY_SIGNED_IN");
+
   const name = value(form, "name");
   const email = value(form, "email").toLowerCase();
   const password = value(form, "password");

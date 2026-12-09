@@ -1,7 +1,7 @@
 import { cloudinaryProvider } from "./cloudinary.provider";
 import type { StorageProvider } from "./types";
 
-export type { StorageProvider, StorageUploadInput, StorageUploadResult, StorageUsage } from "./types";
+export type { StorageProvider, StorageUploadInput, StorageUploadResult, StorageUsage, StorageUrlOptions } from "./types";
 
 const MB = 1024 * 1024;
 

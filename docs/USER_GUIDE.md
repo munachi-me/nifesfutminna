@@ -10,7 +10,9 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 
 ## Member area
 
-`/dashboard` shows your campus, units, family, DCG (GK), programs, announcements, attendance and notifications.
+`/dashboard` shows your campus, units, family, DCG (GK), programs, announcements, attendance and notifications. The Community menu opens **My Forum**, **My Unit** and **My DCG** directly; the full member directory comes after them.
+
+**My DCG** opens your active cell. If you have no active cell it opens DCG discovery, where you can request to join. A member has one active cell at a time; joining or being transferred to another cell ends the previous active membership.
 
 - Public programs and announcements: `/programs` and `/announcements`.
 - Member programs and announcements: `/dashboard/programs` and `/dashboard/announcements`.

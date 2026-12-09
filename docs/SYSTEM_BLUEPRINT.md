@@ -6,7 +6,7 @@ This document summarises the approved System Guide. Where an older note conflict
 
 One integrated application and database for two campuses: **Gidan Kwano (GK)** and **Bosso**. Each campus has its own members, Main House Executive Council, units, families, programs, announcements and attendance. Public information may be visible across campuses; restricted records stay campus-scoped.
 
-DCG operates at **GK only**. No central, sub-zonal or zonal executive structures exist.
+DCG operates at **GK only**. A member has at most one active DCG cell; requesting or being added to another cell requires a transfer that ends the previous active membership. No central, sub-zonal or zonal executive structures exist.
 
 ## Membership
 
@@ -104,4 +104,4 @@ Email uses the existing NIFES Gmail account through SMTP and Nodemailer, with a 
 
 ## Access levels
 
-Public · authenticated member · scoped administrator · Super Administrator. Private member information, contact details and attendance records are restricted, except that Main House executive phone numbers are public. GK and Bosso restricted data remain separated.
+Public · authenticated member · scoped administrator · Super Administrator. Private member information, contact details and attendance records are restricted. Public leadership cards expose call/WhatsApp actions but not visible phone-number text. Profile photos are public member-facing identifiers. GK and Bosso restricted data remain separated.

@@ -24,6 +24,7 @@ const DIRECTORY_SELECT = {
     where: { status: "ACTIVE" as const },
     select: {
       role: true,
+      status: true,
       positionTitle: true,
       unit: { select: { name: true, headDesignation: true } },
     },
@@ -32,6 +33,7 @@ const DIRECTORY_SELECT = {
     where: { status: "ACTIVE" as const },
     select: {
       role: true,
+      status: true,
       positionTitle: true,
       family: { select: { academicLevel: true, identity: { select: { name: true } } } },
     },

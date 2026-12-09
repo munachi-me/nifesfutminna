@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { can } from "@/lib/rbac/authorize";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import {
@@ -33,6 +34,8 @@ function errorMessage(error: string): string {
       return "That member belongs to another campus.";
     case "ALREADY_MEMBER":
       return "That member is already active in this cell.";
+    case "ALREADY_IN_CELL":
+      return "That member already belongs to another DCG cell. Only a campus-wide DCG administrator can transfer them.";
     case "NOT_FOUND":
       return "That record could not be found.";
     case "INVALID_WINDOW":
@@ -143,6 +146,11 @@ export default async function AdminDcgGroupPage({
     if (group.genderComposition === "FEMALE_ONLY") return user.gender === "FEMALE";
     return true;
   });
+  const currentCells = await prisma.dcgMembership.findMany({
+    where: { userId: { in: addCandidates.map((user) => user.id) }, status: "ACTIVE", dcgGroupId: { not: group.id } },
+    select: { userId: true, dcgGroup: { select: { name: true } } },
+  });
+  const currentCellByUser = new Map(currentCells.map((membership) => [membership.userId, membership.dcgGroup.name]));
 
   const now = new Date();
   const defaultMeetingStart = new Date(now.getTime() + 60 * 60 * 1000);
@@ -209,7 +217,7 @@ export default async function AdminDcgGroupPage({
           </form> : null}
         </Card>
 
-        <Card title="Add a member" description="Adding a member here records an approved DCG membership. Members can also request to join from the member portal.">
+        <Card title="Add or move a member" description="Adding a member records an approved DCG membership. Campus-wide DCG administrators can move a member from another cell; the previous membership is ended transactionally.">
           <form action={addDcgMemberAction} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="groupId" value={group.id} />
             <label className="field-label min-w-56 flex-1">
@@ -217,11 +225,13 @@ export default async function AdminDcgGroupPage({
               <select name="userId" required className="field text-xs">
                 <option value="">Select a member</option>
                 {addCandidates.map((user) => (
-                  <option key={user.id} value={user.id}>{user.name}</option>
+                  <option key={user.id} value={user.id}>
+                    {user.name}{currentCellByUser.get(user.id) ? ` · currently in ${currentCellByUser.get(user.id)}` : ""}
+                  </option>
                 ))}
               </select>
             </label>
-            <PendingButton label="Add member" pendingLabel="Saving…" className="text-xs" />
+            <PendingButton label="Add / move member" pendingLabel="Saving…" className="text-xs" />
           </form>
           <p className="mt-2 text-[11px] text-[var(--app-text-muted)]">
             Only active {group.campus.key} members matching this cell&apos;s composition are listed.
@@ -386,7 +396,7 @@ export default async function AdminDcgGroupPage({
             <input name="title" required placeholder="Announcement title" className="field text-xs" />
             <textarea name="body" required rows={3} placeholder="Write the announcement" className="field text-xs" />
             <input name="expiresAt" type="datetime-local" className="field text-xs" aria-label="Expiry date and time" />
-            <input name="attachments" type="file" multiple accept="image/*,application/pdf" className="field text-xs" aria-label="Attachments" />
+            <OptimizedFileInput name="attachments" profile="ATTACHMENT_IMAGE" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" aria-label="Attachments" />
             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
             <PendingButton label="Publish announcement" pendingLabel="Publishing…" className="text-xs" />
           </form>
@@ -413,7 +423,7 @@ export default async function AdminDcgGroupPage({
               <option value="TEMPLATE">Template</option>
               <option value="OTHER">Other</option>
             </select>
-            <input name="file" type="file" required accept="image/*,application/pdf" className="field text-xs" />
+            <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" />
             <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
           </form>
           <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">

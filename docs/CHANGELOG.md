@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2 — 2026-12-12 (member portal corrections and public profile photos)
+
+- Blocked `/register` while the browser already has an active member session; the page now offers a sign-out action instead of silently replacing the account.
+- Added a signed-in session guard that follows an explicit sign-out in another tab through `/api/session` on focus and at intervals.
+- Reordered the member Community menu to open **My Forum**, **My Unit** and **My DCG** directly before the member directory. `/dcg` redirects to the active cell, or to discovery when there is no active cell.
+- Enforced one active DCG cell per member with a partial unique index and an explicit transfer path; joining another cell ends the previous active membership.
+- Made profile photos public member-facing identifiers. `/api/members/[userId]/photo` serves legacy private `PROFILE_PHOTO` records but still refuses non-profile, quarantined and inactive-account files.
+- Removed visible phone-number text and hover tooltips from public leadership cards while keeping call and WhatsApp actions functional.
+- Added server-side Sharp image compression for profile and content images, with a browser-side optimisation pass, configurable limits and PDF pass-through.
+- Fixed the directory query so active unit and family membership status is selected; Unit Head, Unit Exco and Family Exco positions and classifications now render correctly.
+- Added unit, integration and end-to-end coverage for registration blocking, cross-tab sign-out, DCG discovery, public photos, phone-free leadership cards, image optimisation and one-active-cell transfer.
+
 ## 0.5.1 — 2026-12-11 (leadership classification and position-based discovery)
 
 - Added `positionTitle` to unit and family memberships for official non-head executive positions.
@@ -54,7 +66,7 @@
 ## 0.4.5 — 2026-12-06 (larger member cards and selective audit cleanup)
 
 - Enlarged member cards on the public leadership page, My Unit, My Family and the admin member directory, with larger portraits.
-- Added scoped member-photo delivery: the owner, authorised administrators, and members who share an active unit or family can view a profile photo.
+- Added scoped member-photo delivery: the owner, authorised administrators, and members who share an active unit or family can view a profile photo. Superseded by 0.5.2: profile photos are now public member-facing identifiers.
 - Replaced the oversized audit, email and notification cleanup cards with compact collapsible panels.
 - Added per-row audit selection, select-all-on-page and a From/Until range to the audit cleanup form. Selected rows take precedence over the date range.
 - Added negative integration coverage for member-photo access and selected audit-entry deletion.

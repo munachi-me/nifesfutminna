@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         showMemberPortal: true,
       }}
       isSuperAdmin={false}
+      sessionUserId={session.actor.id}
       notificationsHref="/admin/notifications"
       user={{
         name: session.user.name,

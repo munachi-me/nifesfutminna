@@ -120,11 +120,9 @@ suite("position-based leadership search", () => {
       gk.user.deleteMany({ where: { id: { in: userIds } } }),
       bosso.user.deleteMany({ where: { id: { in: userIds } } }),
     ]);
-    await Promise.all([
-      gk.campusLeadershipPosition.deleteMany({ where: { id: { in: positionIds } } }),
-      gk.campusFamily.deleteMany({ where: { id: { in: familyIds } } }),
-      gk.familyIdentity.deleteMany({ where: { id: { in: identityIds } } }),
-    ]);
+    await gk.campusLeadershipPosition.deleteMany({ where: { id: { in: positionIds } } });
+    await gk.campusFamily.deleteMany({ where: { id: { in: familyIds } } });
+    await gk.familyIdentity.deleteMany({ where: { id: { in: identityIds } } });
     await Promise.all([
       gk.unit.deleteMany({ where: { id: { in: unitIds } } }),
       bosso.unit.deleteMany({ where: { id: { in: unitIds } } }),

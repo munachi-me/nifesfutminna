@@ -18,6 +18,7 @@ export default async function MemberLayout({ children }: { children: React.React
     prisma.user.findUnique({
       where: { id: actor.id },
       select: {
+        id: true,
         name: true,
         email: true,
         emailVerified: true,
@@ -43,6 +44,7 @@ export default async function MemberLayout({ children }: { children: React.React
       variant="member"
       nav={memberNavigation({ dcgFacilitator: Boolean(dcgFacilitator) })}
       unreadCount={unreadCount}
+      sessionUserId={user.id}
       workspace={{
         mode: "member",
         label: "Member portal",

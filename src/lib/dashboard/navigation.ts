@@ -36,16 +36,16 @@ export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): Da
         { label: "Programs", href: "/dashboard/programs", icon: "programs" },
         { label: "Announcements", href: "/dashboard/announcements", icon: "announcements" },
         { label: "My certificates", href: "/dashboard/certificates", icon: "programs" },
+        { label: "My memberships", href: "/dashboard/memberships", icon: "members" },
       ],
     },
     {
       label: "Community",
       items: [
-        { label: "My memberships", href: "/dashboard/memberships", icon: "members" },
-        { label: "Member directory", href: "/directory", icon: "members" },
-        { label: "My unit", href: "/units", icon: "units" },
-        { label: "My forum", href: "/families", icon: "families" },
-        { label: "DCG", href: "/dcg", icon: "dcg" },
+        { label: "My Forum", href: "/families", icon: "families" },
+        { label: "My Unit", href: "/units", icon: "units" },
+        { label: "My DCG", href: "/dcg", icon: "dcg" },
+        { label: "Members Directory", href: "/directory", icon: "members" },
         ...(options.dcgFacilitator
           ? [{ label: "Facilitator workspace", href: "/dcg/manage", icon: "dcg" as const }]
           : []),

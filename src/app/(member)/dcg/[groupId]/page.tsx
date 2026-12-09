@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import {
   addDcgMemberAction,
@@ -145,7 +146,7 @@ export default async function DcgCellPage({
         description={[group.location, group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus", `${group._count.memberships} member${group._count.memberships === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dcg" className="btn-secondary text-xs">All cells</Link>
+            <Link href="/dcg/find" className="btn-secondary text-xs">Find a DCG cell</Link>
             {isFacilitator ? <Link href="/dcg/manage" className="btn-secondary text-xs">Facilitator workspace</Link> : null}
             {membership?.status === "ACTIVE" ? <StatusBadge status="ACTIVE" /> : null}
           </div>
@@ -377,7 +378,7 @@ export default async function DcgCellPage({
                   <option value="TEMPLATE">Template</option>
                   <option value="OTHER">Other</option>
                 </select>
-                <input name="file" type="file" required accept="image/*,application/pdf" className="field text-xs" />
+                <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" />
                 <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
               </form>
             ) : null}

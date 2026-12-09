@@ -45,6 +45,20 @@ export default async function FamiliesPage({
               where: { status: "ACTIVE" },
               include: { user: { select: { id: true, name: true, department: true, academicLevel: true, photoFileId: true } } },
             },
+            announcements: {
+              where: {
+                status: "PUBLISHED",
+                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+              },
+              include: { files: { where: { visibility: { not: "QUARANTINED" } } } },
+              orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+              take: 10,
+            },
+            programs: {
+              where: { scope: "FAMILY", status: { in: ["SCHEDULED", "ONGOING"] } },
+              orderBy: { startsAt: "asc" },
+              take: 10,
+            },
           },
         })
       : Promise.resolve(null),
@@ -104,6 +118,7 @@ export default async function FamiliesPage({
       ) : null}
 
       {selectedFamily && selectedMembership ? (
+        <>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card
             title={`${selectedFamily.identity.name} forum members`}
@@ -132,6 +147,12 @@ export default async function FamiliesPage({
                 <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt>
                 <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.academicLevel}L · {selectedFamily.campus.name} campus</dd>
               </div>
+              {selectedFamily.description ? (
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">About</dt>
+                  <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.description}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum Head</dt>
                 <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.headTerms[0]?.user.name ?? "Not yet appointed"}</dd>
@@ -148,6 +169,33 @@ export default async function FamiliesPage({
             </dl>
           </Card>
         </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card title="Forum announcements" description="Announcements published to this forum.">
+            {selectedFamily.announcements.length === 0 ? <EmptyState message="No forum announcements yet." /> : (
+              <div className="space-y-2">
+                {selectedFamily.announcements.map((announcement) => (
+                  <div key={announcement.id} className="rounded-lg border border-[var(--app-border)] p-3">
+                    <p className="text-xs font-semibold text-[var(--app-text)]">{announcement.isPinned ? "Pinned · " : ""}{announcement.title}</p>
+                    <p className="mt-1 line-clamp-3 text-[11px] text-[var(--app-text-muted)]">{announcement.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+          <Card title="Forum programs" description="Upcoming programs and activities for this forum.">
+            {selectedFamily.programs.length === 0 ? <EmptyState message="No forum programs scheduled." /> : (
+              <div className="space-y-2">
+                {selectedFamily.programs.map((program) => (
+                  <Link key={program.id} href={`/dashboard/programs/${program.id}`} className="block rounded-lg border border-[var(--app-border)] p-3 hover:bg-[var(--app-brand-soft)]">
+                    <p className="text-xs font-semibold text-[var(--app-text)]">{program.title}</p>
+                    <p className="mt-1 text-[11px] text-[var(--app-text-muted)]">{program.startsAt.toLocaleString("en-NG")}{program.venue ? ` · ${program.venue}` : ""}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+          </>
       ) : (
         <Card title="You have not joined your forum yet" description="Forum membership is tied to your academic level.">
           {pendingApplication ? (

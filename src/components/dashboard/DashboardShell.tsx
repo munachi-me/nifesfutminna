@@ -13,6 +13,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
 import { PendingButton } from "@/components/PendingButton";
 import { canonicalNavPath, getActiveHref } from "@/lib/navigation/active-path";
+import { SessionGuard } from "@/components/auth/SessionGuard";
 
 export interface DashboardNavItem {
   label: string;
@@ -77,6 +78,7 @@ export function DashboardShell({
   workspace,
   isSuperAdmin = false,
   notificationsHref = "/notifications",
+  sessionUserId,
   children,
 }: {
   variant: "member" | "admin";
@@ -86,6 +88,7 @@ export function DashboardShell({
   workspace?: DashboardWorkspace;
   isSuperAdmin?: boolean;
   notificationsHref?: string | null;
+  sessionUserId?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -180,6 +183,7 @@ export function DashboardShell({
 
   return (
     <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
+      {sessionUserId ? <SessionGuard userId={sessionUserId} /> : null}
       <a href="#app-main" className="app-skip-link">
         Skip to content
       </a>

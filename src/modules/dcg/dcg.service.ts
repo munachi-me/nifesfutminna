@@ -524,6 +524,7 @@ export async function assignDcgFacilitator(params: {
       });
     }
 
+    await endOtherActiveDcgMemberships(tx, params.userId, group.id, actorUserId(params.actor));
     await tx.dcgMembership.upsert({
       where: { dcgGroupId_userId: { dcgGroupId: group.id, userId: params.userId } },
       update: {
@@ -591,6 +592,63 @@ export async function removeDcgFacilitator(actor: Actor, groupId: string) {
   return { ok: true as const };
 }
 
+
+async function activeDcgMembership(userId: string, excludeGroupId?: string) {
+  return prisma.dcgMembership.findFirst({
+    where: {
+      userId,
+      status: "ACTIVE",
+      ...(excludeGroupId ? { dcgGroupId: { not: excludeGroupId } } : {}),
+    },
+    include: { dcgGroup: { select: { id: true, name: true } } },
+  });
+}
+
+async function endOtherActiveDcgMemberships(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  keepGroupId: string,
+  actorId: string | null,
+) {
+  const others = await tx.dcgMembership.findMany({
+    where: { userId, status: "ACTIVE", dcgGroupId: { not: keepGroupId } },
+    select: { id: true, dcgGroupId: true },
+  });
+  if (others.length === 0) return [];
+  await tx.dcgMembership.updateMany({
+    where: { id: { in: others.map((membership) => membership.id) } },
+    data: {
+      status: "REMOVED",
+      decidedAt: new Date(),
+      decidedById: actorId,
+      reviewRequired: false,
+      note: "Transferred to another DCG cell",
+    },
+  });
+  const role = await tx.role.findUnique({ where: { key: "DCG_FACILITATOR" } });
+  if (role) {
+    await tx.dcgFacilitatorAssignment.updateMany({
+      where: { userId, dcgGroupId: { in: others.map((membership) => membership.dcgGroupId) }, endedAt: null },
+      data: { endedAt: new Date() },
+    });
+    await tx.roleAssignment.updateMany({
+      where: {
+        userId,
+        roleId: role.id,
+        scopeType: "DCG",
+        dcgGroupId: { in: others.map((membership) => membership.dcgGroupId) },
+        effectiveUntil: null,
+      },
+      data: { effectiveUntil: new Date() },
+    });
+  }
+  return others;
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002");
+}
+
 export async function requestDcgMembership(params: {
   actor: Actor;
   groupId: string;
@@ -607,6 +665,10 @@ export async function requestDcgMembership(params: {
     where: { dcgGroupId_userId: { dcgGroupId: group.id, userId: params.actor.id } },
   });
   if (existing?.status === "ACTIVE") return { ok: false as const, reason: "ALREADY_MEMBER" };
+  const activeElsewhere = await activeDcgMembership(params.actor.id, group.id);
+  if (activeElsewhere) {
+    return { ok: false as const, reason: "ALREADY_IN_CELL", currentGroupId: activeElsewhere.dcgGroupId, currentGroupName: activeElsewhere.dcgGroup.name };
+  }
   if (existing?.status === "PENDING") return { ok: false as const, reason: "ALREADY_PENDING" };
 
   await prisma.dcgMembership.upsert({
@@ -673,27 +735,43 @@ export async function addDcgMember(params: {
     return { ok: false as const, reason: "GENDER_MISMATCH" };
   }
 
-  await prisma.dcgMembership.upsert({
-    where: { dcgGroupId_userId: { dcgGroupId: group.id, userId: user.id } },
-    update: {
-      status: "ACTIVE",
-      decidedAt: new Date(),
-      decidedById: actorUserId(params.actor),
-      reviewRequired: false,
-    },
-    create: {
-      dcgGroupId: group.id,
-      userId: user.id,
-      status: "ACTIVE",
-      decidedAt: new Date(),
-      decidedById: actorUserId(params.actor),
-    },
-  });
+  const activeElsewhere = await activeDcgMembership(user.id, group.id);
+  if (activeElsewhere && !canManageDcgWide(params.actor, group.campusId)) {
+    return { ok: false as const, reason: "ALREADY_IN_CELL", currentGroupId: activeElsewhere.dcgGroupId, currentGroupName: activeElsewhere.dcgGroup.name };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (activeElsewhere) {
+        await endOtherActiveDcgMemberships(tx, user.id, group.id, actorUserId(params.actor));
+      }
+      await tx.dcgMembership.upsert({
+        where: { dcgGroupId_userId: { dcgGroupId: group.id, userId: user.id } },
+        update: {
+          status: "ACTIVE",
+          decidedAt: new Date(),
+          decidedById: actorUserId(params.actor),
+          reviewRequired: false,
+        },
+        create: {
+          dcgGroupId: group.id,
+          userId: user.id,
+          status: "ACTIVE",
+          decidedAt: new Date(),
+          decidedById: actorUserId(params.actor),
+        },
+      });
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) return { ok: false as const, reason: "ALREADY_IN_CELL" };
+    throw error;
+  }
   await recordAudit({
     ...actorAuditFields(params.actor),
-    action: "dcg.membership.add",
+    action: activeElsewhere ? "dcg.membership.transfer" : "dcg.membership.add",
     entityType: "DcgGroup",
     entityId: group.id,
+    before: activeElsewhere ? { fromGroupId: activeElsewhere.dcgGroupId } : undefined,
     after: { userId: user.id, status: "ACTIVE" },
   });
   await notify({
@@ -725,17 +803,28 @@ export async function decideDcgMembership(params: {
   if (params.status === "ACTIVE" && !isGenderEligible(membership.dcgGroup.genderComposition, membership.user.gender)) {
     return { ok: false as const, reason: "GENDER_MISMATCH" };
   }
+  if (params.status === "ACTIVE") {
+    const activeElsewhere = await activeDcgMembership(membership.userId, membership.dcgGroupId);
+    if (activeElsewhere) {
+      return { ok: false as const, reason: "ALREADY_IN_CELL", currentGroupId: activeElsewhere.dcgGroupId, currentGroupName: activeElsewhere.dcgGroup.name };
+    }
+  }
 
-  await prisma.dcgMembership.update({
-    where: { id: membership.id },
-    data: {
-      status: params.status,
-      decidedAt: new Date(),
-      decidedById: actorUserId(params.actor),
-      reviewRequired: false,
-      note: clean(params.note) ?? membership.note,
-    },
-  });
+  try {
+    await prisma.dcgMembership.update({
+      where: { id: membership.id },
+      data: {
+        status: params.status,
+        decidedAt: new Date(),
+        decidedById: actorUserId(params.actor),
+        reviewRequired: false,
+        note: clean(params.note) ?? membership.note,
+      },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) return { ok: false as const, reason: "ALREADY_IN_CELL" };
+    throw error;
+  }
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "dcg.membership.decide",

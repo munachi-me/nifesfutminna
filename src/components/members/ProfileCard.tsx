@@ -25,12 +25,14 @@ export function ProfileCard({
   member,
   tone = "app",
   showContact = false,
+  showPhoneText = true,
   compact = false,
   footer,
 }: {
   member: ProfileCardData;
   tone?: "app" | "public";
   showContact?: boolean;
+  showPhoneText?: boolean;
   compact?: boolean;
   footer?: ReactNode;
 }) {
@@ -93,7 +95,7 @@ export function ProfileCard({
         {showContact ? (
           <div className="flex flex-wrap items-center gap-1">
             {callHref ? (
-              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.phone}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
+              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.name}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
                 <Icon name="phone" className={iconSize} />
               </a>
             ) : null}
@@ -107,13 +109,15 @@ export function ProfileCard({
                 <Icon name="whatsapp" className={iconSize} />
               </a>
             ) : null}
-            {callHref ? (
-              <a href={callHref} className={`ml-1 text-[11px] font-semibold hover:underline ${publicTone ? "text-[#c2186f]" : "text-[var(--app-link)]"}`}>
-                {member.phone}
-              </a>
-            ) : (
-              <span className={`ml-1 text-[11px] font-medium ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>Phone not provided</span>
-            )}
+            {showPhoneText ? (
+              callHref ? (
+                <a href={callHref} className={`ml-1 text-[11px] font-semibold hover:underline ${publicTone ? "text-[#c2186f]" : "text-[var(--app-link)]"}`}>
+                  {member.phone}
+                </a>
+              ) : (
+                <span className={`ml-1 text-[11px] font-medium ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>Phone not provided</span>
+              )
+            ) : null}
           </div>
         ) : null}
 

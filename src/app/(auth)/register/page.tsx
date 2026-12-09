@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
+import { getAnyAuthSession } from "@/lib/auth/server";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
-import { registerAction } from "../actions";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
+import { logoutAction, registerAction } from "../actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
   REQUIRED_FIELDS: "Please complete every required field.",
@@ -13,6 +15,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   REGISTRATION_FAILED: "Registration failed. The email may already be in use.",
   PHOTO_REQUIRED: "Upload a profile picture. It is required before you can join.",
   PHOTO_INVALID: "That profile picture is not valid. Use a JPG, PNG or WebP image under 5 MB.",
+  ALREADY_SIGNED_IN: "This browser is already signed in. Sign out before creating another account.",
 };
 
 export const metadata = {
@@ -27,6 +30,33 @@ export default async function Register({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const existingSession = await getAnyAuthSession();
+
+  if (existingSession) {
+    return (
+      <AuthShell
+        eyebrow="Already signed in"
+        title="This browser has an active session."
+        intro="To protect the signed-in member, registration cannot replace an existing session. Sign out first if you want to create a different account."
+        footer={
+          <p>
+            Return to your{" "}
+            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/dashboard">
+              member dashboard
+            </Link>
+            .
+          </p>
+        }
+      >
+        <AuthNotice tone="info">
+          You are signed in as {existingSession.session.user.name ?? existingSession.session.user.email}. Sign out before creating another account.
+        </AuthNotice>
+        <form action={logoutAction} className="mt-5">
+          <button type="submit" className="public-btn public-btn-dark">Sign out</button>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -142,10 +172,10 @@ export default async function Register({
           <label htmlFor="register-photo" className="auth-label">
             Upload a photo <span className="font-medium normal-case tracking-normal text-[#6c6570]">(required, max 5 MB)</span>
           </label>
-          <input
+          <OptimizedFileInput
             id="register-photo"
             name="photo"
-            type="file"
+            profile="PROFILE_PHOTO"
             accept="image/jpeg,image/png,image/webp"
             required
             className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"

@@ -8,6 +8,7 @@
 - Better Auth tables — `Session`, `Account`, `Verification`.
 - `Role`, `Permission`, `RolePermission` — role templates and permission catalog.
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
+- `DcgMembership` — one row per user and cell. A partial unique index enforces at most one `ACTIVE` membership per user; transfers mark the previous row `REMOVED` before activating the new cell.
 - `Tag`, `UserTag` — designations such as President or FYB Cord. Identification only.
 - `SecurityEvent`, `AccountStatusHistory`, `ProfileChangeHistory`.
 - `AccountDeletionRequest` — member request, decision status (`PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`), reviewer, decision note and `cleanupCompletedAt`. `User.anonymizedAt` marks irreversible anonymisation.

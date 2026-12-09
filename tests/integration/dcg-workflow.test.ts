@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike } from "@/lib/rbac/permissions";
 import {
+  addDcgMember,
   createDcgMeeting,
   decideDcgMembership,
   getDcgCellForMember,
@@ -148,6 +149,23 @@ suite("DCG membership and facilitator workflow", () => {
       ok: false,
       reason: "FORBIDDEN",
     });
+  });
+
+  it("allows only one active DCG cell per member", async () => {
+    const secondRequest = await requestDcgMembership({ actor: memberActor, groupId: otherGroupId });
+    expect(secondRequest).toMatchObject({ ok: false, reason: "ALREADY_IN_CELL", currentGroupId: groupId });
+
+    const moved = await addDcgMember({ actor: superActor(gkId), groupId: otherGroupId, userId: memberId });
+    expect(moved.ok).toBe(true);
+    const oldMembership = await prisma.dcgMembership.findUniqueOrThrow({
+      where: { dcgGroupId_userId: { dcgGroupId: groupId, userId: memberId } },
+    });
+    const newMembership = await prisma.dcgMembership.findUniqueOrThrow({
+      where: { dcgGroupId_userId: { dcgGroupId: otherGroupId, userId: memberId } },
+    });
+    expect(oldMembership.status).toBe("REMOVED");
+    expect(newMembership.status).toBe("ACTIVE");
+    await addDcgMember({ actor: superActor(gkId), groupId, userId: memberId });
   });
 
   it("enforces gender composition on the server", async () => {

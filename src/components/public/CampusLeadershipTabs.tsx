@@ -91,6 +91,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                   key={member.userId}
                   tone="public"
                   showContact
+                  showPhoneText={false}
                   member={{
                     id: member.userId,
                     name: member.name,

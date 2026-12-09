@@ -6,122 +6,99 @@ import { retrieveMemberPhoto } from "@/modules/files/files.service";
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-suite("member photo access", () => {
+suite("member profile photo public access", () => {
   let campusId = "";
-  let unitId = "";
-  let familyId = "";
-  let viewerId = "";
-  let sharedUnitId = "";
-  let sharedFamilyId = "";
-  let unrelatedId = "";
-  let sharedUnitTargetId = "";
-  let sharedFamilyTargetId = "";
-  let unrelatedTargetId = "";
-  let fileId = "";
-  let familyFileId = "";
-  let unrelatedFileId = "";
-
-  async function createTarget(label: string) {
-    const user = await prisma.user.create({
-      data: { name: `QA Photo ${label}`, email: `qa-photo-${label}-${suffix}@example.com`, campusId, status: "ACTIVE" },
-    });
-    return user.id;
-  }
+  let ownerId = "";
+  let privateFileId = "";
+  let publicFileId = "";
+  let nonProfileFileId = "";
 
   beforeAll(async () => {
     const campus = await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } });
     campusId = campus.id;
-    const unit = await prisma.unit.findFirstOrThrow({ where: { campusId, key: "PRAYER" } });
-    unitId = unit.id;
-    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, academicLevel: "200" } });
-    familyId = family.id;
-
-    const viewer = await prisma.user.create({
-      data: { name: `QA Photo Viewer ${suffix}`, email: `qa-photo-viewer-${suffix}@example.com`, campusId, status: "ACTIVE" },
-    });
-    viewerId = viewer.id;
-    await prisma.unitMembership.create({ data: { unitId, userId: viewerId } });
-    await prisma.familyMembership.create({ data: { familyId, userId: viewerId } });
-
-    sharedUnitId = await createTarget("unit");
-    sharedFamilyId = await createTarget("family");
-    unrelatedId = await createTarget("unrelated");
-    sharedUnitTargetId = sharedUnitId;
-    sharedFamilyTargetId = sharedFamilyId;
-    unrelatedTargetId = unrelatedId;
-
-    await prisma.unitMembership.create({ data: { unitId, userId: sharedUnitId } });
-    await prisma.familyMembership.create({ data: { familyId, userId: sharedFamilyId } });
-
-    const file = await prisma.storedFile.create({
+    const owner = await prisma.user.create({
       data: {
-        storageKey: `qa-photo-${suffix}`,
+        name: `QA Photo Owner ${suffix}`,
+        email: `qa-photo-owner-${suffix}@example.com`,
+        campusId,
+        status: "ACTIVE",
+      },
+    });
+    ownerId = owner.id;
+
+    const privateFile = await prisma.storedFile.create({
+      data: {
+        storageKey: `qa-photo-private-${suffix}`,
         category: "PROFILE_PHOTO",
         mimeType: "image/jpeg",
         sizeBytes: 100,
         originalName: "photo.jpg",
-        ownerId: sharedUnitId,
+        ownerId,
         visibility: "PRIVATE",
       },
     });
-    fileId = file.id;
-    await prisma.user.update({ where: { id: sharedUnitId }, data: { photoFileId: file.id } });
-    const familyFile = await prisma.storedFile.create({
+    privateFileId = privateFile.id;
+    await prisma.user.update({ where: { id: ownerId }, data: { photoFileId: privateFile.id } });
+
+    const publicFile = await prisma.storedFile.create({
       data: {
-        storageKey: `qa-photo-family-${suffix}`,
+        storageKey: `qa-photo-public-${suffix}`,
         category: "PROFILE_PHOTO",
-        mimeType: "image/jpeg",
+        mimeType: "image/webp",
         sizeBytes: 100,
-        originalName: "photo.jpg",
-        ownerId: sharedFamilyId,
-        visibility: "PRIVATE",
+        originalName: "photo.webp",
+        ownerId,
+        visibility: "PUBLIC",
+        secureUrl: `https://res.cloudinary.com/qa/image/upload/qa-photo-public-${suffix}.webp`,
       },
     });
-    familyFileId = familyFile.id;
-    await prisma.user.update({ where: { id: sharedFamilyId }, data: { photoFileId: familyFile.id } });
-    const unrelatedFile = await prisma.storedFile.create({
+    publicFileId = publicFile.id;
+
+    const nonProfile = await prisma.storedFile.create({
       data: {
-        storageKey: `qa-photo-unrelated-${suffix}`,
-        category: "PROFILE_PHOTO",
-        mimeType: "image/jpeg",
+        storageKey: `qa-not-a-photo-${suffix}`,
+        category: "DCG_RESOURCE",
+        mimeType: "application/pdf",
         sizeBytes: 100,
-        originalName: "photo.jpg",
-        ownerId: unrelatedId,
+        originalName: "guide.pdf",
+        ownerId,
         visibility: "PRIVATE",
       },
     });
-    unrelatedFileId = unrelatedFile.id;
-    await prisma.user.update({ where: { id: unrelatedId }, data: { photoFileId: unrelatedFile.id } });
+    nonProfileFileId = nonProfile.id;
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({
-      where: { id: { in: [viewerId, sharedUnitId, sharedFamilyId, unrelatedId].filter(Boolean) } },
+    await prisma.user.deleteMany({ where: { id: ownerId } });
+    await prisma.storedFile.deleteMany({
+      where: { id: { in: [privateFileId, publicFileId, nonProfileFileId].filter(Boolean) } },
     });
-    await prisma.storedFile.deleteMany({ where: { id: { in: [fileId, familyFileId, unrelatedFileId].filter(Boolean) } } });
   });
 
   function actorFor(userId: string): Actor {
     return { id: userId, status: "ACTIVE", campusId, assignments: [] };
   }
 
-  it("rejects unauthenticated access", async () => {
-    const response = await retrieveMemberPhoto(sharedUnitId, null);
-    expect(response.status).toBe(401);
-  });
-
-  it("allows a member who shares an active unit", async () => {
-    const response = await retrieveMemberPhoto(sharedUnitTargetId, actorFor(viewerId));
+  it("does not require an authenticated viewer for a profile photo", async () => {
+    const response = await retrieveMemberPhoto(ownerId, null);
     expect([401, 403]).not.toContain(response.status);
   });
 
-  it("allows a member who shares an active family", async () => {
-    const response = await retrieveMemberPhoto(sharedFamilyTargetId, actorFor(viewerId));
+  it("serves a legacy private profile photo without exposing other private files", async () => {
+    const response = await retrieveMemberPhoto(ownerId, actorFor("unrelated-viewer"));
     expect([401, 403]).not.toContain(response.status);
   });
 
-  it("denies a member with no shared unit or family", async () => {
-    const response = await retrieveMemberPhoto(unrelatedTargetId, actorFor(viewerId));
-    expect(response.status).toBe(403);
+  it("redirects a public profile photo to its delivery URL", async () => {
+    await prisma.user.update({ where: { id: ownerId }, data: { photoFileId: publicFileId } });
+    const response = await retrieveMemberPhoto(ownerId, null);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toContain("qa-photo-public");
+  });
+
+  it("refuses to serve a non-profile file through the profile photo endpoint", async () => {
+    await prisma.user.update({ where: { id: ownerId }, data: { photoFileId: nonProfileFileId } });
+    const response = await retrieveMemberPhoto(ownerId, null);
+    expect(response.status).toBe(404);
   });
 });

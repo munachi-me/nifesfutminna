@@ -736,9 +736,10 @@ test("administration surfaces uploaded media for content managers", async ({ pag
 });
 
 
-test("Main House executive phone numbers are public", async ({ page }) => {
+test("Main House executive phones stay action-only on leadership and visible in the directory", async ({ page }) => {
   await page.goto("/leadership");
-  await expect(page.getByText("+2348111111111").first()).toBeVisible();
+  await expect(page.locator('a[href="tel:+2348111111111"]').first()).toBeVisible();
+  await expect(page.getByText("+2348111111111")).toHaveCount(0);
 
   await page.goto("/campuses/gk");
   await expect(page.getByText("+2348111111111").first()).toBeVisible();

@@ -12,7 +12,9 @@ import {
   sanitizeFileName,
   validateUpload,
   type StorageProvider,
+  type StorageUrlOptions,
 } from "@/lib/storage";
+import { imageOptimizationProfile, optimizeImageBuffer } from "@/lib/images/optimize-image";
 import { processAssetDeletionJobs } from "./asset-cleanup.service";
 import { canViewAnnouncement, type AnnouncementAudience, type ViewerContext } from "@/modules/announcements/announcement.rules";
 
@@ -35,6 +37,7 @@ export interface UploadFileParams {
 export async function uploadFile(params: UploadFileParams): Promise<{ id: string }> {
   const validation = validateUpload(params.mimeType, params.content.byteLength);
   if (!validation.ok) throw new Error(validation.reason);
+  if (params.category === "PROFILE_PHOTO" && validation.kind !== "IMAGE") throw new Error("TYPE_NOT_ALLOWED");
   if (!hasValidFileSignature(params.mimeType, params.content)) throw new Error("FILE_SIGNATURE_MISMATCH");
   if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
 
@@ -43,16 +46,33 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
     throw new Error("FORBIDDEN");
   }
 
+  const optimized = await optimizeImageBuffer({
+    content: params.content,
+    mimeType: params.mimeType,
+    fileName: params.name,
+    profile: imageOptimizationProfile(params.category),
+  });
+  const content = optimized.content;
+  const mimeType = optimized.mimeType;
+  const originalName = sanitizeFileName(optimized.fileName);
+  const optimizedValidation = validateUpload(mimeType, content.byteLength);
+  if (!optimizedValidation.ok) throw new Error(optimizedValidation.reason);
+  if (!hasValidFileSignature(mimeType, content)) throw new Error("FILE_SIGNATURE_MISMATCH");
+
+  // Profile photos are public profile content. Every other upload keeps the
+  // explicit visibility chosen by the caller.
+  const visibility = params.category === "PROFILE_PHOTO" ? "PUBLIC" : (params.visibility ?? "PRIVATE");
+
   const provider: StorageProvider = getStorageProvider();
   const uploaded = await provider.upload({
-    name: sanitizeFileName(params.name),
-    mimeType: params.mimeType,
-    content: params.content,
-    visibility: params.visibility ?? "PRIVATE",
+    name: originalName,
+    mimeType,
+    content,
+    visibility,
     category: params.category,
   });
 
-  const checksum = createHash("sha256").update(params.content).digest("hex");
+  const checksum = createHash("sha256").update(content).digest("hex");
   const file = await prisma.storedFile.create({
     data: {
       storageProvider: provider.name,
@@ -69,10 +89,10 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
       scopeDcgGroupId: scope.dcgGroupId ?? null,
       programId: params.programId,
       announcementId: params.announcementId,
-      visibility: params.visibility ?? "PRIVATE",
-      mimeType: params.mimeType,
-      sizeBytes: params.content.byteLength,
-      originalName: sanitizeFileName(params.name),
+      visibility,
+      mimeType,
+      sizeBytes: content.byteLength,
+      originalName,
       checksum,
     },
   });
@@ -82,7 +102,14 @@ export async function uploadFile(params: UploadFileParams): Promise<{ id: string
     action: "file.upload",
     entityType: "StoredFile",
     entityId: file.id,
-    after: { category: params.category, mimeType: params.mimeType, sizeBytes: params.content.byteLength },
+    after: {
+      category: params.category,
+      mimeType,
+      sizeBytes: content.byteLength,
+      originalMimeType: params.mimeType,
+      originalSizeBytes: params.content.byteLength,
+      optimized: optimized.optimized,
+    },
   });
   return { id: file.id };
 }
@@ -166,23 +193,32 @@ async function canMemberReadContentFile(
   return false;
 }
 
-async function streamFile(file: StoredFile, actor: Actor | null, decision: FileAccessDecision): Promise<Response> {
-  await prisma.fileAccessAudit
-    .create({
-      data: {
-        fileId: file.id,
-        actorId: actor ? actorUserId(actor) : null,
-        granted: decision.granted,
-        detail: decision.granted ? undefined : decision.reason,
-      },
-    })
-    .catch(() => undefined);
+async function streamFile(
+  file: StoredFile,
+  actor: Actor | null,
+  decision: FileAccessDecision,
+  options: StorageUrlOptions & { logAccess?: boolean; cacheControl?: string } = {},
+): Promise<Response> {
+  if (options.logAccess !== false) {
+    await prisma.fileAccessAudit
+      .create({
+        data: {
+          fileId: file.id,
+          actorId: actor ? actorUserId(actor) : null,
+          granted: decision.granted,
+          detail: decision.granted ? undefined : decision.reason,
+        },
+      })
+      .catch(() => undefined);
+  }
 
   if (!decision.granted) return new Response("Forbidden", { status: 403 });
 
   const provider = getStorageProvider();
   if (file.visibility === "PUBLIC") {
-    const publicUrl = file.secureUrl ?? (isStorageConfigured() ? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format) : null);
+    const publicUrl = isStorageConfigured()
+      ? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format, options)
+      : file.secureUrl;
     if (publicUrl) return Response.redirect(publicUrl, 302);
   }
   if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
@@ -193,7 +229,7 @@ async function streamFile(file: StoredFile, actor: Actor | null, decision: FileA
     headers: {
       "Content-Type": file.mimeType,
       "Content-Disposition": `inline; filename="${encodeURIComponent(file.originalName)}"`,
-      "Cache-Control": "private, no-store",
+      "Cache-Control": options.cacheControl ?? "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -221,51 +257,40 @@ export async function retrieveFile(fileId: string, actor: Actor | null): Promise
     if (dcgGranted) decision = { granted: true };
   }
 
-  return streamFile(file, actor, decision);
+  const imageOptions = file.category === "PROFILE_PHOTO"
+    ? { width: 640, height: 640, crop: "fill" as const, gravity: "face" as const }
+    : undefined;
+  return streamFile(file, actor, decision, imageOptions);
 }
 
 /**
- * Profile photos are private by default. A signed-in member may view another
- * member's photo only when they share an active unit or family, or when they
- * hold the private-file permission for the target campus.
+ * Profile photos are public profile content. They are intentionally readable
+ * without the uploader's session so directory cards, public leadership pages
+ * and member lists can render them. Other files keep their access rules.
  */
 export async function retrieveMemberPhoto(targetUserId: string, actor: Actor | null): Promise<Response> {
-  if (!actor) return new Response("Unauthorized", { status: 401 });
-
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
     select: {
       id: true,
       photoFileId: true,
-      campusId: true,
       status: true,
-      unitMemberships: { where: { status: "ACTIVE" }, select: { unitId: true } },
-      familyMemberships: { where: { status: "ACTIVE" }, select: { familyId: true } },
     },
   });
   if (!target?.photoFileId || target.status !== "ACTIVE") return new Response("Not found", { status: 404 });
 
-  let allowed = target.id === actor.id || can(actor, "files:read.private", { campusId: target.campusId });
-  if (!allowed) {
-    const viewer = await prisma.user.findUnique({
-      where: { id: actor.id },
-      select: {
-        unitMemberships: { where: { status: "ACTIVE" }, select: { unitId: true } },
-        familyMemberships: { where: { status: "ACTIVE" }, select: { familyId: true } },
-      },
-    });
-    const viewerUnits = new Set(viewer?.unitMemberships.map((membership) => membership.unitId) ?? []);
-    const viewerFamilies = new Set(viewer?.familyMemberships.map((membership) => membership.familyId) ?? []);
-    allowed =
-      target.unitMemberships.some((membership) => viewerUnits.has(membership.unitId)) ||
-      target.familyMemberships.some((membership) => viewerFamilies.has(membership.familyId));
-  }
-
-  if (!allowed) return new Response("Forbidden", { status: 403 });
-
   const file = await prisma.storedFile.findUnique({ where: { id: target.photoFileId } });
-  if (!file || file.visibility === "QUARANTINED") return new Response("Not found", { status: 404 });
-  return streamFile(file, actor, { granted: true });
+  if (!file || file.category !== "PROFILE_PHOTO" || file.visibility === "QUARANTINED") {
+    return new Response("Not found", { status: 404 });
+  }
+  return streamFile(file, actor, { granted: true }, {
+    width: 640,
+    height: 640,
+    crop: "fill",
+    gravity: "face",
+    logAccess: false,
+    cacheControl: "public, max-age=3600, s-maxage=86400",
+  });
 }
 
 export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string; jobId?: string }> {

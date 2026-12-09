@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -150,12 +151,12 @@ export default async function SettingsPage({
                 <input type="hidden" name="returnTo" value="/settings" />
                 <label className="btn-secondary cursor-pointer">
                   Choose image
-                  <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="sr-only" />
+                  <OptimizedFileInput name="photo" profile="PROFILE_PHOTO" accept="image/jpeg,image/png,image/webp" required className="sr-only" />
                 </label>
                 <PendingButton label="Upload photo" pendingLabel="Uploading…" className="btn-primary" />
               </form>
             </div>
-            <p className="mt-3 text-xs text-slate-500">JPEG, PNG or WebP. Images are compressed for delivery.</p>
+            <p className="mt-3 text-xs text-slate-500">JPEG, PNG or WebP. Images are resized and compressed before upload.</p>
           </Card>
 
           <Card

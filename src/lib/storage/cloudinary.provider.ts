@@ -5,6 +5,7 @@ import type {
   StorageUploadInput,
   StorageUploadResult,
   StorageUsage,
+  StorageUrlOptions,
   StorageVisibility,
 } from "./types";
 
@@ -109,12 +110,24 @@ export const cloudinaryProvider: StorageProvider = {
     if (json.result === "error") throw new Error("STORAGE_DELETE_FAILED");
   },
 
-  publicUrl(key: string, resourceType: StorageResourceType, format?: string | null): string {
+  publicUrl(
+    key: string,
+    resourceType: StorageResourceType,
+    format?: string | null,
+    options: StorageUrlOptions = {},
+  ): string {
     const config = readConfig();
     if (!config) return "";
     const suffix = resourceType === "image" ? `.${format ?? "jpg"}` : "";
-    // f_auto/q_auto:good keeps images small without destroying readability.
-    const transform = resourceType === "image" ? "f_auto,q_auto:good,w_1600,c_limit/" : "";
+    // f_auto/q_auto keeps images small without destroying readability. The
+    // caller supplies the display dimensions so avatars never fetch originals.
+    const width = options.width ?? 1600;
+    const height = options.height;
+    const crop = options.crop ?? "limit";
+    const gravity = options.gravity ? `,g_${options.gravity}` : "";
+    const transform = resourceType === "image"
+      ? `f_auto,q_auto:good,w_${width}${height ? `,h_${height}` : ""},c_${crop}${gravity}/`
+      : "";
     return `https://res.cloudinary.com/${config.cloudName}/${resourceType}/upload/${transform}${key}${suffix}`;
   },
 

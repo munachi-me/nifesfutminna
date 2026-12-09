@@ -42,13 +42,15 @@ Run the PostgreSQL-backed tests with the local environment loaded:
 npx dotenv -e .env.local -- npx vitest run tests/integration
 ```
 
+Some older suites (`administrative-assignments`, `bulk-cleanup`, `forum-promotion`, `member-directory` and `organization-crud`) assume both campus rows live in one test database. Against the split GK/Bosso databases they fail in `beforeAll` because the second campus is not in the first database. Run those suites against a combined test database, or convert their fixtures to `getCampusPrisma()` before relying on them as split-database coverage.
+
 The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Forum Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
 
 The administrative assignment suite covers assigning a Unit Head position to an existing member account, tag and role creation, the position list, revocation that keeps the member but ends the role, membership head role and tag, self-assignment denial, General Secretary denial, cross-campus denial, environment Super Administrator audit labels, and rejection of `SUPER_ADMIN` as a member role.
 
 The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
 
-The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
+`tests/e2e/member-portal-corrections.spec.ts` covers active-session registration blocking, My DCG discovery redirect, member navigation order, cross-tab sign-out, public profile photos and phone-free public leadership cards. `tests/unit/image-optimization.test.ts` checks Sharp resizing, WebP output and PDF pass-through. `tests/integration/dcg-workflow.test.ts` includes the one-active-cell rule and transfer flow. The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
 
 The announcement delegation suite appoints a Unit announcement executive, proves they can delete only their own unit's announcement, revokes the appointment, proves removal from the unit ends the derived access, and covers the equivalent Family appointment.
 
@@ -56,7 +58,7 @@ The email verification suite creates unverified users, generates a Better Auth e
 
 The program-reminder suite proves reminder-window classification, ICS escaping, and idempotent dispatch through the database unique key. The training-certificate suite proves certificate-code generation, PDF creation, owner/administrator download rules and verifiable completion records.
 
-The member-photo suite proves unauthenticated requests are rejected, shared-unit and shared-family members are allowed, and an unrelated member receives `403`. The bulk cleanup suite also proves that selecting one audit entry deletes only that entry and leaves the others intact.
+The member-photo suite proves profile photos are publicly retrievable, legacy private profile photos are still served through the public route, public files redirect to their delivery URL, and non-profile files are refused. The bulk cleanup suite also proves that selecting one audit entry deletes only that entry and leaves the others intact.
 
 ## Browser and responsive coverage
 

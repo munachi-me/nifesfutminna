@@ -14,6 +14,19 @@ export async function getActiveAuthSession() {
 }
 
 /**
+ * Checks both campus session cookies. Registration uses this so a browser
+ * signed into one campus cannot silently create or activate another account.
+ */
+export async function getAnyAuthSession() {
+  const requestHeaders = await headers();
+  for (const campusKey of ["GK", "BOSSO"] as const) {
+    const session = await authForCampus(campusKey).api.getSession({ headers: requestHeaders });
+    if (session?.user?.id) return { session, campusKey };
+  }
+  return null;
+}
+
+/**
  * Resolves the server-side Actor for the current request through Better Auth.
  * The active campus selects both the session database and the profile database.
  */

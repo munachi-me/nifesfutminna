@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { SubmitButton } from "@/components/auth/AuthFields";
 import { getActiveAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
@@ -47,16 +48,16 @@ export default async function CompleteProfile({
           <label htmlFor="complete-photo" className="auth-label">
             Profile picture <span className="font-medium normal-case tracking-normal text-[#6c6570]">(required, max 5 MB)</span>
           </label>
-          <input
+          <OptimizedFileInput
             id="complete-photo"
             name="photo"
-            type="file"
+            profile="PROFILE_PHOTO"
             accept="image/jpeg,image/png,image/webp"
             required
             className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
           />
           <p className="mt-2 text-xs leading-5 text-[#6c6570]">
-            Use a clear face photo. JPG, PNG or WebP only. The file is stored privately and shown only to you, authorised leaders and members who share your unit or family.
+            Use a clear face photo. JPG, PNG or WebP only. The image is optimised before upload and shown on your member profile, directory card and public leadership card where applicable.
           </p>
         </div>
         <SubmitButton label="Upload and continue" pendingLabel="Uploading…" />

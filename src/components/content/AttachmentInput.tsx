@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { optimizeImageFile } from "@/lib/images/optimize-image.client";
 
 export function AttachmentInput({
   name = "attachments",
@@ -13,6 +14,7 @@ export function AttachmentInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [optimizing, setOptimizing] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -42,7 +44,7 @@ export function AttachmentInput({
     });
   }
 
-  function addFiles(incoming: FileList | null) {
+  async function addFiles(incoming: FileList | null) {
     if (!incoming) return;
     const allowed = [...incoming].filter((file) => {
       if (file.type.startsWith("audio/") || file.type.startsWith("video/")) return false;
@@ -50,8 +52,16 @@ export function AttachmentInput({
         ["image/jpeg", "image/png", "image/webp", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(file.type)
       );
     });
-    const merged = [...files, ...allowed].slice(0, 8);
-    sync(merged);
+    setOptimizing(true);
+    try {
+      const optimized = await Promise.all(
+        allowed.map((file) => (file.type.startsWith("image/") ? optimizeImageFile(file, "ATTACHMENT_IMAGE") : file)),
+      );
+      const merged = [...files, ...optimized].slice(0, 8);
+      sync(merged);
+    } finally {
+      setOptimizing(false);
+    }
   }
 
   function remove(key: string) {
@@ -81,9 +91,10 @@ export function AttachmentInput({
           multiple
           accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx"
           className="sr-only"
-          onChange={(event) => addFiles(event.target.files)}
+          onChange={(event) => void addFiles(event.target.files)}
         />
       </label>
+      {optimizing ? <p className="text-xs text-[var(--app-text-muted)]" role="status">Optimising images…</p> : null}
 
       {files.length === 0 ? (
         <p className="text-xs text-[var(--app-text-subtle)]">No attachments selected.</p>

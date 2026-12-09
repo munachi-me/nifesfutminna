@@ -20,9 +20,10 @@
 
 ## Privacy
 
-- Phone numbers for current Main House Executive Council members are public. Every other phone number and all email addresses remain private and require `members:read.contact` in the correct campus scope.
-- The public `/leadership` page publishes the current Main House executives' name, position(s), phone, email and profile photo. The campus pages publish the same executives' phone numbers, and signed-in members see executive phone numbers in the directory. These surfaces do not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
-- Profile photos stay private. `/api/members/[userId]/photo` returns a photo only to the owner, an administrator with `files:read.private` in the target campus, or a signed-in member who shares an active unit or family with the target. Quarantined files and inactive accounts are never served.
+- Current Main House Executive Council members have call and WhatsApp actions on public leadership and campus cards. The phone number is not rendered as visible text or in a hover tooltip; it remains inside the `tel:`/`wa.me` link so the action works. Other phone numbers and all email addresses remain private and require `members:read.contact` in the correct campus scope.
+- The public `/leadership` page publishes the current Main House executives' name, position(s), email and profile photo. It does not render executive phone numbers as visible text. The campus pages and signed-in directory keep their existing executive-contact behaviour. These surfaces do not expose location, matric number, attendance or other profile data. Executive portraits are served through a leadership-scoped route that stops working when the person no longer holds a current public leadership record.
+- Profile photos are public member-facing identifiers. `/api/members/[userId]/photo` serves the current profile photo to visitors and members, including legacy private `PROFILE_PHOTO` records. It still refuses non-profile files, quarantined files and inactive accounts. Other private documents remain behind authenticated `/api/files/[fileId]` access.
+- An authenticated browser cannot create a second account through `/register`; the page shows the active session and a sign-out action instead. Signed-in shells poll `/api/session` on focus and at intervals so another tab follows an explicit sign-out.
 - Members may see appropriate profile information: name, campus, department, level, family and unit memberships.
 - Attendance records are private to the member and authorized administrators.
 - GK and Bosso restricted records stay separated.

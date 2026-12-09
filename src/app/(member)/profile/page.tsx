@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -114,10 +115,10 @@ export default async function ProfilePage({
           <Card title="Profile photo">
             <form action={uploadProfilePhotoAction} encType="multipart/form-data" className="space-y-3">
               <input type="hidden" name="returnTo" value="/profile" />
-              <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full min-w-0 max-w-full text-sm" />
+              <OptimizedFileInput name="photo" profile="PROFILE_PHOTO" accept="image/jpeg,image/png,image/webp" required className="block w-full min-w-0 max-w-full text-sm" />
               <PendingButton label="Upload photo" pendingLabel="Uploading…" className="btn-secondary w-full" />
             </form>
-            <p className="mt-3 text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Images are compressed for delivery.</p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Images are resized and compressed before upload.</p>
           </Card>
           <Card title="Account">
             <dl className="space-y-3 text-sm">

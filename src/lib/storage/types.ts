@@ -19,6 +19,13 @@ export interface StorageUploadResult {
   sizeBytes: number;
 }
 
+export interface StorageUrlOptions {
+  width?: number;
+  height?: number;
+  crop?: "limit" | "fill";
+  gravity?: "auto" | "face";
+}
+
 export interface StorageUsage {
   storageBytes: number;
   bandwidthBytes: number;
@@ -32,7 +39,12 @@ export interface StorageProvider {
   isConfigured(): boolean;
   upload(input: StorageUploadInput): Promise<StorageUploadResult>;
   delete(key: string, resourceType: StorageResourceType, visibility: StorageVisibility): Promise<void>;
-  publicUrl(key: string, resourceType: StorageResourceType, format?: string | null): string;
+  publicUrl(
+    key: string,
+    resourceType: StorageResourceType,
+    format?: string | null,
+    options?: StorageUrlOptions,
+  ): string;
   privateDownloadUrl(key: string, resourceType: StorageResourceType): string;
   usage(): Promise<StorageUsage>;
 }

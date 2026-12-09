@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -59,7 +60,7 @@ export default async function AdminDcgContentPage({
             <input name="title" required placeholder="Announcement title" className="field text-xs" />
             <textarea name="body" required rows={5} placeholder="Write the announcement" className="field text-xs" />
             <input name="expiresAt" type="datetime-local" className="field text-xs" aria-label="Expiry date and time" />
-            <input name="attachments" type="file" multiple accept="image/*,application/pdf" className="field text-xs" aria-label="Attachments" />
+            <OptimizedFileInput name="attachments" profile="ATTACHMENT_IMAGE" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" aria-label="Attachments" />
             <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
             <PendingButton label="Publish announcement" pendingLabel="Publishing…" className="text-xs" />
           </form>
@@ -85,7 +86,7 @@ export default async function AdminDcgContentPage({
               <option value="TEMPLATE">Template</option>
               <option value="OTHER">Other</option>
             </select>
-            <input name="file" type="file" required accept="image/*,application/pdf" className="field text-xs" />
+            <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" />
             <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
           </form>
           <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">

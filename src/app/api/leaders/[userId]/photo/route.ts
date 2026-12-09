@@ -46,7 +46,12 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
   const provider = getStorageProvider();
   if (file.visibility === "PUBLIC") {
     return Response.redirect(
-      file.secureUrl ?? provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format),
+      provider.publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format, {
+        width: 800,
+        height: 600,
+        crop: "fill",
+        gravity: "face",
+      }),
       302,
     );
   }
@@ -57,7 +62,7 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
     headers: {
       "Content-Type": file.mimeType,
       "Content-Disposition": `inline; filename="${encodeURIComponent(file.originalName)}"`,
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
       "X-Content-Type-Options": "nosniff",
     },
   });

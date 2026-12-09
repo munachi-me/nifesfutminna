@@ -20,13 +20,16 @@ Never prefix these with `NEXT_PUBLIC_`. The Cloudinary API secret must never rea
 - `src/lib/storage/storage.interface.ts` — provider-independent upload/delete/signed-URL contract.
 - `src/lib/storage/cloudinary.provider.ts` — Cloudinary implementation and server-side configuration.
 - `src/lib/storage/index.ts` — MIME type, size, category and magic-byte validation.
+- `src/lib/images/optimize-image.ts` — server-side Sharp optimisation profiles for profile photos and content images.
+- `src/lib/images/optimize-image.client.ts` — browser-side canvas optimisation before upload.
 - `src/modules/files/files.service.ts` — ownership, metadata, audit, private access and usage monitoring.
 - `src/lib/files/file-access.rules.ts` — pure access decision for private files.
 - `src/app/api/files/[fileId]/route.ts` — authenticated streaming for private files.
 
 ## Validation
 
-- Images: JPEG, PNG, WebP, GIF. Images are compressed/optimised on upload.
+- Images: JPEG, PNG, WebP, GIF. Images are compressed and resized with Sharp on the server after the browser has made a best-effort optimisation pass. Profile photos become WebP at up to 512 px; content images become WebP at up to 1600 px. The original is only kept when optimisation would make it larger.
+- The client upload cap is 5 MB (`MAX_IMAGE_MB=5`), enforced before upload and again on the server. PDFs are not subject to a universal 1 MB cap.
 - Documents: PDF and selected office/document MIME types.
 - Audio and video are rejected.
 - Empty files are rejected.
@@ -39,6 +42,7 @@ Public announcement images are delivered from Cloudinary. Private attachments ar
 
 - Public files may use delivery URLs and are appropriate for public announcements, program images and similar content.
 - Private files are never returned as raw provider URLs. They are fetched through `/api/files/[fileId]`, which authenticates the actor, checks `canAccessFile()` and streams the asset.
+- Profile photos are public member-facing identifiers. `/api/members/[userId]/photo` serves the current profile photo, including legacy private `PROFILE_PHOTO` rows, but refuses non-profile files, quarantined files and inactive accounts.
 - Private file access is audited in `FileAccessAudit`.
 - Signed URLs are issued only through the storage interface when a provider requires them.
 
