@@ -78,7 +78,7 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     rateLimit: {
-      enabled: true,
+      enabled: process.env.AUTH_RATE_LIMIT_DISABLED !== "1",
       window: 60,
       max: 30,
     },

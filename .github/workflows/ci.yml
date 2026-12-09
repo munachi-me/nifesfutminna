@@ -25,6 +25,7 @@ jobs:
       DATABASE_URL_POOLED_B: postgres://postgres:postgres@localhost:5432/nifes_test
       DIRECT_URL: postgres://postgres:postgres@localhost:5432/nifes_test
       BETTER_AUTH_SECRET: ci-only-secret-not-for-production
+      AUTH_RATE_LIMIT_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
