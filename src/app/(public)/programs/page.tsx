@@ -34,7 +34,7 @@ export default async function PublicPrograms() {
     }),
     { sort: (a, b) => a.startsAt.getTime() - b.startsAt.getTime(), take: 50 },
   );
-  const photo = PHOTOS.find((item) => item.key === "gk")!;
+  const photo = PHOTOS.find((item) => item.key === "website-life26")!;
 
   return (
     <>

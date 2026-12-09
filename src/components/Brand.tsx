@@ -9,7 +9,7 @@ export function BrandMark({ size = 40 }: { size?: number }) {
       className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-black/10"
       style={{ width: size, height: size }}
     >
-      <Image src="/nifes-logo.png" alt="NIFES logo" width={size - 4} height={size - 4} priority />
+      <Image src="/nifes-logo.png" alt="NIFES logo" width={size - 4} height={size - 4} priority className="object-contain" />
     </span>
   );
 }

@@ -33,6 +33,8 @@ npm run build
 | Bulk cleanup filters, data-set list, confirmation, reason and authorization guards | `tests/unit/bulk-cleanup.test.ts` |
 | Verification code email content, styled HTML, spam guidance, reset link and 100 KB size guard | `tests/unit/email-templates.test.ts` |
 | Required profile-photo upload on registration and the `/complete-profile` gate | browser coverage in `tests/e2e/public-site.spec.ts` |
+| Workspace-specific notification destinations | `tests/unit/notification-destination.test.ts` |
+| Shared image fit and focal-point presets | `tests/unit/image-presentation.test.ts` |
 
 ## Integration verification
 
@@ -50,7 +52,7 @@ The administrative assignment suite covers assigning a Unit Head position to an 
 
 The Super Administrator write suite proves that audited actions and operational records created by the environment identity use `actorId: null`, `actorType: SYSTEM` and `actorLabel: super_admin` instead of violating `User` foreign keys.
 
-`tests/e2e/member-portal-corrections.spec.ts` covers active-session registration blocking, My DCG discovery redirect, member navigation order, cross-tab sign-out, public profile photos and phone-free public leadership cards. `tests/unit/image-optimization.test.ts` checks Sharp resizing, WebP output and PDF pass-through. `tests/integration/dcg-workflow.test.ts` includes the one-active-cell rule and transfer flow. The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
+`tests/e2e/member-portal-corrections.spec.ts` covers active-session registration blocking, My DCG discovery redirect, member navigation order, cross-tab sign-out, public profile photos and phone-free public leadership cards. `tests/e2e/public-image-refinements.spec.ts` checks the local WebP assets and their use on public pages. `tests/e2e/email-delivery-table.spec.ts` proves the email table scrolls inside its container without page overflow. `tests/e2e/admin-auth.spec.ts` also checks that each notification inbox is protected by its own workspace login. `tests/unit/image-optimization.test.ts` checks Sharp resizing, WebP output and PDF pass-through. `tests/integration/dcg-workflow.test.ts` includes the one-active-cell rule and transfer flow. The bulk cleanup suite previews filters, proves GK cleanup leaves Bosso announcements untouched, removes a DCG group with its linked programs and announcements, clears sessions, audit logs, notifications, sent-email records and users, and verifies that storage cleanup is queued through `AssetDeletionJob` rows.
 
 The announcement delegation suite appoints a Unit announcement executive, proves they can delete only their own unit's announcement, revokes the appointment, proves removal from the unit ends the derived access, and covers the equivalent Family appointment.
 

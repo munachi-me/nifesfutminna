@@ -13,6 +13,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
 import { PendingButton } from "@/components/PendingButton";
 import { canonicalNavPath, getActiveHref } from "@/lib/navigation/active-path";
+import { notificationDestination } from "@/lib/dashboard/notification-destination";
 import { SessionGuard } from "@/components/auth/SessionGuard";
 
 export interface DashboardNavItem {
@@ -77,7 +78,6 @@ export function DashboardShell({
   unreadCount,
   workspace,
   isSuperAdmin = false,
-  notificationsHref = "/notifications",
   sessionUserId,
   children,
 }: {
@@ -87,11 +87,15 @@ export function DashboardShell({
   unreadCount: number;
   workspace?: DashboardWorkspace;
   isSuperAdmin?: boolean;
-  notificationsHref?: string | null;
   sessionUserId?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const notificationsHref = notificationDestination({
+    variant,
+    mode: workspace?.mode,
+    isSuperAdmin,
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -433,12 +437,12 @@ export function DashboardShell({
               </form>
 
               <ThemeToggle />
-              {notificationsHref ? (
-                <Link
-                  href={notificationsHref}
-                  className="app-icon-button relative"
-                  aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                >
+              <Link
+                href={notificationsHref}
+                data-notification-destination={notificationsHref}
+                className="app-icon-button relative"
+                aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+              >
                   <Icon name="bell" />
                   {unreadCount > 0 ? (
                     <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded bg-[var(--app-accent)] px-1 text-[9px] font-bold leading-4 text-white">
@@ -446,7 +450,6 @@ export function DashboardShell({
                     </span>
                   ) : null}
                 </Link>
-              ) : null}
             </div>
           ) : (
             <div className="flex h-14 items-center gap-2 px-3 sm:px-5 lg:px-7">
@@ -477,12 +480,12 @@ export function DashboardShell({
               </div>
 
               <ThemeToggle />
-              {notificationsHref ? (
-                <Link
-                  href={notificationsHref}
-                  className="app-icon-button relative"
-                  aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                >
+              <Link
+                href={notificationsHref}
+                data-notification-destination={notificationsHref}
+                className="app-icon-button relative"
+                aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+              >
                   <Icon name="bell" />
                   {unreadCount > 0 ? (
                     <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded bg-[var(--app-accent)] px-1 text-[9px] font-bold leading-4 text-white">
@@ -490,12 +493,11 @@ export function DashboardShell({
                     </span>
                   ) : null}
                 </Link>
-              ) : null}
             </div>
           )}
         </header>
 
-        <main id="app-main" className={`app-content mx-auto w-full flex-1 px-4 py-6 sm:px-5 lg:px-7 lg:py-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
+        <main id="app-main" className={`app-content mx-auto w-full min-w-0 flex-1 px-4 py-6 sm:px-5 lg:px-7 lg:py-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
           {children}
         </main>
 

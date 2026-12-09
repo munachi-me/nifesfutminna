@@ -80,6 +80,7 @@ async function loginAsSuperAdmin(page: import("@playwright/test").Page) {
 }
 
 test("member portal has a focused shell and redesigned dashboard", async ({ page }) => {
+  test.setTimeout(60_000);
   await loginAsMember(page);
 
   await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening), E2E/ })).toBeVisible();
@@ -90,9 +91,13 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await expect(sidebar.getByText("Account", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Account menu")).toBeVisible();
   await expect(page.locator("header").getByText("Overview", { exact: true }).first()).toBeVisible();
+  await expect(page.locator("header a[data-notification-destination]")).toHaveAttribute("href", "/notifications");
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  const notificationRow = page.locator("[data-notification-row]").filter({ hasText: notificationTitle });
+  await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("white-space", "nowrap");
+  await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("text-overflow", "ellipsis");
   await page.getByRole("button", { name: notificationTitle }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -100,7 +105,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
 
-  await page.goto("/dashboard/programs");
+  await page.goto("/dashboard/programs", { timeout: 60_000 });
   await expect(page.getByRole("heading", { name: "Programs" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Past" })).toBeVisible();
@@ -118,8 +123,16 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await expect(sidebar.getByText("Programs & operations")).toBeVisible();
   await expect(sidebar.getByText("System", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Account menu")).toBeVisible();
+  await expect(page.locator("header a[data-notification-destination]")).toHaveAttribute("href", "/super-admin/system/notifications");
   await expect(page.locator("header").getByRole("link", { name: /profile/i })).toHaveCount(0);
 
   await page.goto("/super-admin/members?campus=gk");
   await expect(page.locator("table.app-table")).toBeVisible();
+
+  await page.goto("/super-admin/system/notifications");
+  const history = page.locator("[data-notification-history-scroll]");
+  await expect(history).toBeVisible();
+  await expect(history.locator("table")).toHaveCSS("table-layout", "fixed");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

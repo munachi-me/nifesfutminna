@@ -13,7 +13,7 @@ The public website keeps a distinct visual system. Member, admin, and Super Admi
 - A fixed desktop sidebar with grouped, icon-led navigation, active-route highlighting, and a persisted collapsed state.
 - A workspace switcher when the signed-in account has multiple contexts.
 - An account control anchored at the bottom of the sidebar, with profile, settings, system tools, and sign-out actions as appropriate to the current workspace.
-- A sticky top bar with the page title, theme control, and notifications. Administration also includes a member search field at wider breakpoints.
+- A sticky top bar with the page title, theme control, and notifications. Administration also includes a member search field at wider breakpoints. The notification bell resolves through `notificationDestination()` from the active workspace: `/notifications`, `/admin/notifications` or `/super-admin/system/notifications`.
 - A skip-to-content link and semantic navigation, header, main, and sidebar landmarks.
 - Permission-aware navigation. The shell is not an authorization boundary; server-side services still check every action.
 
@@ -31,7 +31,9 @@ Theme selection is stored in `localStorage` under `nifes-theme` and applied as `
 
 `src/components/ui.tsx` provides `Card`, `PageHeader`, `Stat`, `StatusBadge`, `Notice`, and `EmptyState`. Shared form, button, navigation, panel, and table styles are defined in `globals.css`.
 
-The member inbox at `/notifications` uses compact rows to keep long histories scannable. Its All and Unread filters show their respective totals; unread items have a visible status label, timestamp, category, and available Open and Mark read actions. The inbox caps each result list at 100 items and reports how many of the total are currently shown.
+The member inbox at `/notifications` uses compact, full-width row buttons to keep long histories scannable. Each row shows the title, a one-line ellipsised preview, category and timestamp; opening a row displays the complete message in `NotificationDetailDialog` and marks it read. The All and Unread filters show their respective totals. The inbox caps each result list at 100 items and reports how many of the total are currently shown.
+
+The Super Administrator notification history and email-delivery pages remain tables. They use compact rows, single-line previews and fixed column widths. Wide tables scroll inside a contained region (`overflow-x-auto` with layout containment), so the page itself does not gain horizontal overflow on small screens.
 
 ## Responsive behaviour
 
@@ -41,7 +43,11 @@ The member inbox at `/notifications` uses compact rows to keep long histories sc
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance render one record per row in a compact table with row action menus. Grid views and profile-card grids were removed.
 - The member-facing My Unit and My Forum pages list every active member and use tabs when a member has multiple affiliations.
 - Notification cards use compact rows rather than full-size cards, so a long notification history stays scannable.
-- Tables retain horizontal scrolling where a card layout is not appropriate.
+- Tables retain horizontal scrolling where a card layout is not appropriate. Wide history and delivery tables use `table-fixed`, explicit column widths and `[contain:layout]` so the scroll area is local to the table.
+
+## Image presentation
+
+`src/lib/images/presentation.ts` defines the shared image roles. Avatars and event cards use intentional `cover` crops; logos, full event images, announcement images and document previews use `contain` where the complete composition must remain visible. Portrait frames use a 4:5 aspect ratio with a face-aware `object-position` rather than the top edge. `ProfileImage`, `ProgramImage`, `ProfileCard`, `PageHero` and `AttachmentGallery` accept `fit` and, where relevant, `position` props.
 
 ## Accessibility
 

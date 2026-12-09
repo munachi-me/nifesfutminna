@@ -15,7 +15,7 @@ export const metadata = pageMetadata({
 
 export default function About() {
   const hero = PHOTOS.find((photo) => photo.key === "community")!;
-  const study = PHOTOS.find((photo) => photo.key === "bible-study")!;
+  const study = PHOTOS.find((photo) => photo.key === "website-bible-study")!;
 
   return (
     <>
@@ -41,7 +41,7 @@ export default function About() {
               You do not need a church background or a polished story to belong here. Come as you are.
             </p>
           </div>
-          <figure className="relative aspect-[4/5] overflow-hidden rounded-[1.6rem] bg-[#111016]">
+          <figure className="relative aspect-[4/3] overflow-hidden rounded-[1.6rem] bg-[#111016]">
             <Image src={study.src} alt={study.alt} fill sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover" />
             <figcaption className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-t from-black/85 to-transparent p-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
               <p className="max-w-[14rem] text-sm font-bold leading-5 text-white">{study.caption}</p>

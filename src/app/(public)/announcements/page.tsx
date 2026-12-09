@@ -33,7 +33,7 @@ export default async function PublicAnnouncements() {
       take: 50,
     },
   );
-  const photo = PHOTOS.find((item) => item.key === "community")!;
+  const photo = PHOTOS.find((item) => item.key === "website-community")!;
 
   return (
     <>

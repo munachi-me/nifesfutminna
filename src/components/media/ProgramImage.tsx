@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import type { ImageFit } from "@/lib/images/presentation";
+import { imageFitClass } from "@/lib/images/presentation";
 
 export function ProgramImage({
   title,
@@ -9,12 +11,16 @@ export function ProgramImage({
   className = "",
   sizes = "(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw",
   priority = false,
+  fit = "cover",
+  position = "center",
 }: {
   title: string;
   src?: string | null;
   className?: string;
   sizes?: string;
   priority?: boolean;
+  fit?: ImageFit;
+  position?: string;
 }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
@@ -35,7 +41,8 @@ export function ProgramImage({
       unoptimized
       priority={priority}
       sizes={sizes}
-      className={`object-cover ${className}`}
+      className={`${imageFitClass(fit)} ${className}`}
+      style={{ objectPosition: position }}
       onError={() => setFailed(true)}
     />
   );

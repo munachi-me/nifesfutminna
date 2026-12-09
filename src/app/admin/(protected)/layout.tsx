@@ -34,7 +34,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       }}
       isSuperAdmin={false}
       sessionUserId={session.actor.id}
-      notificationsHref="/admin/notifications"
       user={{
         name: session.user.name,
         email: session.user.email,

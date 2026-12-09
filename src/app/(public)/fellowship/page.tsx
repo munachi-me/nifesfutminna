@@ -17,7 +17,7 @@ const EXPRESSIONS = [
   {
     title: "Units",
     href: "/fellowship/units",
-    photoKey: "bible-study",
+    photoKey: "website-bible-study",
     label: "Serving together",
     body: "Nine teams, from Prayer to Technical, where gifts become service.",
   },
@@ -38,7 +38,7 @@ const EXPRESSIONS = [
 ] as const;
 
 export default function Fellowship() {
-  const hero = PHOTOS.find((photo) => photo.key === "worship")!;
+  const hero = PHOTOS.find((photo) => photo.key === "website-worship")!;
 
   return (
     <>

@@ -36,3 +36,14 @@ test("a Super Administrator session never opens the ordinary admin workspace", a
   await page.goto("/super-admin");
   await expect(page).toHaveURL(/\/super-admin$/);
 });
+
+test("notification inboxes remain protected by their own workspace", async ({ page }) => {
+  await page.goto("/admin/notifications");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+
+  await page.goto("/super-admin/system/notifications");
+  await expect(page).toHaveURL(/\/super-admin\/login$/);
+
+  await page.goto("/notifications");
+  await expect(page).toHaveURL(/\/login$/);
+});

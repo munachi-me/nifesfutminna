@@ -1,7 +1,9 @@
-import { richTextToPlainText } from "@/lib/content/rich-text";
+import Image from "next/image";
 import Link from "next/link";
+import { richTextToPlainText } from "@/lib/content/rich-text";
 import { PageHero } from "@/components/public/PageHero";
 import { Section } from "@/components/public/Section";
+import { PHOTOS, UNIT_PHOTOS } from "@/content/media";
 import { UNITS } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 
@@ -13,27 +15,48 @@ export const metadata = pageMetadata({
 });
 
 export default function UnitsPage() {
+  const hero = PHOTOS.find((photo) => photo.key === "website-worship")!;
+
   return (
     <>
       <PageHero
         eyebrow="Serving together"
         title="Every member has a place to serve."
         intro="Units are the serving teams of the fellowship. They are campus-specific, and a member may belong to more than one unit. Unit membership requires approval from the relevant Unit Head."
+        imageSrc={hero.src}
+        imageAlt={hero.alt}
+        imagePosition="center 32%"
       />
 
       <Section className="py-16 sm:py-24" eyebrow="The nine units" title="A place for your gift, discipline and calling.">
         <div className="grid gap-0 border-t border-[#dcd2c2]">
-          {UNITS.map((unit, index) => (
-            <article key={unit.name} className="grid gap-3 border-b border-[#dcd2c2] py-6 sm:grid-cols-[4rem_1fr_10rem] sm:items-baseline sm:gap-6">
-              <span className="font-display text-xl text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
-              <div>
-                <h3 className="font-display text-2xl text-[#17162e]">{unit.name}</h3>
-                <p className="mt-1 text-sm leading-7 text-[#625b6d]">{richTextToPlainText(unit.body, 360)}</p>
-              </div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175] sm:text-right">{unit.designation}</p>
-            </article>
-          ))}
+          {UNITS.map((unit, index) => {
+            const photo = UNIT_PHOTOS[unit.name];
+            return (
+              <article key={unit.name} className="grid gap-4 border-b border-[#dcd2c2] py-6 sm:grid-cols-[7rem_1fr_10rem] sm:items-center sm:gap-6">
+                {photo ? (
+                  <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-[#ece4d6] sm:aspect-[4/3]">
+                    <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 112px, 100vw" className="object-cover" />
+                  </div>
+                ) : (
+                  <span className="font-display text-xl text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
+                )}
+                <div>
+                  <h3 className="font-display text-2xl text-[#17162e]">{unit.name}</h3>
+                  <p className="mt-1 text-sm leading-7 text-[#625b6d]">{richTextToPlainText(unit.body, 360)}</p>
+                </div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175] sm:text-right">{unit.designation}</p>
+              </article>
+            );
+          })}
         </div>
+        <p className="mt-5 text-[11px] leading-5 text-[#8a8175]">
+          Unit photographs are from the official{" "}
+          <a href="https://nifesfutminna.com.ng/about.html" target="_blank" rel="noreferrer noopener" className="font-semibold text-[#c2186f] hover:text-[#111016]">
+            NIFES FUTMinna website ↗
+          </a>
+          . The Academic Unit photograph is not available on that page, so no substitute image is used.
+        </p>
       </Section>
 
       <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">

@@ -1,5 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import type { ImageFit } from "@/lib/images/presentation";
+import { imageFitClass } from "@/lib/images/presentation";
 import { Container } from "./Container";
 
 export function PageHero({
@@ -10,6 +12,7 @@ export function PageHero({
   imageSrc,
   imageAlt,
   imagePosition = "center",
+  imageFit = "cover",
 }: {
   eyebrow: string;
   title: string;
@@ -18,6 +21,7 @@ export function PageHero({
   imageSrc?: string;
   imageAlt?: string;
   imagePosition?: string;
+  imageFit?: ImageFit;
 }) {
   return (
     <section className="relative isolate overflow-hidden bg-[#111016] text-white">
@@ -28,7 +32,7 @@ export function PageHero({
           fill
           priority
           sizes="100vw"
-          className="object-cover"
+          className={imageFitClass(imageFit)}
           style={{ objectPosition: imagePosition }}
         />
       ) : (

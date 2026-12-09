@@ -159,22 +159,37 @@ export default async function EmailDeliveryPage({
 
       <Card title="Delivery records" description="Recipient addresses are masked. Message bodies are stored only to support a controlled retry and are never shown here.">
         {recent.length === 0 ? <EmptyState message="No delivery records match this filter." /> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div
+            data-email-delivery-scroll
+            tabIndex={0}
+            aria-label="Email delivery records. Scroll horizontally to see more columns."
+            className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [contain:layout] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
+          >
+            <table className="w-full min-w-[1080px] table-fixed text-sm">
+              <colgroup>
+                <col className="w-[14%]" />
+                <col className="w-[21%]" />
+                <col className="w-[8%]" />
+                <col className="w-[8%]" />
+                <col className="w-[7%]" />
+                <col className="w-[22%]" />
+                <col className="w-[12%]" />
+                <col className="w-[8%]" />
+              </colgroup>
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="px-3 py-3">Recipient</th><th className="px-3 py-3">Subject</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Attempts</th><th className="px-3 py-3">Provider detail</th><th className="px-3 py-3">Created</th><th className="px-3 py-3">Action</th></tr>
+                <tr><th className="whitespace-nowrap px-3 py-2.5">Recipient</th><th className="whitespace-nowrap px-3 py-2.5">Subject</th><th className="whitespace-nowrap px-3 py-2.5">Category</th><th className="whitespace-nowrap px-3 py-2.5">Status</th><th className="whitespace-nowrap px-3 py-2.5">Attempts</th><th className="whitespace-nowrap px-3 py-2.5">Provider detail</th><th className="whitespace-nowrap px-3 py-2.5">Created</th><th className="whitespace-nowrap px-3 py-2.5">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((record) => (
                   <tr key={record.id} className={record.status === "FAILED" ? "bg-red-50/40" : undefined}>
-                    <td className="px-3 py-3 text-[var(--app-text-secondary)]">{maskEmail(record.toEmail)}</td>
-                    <td className="max-w-56 px-3 py-3"><p className="truncate font-medium text-[var(--app-text-secondary)]">{record.subject ?? "—"}</p><p className="text-[10px] text-[var(--app-text-subtle)]">{record.template}</p></td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.category ?? "—"}</td>
-                    <td className="px-3 py-3"><StatusBadge status={record.status} /></td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
-                    <td className="max-w-56 px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
-                    <td className="px-3 py-3">
+                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-[var(--app-text-secondary)]" title={record.toEmail}>{maskEmail(record.toEmail)}</td>
+                    <td className="px-3 py-2.5"><p className="truncate font-medium text-[var(--app-text-secondary)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</p><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
+                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.category ?? undefined}>{record.category ?? "—"}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5"><StatusBadge status={record.status} /></td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
+                    <td className="px-3 py-2.5 text-xs text-[var(--app-text-muted)]"><p className="truncate" title={record.error ?? undefined}>{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</p></td>
+                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.queuedAt.toISOString()}>{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
                       {record.status === "FAILED" || record.status === "SKIPPED" ? (
                         <form action={retryEmailAction}>
                           <input type="hidden" name="recordId" value={record.id} />

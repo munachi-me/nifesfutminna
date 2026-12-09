@@ -16,7 +16,7 @@ export const metadata = pageMetadata({
 });
 
 export default function Gallery() {
-  const hero = PHOTOS.find((photo) => photo.key === "worship")!;
+  const hero = PHOTOS.find((photo) => photo.key === "website-worship")!;
 
   return (
     <>

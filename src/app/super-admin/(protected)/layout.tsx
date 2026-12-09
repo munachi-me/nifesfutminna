@@ -29,7 +29,6 @@ export default async function SuperAdminLayout({ children }: { children: React.R
         showMemberPortal: false,
       }}
       isSuperAdmin
-      notificationsHref="/super-admin/system/notifications"
       user={{
         name: "Super Administrator",
         email: "Environment account",

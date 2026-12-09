@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.3 — 2026-12-13 (notification, email table and image refinements)
+
+- Routed the header notification bell through the active workspace: member inbox at `/notifications`, ordinary administration at `/admin/notifications`, and the Super Administrator system inbox at `/super-admin/system/notifications`.
+- Reworked the member notification inbox into compact full-width row buttons. Opening a row shows the complete message in the existing detail dialog; long previews stay on one line with ellipsis, and category and time remain visible at mobile widths.
+- Kept the Super Administrator notification history as a compact table with fixed column widths and contained horizontal scrolling, so the page itself never develops horizontal overflow.
+- Refined the Super Administrator email-delivery table with compact rows, single-line subject and template previews, fixed columns, readable created timestamps, masked recipients and a contained horizontal scroll area on narrow screens.
+- Added `notificationDestination()` so notification routing follows the active workspace instead of hard-coded hrefs in each layout.
+- Added shared image presentation presets and `fit`/`position` controls to profile, program, hero and attachment images. Portraits use a 4:5 frame with a face-aware crop; logos, full event images and document previews use `contain` where the complete image matters.
+- Reused authentic NIFES FUTMinna website photography for the homepage, About, Leadership, Programs, Announcements, Gallery and Units pages, and added eight unit group photographs from the existing official website. Images are local WebP assets with recorded source URLs; no speculative or stock imagery was added.
+- Fixed the authenticated shell's main column so wide tables scroll inside their own container instead of widening the page.
+- Added unit coverage for notification destinations and image presets, plus browser coverage for workspace-specific notification links, one-line previews, contained email-table scrolling, protected notification routes and refreshed public imagery.
+
 ## 0.5.2 — 2026-12-12 (member portal corrections and public profile photos)
 
 - Blocked `/register` while the browser already has an active member session; the page now offers a sign-out action instead of silently replacing the account.

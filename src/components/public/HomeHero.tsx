@@ -48,7 +48,7 @@ export function HomeHero() {
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#ff9bce]">In worship</p>
               <p className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em] text-white">
-                Celebration service
+                Worship gathering
               </p>
             </div>
             <PhotoCredit photo={HERO_PHOTO} light />

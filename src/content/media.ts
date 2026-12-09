@@ -21,6 +21,91 @@ export type FellowshipPhoto = {
  * before treating these as an archival media library.
  */
 export const PHOTOS: FellowshipPhoto[] = [
+
+  {
+    key: "website-worship",
+    src: "/media/nifes/website/community-worship.webp",
+    alt: "NIFES FUTMinna students worshipping together at a fellowship gathering.",
+    caption: "Worship at a NIFES FUTMinna fellowship gathering.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
+    width: 1080,
+    height: 720,
+    category: "Worship",
+  },
+  {
+    key: "website-bible-study",
+    src: "/media/nifes/website/bible-study.webp",
+    alt: "NIFES FUTMinna students studying the Bible together in a small group.",
+    caption: "Bible study together, from the NIFES FUTMinna website.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
+    width: 715,
+    height: 536,
+    category: "Word",
+  },
+  {
+    key: "website-community",
+    src: "/media/nifes/website/community-gathering.webp",
+    alt: "NIFES FUTMinna students and associates gathered outdoors for a fellowship event.",
+    caption: "Community gathered on campus.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/",
+    width: 1280,
+    height: 853,
+    category: "Community",
+  },
+  {
+    key: "website-life26",
+    src: "/media/nifes/website/life26-conference.webp",
+    alt: "NIFES FUTMinna students worshipping during the LIFE 2026 conference.",
+    caption: "LIFE 2026 conference worship.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/events.html",
+    width: 1600,
+    height: 1067,
+    category: "Fellowship",
+  },
+  {
+    key: "website-leadership",
+    src: "/media/nifes/website/leadership-address.webp",
+    alt: "A NIFES FUTMinna leader addressing students at a fellowship gathering.",
+    caption: "Leadership address at a NIFES FUTMinna gathering.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
+    width: 858,
+    height: 1040,
+    category: "Leadership",
+  },
+  {
+    key: "website-prayer",
+    src: "/media/nifes/website/prayer-meeting.webp",
+    alt: "NIFES FUTMinna students praying together at a fellowship prayer meeting.",
+    caption: "Prayer meeting, from the NIFES FUTMinna website.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: "2026-12-05",
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
+    width: 930,
+    height: 1080,
+    category: "Worship",
+  },
   {
     key: "hero-worship",
     src: "/media/nifes/hero-worship.jpg",
@@ -225,7 +310,7 @@ export const PHOTOS: FellowshipPhoto[] = [
 
 const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 
-export const HERO_PHOTO = byKey("worship");
+export const HERO_PHOTO = byKey("website-worship");
 export const AUTH_PHOTO = byKey("hero-worship");
 
 /**
@@ -242,6 +327,25 @@ export const CAMPUS_PHOTOS = {
   GK: byKey("gk"),
   BOSSO: byKey("bosso"),
 } as const;
+
+export interface UnitPhoto {
+  src: string;
+  alt: string;
+  credit: string;
+  sourceUrl: string;
+}
+
+/** Unit group photographs published on the existing NIFES FUTMinna website. */
+export const UNIT_PHOTOS: Record<string, UnitPhoto> = {
+  Prayer: { src: "/media/nifes/units/prayer.webp", alt: "The NIFES FUTMinna Prayer Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  "Bible Study": { src: "/media/nifes/units/bible-study.webp", alt: "The NIFES FUTMinna Bible Study Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  Ushering: { src: "/media/nifes/units/ushering.webp", alt: "The NIFES FUTMinna Ushering Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  Technical: { src: "/media/nifes/units/technical.webp", alt: "The NIFES FUTMinna Technical Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  "Choir (The Lord's Habitation)": { src: "/media/nifes/units/choir.webp", alt: "The NIFES FUTMinna Choir, also known as The Lord's Habitation.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  Press: { src: "/media/nifes/units/press.webp", alt: "The NIFES FUTMinna Press and Media Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  Evangelism: { src: "/media/nifes/units/evangelism.webp", alt: "The NIFES FUTMinna Evangelism Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+  Drama: { src: "/media/nifes/units/drama.webp", alt: "The NIFES FUTMinna Drama Unit.", credit: "NIFES FUTMinna", sourceUrl: "https://nifesfutminna.com.ng/about.html" },
+};
 
 export const FEATURED_VIDEOS = [
   {

@@ -46,6 +46,10 @@ src/modules/notifications/
 - Notification calls-to-action use `emailLandingUrl()`, which strips internal record IDs and sends members to `/dashboard`, `/admin` or `/super-admin`.
 - Email HTML is kept below the 100 KB `MAX_EMAIL_HTML_BYTES` guard to avoid Gmail clipping. `tests/unit/email-templates.test.ts` checks the limit, escaping, long names, special characters, missing content, safe links and every notification category.
 
+## Delivery records
+
+`/super-admin/system/email` lists `EmailDeliveryRecord` history. The table uses compact rows, masked recipients, a single-line subject and template preview, status, attempt count, provider detail and created timestamp. Failed and skipped records expose a controlled Retry action. Column widths are fixed and the table scrolls inside its own contained region on narrow screens; it must not widen the page. Message bodies are stored only to support a controlled retry and are never shown in the table.
+
 ## Email inventory
 
 | Email | Template | Trigger |

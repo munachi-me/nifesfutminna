@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProgramImage } from "@/components/media/ProgramImage";
+import type { ImageFit } from "@/lib/images/presentation";
 
 export interface ProgramCardData {
   id: string;
@@ -32,6 +33,7 @@ export function ProgramCard({
   actionLabel = "View details",
   footer,
   priority = false,
+  imageFit = "cover",
 }: {
   program: ProgramCardData;
   href: string;
@@ -39,6 +41,7 @@ export function ProgramCard({
   actionLabel?: string;
   footer?: ReactNode;
   priority?: boolean;
+  imageFit?: ImageFit;
 }) {
   const publicTone = tone === "public";
   const date = dateParts(program.startsAt);
@@ -53,10 +56,10 @@ export function ProgramCard({
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-2xl bg-[#ece4d6]">
         {image && publicTone ? (
           <a href={image} target="_blank" rel="noreferrer" aria-label={`Open image ${program.imageName ?? program.title}`} className="absolute inset-0 block">
-            <ProgramImage title={program.title} src={image} priority={priority} className="transition duration-300 group-hover:scale-[1.015]" />
+            <ProgramImage title={program.title} src={image} priority={priority} fit={imageFit} className="transition duration-300 group-hover:scale-[1.015]" />
           </a>
         ) : (
-          <ProgramImage title={program.title} src={image} priority={priority} className="transition duration-300 group-hover:scale-[1.015]" />
+          <ProgramImage title={program.title} src={image} priority={priority} fit={imageFit} className="transition duration-300 group-hover:scale-[1.015]" />
         )}
         {program.status ? (
           <span className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.1em] shadow-sm ${

@@ -30,16 +30,17 @@ export function PhotoCredit({ photo, light = false }: { photo: FellowshipPhoto; 
 }
 
 export function PhotoCard({ photo, priority = false }: { photo: FellowshipPhoto; priority?: boolean }) {
+  const portrait = photo.height > photo.width;
   return (
     <figure className="group relative overflow-hidden rounded-[1.4rem] bg-[#111016]">
-      <div className="relative aspect-[4/5] overflow-hidden">
+      <div className={`relative overflow-hidden ${portrait ? "aspect-[4/5]" : "aspect-[4/3]"}`}>
         <Image
           src={photo.src}
           alt={photo.alt}
           fill
           priority={priority}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-700 group-hover:scale-[1.04]"
+          className="object-cover object-center transition duration-700 group-hover:scale-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
       </div>

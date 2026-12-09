@@ -92,6 +92,8 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                   tone="public"
                   showContact
                   showPhoneText={false}
+                  imageFit="contain"
+                  imagePosition="center 20%"
                   member={{
                     id: member.userId,
                     name: member.name,

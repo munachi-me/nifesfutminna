@@ -4,7 +4,7 @@ import { Container } from "./Container";
 import { PHOTOS } from "@/content/media";
 
 export function HomeJoin() {
-  const photo = PHOTOS.find((item) => item.key === "fellowship")!;
+  const photo = PHOTOS.find((item) => item.key === "website-community")!;
 
   return (
     <section className="relative isolate min-h-[34rem] overflow-hidden bg-[#111016] text-white sm:min-h-[42rem]">

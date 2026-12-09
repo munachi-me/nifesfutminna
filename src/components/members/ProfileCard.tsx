@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/dashboard/Icon";
 import { ProfileImage } from "@/components/media/ProfileImage";
+import type { ImageFit } from "@/lib/images/presentation";
 import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface ProfileCardData {
@@ -27,6 +28,8 @@ export function ProfileCard({
   showContact = false,
   showPhoneText = true,
   compact = false,
+  imageFit = "cover",
+  imagePosition = "center 24%",
   footer,
 }: {
   member: ProfileCardData;
@@ -34,6 +37,8 @@ export function ProfileCard({
   showContact?: boolean;
   showPhoneText?: boolean;
   compact?: boolean;
+  imageFit?: ImageFit;
+  imagePosition?: string;
   footer?: ReactNode;
 }) {
   const publicTone = tone === "public";
@@ -58,11 +63,13 @@ export function ProfileCard({
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
-      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-[4/3] rounded-t-xl" : "aspect-[4/3] rounded-t-2xl sm:aspect-[5/4]"}`}>
+      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-[3/4] rounded-t-xl" : "aspect-[4/5] rounded-t-2xl"}`}>
         <ProfileImage
           name={member.name}
           src={member.photoUrl}
           sizes={compact ? "(min-width: 1024px) 25vw, (min-width: 768px) 25vw, (min-width: 480px) 33vw, 50vw" : undefined}
+          fit={imageFit}
+          position={imagePosition}
           className="transition duration-300 group-hover:scale-[1.015]"
         />
         {member.positions?.length ? (

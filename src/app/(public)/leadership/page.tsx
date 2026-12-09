@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
-import { CAMPUS_PHOTOS } from "@/content/media";
+import { PHOTOS } from "@/content/media";
 import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { getPublicCouncilForCampuses } from "@/modules/leadership/public-council.service";
@@ -21,6 +21,7 @@ export default async function LeadershipPage({
   searchParams: Promise<{ campus?: string }>;
 }) {
   const { campus } = await searchParams;
+  const hero = PHOTOS.find((photo) => photo.key === "website-leadership")!;
   const campuses = await findManyAcross(
     (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
     { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
@@ -34,9 +35,9 @@ export default async function LeadershipPage({
         eyebrow="Leadership"
         title="The people serving."
         intro="The current Main House Executive Council for each campus, including Unit Heads and the FYB Cord. Choose a campus to see its leadership. This page reads live from the database."
-        imageSrc={CAMPUS_PHOTOS.GK.src}
-        imageAlt={CAMPUS_PHOTOS.GK.alt}
-        imagePosition="center 35%"
+        imageSrc={hero.src}
+        imageAlt={hero.alt}
+        imagePosition="center 30%"
       />
 
       <div className="py-12 sm:py-16">
