@@ -268,17 +268,17 @@ export async function reassignFamily(params: {
   }
 
   const previous = await prisma.familyMembership.findMany({ where: { userId: params.userId, status: "ACTIVE" } });
-  await prisma.$transaction([
-    prisma.familyMembership.updateMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.familyMembership.updateMany({
       where: { userId: params.userId, status: "ACTIVE" },
       data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: actorUserId(params.actor) },
-    }),
-    prisma.familyMembership.upsert({
+    });
+    await tx.familyMembership.upsert({
       where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
       update: { status: "ACTIVE", suspendedAt: null, suspendedById: null },
       create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE" },
-    }),
-  ]);
+    });
+  });
   for (const familyId of [...new Set(previous.map((membership) => membership.familyId))]) {
     await revokeAnnouncementExcoForScope({
       actor: params.actor,

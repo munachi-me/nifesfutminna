@@ -1,25 +1,30 @@
 import Link from "next/link";
 import { Card, PageHeader, Stat } from "@/components/ui";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 
 export default async function SuperAdminOverview() {
   await requireSuperAdmin();
 
-  const [members, campuses, units, forums, pendingApplications, pendingDeletions, alerts, failedEmail, failedCleanup] =
+  const [members, campuses, units, forums, unitPending, familyPending, pendingDeletions, alerts, failedEmail, failedCleanup] =
     await Promise.all([
-      prisma.user.count({ where: { status: "ACTIVE" } }),
-      prisma.campus.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { members: true, units: true, campusFamilies: true } } } }),
-      prisma.unit.count({ where: { isActive: true } }),
-      prisma.campusFamily.count(),
-      prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (count) =>
-        count + (await prisma.familyMembershipApplication.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+      findCampusRowsAcross((db) =>
+        db.campus.findMany({
+          orderBy: { sortOrder: "asc" },
+          include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
+        }),
       ),
-      prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
-      prisma.adminAlert.count({ where: { acknowledgedAt: null } }),
-      prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-      prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
+      countAcross((db) => db.unit.count({ where: { isActive: true } })),
+      countAcross((db) => db.campusFamily.count()),
+      countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
+      countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+      countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
     ]);
+  const pendingApplications = unitPending + familyPending;
 
   const tools = [
     ["System overview", "/super-admin/system", "Health and operations"],

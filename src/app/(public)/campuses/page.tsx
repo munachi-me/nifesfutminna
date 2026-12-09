@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
 import { CAMPUS_PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,10 @@ const MAPS = {
 } as const;
 
 export default async function Campuses() {
-  const campuses = await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } });
+  const campuses = await findManyAcross(
+    (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+    { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
+  );
 
   return (
     <>

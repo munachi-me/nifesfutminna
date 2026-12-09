@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL } } });
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const memberEmail = `e2e-refine-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
@@ -27,15 +27,15 @@ const fileIds: string[] = [];
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 test.beforeAll(async ({ request }) => {
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword },
+    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword, campusId: campus.id },
   });
   expect(response.ok()).toBeTruthy();
 
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
   memberId = user.id;
-  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const unit = await prisma.unit.create({
     data: {
       campusId: campus.id,
@@ -81,7 +81,7 @@ test.beforeAll(async ({ request }) => {
   for (const [email, name] of [[attendeeEmail, "E2E Attendance Member"], [manualAttendeeEmail, "E2E Manual Attendance Member"]] as const) {
     const signup = await request.post("/api/auth/sign-up/email", {
       headers: { origin: baseURL },
-      data: { name, email, password: memberPassword },
+      data: { name, email, password: memberPassword, campusId: campus.id },
     });
     expect(signup.ok()).toBeTruthy();
     const attendee = await prisma.user.findUniqueOrThrow({ where: { email } });

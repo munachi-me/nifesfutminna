@@ -1,14 +1,14 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/auth";
+import { getActiveAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { uploadFile } from "@/modules/files/files.service";
 
 export async function uploadProfilePhotoAction(form: FormData) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) redirect("/login");
+  const active = await getActiveAuthSession();
+  if (!active) redirect("/login");
+  const session = active.session;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -23,7 +23,7 @@ export async function uploadProfilePhotoAction(form: FormData) {
 
   try {
     const uploaded = await uploadFile({
-      actor: { id: user.id, status: "ACTIVE", assignments: [] },
+      actor: { id: user.id, status: "ACTIVE", campusKey: active.campusKey, assignments: [] },
       name: photo.name,
       mimeType: photo.type,
       content: Buffer.from(await photo.arrayBuffer()),

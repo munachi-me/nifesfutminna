@@ -15,6 +15,8 @@ export interface Actor {
   status: "ACTIVE" | "SUSPENDED" | "GRADUATED" | "DEACTIVATED";
   gender?: "MALE" | "FEMALE" | null;
   campusId?: string | null;
+  /** Campus database that owns this actor. Null only for the Super Administrator. */
+  campusKey?: "GK" | "BOSSO" | null;
   assignments: readonly RoleAssignmentLike[];
   /** Identification only. Never consulted by can(). */
   tags?: readonly TagLike[];

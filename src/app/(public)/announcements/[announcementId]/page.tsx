@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { RichText } from "@/components/content/RichText";
 import { Container } from "@/components/public/Container";
-import { prisma } from "@/lib/db/client";
+import { findFirstAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
@@ -12,10 +12,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ announcementId: string }> }): Promise<Metadata> {
   const { announcementId } = await params;
-  const announcement = await prisma.announcement.findFirst({
+  const announcement = await findFirstAcross((db) => db.announcement.findFirst({
     where: { id: announcementId, status: "PUBLISHED", audience: "PUBLIC" },
     select: { title: true },
-  });
+  }));
   return pageMetadata({
     title: announcement?.title ?? "Announcement",
     description: announcement ? `${announcement.title} — a NIFES FUTMinna announcement.` : "A NIFES FUTMinna announcement.",
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ announcem
 export default async function PublicAnnouncementDetail({ params }: { params: Promise<{ announcementId: string }> }) {
   const { announcementId } = await params;
   const now = new Date();
-  const announcement = await prisma.announcement.findFirst({
+  const announcement = await findFirstAcross((db) => db.announcement.findFirst({
     where: {
       id: announcementId,
       status: "PUBLISHED",
@@ -34,7 +34,7 @@ export default async function PublicAnnouncementDetail({ params }: { params: Pro
       OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     },
     include: { campus: true, files: { where: { visibility: "PUBLIC" } } },
-  });
+  }));
   if (!announcement) notFound();
 
   return (

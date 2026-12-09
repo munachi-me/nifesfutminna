@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getSuperAdminActor } from "@/lib/auth/super-admin-server";
 import { can } from "@/lib/rbac/authorize";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas, prisma } from "@/lib/db/client";
+import { runWithCampus } from "@/lib/db/campus-context";
 import {
   assignFamilyHead,
   assignUnitHead,
@@ -71,7 +72,7 @@ import { parseDateTimeInput } from "@/lib/datetime";
 import { reconcileFybCordDesignations } from "@/modules/leadership/leadership.service";
 import {
   BULK_CLEANUP_DATASETS,
-  performBulkCleanup,
+  performBulkCleanupAcrossCampuses,
   type BulkCleanupDataset,
 } from "@/modules/system/bulk-cleanup.service";
 import {
@@ -585,38 +586,60 @@ export async function retryCleanupAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const ids = form.getAll("jobId").map(String).filter(Boolean);
-  const result = await retryAssetDeletionJobs(actor, ids.length ? ids : undefined);
+  const results = await Promise.all(
+    allCampusPrismas().map(({ key }) => runWithCampus(key, () => retryAssetDeletionJobs(actor, ids.length ? ids : undefined))),
+  );
+  const ok = results.filter((result) => result.ok);
+  const succeeded = ok.reduce((total, result) => total + result.result.succeeded, 0);
+  const failed = ok.reduce((total, result) => total + result.result.failed, 0);
   revalidatePath("/super-admin/system/cleanup");
   revalidatePath("/super-admin/system/storage");
   workspaceRedirect(actor,
-    `/super-admin/system/cleanup?${result.ok ? `retried=${result.result.succeeded}&failed=${result.result.failed}` : `error=${result.reason}`}`,
+    `/super-admin/system/cleanup?${ok.length ? `retried=${succeeded}&failed=${failed}` : `error=${results[0]?.ok ? "UNKNOWN" : results[0]?.reason ?? "UNKNOWN"}`}`,
   );
 }
 
 export async function retryEmailAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
-  const result = await retryEmailDelivery(actor, value(form, "recordId"));
-  if (result.ok) {
-    await recordAudit({
-      ...actorAuditFields(actor),
-      action: "email.retry",
-      entityType: "EmailDeliveryRecord",
-      entityId: value(form, "recordId"),
-      after: { status: result.status },
+  const recordId = value(form, "recordId");
+  let outcome: Awaited<ReturnType<typeof retryEmailDelivery>> | null = null;
+  for (const { key } of allCampusPrismas()) {
+    outcome = await runWithCampus(key, async () => {
+      const result = await retryEmailDelivery(actor, recordId);
+      if (result.ok) {
+        await recordAudit({
+          ...actorAuditFields(actor),
+          action: "email.retry",
+          entityType: "EmailDeliveryRecord",
+          entityId: recordId,
+          after: { status: result.status },
+        });
+      }
+      return result;
     });
+    if (outcome.ok) break;
   }
   revalidatePath("/super-admin/system/email");
-  workspaceRedirect(actor, `/super-admin/system/email?${result.ok ? "retried=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, `/super-admin/system/email?${outcome?.ok ? "retried=1" : `error=${outcome && !outcome.ok ? outcome.reason : "NOT_FOUND"}`}`);
 }
 
 export async function deleteStoredFileAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await deleteFile(actor, value(form, "fileId"));
+  const fileId = value(form, "fileId");
+  let result: Awaited<ReturnType<typeof deleteFile>> | null = null;
+  if (actor.isSuperAdmin) {
+    for (const { key } of allCampusPrismas()) {
+      result = await runWithCampus(key, () => deleteFile(actor, fileId));
+      if (result.ok) break;
+    }
+  } else {
+    result = await deleteFile(actor, fileId);
+  }
   const target = actor.isSuperAdmin ? "/super-admin/system/storage" : "/admin/system/storage";
   revalidatePath(target);
-  workspaceRedirect(actor, `${target}?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, `${target}?${result?.ok ? "deleted=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
 }
 
 export async function reviewServiceRequestAction(form: FormData) {
@@ -935,11 +958,11 @@ export async function storageUsageAction() {
   if (!actor) redirect("/super-admin/login");
   if (!can(actor, "system:manage")) workspaceRedirect(actor, "/super-admin/system?storage=FORBIDDEN");
   let message = "recorded";
-  try {
-    await recordStorageUsage();
-  } catch (error) {
-    message = String((error as Error).message).slice(0, 40);
-  }
+  const results = await Promise.allSettled(
+    allCampusPrismas().map(({ key }) => runWithCampus(key, () => recordStorageUsage())),
+  );
+  const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+  if (failure) message = String((failure.reason as Error).message).slice(0, 40);
   revalidatePath("/super-admin/system");
   workspaceRedirect(actor, `/super-admin/system?storage=${encodeURIComponent(message)}`);
 }
@@ -947,9 +970,14 @@ export async function storageUsageAction() {
 export async function reconcileFybAction() {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await reconcileFybCordDesignations(actor);
+  const results = actor.isSuperAdmin
+    ? await Promise.all(
+        allCampusPrismas().map(({ key }) => runWithCampus(key, () => reconcileFybCordDesignations(actor))),
+      )
+    : [await reconcileFybCordDesignations(actor)];
+  const ok = results.filter((result) => result.ok);
   revalidatePath(actor.isSuperAdmin ? "/super-admin" : "/admin");
-  workspaceRedirect(actor, `${actor.isSuperAdmin ? "/super-admin/system/maintenance" : "/admin/leadership"}?${result.ok ? "reconciled=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, `${actor.isSuperAdmin ? "/super-admin/system/maintenance" : "/admin/leadership"}?${ok.length ? "reconciled=1" : `error=${results[0]?.ok ? "UNKNOWN" : results[0]?.reason ?? "UNKNOWN"}`}`);
 }
 
 export async function bulkCleanupAction(form: FormData) {
@@ -963,7 +991,7 @@ export async function bulkCleanupAction(form: FormData) {
   const campus = value(form, "campus");
   const from = value(form, "from");
   const to = value(form, "to");
-  const result = await performBulkCleanup(actor, {
+  const result = await performBulkCleanupAcrossCampuses(actor, {
     datasets,
     filters: { campusKey: campus, from, to },
     reason: value(form, "reason"),
@@ -1020,7 +1048,7 @@ async function quickCleanup(
   redirectTo: string,
 ) {
   if (!actor) redirect("/super-admin/login");
-  const result = await performBulkCleanup(actor, {
+  const result = await performBulkCleanupAcrossCampuses(actor, {
     datasets: [dataset],
     filters: {},
     reason: value(form, "reason"),
@@ -1033,7 +1061,7 @@ async function quickCleanup(
 export async function clearAuditLogsAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
-  const result = await performBulkCleanup(actor, {
+  const result = await performBulkCleanupAcrossCampuses(actor, {
     datasets: ["auditLogs"],
     filters: {
       from: value(form, "from"),
@@ -1083,7 +1111,7 @@ export async function grantRoleAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const { grantRole } = await import("@/modules/system/system.service");
-  const result = await grantRole(actor, {
+  const payload = {
     userId: value(form, "userId"),
     roleKey: value(form, "roleKey") as never,
     scopeType: value(form, "scopeType") as never,
@@ -1092,18 +1120,29 @@ export async function grantRoleAction(form: FormData) {
     familyId: optional(form, "familyId"),
     dcgGroupId: optional(form, "dcgGroupId"),
     genderScope: optional(form, "genderScope") as "MALE" | "FEMALE" | null,
-  });
+  };
+  let result: Awaited<ReturnType<typeof grantRole>> | null = null;
+  for (const { key } of allCampusPrismas()) {
+    result = await runWithCampus(key, () => grantRole(actor, payload));
+    if (result.ok) break;
+  }
   revalidatePath("/super-admin/system");
-  workspaceRedirect(actor, `/super-admin/system?${result.ok ? "granted=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, `/super-admin/system?${result?.ok ? "granted=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
 }
 
 export async function revokeRoleAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const { revokeRole } = await import("@/modules/system/system.service");
-  const result = await revokeRole(actor, value(form, "assignmentId"), value(form, "reason") || "Revoked by administrator");
+  const assignmentId = value(form, "assignmentId");
+  const reason = value(form, "reason") || "Revoked by administrator";
+  let result: Awaited<ReturnType<typeof revokeRole>> | null = null;
+  for (const { key } of allCampusPrismas()) {
+    result = await runWithCampus(key, () => revokeRole(actor, assignmentId, reason));
+    if (result.ok) break;
+  }
   revalidatePath("/super-admin/system");
-  workspaceRedirect(actor, `/super-admin/system?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, `/super-admin/system?${result?.ok ? "revoked=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
 }
 
 
@@ -1112,10 +1151,18 @@ export async function acknowledgeAlertAction(form: FormData) {
   if (!actor) redirect("/super-admin/login");
   if (!can(actor, "system:manage")) workspaceRedirect(actor, "/super-admin/system/alerts?error=FORBIDDEN");
   const alertId = value(form, "alertId");
-  const alert = await prisma.adminAlert.findUnique({ where: { id: alertId } });
+  let alert: { category: string } | null = null;
+  for (const { key, db } of allCampusPrismas()) {
+    const found = await db.adminAlert.findUnique({ where: { id: alertId }, select: { category: true } });
+    if (!found) continue;
+    alert = found;
+    await runWithCampus(key, async () => {
+      await db.adminAlert.update({ where: { id: alertId }, data: { acknowledgedAt: new Date() } });
+      await recordAudit({ ...actorAuditFields(actor), action: "system.alert.acknowledge", entityType: "AdminAlert", entityId: alertId, before: { category: found.category } });
+    });
+    break;
+  }
   if (!alert) workspaceRedirect(actor, "/super-admin/system/alerts?error=NOT_FOUND");
-  await prisma.adminAlert.update({ where: { id: alertId }, data: { acknowledgedAt: new Date() } });
-  await recordAudit({ ...actorAuditFields(actor), action: "system.alert.acknowledge", entityType: "AdminAlert", entityId: alertId, before: { category: alert.category } });
   revalidatePath("/super-admin/system/alerts");
   workspaceRedirect(actor, "/super-admin/system/alerts?updated=1");
 }

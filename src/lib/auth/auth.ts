@@ -2,7 +2,9 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
-import { prisma } from "@/lib/db/client";
+import type { PrismaClient } from "@prisma/client";
+import { getCampusPrisma, normalizeCampusKey, type CampusKey } from "@/lib/db/client";
+import { runWithCampus } from "@/lib/db/campus-context";
 
 function secret(): string {
   const value = process.env.BETTER_AUTH_SECRET;
@@ -25,86 +27,106 @@ const primaryDomain = process.env.PRIMARY_DOMAIN;
  */
 export const MEMBER_SESSION_SECONDS = 7 * 24 * 60 * 60;
 
-export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
-  secret: secret(),
-  baseURL: appUrl,
-  trustedOrigins: [
-    appUrl,
-    ...(primaryDomain
-      ? [`https://${primaryDomain}`, `https://app.${primaryDomain}`, `http://${primaryDomain}`]
-      : []),
-  ],
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: true,
-    minPasswordLength: 10,
-    autoSignIn: false,
-    async sendResetPassword({ user, url }) {
-      const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
-      const { emailTemplates } = await import("@/modules/notifications/templates");
-      await sendTemplatedEmail({
-        to: user.email,
-        template: "password-reset",
-        rendered: emailTemplates.passwordReset(url),
-      });
-    },
-  },
-  emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: true,
-    expiresIn: 10 * 60,
-  },
-  user: {
-    additionalFields: {
-      phone: { type: "string", required: false },
-      gender: { type: "string", required: false },
-      campusId: { type: "string", required: false },
-      department: { type: "string", required: false },
-      academicLevel: { type: "string", required: false },
-      location: { type: "string", required: false },
-      matricNumber: { type: "string", required: false },
-    },
-  },
-  session: {
-    expiresIn: MEMBER_SESSION_SECONDS,
-    updateAge: 24 * 60 * 60,
-    cookieCache: { enabled: true, maxAge: 5 * 60 },
-  },
-  rateLimit: {
-    enabled: true,
-    window: 60,
-    max: 30,
-  },
-  plugins: [
-    emailOTP({
-      overrideDefaultEmailVerification: true,
-      otpLength: 6,
-      expiresIn: 10 * 60,
-      allowedAttempts: 5,
-      storeOTP: "hashed",
-      rateLimit: { window: 60, max: 3 },
-      async sendVerificationOTP({ email, otp, type }) {
-        if (type !== "email-verification") return;
-        const user = await prisma.user.findUnique({
-          where: { email },
-          select: { id: true, name: true },
-        });
+function createAuth(db: PrismaClient, campusKey: CampusKey) {
+  return betterAuth({
+    database: prismaAdapter(db, { provider: "postgresql" }),
+    secret: secret(),
+    baseURL: appUrl,
+    trustedOrigins: [
+      appUrl,
+      ...(primaryDomain
+        ? [`https://${primaryDomain}`, `https://app.${primaryDomain}`, `http://${primaryDomain}`]
+        : []),
+    ],
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      minPasswordLength: 10,
+      autoSignIn: false,
+      async sendResetPassword({ user, url }) {
         const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
         const { emailTemplates } = await import("@/modules/notifications/templates");
-        await sendTemplatedEmail({
-          to: email,
-          template: "email-verification",
-          rendered: emailTemplates.verificationCode(user?.name ?? "there", otp),
-          options: {
-            category: "SECURITY",
-            relatedUserId: user?.id,
-            storePayload: false,
-          },
-        });
+        await runWithCampus(campusKey, () =>
+          sendTemplatedEmail({
+            to: user.email,
+            template: "password-reset",
+            rendered: emailTemplates.passwordReset(url),
+          }),
+        );
       },
-    }),
-    nextCookies(),
-  ],
-});
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 10 * 60,
+    },
+    user: {
+      additionalFields: {
+        phone: { type: "string", required: false },
+        gender: { type: "string", required: false },
+        campusId: { type: "string", required: false },
+        department: { type: "string", required: false },
+        academicLevel: { type: "string", required: false },
+        location: { type: "string", required: false },
+        matricNumber: { type: "string", required: false },
+      },
+    },
+    session: {
+      expiresIn: MEMBER_SESSION_SECONDS,
+      updateAge: 24 * 60 * 60,
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
+    },
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 30,
+    },
+    advanced: {
+      // Separate cookie namespaces keep a cached session from one campus
+      // database from being replayed against the other.
+      cookiePrefix: campusKey === "GK" ? "better-auth" : "nifes-bosso",
+    },
+    plugins: [
+      emailOTP({
+        overrideDefaultEmailVerification: true,
+        otpLength: 6,
+        expiresIn: 10 * 60,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        rateLimit: { window: 60, max: 3 },
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type !== "email-verification") return;
+          const user = await db.user.findUnique({
+            where: { email },
+            select: { id: true, name: true },
+          });
+          const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
+          const { emailTemplates } = await import("@/modules/notifications/templates");
+          await runWithCampus(campusKey, () =>
+            sendTemplatedEmail({
+              to: email,
+              template: "email-verification",
+              rendered: emailTemplates.verificationCode(user?.name ?? "there", otp),
+              options: {
+                category: "SECURITY",
+                relatedUserId: user?.id,
+                storePayload: false,
+              },
+            }),
+          );
+        },
+      }),
+      nextCookies(),
+    ],
+  });
+}
+
+export const gkAuth = createAuth(getCampusPrisma("GK"), "GK");
+export const bossoAuth = createAuth(getCampusPrisma("BOSSO"), "BOSSO");
+
+export function authForCampus(campus: CampusKey | string) {
+  const key = normalizeCampusKey(campus);
+  if (!key) throw new Error("Invalid campus for authentication.");
+  return key === "GK" ? gkAuth : bossoAuth;
+}

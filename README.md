@@ -1,6 +1,6 @@
 # NIFES FUTMinna Digital Ecosystem
 
-Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by one PostgreSQL database.
+Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by two isolated PostgreSQL databases, one for GK and one for Bosso. The public site and Super Administrator system workspace aggregate read-only/public data across both; campus administration and member sessions are bound to the active campus database.
 
 The System Guide supplied by the project owner is the source of truth. See `docs/SYSTEM_BLUEPRINT.md`, `docs/ROLES_AND_PERMISSIONS.md` and `docs/AUDIT.md`.
 
@@ -14,12 +14,16 @@ Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL +
 npm install
 cp .env.example .env.local        # fill in real values; never commit .env.local
 npx prisma generate
-npx prisma migrate deploy         # or: npm run db:migrate for local development
-npm run db:seed                   # reference data only: campuses, roles, permissions, tags, units, families
+# Apply migrations to each campus database (set DATABASE_URL to the campus URL)
+DATABASE_URL="$DATABASE_URL_POOLED_A" npx prisma migrate deploy
+DATABASE_URL="$DATABASE_URL_POOLED_B" npx prisma migrate deploy
+# Seed each campus with its own reference data
+DATABASE_URL="$DATABASE_URL_POOLED_A" SEED_CAMPUS=GK npm run db:seed
+DATABASE_URL="$DATABASE_URL_POOLED_B" SEED_CAMPUS=BOSSO npm run db:seed
 npm run dev                       # http://localhost:3000
 ```
 
-The seed is idempotent and never creates fake members.
+The seed is idempotent and never creates fake members. Each database contains only its own campus row, units, families, positions and service types; shared permission, role and tag catalogs are seeded into both.
 
 ## Scripts
 
@@ -86,9 +90,19 @@ The seed is idempotent and never creates fake members.
 
 `docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/UI_AND_THEMING.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/BULK_CLEANUP.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
 
+## Campus database split
+
+- `DATABASE_URL_POOLED_A` is the GK database; `DATABASE_URL_POOLED_B` is the Bosso database.
+- `src/lib/db/client.ts` exports `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` and the request-scoped `prisma` compatibility client.
+- `src/lib/db/campus-context.ts` resolves the active campus from an explicit `runWithCampus()` scope, the middleware route header, or the signed active-campus cookie. It never falls back to another campus.
+- Middleware derives the campus from `/admin/campus/[campus]` and `/super-admin/campuses/[campus]`, and from `?campus=` on auth routes. Public `/campuses/*` pages do not change the active campus cookie.
+- Better Auth has a separate instance and session store per campus. Login, registration, verification and password reset resolve the owning campus before choosing the auth instance.
+- Public queries and Super Administrator system pages use `src/lib/db/cross-campus.ts` helpers (`findManyAcross`, `findFirstAcross`, `countAcross`, `findCampusRowsAcross`) and merge results explicitly.
+- Cross-campus IDs are never assumed to exist in both databases. Campus-scoped rows must be queried from their owning database.
+
 ## Deployment
 
-Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` against the production database before releasing. See `docs/DEPLOYMENT.md`.
+Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` against each campus database before releasing. See `docs/DEPLOYMENT.md`.
 
 ## Security notes
 

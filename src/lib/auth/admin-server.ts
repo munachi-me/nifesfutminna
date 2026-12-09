@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
-import { auth } from "./auth";
 import { getAdminContext } from "./admin-context";
-import { prisma } from "@/lib/db/client";
+import { getActiveAuthSession } from "./server";
+import { getCampusPrisma, prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 import { getActiveAdminAssignment } from "@/modules/administration/admin-positions";
@@ -33,11 +32,12 @@ export async function getOrdinaryAdminActor(): Promise<AdminActor | null> {
   const context = await getAdminContext();
   if (!context) return null;
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id || session.user.id !== context.userId) return null;
+  const activeSession = await getActiveAuthSession();
+  if (!activeSession || activeSession.session.user.id !== context.userId) return null;
+  const db = getCampusPrisma(activeSession.campusKey);
 
   const [user, active] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: context.userId },
       include: { tags: { include: { tag: true } } },
     }),
@@ -73,6 +73,7 @@ export async function getOrdinaryAdminActor(): Promise<AdminActor | null> {
     status: user.status,
     gender: user.gender,
     campusId: user.campusId,
+    campusKey: activeSession.campusKey,
     assignments: [roleAssignment],
     tags,
     isSuperAdmin: false,

@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas, getCampusPrisma } from "@/lib/db/client";
 import {
   can,
   campusIdsFor,
@@ -20,26 +20,52 @@ export interface CampusContext {
   canSwitch: boolean;
 }
 
+async function allCampusOptions(): Promise<CampusOption[]> {
+  const entries = await Promise.all(
+    allCampusPrismas().map(async ({ key, db }) => {
+      const rows = await db.campus.findMany({
+        select: { id: true, key: true, name: true },
+        orderBy: { sortOrder: "asc" },
+      });
+      return rows.map((row) => ({ ...row, owner: key }));
+    }),
+  );
+  const byKey = new Map<string, CampusOption>();
+  for (const row of entries.flat()) {
+    const existing = byKey.get(row.key);
+    // Prefer the campus row from the database that owns that campus.
+    if (!existing || row.owner === row.key) {
+      byKey.set(row.key, { id: row.id, key: row.key, name: row.name });
+    }
+  }
+  const order = { GK: 0, BOSSO: 1 } as const;
+  return [...byKey.values()].sort(
+    (a, b) => (order[a.key as keyof typeof order] ?? 99) - (order[b.key as keyof typeof order] ?? 99),
+  );
+}
+
 /**
  * Resolves every campus an actor may operate in for the supplied permissions.
  * Campus-scoped, unit-scoped and family-scoped assignments all contribute.
  */
 export async function allowedCampusIds(actor: Actor, permissions: readonly PermissionKey[]): Promise<string[]> {
   if (actor.isSuperAdmin || can(actor, "system:manage", {})) {
-    return (await prisma.campus.findMany({ select: { id: true } })).map((campus) => campus.id);
+    return (await allCampusOptions()).map((campus) => campus.id);
   }
 
   const ids = new Set(campusIdsFor(actor, permissions));
+  if (!actor.campusKey) return [...ids];
+  const db = getCampusPrisma(actor.campusKey);
   const unitIds = actor.assignments
     .filter((assignment) => assignment.scopeType === "UNIT" && assignment.unitId && assignment.permissions.some((p) => permissions.includes(p)))
     .map((assignment) => assignment.unitId as string);
   if (unitIds.length > 0) {
-    const units = await prisma.unit.findMany({ where: { id: { in: unitIds } }, select: { campusId: true } });
+    const units = await db.unit.findMany({ where: { id: { in: unitIds } }, select: { campusId: true } });
     for (const unit of units) ids.add(unit.campusId);
   }
   const familyIds = familyIdsFor(actor, permissions);
   if (familyIds.length > 0) {
-    const families = await prisma.campusFamily.findMany({ where: { id: { in: familyIds } }, select: { campusId: true } });
+    const families = await db.campusFamily.findMany({ where: { id: { in: familyIds } }, select: { campusId: true } });
     for (const family of families) ids.add(family.campusId);
   }
   const dcgGroupIds = actor.assignments
@@ -51,7 +77,7 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
     )
     .map((assignment) => assignment.dcgGroupId as string);
   if (dcgGroupIds.length > 0) {
-    const groups = await prisma.dcgGroup.findMany({
+    const groups = await db.dcgGroup.findMany({
       where: { id: { in: dcgGroupIds } },
       select: { campusId: true },
     });
@@ -75,12 +101,9 @@ export async function resolveCampusContext(
   permissions: readonly PermissionKey[],
   requestedKey?: string | null,
 ): Promise<CampusContext> {
+  const all = await allCampusOptions();
   const ids = await allowedCampusIds(actor, permissions);
-  const campuses = await prisma.campus.findMany({
-    where: { id: { in: ids.length > 0 ? ids : ["none"] } },
-    select: { id: true, key: true, name: true },
-    orderBy: { sortOrder: "asc" },
-  });
+  const campuses = all.filter((campus) => ids.includes(campus.id));
   const effectiveKey = requestedKey ?? (await campusKeyFromWorkspace());
   const requested = effectiveKey
     ? campuses.find((campus) => campus.key.toLowerCase() === effectiveKey.toLowerCase())

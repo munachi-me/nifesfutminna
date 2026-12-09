@@ -2,8 +2,9 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/auth";
-import { prisma } from "@/lib/db/client";
+import { authForCampus } from "@/lib/auth/auth";
+import { getCampusPrisma } from "@/lib/db/client";
+import { setActiveCampus } from "@/lib/db/campus-context";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import {
   adminLoginRateLimitKey,
@@ -14,7 +15,7 @@ import { clearAdminContext, setAdminContext } from "@/lib/auth/admin-context";
 import {
   adminLandingPath,
   getActiveAdminAssignment,
-  lookupActiveAdminPositionsByEmail,
+  lookupActiveAdminPositionsByEmailAcrossCampuses,
   type AdminPositionOption,
 } from "@/modules/administration/admin-positions";
 
@@ -39,7 +40,7 @@ export async function lookupAdminPositionsAction(
     windowMs: 60_000,
   });
   if (!limit.allowed) return { ok: false, reason: "RATE_LIMITED" };
-  return { ok: true, positions: await lookupActiveAdminPositionsByEmail(email) };
+  return { ok: true, positions: await lookupActiveAdminPositionsByEmailAcrossCampuses(email) };
 }
 
 export async function adminLoginAction(form: FormData) {
@@ -57,13 +58,22 @@ export async function adminLoginAction(form: FormData) {
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
+  const options = await lookupActiveAdminPositionsByEmailAcrossCampuses(email);
+  const selected = options.find((option) => option.assignmentId === assignmentId);
+  const campusKey = selected?.campusKey ?? null;
+  if (!campusKey) {
+    await recordAdminLoginFailure(rateKey, ip);
+    redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
+  }
+
+  const db = getCampusPrisma(campusKey);
+  const user = await db.user.findUnique({ where: { email }, select: { id: true, status: true } });
   if (!user || user.status !== "ACTIVE") {
     await recordAdminLoginFailure(rateKey, ip);
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
-  const assignment = await getActiveAdminAssignment(user.id, assignmentId);
+  const assignment = await getActiveAdminAssignment(user.id, assignmentId, new Date(), db);
   if (!assignment) {
     await recordAdminLoginFailure(rateKey, ip);
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
@@ -71,7 +81,7 @@ export async function adminLoginAction(form: FormData) {
 
   let signedInUserId: string | null = null;
   try {
-    const result = await auth.api.signInEmail({
+    const result = await authForCampus(campusKey).api.signInEmail({
       body: { email, password },
       headers: await headers(),
     });
@@ -86,10 +96,10 @@ export async function adminLoginAction(form: FormData) {
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
-  const rechecked = await getActiveAdminAssignment(user.id, assignmentId);
+  const rechecked = await getActiveAdminAssignment(user.id, assignmentId, new Date(), db);
   if (!rechecked) {
     try {
-      await auth.api.signOut({ headers: await headers() });
+      await authForCampus(campusKey).api.signOut({ headers: await headers() });
     } catch {
       // The admin context was never established.
     }
@@ -97,8 +107,9 @@ export async function adminLoginAction(form: FormData) {
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
+  await setActiveCampus(campusKey);
   await setAdminContext(user.id, assignmentId);
-  await prisma.securityEvent.create({
+  await db.securityEvent.create({
     data: { userId: user.id, eventType: "ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "member-admin" },
   });
   redirect(`${adminLandingPath(rechecked.option)}?welcome=1`);
@@ -107,7 +118,9 @@ export async function adminLoginAction(form: FormData) {
 export async function adminLogoutAction() {
   await clearAdminContext();
   try {
-    await auth.api.signOut({ headers: await headers() });
+    const { getActiveCampusKeyOrNull } = await import("@/lib/db/campus-context");
+    const campusKey = await getActiveCampusKeyOrNull();
+    if (campusKey) await authForCampus(campusKey).api.signOut({ headers: await headers() });
   } catch {
     // The member session may already have expired.
   }

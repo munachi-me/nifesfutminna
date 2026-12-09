@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { canPurge } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -8,7 +8,7 @@ import { bulkCleanupAction } from "@/app/admin/actions";
 import {
   BULK_CLEANUP_CONFIRMATION,
   BULK_CLEANUP_DATASETS,
-  previewBulkCleanup,
+  previewBulkCleanupAcrossCampuses,
   type BulkCleanupDataset,
   type BulkCleanupFailure,
 } from "@/modules/system/bulk-cleanup.service";
@@ -105,8 +105,8 @@ export default async function BulkCleanupPage({
     return `/super-admin/system/data-cleanup?${query.toString()}#delete-selected`;
   };
   const [campuses, preview] = await Promise.all([
-    prisma.campus.findMany({ orderBy: { sortOrder: "asc" }, select: { key: true, name: true } }),
-    previewBulkCleanup({ campusKey, from, to }),
+    findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" }, select: { key: true, name: true } })),
+    previewBulkCleanupAcrossCampuses({ campusKey, from, to }),
   ]);
   const counts = preview.ok ? preview.counts : null;
   const total = counts ? BULK_CLEANUP_DATASETS.reduce((sum, key) => sum + counts[key], 0) : 0;

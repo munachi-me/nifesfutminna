@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
 import { CAMPUS_PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
-import { getPublicCouncil } from "@/modules/leadership/public-council.service";
+import { getPublicCouncilForCampuses } from "@/modules/leadership/public-council.service";
 import { CampusLeadershipTabs } from "@/components/public/CampusLeadershipTabs";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +21,11 @@ export default async function LeadershipPage({
   searchParams: Promise<{ campus?: string }>;
 }) {
   const { campus } = await searchParams;
-  const campuses = await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } });
-  const councils = await getPublicCouncil(campuses.map((item) => item.id));
+  const campuses = await findManyAcross(
+    (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+    { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
+  );
+  const councils = await getPublicCouncilForCampuses(campuses);
   const defaultCampus = campuses.some((item) => item.key.toLowerCase() === campus?.toLowerCase()) ? campus!.toUpperCase() : "GK";
 
   return (

@@ -3,7 +3,7 @@ import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { campusCoverage, groupServiceTypes } from "@/modules/services/service-catalog";
 
@@ -23,11 +23,11 @@ const STEPS = [
 
 export default async function Services() {
   const serviceTypes = groupServiceTypes(
-    await prisma.serviceType.findMany({
+    await findManyAcross((db) => db.serviceType.findMany({
       where: { isActive: true },
       include: { unit: { include: { campus: true } } },
       orderBy: { name: "asc" },
-    }),
+    })),
   );
   const photo = PHOTOS.find((item) => item.key === "community")!;
 

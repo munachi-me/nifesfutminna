@@ -1,7 +1,7 @@
 import { Container } from "@/components/public/Container";
 import { PageHero } from "@/components/public/PageHero";
 import { PendingButton } from "@/components/PendingButton";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { campusCoverage, groupServiceTypes } from "@/modules/services/service-catalog";
 import { submitServiceRequestAction } from "../../actions";
@@ -21,12 +21,15 @@ export default async function ServiceRequestPage({
 }) {
   const { submitted, error } = await searchParams;
   const [serviceTypeRows, campuses] = await Promise.all([
-    prisma.serviceType.findMany({
+    findManyAcross((db) => db.serviceType.findMany({
       where: { isActive: true },
       include: { unit: { include: { campus: true } } },
       orderBy: { name: "asc" },
-    }),
-    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+    })),
+    findManyAcross(
+      (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+      { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
+    ),
   ]);
   const serviceTypes = groupServiceTypes(serviceTypeRows);
   const errorMessage =

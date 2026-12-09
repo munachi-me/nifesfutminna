@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross } from "@/lib/db/cross-campus";
+import { allCampusPrismas } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
@@ -23,15 +24,26 @@ export default async function CleanupHealthPage({
   if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can run reconciliation and cleanup.</Notice>;
   const query = await searchParams;
 
-  const [summary, jobs, orphans, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
-    getAssetCleanupSummary(),
-    listAssetDeletionJobs({ status: query.status }),
-    listOrphanAssetCandidates(),
-    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-    prisma.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } }),
-    prisma.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } }),
-    prisma.backupRun.count({ where: { status: "FAILED" } }).catch(() => 0),
+  const [summaries, jobLists, orphanLists, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
+    Promise.all(allCampusPrismas().map(({ db }) => getAssetCleanupSummary(db))),
+    Promise.all(allCampusPrismas().map(({ db }) => listAssetDeletionJobs({ status: query.status }, db))),
+    Promise.all(allCampusPrismas().map(({ db }) => listOrphanAssetCandidates(db))),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } })),
+    countAcross((db) => db.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } })),
+    countAcross((db) => db.backupRun.count({ where: { status: "FAILED" } })).catch(() => 0),
   ]);
+  const summary = summaries.reduce(
+    (total, row) => ({
+      pending: total.pending + row.pending,
+      failed: total.failed + row.failed,
+      succeeded: total.succeeded + row.succeeded,
+      skipped: total.skipped + row.skipped,
+    }),
+    { pending: 0, failed: 0, succeeded: 0, skipped: 0 },
+  );
+  const jobs = jobLists.flat().sort((a, b) => a.status.localeCompare(b.status) || b.requestedAt.getTime() - a.requestedAt.getTime()).slice(0, 100);
+  const orphans = orphanLists.flat().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
 
   const health = [
     { label: "Failed email deliveries", value: failedEmails, href: "/super-admin/system/email?status=FAILED", action: "Inspect and retry" },

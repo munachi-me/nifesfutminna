@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { SubmitButton } from "@/components/auth/AuthFields";
-import { auth } from "@/lib/auth/auth";
+import { getActiveAuthSession } from "@/lib/auth/server";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { resendVerificationAction, verifyEmailAction } from "../actions";
 
@@ -27,8 +26,8 @@ export default async function VerifyEmail({
   searchParams: Promise<{ email?: string; sent?: string; error?: string; existing?: string; already?: string }>;
 }) {
   const { email = "", sent, error, existing, already } = await searchParams;
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (session?.user?.emailVerified) redirect("/dashboard");
+  const active = await getActiveAuthSession();
+  if (active?.session.user.emailVerified) redirect("/dashboard");
 
   const mailReady = isEmailConfigured();
 

@@ -1,18 +1,29 @@
 import { headers } from "next/headers";
-import { prisma } from "@/lib/db/client";
-import { auth } from "./auth";
+import { authForCampus } from "./auth";
+import { getCampusPrisma } from "@/lib/db/client";
+import { getActiveCampusKeyOrNull } from "@/lib/db/campus-context";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 
+export async function getActiveAuthSession() {
+  const campusKey = await getActiveCampusKeyOrNull();
+  if (!campusKey) return null;
+  const session = await authForCampus(campusKey).api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return null;
+  return { session, campusKey };
+}
+
 /**
  * Resolves the server-side Actor for the current request through Better Auth.
- * Every protected server path resolves authorization through this module.
+ * The active campus selects both the session database and the profile database.
  */
 export async function getCurrentActor(): Promise<Actor | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id) return null;
+  const active = await getActiveAuthSession();
+  if (!active) return null;
+  const { session, campusKey } = active;
+  const db = getCampusPrisma(campusKey);
 
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: session.user.id },
     include: {
       roleAssignments: {
@@ -50,6 +61,7 @@ export async function getCurrentActor(): Promise<Actor | null> {
     status: user.status,
     gender: user.gender,
     campusId: user.campusId,
+    campusKey,
     assignments,
     tags,
   };

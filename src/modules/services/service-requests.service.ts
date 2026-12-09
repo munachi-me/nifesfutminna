@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/db/client";
+import { bossoPrisma, getCampusPrisma, gkPrisma, prisma } from "@/lib/db/client";
+import { runWithCampus } from "@/lib/db/campus-context";
+import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 import { can, type Actor } from "@/lib/rbac/authorize";
@@ -31,50 +33,73 @@ export async function submitServiceRequest(input: ServiceRequestInput) {
   const error = validateServiceRequest(input);
   if (error) return { ok: false as const, reason: error };
 
-  let serviceType = input.serviceTypeId
-    ? await prisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, include: { unit: true } })
-    : null;
-  if (input.serviceTypeId && !serviceType) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
+  let campusKey: CampusKey | null = null;
+  if (input.campusId) {
+    const [gkCampus, bossoCampus] = await Promise.all([
+      gkPrisma.campus.findUnique({ where: { id: input.campusId }, select: { key: true } }),
+      bossoPrisma.campus.findUnique({ where: { id: input.campusId }, select: { key: true } }),
+    ]);
+    campusKey = normalizeCampusKey(gkCampus?.key) ?? normalizeCampusKey(bossoCampus?.key);
+  }
 
-  if (!serviceType && input.serviceName) {
-    if (!input.campusId) return { ok: false as const, reason: "CAMPUS_REQUIRED" };
-    serviceType = await prisma.serviceType.findFirst({
-      where: {
-        name: input.serviceName.trim(),
-        isActive: true,
-        unit: { campusId: input.campusId },
+  if (input.serviceTypeId) {
+    const [gkService, bossoService] = await Promise.all([
+      gkPrisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, select: { id: true, unit: { select: { campus: { select: { key: true } } } } } }),
+      bossoPrisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, select: { id: true, unit: { select: { campus: { select: { key: true } } } } } }),
+    ]);
+    const found = gkService ?? bossoService;
+    if (!found) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
+    campusKey = normalizeCampusKey(found.unit.campus.key) ?? campusKey;
+  }
+
+  if (!campusKey) return { ok: false as const, reason: "CAMPUS_REQUIRED" };
+
+  return runWithCampus(campusKey, async () => {
+    const db = getCampusPrisma(campusKey);
+    let serviceType = input.serviceTypeId
+      ? await db.serviceType.findUnique({ where: { id: input.serviceTypeId }, include: { unit: true } })
+      : null;
+    if (input.serviceTypeId && !serviceType) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
+
+    if (!serviceType && input.serviceName) {
+      serviceType = await db.serviceType.findFirst({
+        where: {
+          name: input.serviceName.trim(),
+          isActive: true,
+          unit: { campusId: input.campusId },
+        },
+        include: { unit: true },
+      });
+      if (!serviceType) return { ok: false as const, reason: "SERVICE_NOT_AVAILABLE_FOR_CAMPUS" };
+    }
+
+    if (!serviceType) {
+      serviceType = await db.serviceType.findFirst({ where: { isActive: true }, include: { unit: true } });
+    }
+    if (!serviceType) return { ok: false as const, reason: "SERVICE_INTAKE_NOT_CONFIGURED" };
+
+    const request = await db.serviceRequest.create({
+      data: {
+        serviceTypeId: serviceType.id,
+        requesterName: input.requesterName.trim(),
+        requesterEmail: input.requesterEmail.trim().toLowerCase(),
+        requesterPhone: input.requesterPhone?.trim() || null,
+        externalOrg: input.externalOrg?.trim() || null,
+        details: input.details.trim(),
+        eventDateTime: input.eventDateTime ?? null,
+        assignedUnitId: serviceType.unitId,
+        status: "SUBMITTED",
+        history: { create: { toStatus: "SUBMITTED", note: "Request submitted" } },
       },
-      include: { unit: true },
     });
-    if (!serviceType) return { ok: false as const, reason: "SERVICE_NOT_AVAILABLE_FOR_CAMPUS" };
-  }
-
-  if (!serviceType) {
-    serviceType = await prisma.serviceType.findFirst({ where: { isActive: true }, include: { unit: true } });
-  }
-  if (!serviceType) return { ok: false as const, reason: "SERVICE_INTAKE_NOT_CONFIGURED" };
-
-  const request = await prisma.serviceRequest.create({
-    data: {
-      serviceTypeId: serviceType.id,
-      requesterName: input.requesterName.trim(),
-      requesterEmail: input.requesterEmail.trim().toLowerCase(),
-      requesterPhone: input.requesterPhone?.trim() || null,
-      externalOrg: input.externalOrg?.trim() || null,
-      details: input.details.trim(),
-      eventDateTime: input.eventDateTime ?? null,
-      assignedUnitId: serviceType.unitId,
-      status: "SUBMITTED",
-      history: { create: { toStatus: "SUBMITTED", note: "Request submitted" } },
-    },
+    await recordAudit({
+      actorType: "SYSTEM",
+      action: "service.request.submit",
+      entityType: "ServiceRequest",
+      entityId: request.id,
+    });
+    return { ok: true as const, requestId: request.id };
   });
-  await recordAudit({
-    actorType: "SYSTEM",
-    action: "service.request.submit",
-    entityType: "ServiceRequest",
-    entityId: request.id,
-  });
-  return { ok: true as const, requestId: request.id };
 }
 
 function canReview(actor: Actor, request: { assignedUnitId: string | null; serviceType: { unitId: string; unit: { campusId: string } } }) {
@@ -103,12 +128,12 @@ export async function reviewServiceRequest(params: {
     return { ok: false as const, reason: "INVALID_TRANSITION" };
   }
 
-  await prisma.$transaction([
-    prisma.serviceRequest.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.serviceRequest.update({
       where: { id: request.id },
       data: { status: params.status, assignedUnitId: request.assignedUnitId ?? request.serviceType.unitId },
-    }),
-    prisma.serviceRequestStatusHistory.create({
+    });
+    await tx.serviceRequestStatusHistory.create({
       data: {
         requestId: request.id,
         fromStatus: request.status,
@@ -116,8 +141,8 @@ export async function reviewServiceRequest(params: {
         actorId: actorUserId(params.actor),
         note: params.note,
       },
-    }),
-  ]);
+    });
+  });
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "service.status",

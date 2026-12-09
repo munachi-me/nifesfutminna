@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/client";
+import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 import {
   can,
   campusIdsFor,
@@ -62,13 +63,13 @@ export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): Da
 
 export async function buildSuperAdminNavigation() {
     const [campuses, unitPending, familyPending, servicePending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
-      prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
-      prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }),
-      prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }),
-      prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
-      prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
-      prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-      prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
+      findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })),
+      countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
+      countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+      countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+      countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
     ]);
 
     const nav: DashboardNavGroup[] = [

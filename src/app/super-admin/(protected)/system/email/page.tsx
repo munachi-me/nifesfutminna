@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas } from "@/lib/db/client";
+import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { PendingButton } from "@/components/PendingButton";
@@ -39,14 +40,27 @@ export default async function EmailDeliveryPage({
       : {}),
   };
 
-  const [sent, failed, skipped, queued, recent, templates] = await Promise.all([
-    prisma.emailDeliveryRecord.count({ where: { status: "SENT" } }),
-    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-    prisma.emailDeliveryRecord.count({ where: { status: "SKIPPED" } }),
-    prisma.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } }),
-    prisma.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
-    prisma.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
+  const [sent, failed, skipped, queued, recent, templateGroups] = await Promise.all([
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SKIPPED" } })),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } })),
+    findManyAcross(
+      (db) => db.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
+    ),
+    Promise.all(allCampusPrismas().map(({ db }) =>
+      db.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
+    )),
   ]);
+  const templateMap = new Map<string, { template: string; status: string; _count: number }>();
+  for (const row of templateGroups.flat()) {
+    const key = `${row.template}:${row.status}`;
+    const existing = templateMap.get(key);
+    if (existing) existing._count += row._count;
+    else templateMap.set(key, { ...row });
+  }
+  const templates = [...templateMap.values()].sort((a, b) => a.template.localeCompare(b.template));
 
   return (
     <div className="space-y-5">

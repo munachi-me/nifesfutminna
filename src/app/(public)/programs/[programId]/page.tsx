@@ -5,7 +5,7 @@ import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { RichText } from "@/components/content/RichText";
 import { Container } from "@/components/public/Container";
-import { prisma } from "@/lib/db/client";
+import { findFirstAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { attachmentSummaries } from "@/lib/content/attachments";
 
@@ -13,10 +13,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ programId: string }> }): Promise<Metadata> {
   const { programId } = await params;
-  const program = await prisma.program.findFirst({
+  const program = await findFirstAcross((db) => db.program.findFirst({
     where: { id: programId, visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] } },
     select: { title: true },
-  });
+  }));
   return pageMetadata({
     title: program?.title ?? "Program",
     description: program ? `${program.title} — a NIFES FUTMinna program.` : "A NIFES FUTMinna program.",
@@ -34,7 +34,7 @@ function timeLabel(date: Date) {
 
 export default async function PublicProgramDetail({ params }: { params: Promise<{ programId: string }> }) {
   const { programId } = await params;
-  const program = await prisma.program.findFirst({
+  const program = await findFirstAcross((db) => db.program.findFirst({
     where: { id: programId, visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] } },
     include: {
       campus: true,
@@ -43,7 +43,7 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
       dcgGroup: true,
       files: { where: { visibility: "PUBLIC" } },
     },
-  });
+  }));
   if (!program) notFound();
 
   const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";

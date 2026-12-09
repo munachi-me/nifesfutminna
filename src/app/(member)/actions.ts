@@ -377,10 +377,11 @@ export async function changePasswordAction(form: FormData) {
   const currentPassword = value(form, "currentPassword");
   const newPassword = value(form, "newPassword");
   if (newPassword.length < 10) redirect("/settings/security?error=PASSWORD_TOO_SHORT");
-  const { auth } = await import("@/lib/auth/auth");
+  if (!actor.campusKey) redirect("/login");
+  const { authForCampus } = await import("@/lib/auth/auth");
   const { headers } = await import("next/headers");
   try {
-    await auth.api.changePassword({
+    await authForCampus(actor.campusKey).api.changePassword({
       body: { currentPassword, newPassword, revokeOtherSessions: true },
       headers: await headers(),
     });

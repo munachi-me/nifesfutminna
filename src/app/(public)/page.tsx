@@ -7,30 +7,42 @@ import { HomeSocial } from "@/components/public/HomeSocial";
 import { HomeStory } from "@/components/public/HomeStory";
 import { ProgramMarquee } from "@/components/public/ProgramMarquee";
 import { UpdatesSection } from "@/components/public/UpdatesSection";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const now = new Date();
   const [announcements, programs, campuses] = await Promise.all([
-    prisma.announcement.findMany({
-      where: {
-        audience: "PUBLIC",
-        status: "PUBLISHED",
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    findManyAcross(
+      (db) => db.announcement.findMany({
+        where: {
+          audience: "PUBLIC",
+          status: "PUBLISHED",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        include: { campus: true },
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+        take: 3,
+      }),
+      {
+        sort: (a, b) => Number(b.isPinned) - Number(a.isPinned) || b.createdAt.getTime() - a.createdAt.getTime(),
+        take: 3,
       },
-      include: { campus: true },
-      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-      take: 3,
-    }),
-    prisma.program.findMany({
-      where: { visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
-      include: { campus: true, unit: true, family: { include: { identity: true } } },
-      orderBy: { startsAt: "asc" },
-      take: 3,
-    }),
-    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+    ),
+    findManyAcross(
+      (db) => db.program.findMany({
+        where: { visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
+        include: { campus: true, unit: true, family: { include: { identity: true } } },
+        orderBy: { startsAt: "asc" },
+        take: 3,
+      }),
+      { sort: (a, b) => a.startsAt.getTime() - b.startsAt.getTime(), take: 3 },
+    ),
+    findManyAcross(
+      (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+      { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
+    ),
   ]);
 
   return (

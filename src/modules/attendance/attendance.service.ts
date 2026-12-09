@@ -297,12 +297,12 @@ export async function correctRecord(params: {
   );
   if (!result.ok) return result;
 
-  await prisma.$transaction([
-    prisma.attendanceRecord.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.attendanceRecord.update({
       where: { id: record.id },
       data: { status: result.audit.afterStatus as "PRESENT" | "ABSENT" | "EXCUSED" },
-    }),
-    prisma.attendanceCorrection.create({
+    });
+    await tx.attendanceCorrection.create({
       data: {
         recordId: record.id,
         sessionId: record.sessionId,
@@ -311,8 +311,8 @@ export async function correctRecord(params: {
         reason: result.audit.reason,
         actorId: actorUserId(params.actor),
       },
-    }),
-  ]);
+    });
+  });
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "attendance.correct",

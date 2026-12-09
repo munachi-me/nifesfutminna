@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas } from "@/lib/db/client";
+import { runWithCampus } from "@/lib/db/campus-context";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
 
@@ -15,19 +16,33 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
-  const expired = await prisma.attendanceSession.updateMany({
-    where: { status: "OPEN", windowEnd: { lt: now } },
-    data: { status: "EXPIRED" },
+  const campuses = allCampusPrismas();
+  const results = await Promise.all(
+    campuses.map(async ({ key, db }) => {
+      const expired = await db.attendanceSession.updateMany({
+        where: { status: "OPEN", windowEnd: { lt: now } },
+        data: { status: "EXPIRED" },
+      });
+      const reminders = await runWithCampus(key, () => sendProgramReminders({ now })).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+      let storage: "recorded" | "not_configured" | "failed" = "recorded";
+      try {
+        await runWithCampus(key, () => recordStorageUsage());
+      } catch (error) {
+        storage = String((error as Error).message).includes("STORAGE_NOT_CONFIGURED") ? "not_configured" : "failed";
+      }
+      return { key, expired: expired.count, reminders, storage };
+    }),
+  );
+
+  return NextResponse.json({
+    ok: true,
+    expiredSessions: results.reduce((total, row) => total + row.expired, 0),
+    reminders: {
+      programs: results.reduce((total, row) => total + row.reminders.programs, 0),
+      sent: results.reduce((total, row) => total + row.reminders.sent, 0),
+      skipped: results.reduce((total, row) => total + row.reminders.skipped, 0),
+    },
+    storage: results.every((row) => row.storage === "recorded") ? "recorded" : results.some((row) => row.storage === "failed") ? "failed" : "not_configured",
+    campuses: results,
   });
-
-  const reminders = await sendProgramReminders({ now }).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
-
-  let storage: "recorded" | "not_configured" | "failed" = "recorded";
-  try {
-    await recordStorageUsage();
-  } catch (error) {
-    storage = String((error as Error).message).includes("STORAGE_NOT_CONFIGURED") ? "not_configured" : "failed";
-  }
-
-  return NextResponse.json({ ok: true, expiredSessions: expired.count, reminders, storage });
 }

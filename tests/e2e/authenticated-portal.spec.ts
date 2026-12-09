@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL } } });
 const memberEmail = `e2e-member-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
 let memberId = "";
@@ -11,15 +11,15 @@ const notificationTitle = "E2E notification detail";
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ request, baseURL }) => {
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL ?? "http://localhost:3000" },
-    data: { name: "E2E Member", email: memberEmail, password: memberPassword },
+    data: { name: "E2E Member", email: memberEmail, password: memberPassword, campusId: campus.id },
   });
   expect(response.ok()).toBeTruthy();
 
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
   memberId = user.id;
-  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const photo = await prisma.storedFile.create({
     data: {
       storageKey: `e2e-avatar-${Date.now()}`,

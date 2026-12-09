@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { CARDINAL_PROGRAMS } from "@/content/site";
 import { PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -19,18 +19,21 @@ export const metadata = pageMetadata({
 
 export default async function PublicPrograms() {
   const now = new Date();
-  const programs = await prisma.program.findMany({
-    where: { visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
-    include: {
-      campus: true,
-      unit: true,
-      family: { include: { identity: true } },
-      dcgGroup: true,
-      files: { where: { visibility: "PUBLIC" } },
-    },
-    orderBy: { startsAt: "asc" },
-    take: 50,
-  });
+  const programs = await findManyAcross(
+    (db) => db.program.findMany({
+      where: { visibility: "PUBLIC", status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: now } },
+      include: {
+        campus: true,
+        unit: true,
+        family: { include: { identity: true } },
+        dcgGroup: true,
+        files: { where: { visibility: "PUBLIC" } },
+      },
+      orderBy: { startsAt: "asc" },
+      take: 50,
+    }),
+    { sort: (a, b) => a.startsAt.getTime() - b.startsAt.getTime(), take: 50 },
+  );
   const photo = PHOTOS.find((item) => item.key === "gk")!;
 
   return (

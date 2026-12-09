@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { SubmitButton } from "@/components/auth/AuthFields";
-import { auth } from "@/lib/auth/auth";
+import { getActiveAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { uploadProfilePhotoAction } from "./actions";
 
@@ -23,8 +22,9 @@ export default async function CompleteProfile({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) redirect("/login");
+  const active = await getActiveAuthSession();
+  if (!active) redirect("/login");
+  const session = active.session;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },

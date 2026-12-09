@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
@@ -10,18 +10,24 @@ export default async function AccessReviewPage() {
   await requireSuperAdmin();
 
   const [assignments, ended, members] = await Promise.all([
-    prisma.roleAssignment.findMany({
-      where: { effectiveUntil: null },
-      include: { user: { select: { id: true, name: true, email: true, status: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
-      orderBy: [{ role: { key: "asc" } }, { createdAt: "desc" }],
-    }),
-    prisma.roleAssignment.findMany({
-      where: { effectiveUntil: { not: null } },
-      include: { user: { select: { name: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
-      orderBy: { effectiveUntil: "desc" },
-      take: 20,
-    }),
-    prisma.user.count({ where: { status: "ACTIVE" } }),
+    findManyAcross(
+      (db) => db.roleAssignment.findMany({
+        where: { effectiveUntil: null },
+        include: { user: { select: { id: true, name: true, email: true, status: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+        orderBy: [{ role: { key: "asc" } }, { createdAt: "desc" }],
+      }),
+      { sort: (a, b) => a.role.key.localeCompare(b.role.key) || b.createdAt.getTime() - a.createdAt.getTime() },
+    ),
+    findManyAcross(
+      (db) => db.roleAssignment.findMany({
+        where: { effectiveUntil: { not: null } },
+        include: { user: { select: { name: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+        orderBy: { effectiveUntil: "desc" },
+        take: 20,
+      }),
+      { sort: (a, b) => (b.effectiveUntil?.getTime() ?? 0) - (a.effectiveUntil?.getTime() ?? 0), take: 20 },
+    ),
+    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
   ]);
 
   const campusCount = new Set(assignments.map((assignment) => assignment.campusId).filter(Boolean)).size;

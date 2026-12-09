@@ -2,7 +2,7 @@
 
 ## Confirmed and implemented
 
-- One platform, one database, two campuses: GK and Bosso. DCG at GK only.
+- One platform, two isolated campus databases (GK and Bosso) behind one application. Public and Super Administrator system reads aggregate across both; campus sessions and administration stay inside the active campus database. DCG at GK only. This supersedes the earlier single-database decision.
 - No central, sub-zonal or zonal structures.
 - Better Auth email/password with a 6-digit email verification code for new accounts; automatic general membership. Existing accounts are grandfathered at deployment. Password reset remains link-based.
 - Designations/tags are identification only; permissions come from scoped role assignments.

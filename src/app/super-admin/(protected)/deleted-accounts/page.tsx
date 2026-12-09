@@ -1,5 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
@@ -14,27 +14,30 @@ export default async function DeletedAccountsPage({
   const { q, campus } = await searchParams;
 
   const [users, campuses, pendingCleanup] = await Promise.all([
-    prisma.user.findMany({
-      where: {
-        anonymizedAt: { not: null },
-        ...(campus ? { campusId: campus } : {}),
-        ...(q ? { id: { contains: q } } : {}),
-      },
-      include: {
-        campus: true,
-        accountDeletionRequests: {
-          orderBy: { requestedAt: "desc" },
-          take: 1,
-          include: { assetDeletionJobs: true },
+    findManyAcross(
+      (db) => db.user.findMany({
+        where: {
+          anonymizedAt: { not: null },
+          ...(campus ? { campusId: campus } : {}),
+          ...(q ? { id: { contains: q } } : {}),
         },
-      },
-      orderBy: { anonymizedAt: "desc" },
-      take: 200,
-    }),
-    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.accountDeletionRequest.count({
+        include: {
+          campus: true,
+          accountDeletionRequests: {
+            orderBy: { requestedAt: "desc" },
+            take: 1,
+            include: { assetDeletionJobs: true },
+          },
+        },
+        orderBy: { anonymizedAt: "desc" },
+        take: 200,
+      }),
+      { sort: (a, b) => (b.anonymizedAt?.getTime() ?? 0) - (a.anonymizedAt?.getTime() ?? 0), take: 200 },
+    ),
+    findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })),
+    countAcross((db) => db.accountDeletionRequest.count({
       where: { status: "APPROVED", cleanupCompletedAt: null },
-    }),
+    })),
   ]);
 
   return (

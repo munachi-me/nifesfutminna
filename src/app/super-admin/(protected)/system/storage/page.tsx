@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, getStorageProvider, isStorageConfigured } from "@/lib/storage";
 import { PendingButton } from "@/components/PendingButton";
@@ -42,22 +43,63 @@ export default async function StoragePage({
       : {}),
   };
 
-  const [usage, snapshots, total, byCategory, byVisibility, recent, cleanup, orphans, categories] = await Promise.all([
-    prisma.storageUsageSnapshot.findFirst({ orderBy: { capturedAt: "desc" } }),
-    prisma.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }),
-    prisma.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }),
-    prisma.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }),
-    prisma.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }),
-    prisma.storedFile.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      include: { owner: { select: { name: true } }, uploadedBy: { select: { name: true } }, campus: { select: { key: true } }, unit: { select: { name: true } }, program: { select: { title: true } }, announcement: { select: { title: true } } },
-    }),
-    getAssetCleanupSummary(),
-    listOrphanAssetCandidates(),
-    prisma.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+  const [usageRows, snapshotLists, totals, categoryGroups, visibilityGroups, recent, cleanupRows, orphanLists, categoryRows] = await Promise.all([
+    findManyAcross(
+      (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
+      { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
+    ),
+    Promise.all(allCampusPrismas().map(({ db }) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }))),
+    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }))),
+    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }))),
+    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }))),
+    findManyAcross(
+      (db) => db.storedFile.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: { owner: { select: { name: true } }, uploadedBy: { select: { name: true } }, campus: { select: { key: true } }, unit: { select: { name: true } }, program: { select: { title: true } }, announcement: { select: { title: true } } },
+      }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 100 },
+    ),
+    Promise.all(allCampusPrismas().map(({ db }) => getAssetCleanupSummary(db))),
+    Promise.all(allCampusPrismas().map(({ db }) => listOrphanAssetCandidates(db))),
+    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }))),
   ]);
+  const usage = usageRows[0] ?? null;
+  const snapshots = snapshotLists.flat().sort((a, b) => b.capturedAt.getTime() - a.capturedAt.getTime()).slice(0, 8);
+  const total = {
+    _count: totals.reduce((sum, row) => sum + row._count, 0),
+    _sum: { sizeBytes: totals.reduce((sum, row) => sum + (row._sum.sizeBytes ?? 0), 0) },
+  };
+  const mergeGroups = <T extends Record<string, unknown>>(groups: T[][], key: keyof T) => {
+    const map = new Map<string, T>();
+    for (const row of groups.flat()) {
+      const id = String(row[key]);
+      const existing = map.get(id);
+      if (existing) {
+        (existing as unknown as { _count: number })._count += (row as unknown as { _count: number })._count;
+        (existing._sum as unknown as { sizeBytes: number | null }).sizeBytes =
+          ((existing._sum as unknown as { sizeBytes: number | null }).sizeBytes ?? 0) +
+          ((row._sum as unknown as { sizeBytes: number | null }).sizeBytes ?? 0);
+      } else {
+        map.set(id, { ...row });
+      }
+    }
+    return [...map.values()];
+  };
+  const byCategory = mergeGroups(categoryGroups, "category").sort((a, b) => String(a.category).localeCompare(String(b.category)));
+  const byVisibility = mergeGroups(visibilityGroups, "visibility").sort((a, b) => String(a.visibility).localeCompare(String(b.visibility)));
+  const cleanup = cleanupRows.reduce(
+    (sum, row) => ({
+      pending: sum.pending + row.pending,
+      failed: sum.failed + row.failed,
+      succeeded: sum.succeeded + row.succeeded,
+      skipped: sum.skipped + row.skipped,
+    }),
+    { pending: 0, failed: 0, succeeded: 0, skipped: 0 },
+  );
+  const orphans = orphanLists.flat().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
+  const categories = [...new Set(categoryRows.flat().map((row) => row.category))].sort().map((category) => ({ category }));
 
   return (
     <div className="space-y-5">
