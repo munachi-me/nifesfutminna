@@ -18,6 +18,8 @@ export const DESIGNATION = {
   FAMILY_HEAD: "FAMILY_HEAD",
   UNIT_EXECUTIVE: "UNIT_EXECUTIVE",
   FAMILY_EXECUTIVE: "FAMILY_EXECUTIVE",
+  LEVEL_CORD: "LEVEL_CORD",
+  CAMPUS_EXCO: "CAMPUS_EXCO",
 } as const;
 
 export type DesignationKey = (typeof DESIGNATION)[keyof typeof DESIGNATION];
@@ -26,30 +28,41 @@ export type DesignationKey = (typeof DESIGNATION)[keyof typeof DESIGNATION];
 export function designationsForPosition(positionKey: string): DesignationKey[] {
   switch (positionKey) {
     case "PRESIDENT":
-      return [DESIGNATION.PRESIDENT];
+      return [DESIGNATION.PRESIDENT, DESIGNATION.CAMPUS_EXCO];
     case "VICE_PRESIDENT":
-      return [DESIGNATION.VICE_PRESIDENT];
+      return [DESIGNATION.VICE_PRESIDENT, DESIGNATION.CAMPUS_EXCO];
     case "GENERAL_SECRETARY":
-      return [DESIGNATION.GENERAL_SECRETARY];
+      return [DESIGNATION.GENERAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
     case "AGS":
-      return [DESIGNATION.ASSISTANT_GENERAL_SECRETARY];
+      return [DESIGNATION.ASSISTANT_GENERAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
     case "FINANCIAL_SECRETARY":
-      return [DESIGNATION.FINANCIAL_SECRETARY];
+      return [DESIGNATION.FINANCIAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
     case "TREASURER":
-      return [DESIGNATION.TREASURER];
+      return [DESIGNATION.TREASURER, DESIGNATION.CAMPUS_EXCO];
     case "SISTERS_WELFARE_CORD":
-      // One person, two designations.
-      return [DESIGNATION.SISTERS_CORD, DESIGNATION.WELFARE_CORD];
+      // One person holds the Sisters and Welfare designations.
+      return [DESIGNATION.SISTERS_CORD, DESIGNATION.WELFARE_CORD, DESIGNATION.CAMPUS_EXCO];
     case "BROTHERS_CORD":
-      return [DESIGNATION.BROTHERS_CORD];
+      return [DESIGNATION.BROTHERS_CORD, DESIGNATION.CAMPUS_EXCO];
     default:
       return [];
   }
 }
 
-/** The FYB Cord designation follows the 500L forum's Family Head. */
+/** Every Unit Head is also a member of the Campus Main House Excos. */
+export function designationsForUnitHead(): DesignationKey[] {
+  return [DESIGNATION.UNIT_HEAD, DESIGNATION.CAMPUS_EXCO];
+}
+
+/**
+ * Family Heads are Level Cords. The FYB Cord follows the 500L forum's Family
+ * Head, who also sits on the Campus Main House Excos.
+ */
 export function designationsForFamilyHead(familyLevel: string): DesignationKey[] {
-  return familyLevel === "500" ? [DESIGNATION.FAMILY_HEAD, DESIGNATION.FYB_CORD] : [DESIGNATION.FAMILY_HEAD];
+  if (familyLevel === "500") {
+    return [DESIGNATION.FAMILY_HEAD, DESIGNATION.LEVEL_CORD, DESIGNATION.FYB_CORD, DESIGNATION.CAMPUS_EXCO];
+  }
+  return [DESIGNATION.FAMILY_HEAD, DESIGNATION.LEVEL_CORD];
 }
 
 export function isFybCord(familyLevel: string, isActiveHead: boolean): boolean {
@@ -70,8 +83,10 @@ export const DESIGNATION_NAMES: Record<DesignationKey, string> = {
   FYB_CORD: "FYB Cord",
   UNIT_HEAD: "Unit Head",
   FAMILY_HEAD: "Forum Head",
-  UNIT_EXECUTIVE: "Unit Executive",
-  FAMILY_EXECUTIVE: "Family Executive",
+  UNIT_EXECUTIVE: "Unit Exco",
+  FAMILY_EXECUTIVE: "Family Exco",
+  LEVEL_CORD: "Level Cord",
+  CAMPUS_EXCO: "Campus Exco",
 };
 
 /** Positions that make up a campus Main House Executive Council (configurable). */

@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, StatusBadge } from "@/components/ui";
 import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
+import { memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
@@ -111,7 +112,8 @@ export default async function MemberAdministrationPage({
       level: membership.family.academicLevel,
     })),
     units: member.unitMemberships.map((membership) => membership.unit.name),
-    positions: member.tags.map((tag) => tag.tag.name),
+    positions: memberPositions(member),
+    classifications: memberClassifications(member),
     tags: member.tags.map((tag) => tag.tag.name),
   };
 

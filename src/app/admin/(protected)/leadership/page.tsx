@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -30,7 +31,7 @@ export default async function LeadershipPage({
   const campus = campusContext.selected;
   if (!campus) return <EmptyState message="No campus is available in your leadership scope." />;
 
-  const [positions, members, fybTags] = await Promise.all([
+  const [positions, members, fybTags, units, families] = await Promise.all([
     listCampusCouncil(campus.id),
     prisma.user.findMany({
       where: { campusId: campus.id, status: "ACTIVE" },
@@ -55,7 +56,65 @@ export default async function LeadershipPage({
       where: { tag: { key: "FYB_CORD" }, effectiveUntil: null, campusId: campus.id },
       include: { user: { select: { name: true } }, family: { include: { identity: true } } },
     }),
+    prisma.unit.findMany({
+      where: { campusId: campus.id, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        headDesignation: true,
+        memberships: {
+          where: { status: "ACTIVE", role: { in: ["HEAD", "EXECUTIVE"] } },
+          select: { role: true, positionTitle: true, user: { select: { id: true, name: true } } },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: { campusId: campus.id, isActive: true },
+      select: {
+        id: true,
+        academicLevel: true,
+        identity: { select: { name: true } },
+        headTerms: { where: { endedAt: null }, select: { user: { select: { id: true, name: true } } } },
+        memberships: {
+          where: { status: "ACTIVE", role: "EXECUTIVE" },
+          select: { positionTitle: true, user: { select: { id: true, name: true } } },
+        },
+      },
+      orderBy: { academicLevel: "asc" },
+    }),
   ]);
+
+  const leadershipRows = [
+    ...units.flatMap((unit) =>
+      unit.memberships.map((membership) => ({
+        key: `${unit.id}-${membership.user.id}`,
+        name: membership.user.name,
+        position: membership.role === "HEAD" ? unit.headDesignation : membership.positionTitle || "Unit Executive",
+        classification: membership.role === "HEAD" ? "Campus Exco · Unit Head" : "Unit Exco",
+        scope: `${unit.name} Unit`,
+        href: `${base}/units/${unit.id}`,
+      })),
+    ),
+    ...families.flatMap((family) => [
+      ...family.headTerms.map((term) => ({
+        key: `${family.id}-head-${term.user.id}`,
+        name: term.user.name,
+        position: `${family.academicLevel}L Cord`,
+        classification: family.academicLevel === "500" ? "Level Cord · Campus Exco · FYB Cord" : "Level Cord",
+        scope: `${family.identity.name} Family`,
+        href: `${base}/families/${family.id}`,
+      })),
+      ...family.memberships.map((membership) => ({
+        key: `${family.id}-exec-${membership.user.id}`,
+        name: membership.user.name,
+        position: membership.positionTitle || "Family Executive",
+        classification: "Family Exco",
+        scope: `${family.identity.name} Family`,
+        href: `${base}/families/${family.id}`,
+      })),
+    ]),
+  ].sort((a, b) => a.scope.localeCompare(b.scope) || a.position.localeCompare(b.position) || a.name.localeCompare(b.name));
 
   const returnTo = `${base}/leadership`;
   const pickerMembers: PickerMember[] = members.map((member) => ({
@@ -161,6 +220,31 @@ export default async function LeadershipPage({
                     </tr>
                   ));
                 })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-[var(--app-text)]">Leadership directory · {campus.key}</h2>
+        <p className="text-xs text-[var(--app-text-muted)]">Unit Heads, Unit Excos, Level Cords and Family Excos in this campus. Official positions are shown separately from classification; only approved roles grant administrative access.</p>
+        <div className="app-panel overflow-hidden">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[760px]">
+              <thead><tr><th>Person</th><th>Official position</th><th>Classification</th><th>Scope</th><th className="text-right">Manage</th></tr></thead>
+              <tbody>
+                {leadershipRows.length === 0 ? (
+                  <tr><td colSpan={5} className="text-[var(--app-text-muted)]">No unit or family executives recorded yet.</td></tr>
+                ) : leadershipRows.map((row) => (
+                  <tr key={row.key}>
+                    <td className="font-semibold text-[var(--app-text)]">{row.name}</td>
+                    <td><span className="app-position-badge">{row.position}</span></td>
+                    <td className="text-[11px] text-[var(--app-text-muted)]">{row.classification}</td>
+                    <td className="text-[11px] text-[var(--app-text-secondary)]">{row.scope}</td>
+                    <td className="text-right"><Link href={row.href} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Manage</Link></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentActor } from "@/lib/auth/server";
 import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
-import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
+import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getDirectoryMember } from "@/modules/members/member-directory.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
@@ -29,6 +29,7 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
     })),
     units: member.unitMemberships.map((membership) => membership.unit.name),
     positions: memberPositions(member),
+    classifications: memberClassifications(member),
     phone: executive ? member.phone : null,
     tags: [],
   };

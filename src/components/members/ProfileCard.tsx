@@ -9,6 +9,7 @@ export interface ProfileCardData {
   name: string;
   photoUrl?: string | null;
   positions?: string[];
+  classifications?: string[];
   campus?: string | null;
   department?: string | null;
   academicLevel?: string | null;
@@ -80,6 +81,11 @@ export function ProfileCard({
           {member.positions && member.positions.length > 1 ? (
             <p className={`${compact ? "mt-1 line-clamp-1 text-[8px] tracking-[0.06em]" : "mt-2 line-clamp-2 text-[10px] tracking-[0.08em]"} font-semibold uppercase ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>
               {member.positions.slice(1).join(" · ")}
+            </p>
+          ) : null}
+          {member.classifications?.length ? (
+            <p className={`${compact ? "mt-0.5 line-clamp-1 text-[8px]" : "mt-1.5 line-clamp-1 text-[10px]"} font-medium ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>
+              {member.classifications.join(" · ")}
             </p>
           ) : null}
         </div>

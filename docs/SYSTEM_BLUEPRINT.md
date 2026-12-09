@@ -52,7 +52,7 @@ The FYB Cord is the current 500L Forum Head. Every Forum Head becomes an FYB Cor
 
 There are nine unit types. Each campus has its own operational unit group and Unit Head, so administrative views show nine units with GK and Bosso groups rather than eighteen independent units.
 
-Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council. Other unit executives receive no administrative tag or access.
+Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council and carry the Campus Exco classification. Other unit executives carry an official position and the Unit Exco classification; they receive no administrative access.
 
 ## Main House Executive Council
 
@@ -60,13 +60,16 @@ President · Vice-President · General Secretary · Assistant General Secretary 
 
 The list is configurable. Council membership is campus-based. Executive tags identify people; they do not grant permissions.
 
+Every Forum Head is a Level Cord. The 500L Forum Head remains the Forum Head and also holds the FYB Cord and Campus Exco classifications on the same person. Other family executives carry an official position and the Family Exco classification without administrative access.
+
 ## Authorization
 
 Roles, profile tags, permissions, campus scope, resource scope and gender restrictions are separate concepts.
 
 - **General campus administrators:** President, Vice-President, General Secretary, AGS only.
 - **Unit Heads:** administer only their own unit.
-- **Forum Heads:** administer only their own family.
+- **Forum Heads:** administer only their own family; every Forum Head is a Level Cord.
+- **Unit/family executives:** official positions and classification only; no administrative access unless a separate announcement-only role is granted.
 - **Brothers Cord:** brothers' records only.
 - **Sisters and Welfare Cord:** sisters' records only.
 - **Super Administrator:** separate system-level technical administration. Never a substitute for campus leadership access.

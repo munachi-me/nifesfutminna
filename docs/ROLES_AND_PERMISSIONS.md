@@ -60,18 +60,26 @@ The four general campus administrators receive: `members:read`, `members:read.co
 
 ## Designations
 
-Tags are seeded for President, Vice-President, General Secretary, Assistant General Secretary, Financial Secretary, Treasurer, Sisters Cord, Welfare Cord, Brothers Cord, FYB Cord, Unit Head and Forum Head.
+Tags are seeded for President, Vice-President, General Secretary, Assistant General Secretary, Financial Secretary, Treasurer, Sisters Cord, Welfare Cord, Brothers Cord, FYB Cord, Unit Head, Forum Head, Unit Exco, Family Exco, Level Cord and Campus Exco.
 
 - The Sisters and Welfare Cord is one person with both `SISTERS_CORD` and `WELFARE_CORD` tags.
 - The FYB Cord is the 500L Forum Head. The same person holds `FAMILY_HEAD` and `FYB_CORD`; there is no separate appointment.
-- Unit Heads receive `UNIT_HEAD` and are members of the campus Main House Executive Council. Other unit executives receive no tag or access unless the Unit Head appoints them as a `UNIT_EXECUTIVE` with the announcement-only role.
-- Forum Heads may appoint a `FAMILY_EXECUTIVE` with the family announcement-only role. This appointment does not grant member, program, attendance or other family administration.
+- Unit Heads receive `UNIT_HEAD` and `CAMPUS_EXCO`; every Unit Head is a member of the campus Main House Executive Council.
+- Other unit executives receive `UNIT_EXECUTIVE` and an official `positionTitle` on their `UnitMembership`. This is a classification/designation only; it grants no administrative access unless the Unit Head separately appoints the announcement-only role.
+- Every Forum Head receives `FAMILY_HEAD` and `LEVEL_CORD`. The 500L Forum Head additionally receives `FYB_CORD` and `CAMPUS_EXCO` on the same person and family-head record.
+- Other family executives receive `FAMILY_EXECUTIVE` and an official `positionTitle` on their `FamilyMembership`. This grants no administrative access unless the Forum Head separately appoints the family announcement-only role.
 - Announcement executives receive only `announcements:manage` in their unit or family. The role is removed when they leave, are removed from, or are reassigned away from that unit/family.
+
+## Member discovery
+
+- `/directory` supports name, official position, classification, unit, family and level searches.
+- `300L Cord`, `Unit Exco`, `Family Exco`, `Campus Exco`, `Unit Head` and `Level Cord` resolve to the matching appointment records, not to a name-only match.
+- Campus-scoped searches use only that campus database. All-campus searches query both databases, merge results and show a warning when one campus is unavailable.
 
 ## Administrative assignment authority
 
 - General campus administration remains limited to President, Vice-President, General Secretary and Assistant General Secretary. Assigning or removing positions is narrower: only President, Vice-President or Super Administrator.
-- Unit Heads manage only their unit; Forum Heads manage only their family. Other unit or family executives receive no administrative tag or access.
+- Unit Heads manage only their unit; Forum Heads manage only their family. Other unit or family executives have a designation and official position but no administrative access.
 - Brothers Cord and Sisters and Welfare Cord remain gender-restricted on the server.
 - Every administrative action checks the authenticated admin context, the live assignment, campus scope, resource ownership, gender scope and the specific permission.
 

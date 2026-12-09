@@ -18,10 +18,10 @@
 - `CampusLeadershipPosition` — configurable Main House positions per campus.
 - `LeadershipAssignment` — who holds a campus position, with effective dates.
 - `Unit` — nine units per campus; Choir carries the TLH alias and Music Director head designation.
-- `UnitMembership`, `UnitMembershipApplication`.
+- `UnitMembership` (`role`, optional `positionTitle` for non-head executives), `UnitMembershipApplication`.
 - `FamilyIdentity` — permanent forum name (Shalom, Parah, Rehoboth, Glory, Beacon, Freshers). It does not store the academic level.
 - `CampusFamily` — separate campus instance of a forum identity. Its `academicLevel` is the campus-specific current level, so GK and Bosso advance independently.
-- `FamilyMembership`, `FamilyMembershipApplication`, `FamilyHeadTerm`.
+- `FamilyMembership` (`role`, optional `positionTitle` for non-head executives), `FamilyMembershipApplication`, `FamilyHeadTerm`.
 - `DcgGroup`, `DcgMembership` — GK only.
 
 ## Programs and announcements

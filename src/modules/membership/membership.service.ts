@@ -4,7 +4,16 @@ import { notify } from "@/modules/notifications/services/notification.service";
 import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
 import { can, canManageAdministrativeAssignments, type Actor } from "@/lib/rbac/authorize";
 import { canTransitionApplication, familyMatchesForum } from "./membership.rules";
-import { endTag, removeUnitHeadTag, syncFamilyHeadTags, syncUnitHeadTag } from "@/modules/tags/designation.service";
+import {
+  endTag,
+  removeFamilyExecutiveTag,
+  removeUnitExecutiveTag,
+  removeUnitHeadTag,
+  syncFamilyExecutiveTag,
+  syncFamilyHeadTags,
+  syncUnitExecutiveTag,
+  syncUnitHeadTag,
+} from "@/modules/tags/designation.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 
 async function unitWithCampus(unitId: string) {
@@ -82,10 +91,14 @@ export async function leaveUnit(actor: Actor, unitId: string) {
   const membership = await prisma.unitMembership.findUnique({ where: { unitId_userId: { unitId, userId: actor.id } } });
   if (!membership || membership.status !== "ACTIVE") return { ok: false as const, reason: "NOT_MEMBER" };
   if (membership.role === "HEAD") return { ok: false as const, reason: "HEAD_MUST_BE_REPLACED" };
+  const unit = await unitWithCampus(unitId);
   await prisma.unitMembership.update({
     where: { id: membership.id },
-    data: { status: "LEFT", suspendedAt: new Date(), suspendedById: actor.id },
+    data: { status: "LEFT", suspendedAt: new Date(), suspendedById: actor.id, positionTitle: null },
   });
+  if (membership.role === "EXECUTIVE" && unit) {
+    await removeUnitExecutiveTag({ userId: actor.id, unitId, campusId: unit.campusId });
+  }
   await revokeAnnouncementExcoForScope({
     actor,
     userId: actor.id,
@@ -271,7 +284,7 @@ export async function reassignFamily(params: {
   await prisma.$transaction(async (tx) => {
     await tx.familyMembership.updateMany({
       where: { userId: params.userId, status: "ACTIVE" },
-      data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: actorUserId(params.actor) },
+      data: { status: "REMOVED", suspendedAt: new Date(), suspendedById: actorUserId(params.actor), positionTitle: null },
     });
     await tx.familyMembership.upsert({
       where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
@@ -348,7 +361,7 @@ export async function assignFamilyHead(params: {
       }
       await tx.familyMembership.upsert({
         where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
-        update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, suspendedAt: null, suspendedById: null },
         create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
       });
       if (familyHeadRole) {
@@ -425,7 +438,7 @@ export async function removeFamilyHead(params: {
     });
     await tx.familyMembership.updateMany({
       where: { familyId: params.familyId, role: "HEAD" },
-      data: { role: "MEMBER" },
+      data: { role: "MEMBER", positionTitle: null },
     });
     if (role) {
       await tx.roleAssignment.updateMany({
@@ -435,8 +448,9 @@ export async function removeFamilyHead(params: {
     }
   });
   for (const term of current) {
-    await endTag({ userId: term.userId, key: "FAMILY_HEAD", scope: { campusId: family.campusId, familyId: params.familyId } });
-    await endTag({ userId: term.userId, key: "FYB_CORD", scope: { campusId: family.campusId, familyId: params.familyId } });
+    for (const key of ["FAMILY_HEAD", "LEVEL_CORD", "FYB_CORD", "CAMPUS_EXCO"]) {
+      await endTag({ userId: term.userId, key, scope: { campusId: family.campusId, familyId: params.familyId } });
+    }
   }
   await recordAudit({
     ...actorAuditFields(params.actor),
@@ -489,7 +503,7 @@ export async function assignUnitHead(params: {
     await prisma.$transaction(async (tx) => {
       await tx.unitMembership.upsert({
         where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
-        update: { status: "ACTIVE", role: "HEAD", suspendedAt: null, suspendedById: null },
+        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, suspendedAt: null, suspendedById: null },
         create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
       });
       if (unitHeadRole) {
@@ -564,7 +578,7 @@ export async function removeUnitHead(params: {
   await prisma.$transaction(async (tx) => {
     await tx.unitMembership.updateMany({
       where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE" },
-      data: { role: "MEMBER" },
+      data: { role: "MEMBER", positionTitle: null },
     });
     if (role) {
       await tx.roleAssignment.updateMany({
@@ -612,10 +626,21 @@ export async function setMembershipStatus(params: {
       where: { id: membership.id },
       data: {
         status: params.status,
+        positionTitle: params.status === "REMOVED" ? null : membership.positionTitle,
         suspendedAt: params.status === "ACTIVE" ? null : new Date(),
         suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
       },
     });
+    if (params.status !== "ACTIVE" && membership.role === "EXECUTIVE") {
+      await removeUnitExecutiveTag({ userId: membership.userId, unitId: membership.unitId, campusId: unit.campusId });
+    }
+    if (params.status === "ACTIVE" && membership.role === "EXECUTIVE" && membership.positionTitle) {
+      await syncUnitExecutiveTag({
+        userId: membership.userId,
+        unitId: membership.unitId,
+        campusId: unit.campusId,
+      });
+    }
     if (params.status !== "ACTIVE") {
       await revokeAnnouncementExcoForScope({
         actor: params.actor,
@@ -646,10 +671,21 @@ export async function setMembershipStatus(params: {
     where: { id: membership.id },
     data: {
       status: params.status,
+      positionTitle: params.status === "REMOVED" ? null : membership.positionTitle,
       suspendedAt: params.status === "ACTIVE" ? null : new Date(),
       suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
     },
   });
+  if (params.status !== "ACTIVE" && membership.role === "EXECUTIVE") {
+    await removeFamilyExecutiveTag({ userId: membership.userId, familyId: membership.familyId, campusId: family.campusId });
+  }
+  if (params.status === "ACTIVE" && membership.role === "EXECUTIVE" && membership.positionTitle) {
+    await syncFamilyExecutiveTag({
+      userId: membership.userId,
+      familyId: membership.familyId,
+      campusId: family.campusId,
+    });
+  }
   if (params.status !== "ACTIVE") {
     await revokeAnnouncementExcoForScope({
       actor: params.actor,

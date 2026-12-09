@@ -19,6 +19,7 @@ export interface MemberProfileData {
   families: { name: string; level: string }[];
   units: string[];
   positions: string[];
+  classifications?: string[];
   tags: string[];
 }
 
@@ -130,6 +131,7 @@ export function MemberProfileDetails({
     { label: "Academic level", value: member.academicLevel ? `${member.academicLevel}L` : null },
     { label: "Forum", value: member.families.map((family) => `${family.name} (${family.level}L)`).join(", ") },
     { label: "Units", value: member.units.join(", ") },
+    { label: "Leadership classification", value: member.classifications?.join(", ") },
     ...(showPrivate
       ? [
           { label: "Phone", value: member.phone },
