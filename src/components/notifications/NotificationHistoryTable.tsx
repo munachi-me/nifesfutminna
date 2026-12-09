@@ -35,7 +35,14 @@ export function NotificationHistoryTable({ notifications }: { notifications: Not
           </thead>
           <tbody className="divide-y divide-[var(--app-border)]">
             {notifications.map((notification) => (
-              <tr key={notification.id} className={`transition-colors hover:bg-[var(--app-surface-muted)] ${notification.readAt ? "" : "bg-[var(--app-brand-soft)]/35"}`}>
+              <tr
+                key={notification.id}
+                onClick={(event) => {
+                  if ((event.target as Element).closest("button, a, input, select, textarea, label, summary")) return;
+                  setActiveId(notification.id);
+                }}
+                className={`cursor-pointer transition-colors hover:bg-[var(--app-surface-muted)] ${notification.readAt ? "" : "bg-[var(--app-brand-soft)]/35"}`}
+              >
                 <td className="truncate px-3 py-2.5 text-[var(--app-text-secondary)]" title={notification.recipient}>{notification.recipient}</td>
                 <td className="px-3 py-2.5">
                   <button

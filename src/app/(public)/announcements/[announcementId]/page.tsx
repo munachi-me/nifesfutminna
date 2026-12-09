@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { RichText } from "@/components/content/RichText";
 import { Container } from "@/components/public/Container";
+import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { findFirstAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { attachmentSummaries } from "@/lib/content/attachments";
@@ -40,7 +40,7 @@ export default async function PublicAnnouncementDetail({ params }: { params: Pro
   return (
     <article className="py-12 sm:py-16">
       <Container className="max-w-3xl">
-        <Link href="/announcements" className="text-xs font-bold text-[#c2186f] hover:text-[#111016]">← All announcements</Link>
+        <PublicBackLink fallback="/announcements" label="All announcements" />
         <div className="mt-6 rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
             <span>{announcement.campus?.name ?? "NIFES FUTMinna"}</span>

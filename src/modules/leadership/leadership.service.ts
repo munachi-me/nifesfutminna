@@ -65,6 +65,7 @@ export async function assignCampusPosition(params: {
   positionKey: string;
   userId: string;
   notes?: string;
+  replace?: boolean;
 }) {
   if (!can(params.actor, "leadership:manage", { campusId: params.campusId })) {
     return { ok: false as const, reason: "FORBIDDEN" };
@@ -90,7 +91,8 @@ export async function assignCampusPosition(params: {
   const current = await prisma.leadershipAssignment.findMany({
     where: { positionId: position.id, effectiveUntil: null },
   });
-  if (current.some((assignment) => assignment.userId !== params.userId)) {
+  const replaced = current.filter((assignment) => assignment.userId !== params.userId);
+  if (replaced.length > 0 && !params.replace) {
     return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
   if (current.some((assignment) => assignment.userId === params.userId)) {
@@ -105,6 +107,23 @@ export async function assignCampusPosition(params: {
 
   try {
     await prisma.$transaction(async (tx) => {
+      if (replaced.length > 0) {
+        await tx.leadershipAssignment.updateMany({
+          where: { id: { in: replaced.map((assignment) => assignment.id) } },
+          data: { effectiveUntil: new Date() },
+        });
+        if (role) {
+          await tx.roleAssignment.updateMany({
+            where: {
+              userId: { in: replaced.map((assignment) => assignment.userId) },
+              roleId: role.id,
+              campusId: params.campusId,
+              effectiveUntil: null,
+            },
+            data: { effectiveUntil: new Date() },
+          });
+        }
+      }
       await tx.leadershipAssignment.create({
         data: {
           positionId: position.id,
@@ -137,6 +156,9 @@ export async function assignCampusPosition(params: {
     throw error;
   }
 
+  for (const assignment of replaced) {
+    await removePositionTags({ userId: assignment.userId, campusId: params.campusId, positionKey: position.key });
+  }
   await syncPositionTags({
     userId: params.userId,
     campusId: params.campusId,
@@ -148,7 +170,7 @@ export async function assignCampusPosition(params: {
     actorId: actorUserId(params.actor),
     actorType: params.actor.isSuperAdmin ? "SYSTEM" : "USER",
     actorLabel: actorAuditLabel(params.actor),
-    action: "leadership.position.assign",
+    action: replaced.length > 0 ? "leadership.position.replace" : "leadership.position.assign",
     entityType: "CampusLeadershipPosition",
     entityId: position.id,
     after: { userId: params.userId, position: position.key },

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -6,18 +7,22 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can } from "@/lib/rbac/authorize";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
+import { MemberReference } from "@/components/members/MemberReference";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
+  addFamilyMemberAction,
   appointFamilyAnnouncementExcoAction,
   assignFamilyExecutiveAction,
   assignFamilyHeadAction,
   decideFamilyApplicationAction,
   reassignFamilyAction,
   removeFamilyExecutiveAction,
+  removeFamilyHeadAction,
   revokeAnnouncementExcoAction,
   setMembershipStatusAction,
   updateFamilyAction,
@@ -28,25 +33,25 @@ export default async function FamilyAdmin({
   searchParams,
 }: {
   params: Promise<{ familyId: string }>;
-  searchParams: Promise<{ decided?: string; assigned?: string; reassigned?: string; updated?: string; exco?: string; excoRemoved?: string; executive?: string; executiveRemoved?: string; error?: string }>;
+  searchParams: Promise<{ decided?: string; assigned?: string; reassigned?: string; updated?: string; memberAdded?: string; exco?: string; excoRemoved?: string; executive?: string; executiveRemoved?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { familyId } = await params;
-  const { error, exco, excoRemoved, executive, executiveRemoved } = await searchParams;
+  const { error, exco, excoRemoved, executive, executiveRemoved, updated, memberAdded } = await searchParams;
 
   const family = await prisma.campusFamily.findUnique({
     where: { id: familyId },
     include: {
       campus: true,
       identity: true,
-      headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
+      headTerms: { where: { endedAt: null }, include: { user: { select: { id: true, name: true } } } },
       memberships: {
-        where: { status: "ACTIVE" },
         include: {
           user: { select: { id: true, name: true, gender: true, academicLevel: true, department: true, photoFileId: true } },
         },
+        orderBy: [{ status: "asc" }, { role: "asc" }, { joinedAt: "asc" }],
       },
       applications: {
         where: { status: "PENDING" },
@@ -62,6 +67,9 @@ export default async function FamilyAdmin({
     can(actor, "system:manage");
   if (!allowed) return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have access to this family.</p>;
 
+  const activeMemberships = family.memberships.filter((membership) => membership.status === "ACTIVE");
+  const formerMemberships = family.memberships.filter((membership) => membership.status !== "ACTIVE");
+  const activeMemberIds = new Set(activeMemberships.map((membership) => membership.userId));
   const candidates = await prisma.user.findMany({
     where: { campusId: family.campusId, academicLevel: family.academicLevel, status: "ACTIVE" },
     select: {
@@ -99,7 +107,7 @@ export default async function FamilyAdmin({
     orderBy: { createdAt: "desc" },
   });
   const excoUserIds = new Set(announcementExcos.map((assignment) => assignment.userId));
-  const excoCandidates = family.memberships.filter(
+  const excoCandidates = activeMemberships.filter(
     (membership) => membership.role !== "HEAD" && !excoUserIds.has(membership.user.id),
   );
   const pickerMembers: PickerMember[] = candidates.map((candidate) => ({
@@ -114,7 +122,7 @@ export default async function FamilyAdmin({
   const excoPickerMembers: PickerMember[] = pickerMembers.filter((member) =>
     excoCandidates.some((membership) => membership.user.id === member.id),
   );
-  const memberPickerMembers: PickerMember[] = family.memberships
+  const memberPickerMembers: PickerMember[] = activeMemberships
     .filter((membership) => membership.role !== "HEAD")
     .map((membership) => ({
       id: membership.user.id,
@@ -125,7 +133,8 @@ export default async function FamilyAdmin({
       photoUrl: membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null,
       positions: [],
     }));
-  const attendance = await getAttendanceKpis(family.memberships.map((membership) => membership.user.id), { campusId: family.campusId, familyId: family.id });
+  const addCandidates = pickerMembers.filter((member) => !activeMemberIds.has(member.id));
+  const attendance = await getAttendanceKpis(activeMemberships.map((membership) => membership.user.id), { campusId: family.campusId, familyId: family.id });
 
   return (
     <div className="space-y-6">
@@ -135,6 +144,8 @@ export default async function FamilyAdmin({
         description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Forum Head" : ""}`}
         actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
       />
+      {updated ? <Notice tone="success">Forum record updated.</Notice> : null}
+      {memberAdded ? <Notice tone="success">Member added to the forum.</Notice> : null}
       {error ? (
         <Notice tone="error">
           {error === "POSITION_OCCUPIED"
@@ -184,17 +195,36 @@ export default async function FamilyAdmin({
                 </div>
                 <span className="app-assignment-position"><span className="app-position-badge">{family.academicLevel}L Cord</span></span>
                 <span className="app-assignment-meta">{family.campus.key}</span>
-                {canManage && !head ? (
+                {canManage ? (
                   <div className="app-assignment-actions">
-                    <RowActionMenu label={`Assign ${family.identity.name} Family Head`}>
+                    <RowActionMenu label={`Manage ${family.identity.name} Forum Head`}>
                       <form action={assignFamilyHeadAction} className="space-y-2 p-1.5">
                         <input type="hidden" name="familyId" value={family.id} />
                         <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                        <MemberCombobox members={pickerMembers} label="Family Head" placeholder="Search member in this level" required />
-                        <PendingButton label="Set Forum Head" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                          <Icon name="check" className="h-4 w-4" /> Set Forum Head
+                        {head ? <input type="hidden" name="replace" value="1" /> : null}
+                        <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Forum Head" : "Forum Head"} placeholder="Search member in this level" required />
+                        <PendingButton label={head ? "Replace Forum Head" : "Set Forum Head"} pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                          <Icon name="check" className="h-4 w-4" /> {head ? "Replace Forum Head" : "Set Forum Head"}
                         </PendingButton>
                       </form>
+                      {head ? (
+                        <>
+                          <RowActionSeparator />
+                          <form action={removeFamilyHeadAction} data-row-menu-keep-open>
+                            <input type="hidden" name="familyId" value={family.id} />
+                            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                            <ConfirmSubmit
+                              label="End Forum Head appointment"
+                              pendingLabel="Ending…"
+                              confirmLabel="End appointment"
+                              title="End this Forum Head appointment?"
+                              description={`${head.user.name} will remain a forum member but lose the Forum Head designation and administrative access.`}
+                              className="app-menu-item app-menu-danger w-full justify-start"
+                              icon="trash"
+                            />
+                          </form>
+                        </>
+                      ) : null}
                     </RowActionMenu>
                   </div>
                 ) : null}
@@ -207,7 +237,7 @@ export default async function FamilyAdmin({
       <Card
         title="Family executives"
         description="Official positions within this family. Family executives are classified as Family Excos, keep their actual position title, and receive no administrative access. Level Cord positions are derived from the family level."
-        action={canManage && family.memberships.some((membership) => membership.role !== "HEAD") ? (
+        action={canManage && activeMemberships.some((membership) => membership.role !== "HEAD") ? (
           <RowActionMenu label="Assign family executive">
             <form action={assignFamilyExecutiveAction} className="space-y-2 p-1.5">
               <input type="hidden" name="familyId" value={family.id} />
@@ -229,11 +259,11 @@ export default async function FamilyAdmin({
           </RowActionMenu>
         ) : null}
       >
-        {family.memberships.filter((membership) => membership.role === "EXECUTIVE").length === 0 ? (
+        {activeMemberships.filter((membership) => membership.role === "EXECUTIVE").length === 0 ? (
           <EmptyState message="No family executives yet." />
         ) : (
           <ul className="app-assignment-list text-sm">
-            {family.memberships.filter((membership) => membership.role === "EXECUTIVE").map((membership) => (
+            {activeMemberships.filter((membership) => membership.role === "EXECUTIVE").map((membership) => (
               <li key={membership.id} className="app-assignment-row">
                 <div className="app-assignment-person">
                   <p className="app-assignment-name">{membership.user.name}</p>
@@ -287,7 +317,7 @@ export default async function FamilyAdmin({
               <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Note</th><th>Applied</th></tr></thead>
               <tbody>
                 {family.applications.map((application) => (
-                  <tr key={application.id}>
+                  <ClickableTableRow key={application.id} href={`${base}/members/${application.userId}`}>
                     <td className="app-action-cell">
                       {canDecide ? (
                         <RowActionMenu label={`Actions for ${application.user.name} family application`}>
@@ -312,10 +342,10 @@ export default async function FamilyAdmin({
                         </RowActionMenu>
                       ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                     </td>
-                    <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                    <td className="max-w-[15rem]"><Link href={`${base}/members/${application.userId}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                     <td className="max-w-[20rem]"><span className="block truncate text-[var(--app-text-muted)]" title={application.note ?? ""}>{application.note ?? "—"}</span></td>
                     <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>
@@ -323,13 +353,13 @@ export default async function FamilyAdmin({
         )}
       </Card>
 
-      <Card title={`Members (${family.memberships.length})`}>
+      <Card title={`Members (${activeMemberships.length})`}>
         <div className="app-table-wrap">
           <table className="app-table min-w-[760px]">
             <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Role</th><th>Attendance</th></tr></thead>
             <tbody>
-              {family.memberships.map((membership) => (
-                <tr key={membership.id}>
+              {activeMemberships.map((membership) => (
+                <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
                   <td className="app-action-cell">
                     <RowActionMenu label={`Actions for ${membership.user.name}`}>
                       <RowActionLink href={`${base}/members/${membership.user.id}`} icon="eye">View member</RowActionLink>
@@ -355,15 +385,72 @@ export default async function FamilyAdmin({
                       ) : null}
                     </RowActionMenu>
                   </td>
-                  <td className="max-w-[18rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{membership.user.name}</span></td>
+                  <td className="max-w-[18rem]"><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} meta={membership.user.academicLevel ? `${membership.user.academicLevel}L` : null} /></td>
                   <td>{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
                   <td><AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
-                </tr>
+                </ClickableTableRow>
               ))}
             </tbody>
           </table>
         </div>
       </Card>
+
+      {canManage ? (
+        <Card title="Add an existing member" description="Add a member directly to this forum. The member must match the forum's academic level and campus.">
+          {addCandidates.length === 0 ? (
+            <p className="text-sm text-[var(--app-text-muted)]">Every eligible member is already active in this forum.</p>
+          ) : (
+            <form action={addFamilyMemberAction} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="familyId" value={family.id} />
+              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+              <div className="min-w-56 flex-1">
+                <MemberCombobox members={addCandidates} label="Member" placeholder="Search member by name" required />
+              </div>
+              <PendingButton label="Add member" pendingLabel="Adding…" className="text-xs" />
+            </form>
+          )}
+        </Card>
+      ) : null}
+
+      {formerMemberships.length > 0 ? (
+        <Card title={`Former and suspended members (${formerMemberships.length})`} description="Historical memberships are retained. Restore a member only when their forum membership should become active again.">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[720px]">
+              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Last role</th></tr></thead>
+              <tbody>
+                {formerMemberships.map((membership) => (
+                  <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
+                    <td className="app-action-cell">
+                      {canManage ? (
+                        <RowActionMenu label={`Actions for ${membership.user.name}`}>
+                          <form action={setMembershipStatusAction} data-row-menu-keep-open>
+                            <input type="hidden" name="kind" value="family" />
+                            <input type="hidden" name="membershipId" value={membership.id} />
+                            <input type="hidden" name="status" value="ACTIVE" />
+                            <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                            <ConfirmSubmit
+                              label="Restore membership"
+                              pendingLabel="Restoring…"
+                              confirmLabel="Restore membership"
+                              title="Restore this forum membership?"
+                              description={`${membership.user.name} will become an active member of ${family.identity.name} again.`}
+                              className="app-menu-item app-menu-positive w-full justify-start"
+                              icon="check"
+                            />
+                          </form>
+                        </RowActionMenu>
+                      ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                    </td>
+                    <td><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} /></td>
+                    <td><StatusBadge status={membership.status} /></td>
+                    <td className="text-xs text-[var(--app-text-muted)]">{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
+                  </ClickableTableRow>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
 
       {canManage ? (
         <Card

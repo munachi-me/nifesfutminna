@@ -47,7 +47,7 @@ export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): Da
         { label: "My DCG", href: "/dcg", icon: "dcg" },
         { label: "Members Directory", href: "/directory", icon: "members" },
         ...(options.dcgFacilitator
-          ? [{ label: "Facilitator workspace", href: "/dcg/manage", icon: "dcg" as const }]
+          ? [{ label: "DCG administration", href: "/admin/dcg", icon: "dcg" as const }]
           : []),
       ],
     },

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHero } from "@/components/public/PageHero";
+import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { Section } from "@/components/public/Section";
 import { FAMILIES } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
@@ -14,6 +15,11 @@ export const metadata = pageMetadata({
 export default function FamiliesPage() {
   return (
     <>
+      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
+        <Container className="py-3">
+          <PublicBackLink fallback="/fellowship" label="Fellowship" />
+        </Container>
+      </div>
       <PageHero
         eyebrow="Forums"
         title="A forum that moves with you."

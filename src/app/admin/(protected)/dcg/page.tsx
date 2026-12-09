@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -174,7 +175,7 @@ export default async function AdminDcg({
                   {groups.map((group) => {
                     const facilitator = group.facilitatorAssignments[0]?.user;
                     return (
-                      <tr key={group.id}>
+                      <ClickableTableRow key={group.id} href={`${base}/dcg/${group.id}`}>
                         <td className="app-action-cell">
                           <RowActionMenu label={`Actions for ${group.name}`}>
                             <RowActionGroupLabel>Manage</RowActionGroupLabel>
@@ -264,7 +265,7 @@ export default async function AdminDcg({
                         </td>
                         <td className="text-xs text-[var(--app-text-secondary)]">{group._count.programs}</td>
                         <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
-                      </tr>
+                      </ClickableTableRow>
                     );
                   })}
                 </tbody>

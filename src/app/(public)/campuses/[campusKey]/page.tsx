@@ -2,6 +2,7 @@ import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/public/Container";
+import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
@@ -95,6 +96,11 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
 
   return (
     <>
+      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
+        <Container className="py-3">
+          <PublicBackLink fallback="/campuses" label="All campuses" />
+        </Container>
+      </div>
       <PageHero
         eyebrow={`${campus.key} campus`}
         title={campus.name}

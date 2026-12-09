@@ -4,25 +4,10 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
-import { MemberAvatar } from "@/components/MemberAvatar";
-import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
-import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
-import {
-  addDcgMemberAction,
-  cancelDcgMeetingAction,
-  createDcgAnnouncementAction,
-  createDcgMeetingAction,
-  decideDcgMembershipAction,
-  deleteDcgResourceAction,
-  joinDcgAction,
-  leaveDcgAction,
-  openDcgSessionAction,
-  removeDcgMemberAction,
-  updateDcgMeetingAction,
-  updateDcgResourceAction,
-  uploadDcgResourceAction,
-} from "../../actions";
-import { canManageDcgMeetings, getDcgCellForAdmin, getDcgCellForMember } from "@/modules/dcg/dcg.service";
+import { MemberReference } from "@/components/members/MemberReference";
+import { formatDateTimeWAT } from "@/lib/datetime";
+import { joinDcgAction, leaveDcgAction } from "../../actions";
+import { getDcgCellForMember } from "@/modules/dcg/dcg.service";
 
 function errorMessage(error: string): string {
   switch (error) {
@@ -32,16 +17,8 @@ function errorMessage(error: string): string {
       return "That member does not match this cell's gender composition.";
     case "CAMPUS_MISMATCH":
       return "That member belongs to another campus.";
-    case "ALREADY_MEMBER":
-      return "That member is already active in this cell.";
     case "NOT_FOUND":
       return "That record could not be found.";
-    case "INVALID_WINDOW":
-      return "The meeting window is invalid.";
-    case "NO_FILE":
-      return "Choose a file to upload.";
-    case "TITLE_REQUIRED":
-      return "Enter a title.";
     default:
       return `That DCG change could not be saved (${error}).`;
   }
@@ -52,15 +29,7 @@ export default async function DcgCellPage({
   searchParams,
 }: {
   params: Promise<{ groupId: string }>;
-  searchParams: Promise<{
-    error?: string;
-    created?: string;
-    updated?: string;
-    assigned?: string;
-    uploaded?: string;
-    deleted?: string;
-    left?: string;
-  }>;
+  searchParams: Promise<{ error?: string; left?: string; requested?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
@@ -87,56 +56,9 @@ export default async function DcgCellPage({
   const facilitator = group.facilitatorAssignments[0] ?? null;
   const isFacilitator = facilitator?.userId === actor.id;
   const isActive = membership?.status === "ACTIVE";
-  const canManage = canManageDcgMeetings(actor, group);
-  const [memberView, adminView] = await Promise.all([
-    isActive || isFacilitator ? getDcgCellForMember(actor, groupId) : Promise.resolve(null),
-    canManage ? getDcgCellForAdmin(actor, groupId) : Promise.resolve(null),
-  ]);
-  const data = adminView?.ok ? adminView.group : memberView?.ok ? memberView.group : null;
+  const memberView = isActive || isFacilitator ? await getDcgCellForMember(actor, groupId) : null;
+  const data = memberView?.ok ? memberView.group : null;
   const meetings = data?.programs ?? [];
-  const sessions = canManage && meetings.length > 0
-    ? await prisma.attendanceSession.findMany({
-        where: { programId: { in: meetings.map((meeting) => meeting.id) } },
-        select: {
-          id: true,
-          programId: true,
-          status: true,
-          windowStart: true,
-          windowEnd: true,
-          _count: { select: { records: true } },
-        },
-        orderBy: { windowStart: "desc" },
-      })
-    : [];
-  const sessionsByProgram = new Map<string, typeof sessions>();
-  for (const session of sessions) {
-    const list = sessionsByProgram.get(session.programId) ?? [];
-    list.push(session);
-    sessionsByProgram.set(session.programId, list);
-  }
-  const pendingMemberships = data?.memberships.filter((member) => member.status === "PENDING") ?? [];
-  const activeMemberships = data?.memberships.filter((member) => member.status === "ACTIVE") ?? [];
-  const activeMemberIds = new Set(activeMemberships.map((member) => member.userId));
-  const candidates = canManage
-    ? await prisma.user.findMany({
-        where: {
-          campusId: group.campusId,
-          status: "ACTIVE",
-          ...(group.genderComposition === "MALE_ONLY"
-            ? { gender: "MALE" }
-            : group.genderComposition === "FEMALE_ONLY"
-              ? { gender: "FEMALE" }
-              : {}),
-        },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-        take: 500,
-      })
-    : [];
-  const addCandidates = candidates.filter((candidate) => !activeMemberIds.has(candidate.id));
-  const now = new Date();
-  const defaultMeetingStart = new Date(now.getTime() + 60 * 60 * 1000);
-  const defaultMeetingEnd = new Date(now.getTime() + 2 * 60 * 60 * 1000);
 
   return (
     <div className="space-y-5">
@@ -146,20 +68,16 @@ export default async function DcgCellPage({
         description={[group.location, group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus", `${group._count.memberships} member${group._count.memberships === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dcg/find" className="btn-secondary text-xs">Find a DCG cell</Link>
-            {isFacilitator ? <Link href="/dcg/manage" className="btn-secondary text-xs">Facilitator workspace</Link> : null}
+            <Link href="/dcg" className="btn-secondary text-xs">All DCG cells</Link>
+            {isFacilitator ? <Link href={`/admin/dcg/${group.id}`} className="btn-secondary text-xs">Manage in Admin Portal</Link> : null}
             {membership?.status === "ACTIVE" ? <StatusBadge status="ACTIVE" /> : null}
           </div>
         }
       />
 
       {query.error ? <Notice tone="error">{errorMessage(query.error)}</Notice> : null}
-      {query.created ? <Notice tone="success">Saved.</Notice> : null}
-      {query.updated ? <Notice tone="success">Change saved.</Notice> : null}
-      {query.assigned ? <Notice tone="success">Member assigned.</Notice> : null}
-      {query.uploaded ? <Notice tone="success">Resource uploaded.</Notice> : null}
-      {query.deleted ? <Notice tone="success">Resource removed.</Notice> : null}
       {query.left ? <Notice tone="success">You left this DCG cell.</Notice> : null}
+      {query.requested ? <Notice tone="success">Your request was sent to the facilitator.</Notice> : null}
 
       {!isActive && !isFacilitator ? (
         <Card title="Join this cell" description="Membership needs approval from the cell facilitator. You can leave at any time.">
@@ -198,16 +116,7 @@ export default async function DcgCellPage({
             </Card>
 
             <Card title="Announcements" description="Cell announcements are private to active members.">
-              {canManage ? (
-                <form action={createDcgAnnouncementAction} className="space-y-2 border-b border-[var(--app-border)] pb-3">
-                  <input type="hidden" name="groupId" value={group.id} />
-                  <input name="title" required placeholder="Announcement title" className="field text-xs" />
-                  <textarea name="body" required rows={3} placeholder="Write the announcement" className="field text-xs" />
-                  <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
-                  <PendingButton label="Publish" pendingLabel="Publishing…" className="text-xs" />
-                </form>
-              ) : null}
-              <div className="mt-3 space-y-2">
+              <div className="space-y-2">
                 {(data.announcements ?? []).length === 0 ? <EmptyState message="No announcements yet." /> : data.announcements.map((announcement) => (
                   <div key={announcement.id} className="rounded-md border border-[var(--app-border)] p-2">
                     <p className="text-xs font-semibold text-[var(--app-text)]">{announcement.isPinned ? "📌 " : ""}{announcement.title}</p>
@@ -219,170 +128,37 @@ export default async function DcgCellPage({
             </Card>
           </div>
 
-          <Card title={`Meetings (${meetings.length})`} description="Meetings are cell programs. Attendance can be marked manually or by the static event QR code.">
-            {canManage ? (
-              <form action={createDcgMeetingAction} className="grid gap-3 border-b border-[var(--app-border)] pb-4 sm:grid-cols-2 xl:grid-cols-4">
-                <input type="hidden" name="groupId" value={group.id} />
-                <label className="field-label">Title<input name="title" required className="field" /></label>
-                <label className="field-label">Starts<input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(defaultMeetingStart)} className="field" /></label>
-                <label className="field-label">Ends<input name="endsAt" type="datetime-local" defaultValue={formatDateTimeInput(defaultMeetingEnd)} className="field" /></label>
-                <label className="field-label">Venue<input name="venue" defaultValue={group.location ?? ""} className="field" /></label>
-                <label className="field-label sm:col-span-2 xl:col-span-3">Description<textarea name="description" rows={2} className="field" /></label>
-                <div className="flex items-end"><PendingButton label="Create meeting" pendingLabel="Saving…" className="btn-primary text-xs" /></div>
-              </form>
-            ) : null}
+          <Card title={`Meetings (${meetings.length})`} description="Meetings are cell programs. Check-in uses the static event QR code shared by the facilitator.">
             {meetings.length === 0 ? <EmptyState message="No meetings scheduled." /> : (
               <div className="mt-4 space-y-3">
                 {meetings.map((meeting) => (
                   <div key={meeting.id} className="rounded-lg border border-[var(--app-border)] p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--app-text)]">{meeting.title}</p>
-                        <p className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(meeting.startsAt)} → {formatDateTimeWAT(meeting.endsAt ?? meeting.startsAt)} · {meeting.venue ?? "Venue not set"}</p>
-                        {meeting.description ? <p className="mt-1 line-clamp-2 text-[11px] text-[var(--app-text-secondary)]">{meeting.description}</p> : null}
-                      </div>
-                      {canManage ? (
-                        <div className="flex flex-wrap gap-2">
-                          <details>
-                            <summary className="btn-secondary cursor-pointer list-none text-xs">Edit</summary>
-                            <form action={updateDcgMeetingAction} className="mt-2 space-y-2 rounded-lg border border-[var(--app-border)] p-2">
-                              <input type="hidden" name="groupId" value={group.id} />
-                              <input type="hidden" name="programId" value={meeting.id} />
-                              <input name="title" required defaultValue={meeting.title} className="field text-xs" />
-                              <input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(meeting.startsAt)} className="field text-xs" />
-                              <input name="endsAt" type="datetime-local" defaultValue={meeting.endsAt ? formatDateTimeInput(meeting.endsAt) : ""} className="field text-xs" />
-                              <input name="venue" defaultValue={meeting.venue ?? ""} className="field text-xs" />
-                              <textarea name="description" defaultValue={meeting.description ?? ""} rows={2} className="field text-xs" />
-                              <PendingButton label="Save meeting" pendingLabel="Saving…" className="text-xs" />
-                            </form>
-                          </details>
-                          <form action={cancelDcgMeetingAction}>
-                            <input type="hidden" name="groupId" value={group.id} />
-                            <input type="hidden" name="programId" value={meeting.id} />
-                            <PendingButton label="Cancel" pendingLabel="Saving…" variant="secondary" className="text-xs" />
-                          </form>
-                        </div>
-                      ) : null}
-                    </div>
-                    {canManage ? (
-                      <div className="mt-3 border-t border-[var(--app-border)] pt-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Attendance</p>
-                        {(sessionsByProgram.get(meeting.id) ?? []).length === 0 ? (
-                          <form action={openDcgSessionAction} className="mt-2 flex flex-wrap items-end gap-2">
-                            <input type="hidden" name="groupId" value={group.id} />
-                            <input type="hidden" name="programId" value={meeting.id} />
-                            <label className="field-label">Opens<input name="windowStart" type="datetime-local" required defaultValue={formatDateTimeInput(meeting.startsAt)} className="field text-xs" /></label>
-                            <label className="field-label">Closes<input name="windowEnd" type="datetime-local" required defaultValue={formatDateTimeInput(meeting.endsAt ?? meeting.startsAt)} className="field text-xs" /></label>
-                            <PendingButton label="Open session" pendingLabel="Opening…" className="text-xs" />
-                          </form>
-                        ) : (
-                          <ul className="mt-2 space-y-2">
-                            {(sessionsByProgram.get(meeting.id) ?? []).map((session) => (
-                              <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--app-surface-muted)] px-3 py-2 text-xs">
-                                <span>{formatDateTimeWAT(session.windowStart)} · {session._count.records} records · <StatusBadge status={session.status} /></span>
-                                <Link href={`/dcg/attendance/${session.id}`} className="btn-secondary text-xs">Open attendance</Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    ) : null}
+                    <p className="text-sm font-semibold text-[var(--app-text)]">{meeting.title}</p>
+                    <p className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(meeting.startsAt)} → {formatDateTimeWAT(meeting.endsAt ?? meeting.startsAt)} · {meeting.venue ?? "Venue not set"}</p>
+                    {meeting.description ? <p className="mt-1 line-clamp-2 text-[11px] text-[var(--app-text-secondary)]">{meeting.description}</p> : null}
                   </div>
                 ))}
               </div>
             )}
           </Card>
 
-          {canManage ? (
-            <Card title={`Membership decisions (${pendingMemberships.length})`} description="Approve or reject requests. Pending requests do not grant access.">
-              {pendingMemberships.length === 0 ? <EmptyState message="No pending requests." /> : (
-                <div className="space-y-2">
-                  {pendingMemberships.map((member) => (
-                    <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--app-border)] p-2">
-                      <div className="flex items-center gap-2">
-                        <MemberAvatar name={member.user.name} src={member.user.photoFileId ? `/api/members/${member.user.id}/photo` : null} size="xs" />
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--app-text)]">{member.user.name}</p>
-                          <p className="text-[10px] text-[var(--app-text-muted)]">{[member.user.department, member.user.academicLevel ? `${member.user.academicLevel}L` : null].filter(Boolean).join(" · ")}</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <form action={decideDcgMembershipAction}>
-                          <input type="hidden" name="groupId" value={group.id} />
-                          <input type="hidden" name="membershipId" value={member.id} />
-                          <input type="hidden" name="status" value="ACTIVE" />
-                          <PendingButton label="Approve" pendingLabel="Saving…" className="btn-primary text-xs" />
-                        </form>
-                        <form action={decideDcgMembershipAction}>
-                          <input type="hidden" name="groupId" value={group.id} />
-                          <input type="hidden" name="membershipId" value={member.id} />
-                          <input type="hidden" name="status" value="REJECTED" />
-                          <PendingButton label="Reject" pendingLabel="Saving…" variant="secondary" className="text-xs" />
-                        </form>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          ) : null}
-
-          <Card title={`Members (${activeMemberships.length})`} description="Membership is private to the cell.">
+          <Card title={`Members (${data.memberships.length})`} description="Membership is private to the cell.">
             <div className="grid gap-2 sm:grid-cols-2">
-              {activeMemberships.map((member) => (
+              {data.memberships.map((member) => (
                 <div key={member.id} className="flex items-center justify-between gap-2 rounded-md border border-[var(--app-border)] p-2">
-                  <div className="flex items-center gap-2">
-                    <MemberAvatar name={member.user.name} src={member.user.photoFileId ? `/api/members/${member.user.id}/photo` : null} size="xs" />
-                    <div>
-                      <p className="text-xs font-semibold text-[var(--app-text)]">{member.user.name}</p>
-                      <p className="text-[10px] text-[var(--app-text-muted)]">{[member.user.department, member.user.academicLevel ? `${member.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}</p>
-                    </div>
-                  </div>
-                  {canManage ? (
-                    <form action={removeDcgMemberAction}>
-                      <input type="hidden" name="groupId" value={group.id} />
-                      <input type="hidden" name="membershipId" value={member.id} />
-                      <PendingButton label="Remove" pendingLabel="Saving…" variant="secondary" className="text-xs" />
-                    </form>
-                  ) : null}
+                  <MemberReference
+                    href={`/directory/${member.user.id}`}
+                    name={member.user.name}
+                    photoUrl={member.user.photoFileId ? `/api/members/${member.user.id}/photo` : null}
+                    meta={[member.user.department, member.user.academicLevel ? `${member.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}
+                  />
                 </div>
               ))}
             </div>
-            {canManage ? (
-              <form action={addDcgMemberAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--app-border)] pt-4">
-                <input type="hidden" name="groupId" value={group.id} />
-                <label className="field-label min-w-56 flex-1">
-                  Add a member
-                  <select name="userId" required className="field text-xs">
-                    <option value="">Select a member</option>
-                    {addCandidates.map((candidate) => (
-                      <option key={candidate.id} value={candidate.id}>{candidate.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <PendingButton label="Add member" pendingLabel="Saving…" className="text-xs" />
-              </form>
-            ) : null}
           </Card>
 
           <Card title="Resources" description="Private files for this cell. PDFs and images only.">
-            {canManage ? (
-              <form action={uploadDcgResourceAction} className="space-y-2 border-b border-[var(--app-border)] pb-4">
-                <input type="hidden" name="groupId" value={group.id} />
-                <input name="title" placeholder="Resource title" className="field text-xs" />
-                <textarea name="description" rows={2} placeholder="Description (optional)" className="field text-xs" />
-                <select name="category" className="field text-xs" defaultValue="GUIDE">
-                  <option value="GUIDE">Guide</option>
-                  <option value="CURRICULUM">Curriculum</option>
-                  <option value="MANUAL">Manual</option>
-                  <option value="TEMPLATE">Template</option>
-                  <option value="OTHER">Other</option>
-                </select>
-                <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" />
-                <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
-              </form>
-            ) : null}
-            <div className="mt-3 space-y-2">
+            <div className="space-y-2">
               {(data.files ?? []).length === 0 ? <EmptyState message="No resources yet." /> : data.files.map((file) => (
                 <div key={file.id} className="rounded-md border border-[var(--app-border)] p-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -392,32 +168,6 @@ export default async function DcgCellPage({
                     </div>
                     <Link href={`/api/files/${file.id}`} className="btn-secondary text-xs">Open</Link>
                   </div>
-                  {canManage ? (
-                    <>
-                      <details className="mt-2">
-                        <summary className="cursor-pointer text-[11px] text-[var(--app-link)]">Edit details</summary>
-                        <form action={updateDcgResourceAction} className="mt-2 space-y-2">
-                          <input type="hidden" name="groupId" value={group.id} />
-                          <input type="hidden" name="fileId" value={file.id} />
-                          <input name="title" defaultValue={file.description ?? ""} className="field text-xs" />
-                          <textarea name="description" defaultValue={file.description ?? ""} rows={2} className="field text-xs" />
-                          <select name="category" defaultValue={file.category} className="field text-xs">
-                            <option value="GUIDE">Guide</option>
-                            <option value="CURRICULUM">Curriculum</option>
-                            <option value="MANUAL">Manual</option>
-                            <option value="TEMPLATE">Template</option>
-                            <option value="OTHER">Other</option>
-                          </select>
-                          <PendingButton label="Save details" pendingLabel="Saving…" className="text-xs" />
-                        </form>
-                      </details>
-                      <form action={deleteDcgResourceAction} className="mt-2">
-                        <input type="hidden" name="groupId" value={group.id} />
-                        <input type="hidden" name="fileId" value={file.id} />
-                        <PendingButton label="Remove resource" pendingLabel="Removing…" variant="secondary" className="text-xs" />
-                      </form>
-                    </>
-                  ) : null}
                 </div>
               ))}
             </div>

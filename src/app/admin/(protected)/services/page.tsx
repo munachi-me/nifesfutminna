@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
@@ -17,6 +19,7 @@ export default async function AdminServices({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   if (!hasPermissionAssignment(actor, ["services:manage", "services:review"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;
   }
@@ -42,7 +45,7 @@ export default async function AdminServices({
               </thead>
               <tbody>
                 {requests.map((request) => (
-                  <tr key={request.id}>
+                  <ClickableTableRow key={request.id} href={`${base}/services/${request.id}`}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${request.requesterName}`}>
                         <RowActionGroupLabel>Review request</RowActionGroupLabel>
@@ -63,7 +66,7 @@ export default async function AdminServices({
                       </RowActionMenu>
                     </td>
                     <td className="max-w-[15rem]">
-                      <span className="block truncate font-semibold text-[var(--app-text)]" title={request.requesterName}>{request.requesterName}</span>
+                      <Link href={`${base}/services/${request.id}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={request.requesterName}>{request.requesterName}</Link>
                     </td>
                     <td className="max-w-[14rem]">
                       <span className="block truncate" title={`${request.serviceType.name}${request.serviceType.unit ? ` · ${request.serviceType.unit.name} (${request.serviceType.unit.campus.key})` : ""}`}>
@@ -84,7 +87,7 @@ export default async function AdminServices({
                       </span>
                     </td>
                     <td><StatusBadge status={request.status} /></td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>

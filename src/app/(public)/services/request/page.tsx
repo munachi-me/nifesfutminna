@@ -1,4 +1,5 @@
 import { Container } from "@/components/public/Container";
+import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { PageHero } from "@/components/public/PageHero";
 import { PendingButton } from "@/components/PendingButton";
 import { findManyAcross } from "@/lib/db/cross-campus";
@@ -43,6 +44,11 @@ export default async function ServiceRequestPage({
 
   return (
     <>
+      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
+        <Container className="py-3">
+          <PublicBackLink fallback="/services" label="Services" />
+        </Container>
+      </div>
       <PageHero
         eyebrow="Service request"
         title="Tell us what you need."

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
 import { AvatarInitials } from "@/components/media/AvatarInitials";
 import { whatsappHref } from "@/modules/leadership/leadership.rules";
@@ -28,14 +29,16 @@ export function PersonRow({
   member,
   variant = "directory",
   actions,
+  href,
 }: {
   member: PersonRowData;
   variant?: "directory" | "leadership";
   actions?: ReactNode;
+  href?: string;
 }) {
   const meta = [member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
-  return (
-    <article className={`flex items-center gap-3 border-b border-[var(--app-border)] px-3 last:border-b-0 ${variant === "leadership" ? "py-3" : "py-2.5"}`} data-person-row={variant}>
+  const body = (
+    <>
       <Avatar member={member} />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -50,9 +53,20 @@ export function PersonRow({
         {meta ? <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">{meta}</p> : null}
         {member.note ? <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-subtle)]">{member.note}</p> : null}
       </div>
+    </>
+  );
+  return (
+    <article className={`flex items-center gap-3 border-b border-[var(--app-border)] px-3 last:border-b-0 ${variant === "leadership" ? "py-3" : "py-2.5"}`} data-person-row={variant}>
+      {href ? (
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm hover:text-[var(--app-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]">
+          {body}
+        </Link>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3">{body}</div>
+      )}
       <div className="flex shrink-0 items-center gap-0.5">
         {member.phone ? (
-          <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} className="app-icon-button app-icon-button-action" aria-label={`Call ${member.name}`} title={`Call ${member.phone}`}>
+          <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} className="app-icon-button app-icon-button-action" aria-label={`Call ${member.name}`} title={`Call ${member.name}`}>
             <Icon name="user" className="h-4 w-4" />
           </a>
         ) : null}
@@ -62,7 +76,7 @@ export function PersonRow({
           </a>
         ) : null}
         {member.email ? (
-          <a href={`mailto:${member.email}`} className="app-icon-button app-icon-button-action" aria-label={`Email ${member.name}`} title={member.email}>
+          <a href={`mailto:${member.email}`} className="app-icon-button app-icon-button-action" aria-label={`Email ${member.name}`} title={`Email ${member.name}`}>
             <Icon name="mail" className="h-4 w-4" />
           </a>
         ) : null}

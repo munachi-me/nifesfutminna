@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -89,6 +90,7 @@ export default async function LeadershipPage({
     ...units.flatMap((unit) =>
       unit.memberships.map((membership) => ({
         key: `${unit.id}-${membership.user.id}`,
+        userId: membership.user.id,
         name: membership.user.name,
         position: membership.role === "HEAD" ? unit.headDesignation : membership.positionTitle || "Unit Executive",
         classification: membership.role === "HEAD" ? "Campus Exco · Unit Head" : "Unit Exco",
@@ -99,6 +101,7 @@ export default async function LeadershipPage({
     ...families.flatMap((family) => [
       ...family.headTerms.map((term) => ({
         key: `${family.id}-head-${term.user.id}`,
+        userId: term.user.id,
         name: term.user.name,
         position: `${family.academicLevel}L Cord`,
         classification: family.academicLevel === "500" ? "Level Cord · Campus Exco · FYB Cord" : "Level Cord",
@@ -107,6 +110,7 @@ export default async function LeadershipPage({
       })),
       ...family.memberships.map((membership) => ({
         key: `${family.id}-exec-${membership.user.id}`,
+        userId: membership.user.id,
         name: membership.user.name,
         position: membership.positionTitle || "Family Executive",
         classification: "Family Exco",
@@ -191,10 +195,21 @@ export default async function LeadershipPage({
                     );
                   }
                   return position.assignments.map((assignment) => (
-                    <tr key={assignment.id}>
+                    <ClickableTableRow key={assignment.id} href={`${base}/members/${assignment.user.id}`}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${position.title}`}>
                           <RowActionLink href={`${base}/members/${assignment.user.id}`} icon="eye">View member</RowActionLink>
+                          <RowActionSeparator />
+                          <form action={assignPositionAction} className="space-y-2 p-1.5">
+                            <input type="hidden" name="campusId" value={campus.id} />
+                            <input type="hidden" name="positionKey" value={position.key} />
+                            <input type="hidden" name="returnTo" value={returnTo} />
+                            <input type="hidden" name="replace" value="1" />
+                            <MemberCombobox members={eligible.filter((member) => member.id !== assignment.user.id)} label="Replacement" placeholder="Search eligible member" required />
+                            <PendingButton label="Replace holder" pendingLabel="Replacing…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                              <Icon name="check" className="h-4 w-4" /> Replace holder
+                            </PendingButton>
+                          </form>
                           <RowActionSeparator />
                           <form action={removePositionAction} data-row-menu-keep-open>
                             <input type="hidden" name="campusId" value={campus.id} />
@@ -212,12 +227,12 @@ export default async function LeadershipPage({
                           </form>
                         </RowActionMenu>
                       </td>
-                      <td className="font-semibold text-[var(--app-text)]">{assignment.user.name}</td>
+                      <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${assignment.user.id}`} className="hover:text-[var(--app-link)]">{assignment.user.name}</Link></td>
                       <td>{position.title}</td>
                       <td>{campus.key}</td>
                       <td>{assignment.user.academicLevel ? `${assignment.user.academicLevel}L` : "—"}</td>
                       <td><span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Active</span></td>
-                    </tr>
+                    </ClickableTableRow>
                   ));
                 })}
               </tbody>
@@ -237,13 +252,13 @@ export default async function LeadershipPage({
                 {leadershipRows.length === 0 ? (
                   <tr><td colSpan={5} className="text-[var(--app-text-muted)]">No unit or family executives recorded yet.</td></tr>
                 ) : leadershipRows.map((row) => (
-                  <tr key={row.key}>
-                    <td className="font-semibold text-[var(--app-text)]">{row.name}</td>
+                  <ClickableTableRow key={row.key} href={row.href}>
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${row.userId}`} className="hover:text-[var(--app-link)]">{row.name}</Link></td>
                     <td><span className="app-position-badge">{row.position}</span></td>
                     <td className="text-[11px] text-[var(--app-text-muted)]">{row.classification}</td>
                     <td className="text-[11px] text-[var(--app-text-secondary)]">{row.scope}</td>
                     <td className="text-right"><Link href={row.href} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Manage</Link></td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>
