@@ -3,28 +3,34 @@ import { redirect } from "next/navigation";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { withdrawUnitApplicationAction } from "../../actions";
+import { withdrawExitRequestAction, withdrawUnitApplicationAction } from "../../actions";
 import { PendingButton } from "@/components/PendingButton";
+import { exitGroupLabel, listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 export default async function MembershipsPage() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
 
-  const user = await prisma.user.findUnique({
-    where: { id: actor.id },
-    include: {
-      campus: true,
-      unitMemberships: { include: { unit: true }, orderBy: { joinedAt: "asc" } },
-      familyMemberships: { include: { family: { include: { identity: true, campus: true } } } },
-      dcgMemberships: { include: { dcgGroup: true } },
-      unitApplications: { include: { unit: true }, orderBy: { createdAt: "desc" } },
-      familyApplications: { include: { family: { include: { identity: true } } }, orderBy: { createdAt: "desc" } },
-    },
-  });
+  const [user, exitRequests] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: actor.id },
+      include: {
+        campus: true,
+        unitMemberships: { include: { unit: true }, orderBy: { joinedAt: "asc" } },
+        familyMemberships: { include: { family: { include: { identity: true, campus: true } } } },
+        dcgMemberships: { include: { dcgGroup: true } },
+        unitApplications: { include: { unit: true }, orderBy: { createdAt: "desc" } },
+        familyApplications: { include: { family: { include: { identity: true } } }, orderBy: { createdAt: "desc" } },
+      },
+    }),
+    listExitRequestsForMember(actor),
+  ]);
   if (!user) redirect("/login");
 
   const pendingUnit = user.unitApplications.filter((application) => application.status === "PENDING");
   const pendingFamily = user.familyApplications.filter((application) => application.status === "PENDING");
+  const activeDcg = user.dcgMemberships.filter((membership) => membership.status === "ACTIVE");
+  const pendingExits = exitRequests.filter((request) => request.status === "PENDING");
 
   return (
     <div className="space-y-6">
@@ -63,12 +69,15 @@ export default async function MembershipsPage() {
           </Link>
         </Card>
         <Card title="DCG">
-          {user.dcgMemberships.length === 0 ? (
+          {activeDcg.length === 0 ? (
             <p className="text-sm text-slate-500">{user.campus?.key === "GK" ? "Not joined to a DCG cell." : "DCG is available at GK campus only."}</p>
           ) : (
             <ul className="space-y-1 text-sm">
-              {user.dcgMemberships.map((membership) => (
-                <li key={membership.id} className="font-semibold text-slate-900">{membership.dcgGroup.name}</li>
+              {activeDcg.map((membership) => (
+                <li key={membership.id} className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{membership.dcgGroup.name}</span>
+                  <StatusBadge status={membership.status} />
+                </li>
               ))}
             </ul>
           )}
@@ -77,6 +86,28 @@ export default async function MembershipsPage() {
           </Link>
         </Card>
       </div>
+
+      <Card title={`Pending exit requests (${pendingExits.length})`} description="You stay a member until the responsible head approves the request. You can withdraw it at any time before a decision.">
+        {pendingExits.length === 0 ? (
+          <EmptyState message="No pending exit requests." />
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {pendingExits.map((request) => (
+              <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">{exitGroupLabel(request)}</p>
+                  <p className="text-xs capitalize text-slate-500">{request.membershipType.toLowerCase()} · submitted {request.createdAt.toLocaleDateString("en-NG")}</p>
+                </div>
+                <form action={withdrawExitRequestAction}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <input type="hidden" name="returnTo" value="/dashboard/memberships" />
+                  <PendingButton label="Withdraw" pendingLabel="Withdrawing…" variant="plain" className="app-link-action text-xs" />
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title={`Unit memberships (${user.unitMemberships.filter((membership) => membership.status === "ACTIVE").length})`}>
@@ -131,9 +162,9 @@ export default async function MembershipsPage() {
         </Card>
       </div>
 
-      <Card title="Application history" description="Decisions remain visible so you know where each request stands.">
-        {user.unitApplications.length + user.familyApplications.length === 0 ? (
-          <EmptyState message="No applications submitted yet." />
+      <Card title="Membership history" description="Applications and exit decisions remain visible so you know where each request stands.">
+        {user.unitApplications.length + user.familyApplications.length + exitRequests.length === 0 ? (
+          <EmptyState message="No membership requests submitted yet." />
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -163,6 +194,14 @@ export default async function MembershipsPage() {
                     date: application.createdAt,
                     status: application.status,
                     note: application.decisionReason,
+                  })),
+                  ...exitRequests.map((request) => ({
+                    id: request.id,
+                    group: exitGroupLabel(request),
+                    type: `${request.membershipType.charAt(0)}${request.membershipType.slice(1).toLowerCase()} exit`,
+                    date: request.createdAt,
+                    status: request.status,
+                    note: request.decisionReason ?? request.reason,
                   })),
                 ]
                   .sort((a, b) => b.date.getTime() - a.date.getTime())

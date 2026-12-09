@@ -41,6 +41,7 @@ import {
   reopenSession,
 } from "@/modules/attendance/attendance.service";
 import { reviewServiceRequest } from "@/modules/services/service-requests.service";
+import { decideMembershipExit } from "@/modules/membership-exit/exit.service";
 import {
   addDcgMember,
   assignDcgFacilitator,
@@ -143,6 +144,11 @@ function workspaceRedirect(actor: { isSuperAdmin: boolean; workspaceBase?: strin
   redirect(workspacePath(actor, path));
 }
 
+function withResult(path: string, key: string, result: { ok: boolean; reason?: string }): string {
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}${result.ok ? `${key}=1` : `error=${result.reason}`}`;
+}
+
 function returnTo(form: FormData, fallback: string): string {
   const target = value(form, "returnTo");
   return target.startsWith("/admin") || target.startsWith("/super-admin") ? target : fallback;
@@ -159,7 +165,7 @@ export async function decideUnitApplicationAction(form: FormData) {
     reason: optional(form, "reason") ?? undefined,
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "decided=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "decided", result));
 }
 
 export async function decideFamilyApplicationAction(form: FormData) {
@@ -173,7 +179,24 @@ export async function decideFamilyApplicationAction(form: FormData) {
     reason: optional(form, "reason") ?? undefined,
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "decided=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "decided", result));
+}
+
+export async function decideMembershipExitAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "DECLINED";
+  const result = await decideMembershipExit({
+    actor,
+    requestId: value(form, "requestId"),
+    decision,
+    reason: optional(form, "reason") ?? undefined,
+  });
+  revalidatePath("/admin");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/members");
+  revalidatePath("/super-admin/applications");
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin/applications"), "decided", result));
 }
 
 export async function updateUnitAction(form: FormData) {
@@ -214,7 +237,7 @@ export async function assignUnitHeadAction(form: FormData) {
     replace: value(form, "replace") === "1",
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "assigned", result));
 }
 
 export async function assignFamilyHeadAction(form: FormData) {
@@ -228,7 +251,7 @@ export async function assignFamilyHeadAction(form: FormData) {
     replace: value(form, "replace") === "1",
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "assigned", result));
 }
 
 export async function assignUnitExecutiveAction(form: FormData) {
@@ -243,7 +266,7 @@ export async function assignUnitExecutiveAction(form: FormData) {
     reason: value(form, "reason") || "Unit executive appointment",
   });
   revalidatePath(`/admin/units/${unitId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "executive=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "executive", result));
 }
 
 export async function removeUnitExecutiveAction(form: FormData) {
@@ -257,7 +280,7 @@ export async function removeUnitExecutiveAction(form: FormData) {
     reason: value(form, "reason") || "Unit executive appointment ended",
   });
   revalidatePath(`/admin/units/${unitId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "executiveRemoved=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "executiveRemoved", result));
 }
 
 export async function assignFamilyExecutiveAction(form: FormData) {
@@ -272,7 +295,7 @@ export async function assignFamilyExecutiveAction(form: FormData) {
     reason: value(form, "reason") || "Family executive appointment",
   });
   revalidatePath(`/admin/families/${familyId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "executive=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "executive", result));
 }
 
 export async function removeFamilyExecutiveAction(form: FormData) {
@@ -286,7 +309,7 @@ export async function removeFamilyExecutiveAction(form: FormData) {
     reason: value(form, "reason") || "Family executive appointment ended",
   });
   revalidatePath(`/admin/families/${familyId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "executiveRemoved=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "executiveRemoved", result));
 }
 
 export async function removeUnitHeadAction(form: FormData) {
@@ -298,7 +321,7 @@ export async function removeUnitHeadAction(form: FormData) {
     reason: value(form, "reason") || "Appointment ended",
   });
   revalidatePath("/admin/leadership");
-  workspaceRedirect(actor, `${returnTo(form, "/admin/leadership")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin/leadership"), "updated", result));
 }
 
 export async function removeFamilyHeadAction(form: FormData) {
@@ -310,7 +333,7 @@ export async function removeFamilyHeadAction(form: FormData) {
     reason: value(form, "reason") || "Appointment ended",
   });
   revalidatePath("/admin/leadership");
-  workspaceRedirect(actor, `${returnTo(form, "/admin/leadership")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin/leadership"), "updated", result));
 }
 
 export async function reassignFamilyAction(form: FormData) {
@@ -323,7 +346,7 @@ export async function reassignFamilyAction(form: FormData) {
     reason: value(form, "reason"),
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "reassigned=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "reassigned", result));
 }
 
 export async function setMembershipStatusAction(form: FormData) {
@@ -339,7 +362,7 @@ export async function setMembershipStatusAction(form: FormData) {
     reason: value(form, "reason") || "Administrative change",
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "updated", result));
 }
 
 
@@ -354,7 +377,7 @@ export async function addUnitMemberAction(form: FormData) {
     reason: value(form, "reason") || "Added by unit administrator",
   });
   revalidatePath(`/admin/units/${unitId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "memberAdded=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "memberAdded", result));
 }
 
 export async function addFamilyMemberAction(form: FormData) {
@@ -368,7 +391,7 @@ export async function addFamilyMemberAction(form: FormData) {
     reason: value(form, "reason") || "Added by forum administrator",
   });
   revalidatePath(`/admin/families/${familyId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "memberAdded=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "memberAdded", result));
 }
 
 export async function appointUnitAnnouncementExcoAction(form: FormData) {
@@ -381,7 +404,7 @@ export async function appointUnitAnnouncementExcoAction(form: FormData) {
     reason: value(form, "reason") || undefined,
   });
   revalidatePath(`/admin/units/${unitId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "exco=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "exco", result));
 }
 
 export async function appointFamilyAnnouncementExcoAction(form: FormData) {
@@ -394,7 +417,7 @@ export async function appointFamilyAnnouncementExcoAction(form: FormData) {
     reason: value(form, "reason") || undefined,
   });
   revalidatePath(`/admin/families/${familyId}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "exco=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "exco", result));
 }
 
 export async function revokeAnnouncementExcoAction(form: FormData) {
@@ -405,7 +428,7 @@ export async function revokeAnnouncementExcoAction(form: FormData) {
     reason: value(form, "reason") || "Announcement executive appointment ended",
   });
   revalidatePath("/admin");
-  workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "excoRemoved=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "excoRemoved", result));
 }
 
 export async function assignPositionAction(form: FormData) {
@@ -422,7 +445,7 @@ export async function assignPositionAction(form: FormData) {
   });
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
-  workspaceRedirect(actor, `${returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`)}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`), "assigned", result));
 }
 
 export async function removePositionAction(form: FormData) {
@@ -437,7 +460,7 @@ export async function removePositionAction(form: FormData) {
   });
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
-  workspaceRedirect(actor, `${returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`)}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`), "updated", result));
 }
 
 export async function createProgramAction(form: FormData) {
@@ -641,7 +664,7 @@ export async function closeSessionAction(form: FormData) {
   const result = await closeSession(actor, sessionId);
   revalidatePath("/admin/attendance");
   revalidatePath(`/admin/programs/${value(form, "programId")}`);
-  workspaceRedirect(actor, `${returnTo(form, `/admin/attendance/${sessionId}`)}?${result.ok ? "closed=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/attendance/${sessionId}`), "closed", result));
 }
 
 export async function markAttendanceAction(form: FormData) {
@@ -751,7 +774,7 @@ export async function reviewServiceRequestAction(form: FormData) {
   });
   revalidatePath("/admin/services");
   revalidatePath(`/admin/services/${value(form, "requestId")}`);
-  workspaceRedirect(actor, `${returnTo(form, "/admin/services")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  workspaceRedirect(actor, withResult(returnTo(form, "/admin/services"), "updated", result));
 }
 
 export async function createDcgGroupAction(form: FormData) {

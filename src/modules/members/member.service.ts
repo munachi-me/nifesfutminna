@@ -1,9 +1,12 @@
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas, prisma } from "@/lib/db/client";
 import type { Prisma } from "@prisma/client";
+import type { CampusKey } from "@/lib/db/campus-constants";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, canReadMember, type Actor } from "@/lib/rbac/authorize";
 import { normalizeAcademicLevel } from "@/modules/registration/registration.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
+import { memberPositions } from "@/modules/members/member-positions";
+import { getAttendanceKpis, type AttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 
 export interface MemberVisibility {
   allCampuses: boolean;
@@ -19,7 +22,7 @@ export function memberVisibility(actor: Actor): MemberVisibility {
   const unitIds = new Set<string>();
   const familyIds = new Set<string>();
   const genders = new Set<"MALE" | "FEMALE">();
-  let allCampuses = false;
+  let allCampuses = Boolean(actor.isSuperAdmin);
 
   for (const assignment of actor.assignments) {
     if (assignment.scopeType === "UNIT" && assignment.unitId && assignment.permissions.includes("members:read")) {
@@ -292,4 +295,221 @@ export async function setAccountStatus(
     reason,
   });
   return { ok: true as const };
+}
+
+export const DIRECTORY_INCLUDE = {
+  campus: true,
+  unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
+  familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
+  familyHeadTerms: { where: { endedAt: null }, include: { family: { include: { identity: true } } } },
+  leadershipAssignments: {
+    where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+    include: { position: { select: { key: true, title: true } } },
+  },
+  tags: { include: { tag: true } },
+} satisfies Prisma.UserInclude;
+
+export type DirectoryMember = Prisma.UserGetPayload<{ include: typeof DIRECTORY_INCLUDE }> & { campusKey: CampusKey };
+
+export type DirectorySort =
+  | "name"
+  | "campus"
+  | "level"
+  | "department"
+  | "position"
+  | "unit"
+  | "family"
+  | "attendance"
+  | "status"
+  | "joined";
+
+export interface DirectoryFilters {
+  campusKey?: string | null;
+  search?: string;
+  academicLevel?: string;
+  unitId?: string;
+  familyId?: string;
+  position?: string;
+  status?: string;
+  department?: string;
+  sortBy?: DirectorySort;
+  sortDir?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface DirectoryResult {
+  members: DirectoryMember[];
+  total: number;
+  page: number;
+  pageSize: number;
+  attendance: Map<string, AttendanceKpi>;
+  unavailableCampuses: CampusKey[];
+  campuses: CampusKey[];
+}
+
+function directoryValue(member: DirectoryMember, sortBy: DirectorySort): string | number {
+  switch (sortBy) {
+    case "campus":
+      return member.campus?.key ?? "";
+    case "level":
+      return member.academicLevel ? Number(member.academicLevel) : 999;
+    case "department":
+      return member.department ?? "";
+    case "position":
+      return memberPositions(member)[0] ?? "";
+    case "unit":
+      return member.unitMemberships[0]?.unit.name ?? "";
+    case "family":
+      return member.familyMemberships[0]?.family.identity.name ?? "";
+    case "status":
+      return member.status;
+    case "joined":
+      return member.createdAt.getTime();
+    case "name":
+    default:
+      return member.name;
+  }
+}
+
+/**
+ * Cross-campus member directory. The database layer is queried per campus and
+ * the authorization predicate is applied inside every campus query; the
+ * caller never receives rows from a campus it cannot read.
+ */
+export async function searchMembersDirectory(actor: Actor, filters: DirectoryFilters = {}): Promise<DirectoryResult> {
+  const campuses = allCampusPrismas();
+  const requestedCampus = filters.campusKey?.toUpperCase();
+  const selectedCampuses = requestedCampus
+    ? campuses.filter(({ key }) => key === requestedCampus)
+    : actor.isSuperAdmin
+      ? campuses
+      : actor.campusKey
+        ? campuses.filter(({ key }) => key === actor.campusKey)
+        : campuses;
+
+  const search = filters.search?.trim();
+  const where: Prisma.UserWhereInput = {
+    AND: [
+      memberListWhere(actor),
+      ...(requestedCampus ? [{ campus: { key: requestedCampus } }] : []),
+      ...(filters.academicLevel ? [{ academicLevel: filters.academicLevel }] : []),
+      ...(filters.status ? [{ status: filters.status as Prisma.EnumUserStatusFilter["equals"] }] : []),
+      ...(filters.department ? [{ department: { contains: filters.department, mode: "insensitive" as const } }] : []),
+      ...(filters.unitId ? [{ unitMemberships: { some: { unitId: filters.unitId, status: "ACTIVE" as const } } }] : []),
+      ...(filters.familyId ? [{ familyMemberships: { some: { familyId: filters.familyId, status: "ACTIVE" as const } } }] : []),
+      ...(search
+        ? [{
+            OR: [
+              { name: { contains: search, mode: "insensitive" as const } },
+              { email: { contains: search, mode: "insensitive" as const } },
+              { department: { contains: search, mode: "insensitive" as const } },
+              {
+                unitMemberships: {
+                  some: {
+                    status: "ACTIVE" as const,
+                    OR: [
+                      { positionTitle: { contains: search, mode: "insensitive" as const } },
+                      { unit: { name: { contains: search, mode: "insensitive" as const } } },
+                      { unit: { headDesignation: { contains: search, mode: "insensitive" as const } } },
+                    ],
+                  },
+                },
+              },
+              {
+                familyMemberships: {
+                  some: {
+                    status: "ACTIVE" as const,
+                    OR: [
+                      { positionTitle: { contains: search, mode: "insensitive" as const } },
+                      { family: { identity: { name: { contains: search, mode: "insensitive" as const } } } },
+                    ],
+                  },
+                },
+              },
+              {
+                leadershipAssignments: {
+                  some: {
+                    OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }],
+                    position: { title: { contains: search, mode: "insensitive" as const } },
+                  },
+                },
+              },
+            ],
+          }]
+        : []),
+    ],
+  };
+
+  const unavailableCampuses: CampusKey[] = [];
+  const rows = await Promise.all(selectedCampuses.map(async ({ key, db }) => {
+    try {
+      const members = await db.user.findMany({ where, include: DIRECTORY_INCLUDE });
+      return members.map((member) => {
+        if (can(actor, "members:read.contact", { campusId: member.campusId })) {
+          return { ...member, campusKey: key };
+        }
+        const safe: Record<string, unknown> = { ...member };
+        for (const field of ["email", "phone", "matricNumber", "location"] as const) delete safe[field];
+        return { ...safe, campusKey: key } as DirectoryMember;
+      });
+    } catch {
+      unavailableCampuses.push(key);
+      return [] as DirectoryMember[];
+    }
+  }));
+
+  const deduped = new Map<string, DirectoryMember>();
+  for (const member of rows.flat()) {
+    if (!deduped.has(member.id)) deduped.set(member.id, member);
+  }
+  let members = [...deduped.values()];
+
+  const positionFilter = filters.position?.trim().toLowerCase();
+  if (positionFilter) {
+    members = members.filter((member) =>
+      memberPositions(member).some((position) => position.toLowerCase().includes(positionFilter)),
+    );
+  }
+
+  const attendance = new Map<string, AttendanceKpi>();
+  await Promise.all(selectedCampuses.map(async ({ key, db }) => {
+    const ids = members.filter((member) => member.campusKey === key).map((member) => member.id);
+    if (ids.length === 0) return;
+    const kpis = await getAttendanceKpis(ids, {}, db);
+    for (const [id, kpi] of kpis) attendance.set(id, kpi);
+  }));
+
+  const sortBy = filters.sortBy ?? "name";
+  const direction = filters.sortDir === "desc" ? -1 : 1;
+  members.sort((a, b) => {
+    if (sortBy === "attendance") {
+      const av = attendance.get(a.id)?.percentage;
+      const bv = attendance.get(b.id)?.percentage;
+      const result = (av ?? -1) - (bv ?? -1);
+      return (result || a.name.localeCompare(b.name)) * direction;
+    }
+    const av = directoryValue(a, sortBy);
+    const bv = directoryValue(b, sortBy);
+    const result = typeof av === "number" && typeof bv === "number"
+      ? av - bv
+      : String(av).localeCompare(String(bv), undefined, { sensitivity: "base", numeric: true });
+    return (result || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)) * direction;
+  });
+
+  const total = members.length;
+  const pageSize = Math.min(100, Math.max(10, filters.pageSize ?? 25));
+  const page = Math.max(1, Math.floor(filters.page ?? 1));
+  const start = (page - 1) * pageSize;
+  members = members.slice(start, start + pageSize);
+
+  return {
+    members,
+    total,
+    page,
+    pageSize,
+    attendance,
+    unavailableCampuses,
+    campuses: selectedCampuses.map(({ key }) => key),
+  };
 }

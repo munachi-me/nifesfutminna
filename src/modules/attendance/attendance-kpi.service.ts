@@ -1,3 +1,4 @@
+import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 
 export interface AttendanceKpi {
@@ -127,12 +128,13 @@ export function aggregateAttendanceKpis(kpis: Iterable<AttendanceKpi>): Attendan
 export async function getAttendanceKpis(
   userIds: string[],
   filters: AttendanceKpiFilters = {},
+  db: PrismaClient = prisma,
 ): Promise<Map<string, AttendanceKpi>> {
   const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
   if (uniqueUserIds.length === 0) return new Map();
 
   const now = filters.to ?? new Date();
-  const sessions = await prisma.attendanceSession.findMany({
+  const sessions = await db.attendanceSession.findMany({
     where: {
       status: "CLOSED",
       windowEnd: { lte: now },
@@ -178,7 +180,7 @@ export async function getAttendanceKpis(
   }
 
   const [users, records] = await Promise.all([
-    prisma.user.findMany({
+    db.user.findMany({
       where: { id: { in: uniqueUserIds } },
       select: {
         id: true,
@@ -189,7 +191,7 @@ export async function getAttendanceKpis(
         dcgMemberships: { where: { status: "ACTIVE" }, select: { dcgGroupId: true } },
       },
     }),
-    prisma.attendanceRecord.findMany({
+    db.attendanceRecord.findMany({
       where: {
         sessionId: { in: sessions.map((session) => session.id) },
         userId: { in: uniqueUserIds },
@@ -208,8 +210,9 @@ export async function getAttendanceKpis(
 export async function getAttendanceKpi(
   userId: string,
   filters: AttendanceKpiFilters = {},
+  db: PrismaClient = prisma,
 ): Promise<AttendanceKpi> {
-  const kpis = await getAttendanceKpis([userId], filters);
+  const kpis = await getAttendanceKpis([userId], filters, db);
   return kpis.get(userId) ?? { ...EMPTY_ATTENDANCE_KPI };
 }
 

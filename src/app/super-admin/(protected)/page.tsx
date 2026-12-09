@@ -6,27 +6,46 @@ import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 export default async function SuperAdminOverview() {
   await requireSuperAdmin();
 
-  const [members, campuses, units, forums, unitPending, familyPending, pendingDeletions, alerts, failedEmail, failedCleanup] =
-    await Promise.all([
-      countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
-      findCampusRowsAcross((db) =>
-        db.campus.findMany({
-          orderBy: { sortOrder: "asc" },
-          include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
-        }),
-      ),
-      countAcross((db) => db.unit.count({ where: { isActive: true } })),
-      countAcross((db) => db.campusFamily.count()),
-      countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
-      countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
-      countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
-      countAcross((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
-      countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-      countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
-    ]);
-  const pendingApplications = unitPending + familyPending;
+  const [
+    members,
+    campuses,
+    units,
+    forums,
+    dcgGroups,
+    unitPending,
+    familyPending,
+    exitPending,
+    upcomingPrograms,
+    pendingDeletions,
+    alerts,
+    failedEmail,
+    failedCleanup,
+  ] = await Promise.all([
+    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+    findCampusRowsAcross((db) =>
+      db.campus.findMany({
+        orderBy: { sortOrder: "asc" },
+        include: { _count: { select: { members: true, units: true, campusFamilies: true, dcgGroups: true } } },
+      }),
+    ),
+    countAcross((db) => db.unit.count({ where: { isActive: true } })),
+    countAcross((db) => db.campusFamily.count()),
+    countAcross((db) => db.dcgGroup.count({ where: { isActive: true } })),
+    countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
+    countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
+    countAcross((db) => db.membershipExitRequest.count({ where: { status: "PENDING" } })),
+    countAcross((db) => db.program.count({ where: { startsAt: { gte: new Date() }, status: { in: ["SCHEDULED", "ONGOING"] } } })),
+    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+    countAcross((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+  ]);
+  const pendingApplications = unitPending + familyPending + exitPending;
 
   const tools = [
+    ["Global member directory", "/super-admin/members", "Search, filter and sort every member"],
+    ["GK campus dashboard", "/super-admin/campuses/gk", "Campus operations at a glance"],
+    ["Bosso campus dashboard", "/super-admin/campuses/bosso", "Campus operations at a glance"],
     ["System overview", "/super-admin/system", "Health and operations"],
     ["Role assignments", "/super-admin/system/roles", "Grant and revoke roles"],
     ["Access review", "/super-admin/system/access", "Inspect active access"],
@@ -52,8 +71,14 @@ export default async function SuperAdminOverview() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Active members" value={members} hint="Across both campuses" />
-        <Stat label="Active units" value={units} hint={`${forums} campus forums`} />
-        <Stat label="Pending applications" value={pendingApplications} hint="Unit and forum requests" />
+        <Stat label="Active units" value={units} hint={`${forums} campus forums · ${dcgGroups} DCG cells`} />
+        <Stat label="Pending requests" value={pendingApplications} hint={`${exitPending} membership exit${exitPending === 1 ? "" : "s"}`} />
+        <Stat label="Upcoming programs" value={upcomingPrograms} hint="Scheduled or ongoing" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Campus forums" value={forums} hint="Cohort families across both campuses" />
+        <Stat label="DCG cells" value={dcgGroups} hint="Active cells (GK only)" />
+        <Stat label="Pending deletions" value={pendingDeletions} hint="Awaiting Super Administrator review" />
         <Stat label="Security signals" value={alerts + failedEmail + failedCleanup} hint="Alerts and failed operations" />
       </div>
 
@@ -66,11 +91,17 @@ export default async function SuperAdminOverview() {
                   <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
                   <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
                     {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
+                    {campus.key === "GK" ? ` · ${campus._count.dcgGroups} DCG cells` : ""}
                   </p>
                 </div>
-                <Link href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
-                  Open
-                </Link>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
+                    Dashboard
+                  </Link>
+                  <Link href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-text-muted)] hover:underline">
+                    Manage
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

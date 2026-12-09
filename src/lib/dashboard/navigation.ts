@@ -89,7 +89,7 @@ export async function buildSuperAdminNavigation() {
           items: [
             ...campuses.map((campus) => ({
               label: `${campus.name} campus`,
-              href: `/admin/campus/${campus.key.toLowerCase()}`,
+              href: `/admin/campuses/${campus.key.toLowerCase()}`,
               icon: "overview" as const,
             })),
             { label: "Members", href: "/admin/members", icon: "members" as const },

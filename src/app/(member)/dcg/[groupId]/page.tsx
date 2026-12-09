@@ -4,10 +4,12 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { MemberReference } from "@/components/members/MemberReference";
 import { formatDateTimeWAT } from "@/lib/datetime";
-import { joinDcgAction, leaveDcgAction } from "../../actions";
+import { joinDcgAction, leaveDcgAction, withdrawExitRequestAction } from "../../actions";
 import { getDcgCellForMember } from "@/modules/dcg/dcg.service";
+import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function errorMessage(error: string): string {
   switch (error) {
@@ -19,6 +21,8 @@ function errorMessage(error: string): string {
       return "That member belongs to another campus.";
     case "NOT_FOUND":
       return "That record could not be found.";
+    case "DUPLICATE_PENDING":
+      return "You already have a pending exit request for this cell.";
     default:
       return `That DCG change could not be saved (${error}).`;
   }
@@ -29,7 +33,7 @@ export default async function DcgCellPage({
   searchParams,
 }: {
   params: Promise<{ groupId: string }>;
-  searchParams: Promise<{ error?: string; left?: string; requested?: string }>;
+  searchParams: Promise<{ error?: string; left?: string; requested?: string; exitRequested?: string; exitWithdrawn?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
@@ -50,9 +54,15 @@ export default async function DcgCellPage({
   if (!group || !group.isActive) notFound();
   if (group.campus.key !== "GK") return <Notice tone="error">DCG currently operates at GK campus only.</Notice>;
 
-  const membership = await prisma.dcgMembership.findUnique({
-    where: { dcgGroupId_userId: { dcgGroupId: groupId, userId: actor.id } },
-  });
+  const [membership, exitRequests] = await Promise.all([
+    prisma.dcgMembership.findUnique({
+      where: { dcgGroupId_userId: { dcgGroupId: groupId, userId: actor.id } },
+    }),
+    listExitRequestsForMember(actor),
+  ]);
+  const pendingExit = membership
+    ? exitRequests.find((request) => request.membershipType === "DCG" && request.membershipId === membership.id && request.status === "PENDING") ?? null
+    : null;
   const facilitator = group.facilitatorAssignments[0] ?? null;
   const isFacilitator = facilitator?.userId === actor.id;
   const isActive = membership?.status === "ACTIVE";
@@ -78,6 +88,8 @@ export default async function DcgCellPage({
       {query.error ? <Notice tone="error">{errorMessage(query.error)}</Notice> : null}
       {query.left ? <Notice tone="success">You left this DCG cell.</Notice> : null}
       {query.requested ? <Notice tone="success">Your request was sent to the facilitator.</Notice> : null}
+      {query.exitRequested ? <Notice tone="success">Your request to leave this cell was sent to the facilitator for approval. You remain a member until it is approved.</Notice> : null}
+      {query.exitWithdrawn ? <Notice tone="success">Your pending exit request was withdrawn.</Notice> : null}
 
       {!isActive && !isFacilitator ? (
         <Card title="Join this cell" description="Membership needs approval from the cell facilitator. You can leave at any time.">
@@ -94,11 +106,32 @@ export default async function DcgCellPage({
 
       {isActive ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-3">
-          <p className="text-xs text-[var(--app-text-muted)]">You are an active member of this cell.</p>
-          <form action={leaveDcgAction}>
-            <input type="hidden" name="groupId" value={group.id} />
-            <PendingButton label="Leave cell" pendingLabel="Leaving…" variant="secondary" className="text-xs" />
-          </form>
+          <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--app-text-muted)]">
+            You are an active member of this cell.
+            {pendingExit ? <StatusBadge status="PENDING" /> : null}
+          </p>
+          {pendingExit ? (
+            <form action={withdrawExitRequestAction}>
+              <input type="hidden" name="requestId" value={pendingExit.id} />
+              <input type="hidden" name="returnTo" value={`/dcg/${group.id}`} />
+              <PendingButton label="Withdraw exit request" pendingLabel="Withdrawing…" variant="secondary" className="text-xs" />
+            </form>
+          ) : (
+            <form action={leaveDcgAction} className="flex flex-wrap items-center justify-end gap-1.5">
+              <input type="hidden" name="membershipId" value={membership.id} />
+              <input type="hidden" name="groupId" value={group.id} />
+              <input name="reason" placeholder="Reason (optional)" className="field h-8 w-36 py-1 text-[11px]" />
+              <ConfirmSubmit
+                label="Request to leave"
+                confirmLabel="Submit request"
+                pendingLabel="Submitting…"
+                title="Request to leave this cell?"
+                description="The cell facilitator will review your request. You stay a member until it is approved, and you can withdraw the request before then."
+                variant="warning"
+                className="btn-secondary text-xs"
+              />
+            </form>
+          )}
         </div>
       ) : null}
 

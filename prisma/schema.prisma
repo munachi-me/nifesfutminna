@@ -92,6 +92,8 @@ model User {
   accountDeletionDecisions   AccountDeletionRequest[]      @relation("AccountDeletionReviewer")
   assignedPrayerRequests     PrayerRequest[]               @relation("PrayerRequestAssignee")
   prayerRequestNotes         PrayerRequestNote[]           @relation("PrayerRequestNoteAuthor")
+  membershipExitRequests     MembershipExitRequest[]       @relation("MembershipExitRequester")
+  membershipExitDecisions    MembershipExitRequest[]       @relation("MembershipExitDecider")
 }
 
 // Better Auth managed tables. Model names are mapped in src/lib/auth/auth.ts.
@@ -259,17 +261,18 @@ model Campus {
   sortOrder Int      @default(0) // GK before Bosso everywhere
   createdAt DateTime @default(now())
 
-  members             User[]
-  roleAssignments     RoleAssignment[]
-  userTags            UserTag[]
-  units               Unit[]
-  campusFamilies      CampusFamily[]
-  dcgGroups           DcgGroup[]
-  programs            Program[]
-  announcements       Announcement[]
-  leadershipPositions CampusLeadershipPosition[]
-  files               StoredFile[]
-  prayerRequests      PrayerRequest[]
+  members                User[]
+  roleAssignments        RoleAssignment[]
+  userTags               UserTag[]
+  units                  Unit[]
+  campusFamilies         CampusFamily[]
+  dcgGroups              DcgGroup[]
+  programs               Program[]
+  announcements          Announcement[]
+  leadershipPositions    CampusLeadershipPosition[]
+  files                  StoredFile[]
+  prayerRequests         PrayerRequest[]
+  membershipExitRequests MembershipExitRequest[]
 }
 
 model CampusLeadershipPosition {
@@ -316,17 +319,18 @@ model Unit {
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
 
-  campus          Campus                      @relation(fields: [campusId], references: [id], onDelete: Cascade)
-  memberships     UnitMembership[]
-  applications    UnitMembershipApplication[]
-  roleAssignments RoleAssignment[]
-  programs        Program[]
-  announcements   Announcement[]
-  serviceTypes    ServiceType[]
-  userTags        UserTag[]
-  serviceRequests ServiceRequest[]
-  prayerRequests  PrayerRequest[]             @relation("PrayerRequestUnit")
-  files           StoredFile[]
+  campus                 Campus                      @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  memberships            UnitMembership[]
+  applications           UnitMembershipApplication[]
+  roleAssignments        RoleAssignment[]
+  programs               Program[]
+  announcements          Announcement[]
+  serviceTypes           ServiceType[]
+  userTags               UserTag[]
+  serviceRequests        ServiceRequest[]
+  prayerRequests         PrayerRequest[]             @relation("PrayerRequestUnit")
+  membershipExitRequests MembershipExitRequest[]
+  files                  StoredFile[]
 
   @@unique([campusId, key])
   @@index([campusId])
@@ -405,15 +409,16 @@ model CampusFamily {
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
 
-  identity        FamilyIdentity                @relation(fields: [familyIdentityId], references: [id])
-  campus          Campus                        @relation(fields: [campusId], references: [id], onDelete: Cascade)
-  memberships     FamilyMembership[]
-  applications    FamilyMembershipApplication[]
-  headTerms       FamilyHeadTerm[]
-  roleAssignments RoleAssignment[]
-  programs        Program[]
-  announcements   Announcement[]
-  userTags        UserTag[]
+  identity               FamilyIdentity                @relation(fields: [familyIdentityId], references: [id])
+  campus                 Campus                        @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  memberships            FamilyMembership[]
+  applications           FamilyMembershipApplication[]
+  headTerms              FamilyHeadTerm[]
+  roleAssignments        RoleAssignment[]
+  programs               Program[]
+  announcements          Announcement[]
+  userTags               UserTag[]
+  membershipExitRequests MembershipExitRequest[]
 
   @@unique([familyIdentityId, campusId])
   @@index([campusId, academicLevel])
@@ -521,6 +526,7 @@ model DcgGroup {
   programs               Program[]
   announcements          Announcement[]
   userTags               UserTag[]
+  membershipExitRequests MembershipExitRequest[]
   files                  StoredFile[]
 
   @@unique([campusId, name])
@@ -564,6 +570,55 @@ model DcgFacilitatorAssignment {
 
   @@index([dcgGroupId, endedAt])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Membership exits — a pending request never ends the underlying membership
+// ---------------------------------------------------------------------------
+
+enum MembershipExitType {
+  UNIT
+  FAMILY
+  DCG
+}
+
+enum MembershipExitStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  WITHDRAWN
+}
+
+model MembershipExitRequest {
+  id             String               @id @default(cuid())
+  membershipType MembershipExitType
+  membershipId   String
+  userId         String
+  campusId       String
+  unitId         String?
+  familyId       String?
+  dcgGroupId     String?
+  status         MembershipExitStatus @default(PENDING)
+  reason         String?
+  decisionReason String?
+  decidedById    String?
+  decidedAt      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  user      User          @relation("MembershipExitRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?         @relation("MembershipExitDecider", fields: [decidedById], references: [id])
+  campus    Campus        @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  unit      Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  family    CampusFamily? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  dcgGroup  DcgGroup?     @relation(fields: [dcgGroupId], references: [id], onDelete: Cascade)
+
+  @@index([status, membershipType, campusId])
+  @@index([userId, status])
+  @@index([membershipType, membershipId, status])
+  @@index([unitId, status])
+  @@index([familyId, status])
+  @@index([dcgGroupId, status])
 }
 
 // ---------------------------------------------------------------------------
