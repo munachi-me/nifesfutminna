@@ -707,7 +707,7 @@ export async function requestDcgMembership(params: {
         title: "New DCG membership request",
         body: `A member requested to join ${group.name}.`,
         category: "MEMBERSHIP",
-        link: `/dcg/manage`,
+        link: `/admin/dcg`,
         email: true,
       }).catch(() => undefined),
     ),

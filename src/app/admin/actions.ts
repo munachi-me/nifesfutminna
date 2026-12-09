@@ -8,6 +8,8 @@ import { can } from "@/lib/rbac/authorize";
 import { allCampusPrismas, prisma } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import {
+  addFamilyMember,
+  addUnitMember,
   assignFamilyHead,
   assignUnitHead,
   decideFamilyApplication,
@@ -209,6 +211,7 @@ export async function assignUnitHeadAction(form: FormData) {
     unitId: value(form, "unitId"),
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Appointment",
+    replace: value(form, "replace") === "1",
   });
   revalidatePath("/admin");
   workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
@@ -222,6 +225,7 @@ export async function assignFamilyHeadAction(form: FormData) {
     familyId: value(form, "familyId"),
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Appointment",
+    replace: value(form, "replace") === "1",
   });
   revalidatePath("/admin");
   workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
@@ -338,6 +342,35 @@ export async function setMembershipStatusAction(form: FormData) {
   workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
+
+export async function addUnitMemberAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await addUnitMember({
+    actor,
+    unitId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || "Added by unit administrator",
+  });
+  revalidatePath(`/admin/units/${unitId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "memberAdded=1" : `error=${result.reason}`}`);
+}
+
+export async function addFamilyMemberAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await addFamilyMember({
+    actor,
+    familyId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || "Added by forum administrator",
+  });
+  revalidatePath(`/admin/families/${familyId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "memberAdded=1" : `error=${result.reason}`}`);
+}
+
 export async function appointUnitAnnouncementExcoAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
@@ -385,6 +418,7 @@ export async function assignPositionAction(form: FormData) {
     positionKey: value(form, "positionKey"),
     userId: value(form, "userId"),
     notes: optional(form, "notes") ?? undefined,
+    replace: value(form, "replace") === "1",
   });
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
@@ -716,7 +750,8 @@ export async function reviewServiceRequestAction(form: FormData) {
     note: optional(form, "note") ?? undefined,
   });
   revalidatePath("/admin/services");
-  workspaceRedirect(actor, `/admin/services?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+  revalidatePath(`/admin/services/${value(form, "requestId")}`);
+  workspaceRedirect(actor, `${returnTo(form, "/admin/services")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
 
 export async function createDcgGroupAction(form: FormData) {

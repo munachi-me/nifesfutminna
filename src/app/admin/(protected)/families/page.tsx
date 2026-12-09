@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -6,6 +7,7 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteFamilyAction } from "@/app/admin/actions";
 import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -61,7 +63,7 @@ export default async function AdminFamiliesPage({
               <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Members</th><th>Applications</th></tr></thead>
               <tbody>
                 {families.map((family) => (
-                  <tr key={family.id}>
+                  <ClickableTableRow key={family.id} href={`${base}/families/${family.id}`}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
                         <RowActionLink href={`${base}/families/${family.id}`} icon="families">Manage forum</RowActionLink>
@@ -84,13 +86,13 @@ export default async function AdminFamiliesPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]">{family.identity.name}{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/families/${family.id}`} className="hover:text-[var(--app-link)]">{family.identity.name}</Link>{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
                     <td>{family.campus.key}</td>
                     <td>{family.academicLevel}L</td>
                     <td>{family.headTerms[0]?.user.name ?? "Vacant"}{family.academicLevel === "500" && family.headTerms[0] ? <span className="ml-1 text-[10px] font-semibold text-[var(--app-brand-text)]">FYB Cord</span> : null}</td>
                     <td>{family._count.memberships}</td>
                     <td>{family._count.applications}</td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>

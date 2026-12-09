@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -6,6 +7,7 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { deleteUnitAction } from "@/app/admin/actions";
 import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 
@@ -60,7 +62,7 @@ export default async function AdminUnitsPage({
               <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Members</th><th>Applications</th></tr></thead>
               <tbody>
                 {units.map((unit) => (
-                  <tr key={unit.id}>
+                  <ClickableTableRow key={unit.id} href={`${base}/units/${unit.id}`}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
                         <RowActionLink href={`${base}/units/${unit.id}`} icon="units">Manage unit</RowActionLink>
@@ -83,13 +85,13 @@ export default async function AdminUnitsPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]">{unit.name}{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/units/${unit.id}`} className="hover:text-[var(--app-link)]">{unit.name}</Link>{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
                     <td>{unit.campus.key}</td>
                     <td>{unit.headDesignation}</td>
                     <td>{unit.memberships[0]?.user.name ?? "Vacant"}</td>
                     <td>{unit._count.memberships}</td>
                     <td>{unit._count.applications}</td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>

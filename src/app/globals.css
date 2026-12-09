@@ -2575,3 +2575,40 @@ a.app-metric:hover {
 .avatar-initials > span {
   display: block;
 }
+
+/* Public nested-page back control */
+.public-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(17, 16, 22, 0.16);
+  border-radius: 999px;
+  background: #faf7f0;
+  color: #5c5661;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.5rem 0.8rem;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+.public-back-link:hover {
+  border-color: rgba(194, 24, 111, 0.45);
+  color: #c2186f;
+  background: #fffaf2;
+}
+.public-back-link:focus-visible {
+  outline: 2px solid #c2186f;
+  outline-offset: 2px;
+}
+.public-back-link:active {
+  transform: translateY(1px);
+}
+
+/* Whole-row pointer navigation; keyboard users follow the visible record link. */
+.app-theme .app-table tbody tr.app-row-clickable {
+  cursor: pointer;
+}
+.app-theme .app-table tbody tr.app-row-clickable:focus-within {
+  background: color-mix(in srgb, var(--app-brand-solid) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--app-brand-solid);
+}

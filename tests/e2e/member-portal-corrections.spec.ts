@@ -90,6 +90,18 @@ test("member navigation exposes direct group workspaces before the directory", a
   await expect(sidebar.getByRole("link", { name: "Members Directory" })).toBeVisible();
 });
 
+test("member routes do not expose DCG administration", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill("#login-email", email);
+  await page.fill("input[name=password]", password);
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/dashboard*");
+
+  await page.goto("/dcg/manage");
+  await page.waitForURL("**/admin/login**");
+  await expect(page.getByRole("heading", { name: /admin context/i })).toBeVisible();
+});
+
 test("another tab follows an explicit sign-out", async ({ context, page }) => {
   await page.goto("/login");
   await page.fill("#login-email", email);

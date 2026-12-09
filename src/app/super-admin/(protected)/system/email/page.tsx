@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { allCampusPrismas } from "@/lib/db/client";
 import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
@@ -181,9 +183,9 @@ export default async function EmailDeliveryPage({
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((record) => (
-                  <tr key={record.id} className={record.status === "FAILED" ? "bg-red-50/40" : undefined}>
+                  <ClickableTableRow key={record.id} href={`/super-admin/system/email/${record.id}`} className={record.status === "FAILED" ? "bg-red-50/40" : ""}>
                     <td className="truncate whitespace-nowrap px-3 py-2.5 text-[var(--app-text-secondary)]" title={record.toEmail}>{maskEmail(record.toEmail)}</td>
-                    <td className="px-3 py-2.5"><p className="truncate font-medium text-[var(--app-text-secondary)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</p><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
+                    <td className="px-3 py-2.5"><Link href={`/super-admin/system/email/${record.id}`} className="block truncate font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</Link><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
                     <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.category ?? undefined}>{record.category ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5"><StatusBadge status={record.status} /></td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
@@ -197,7 +199,7 @@ export default async function EmailDeliveryPage({
                         </form>
                       ) : record.status === "SENT" ? <span className="text-xs text-emerald-700">Accepted</span> : <span className="text-xs text-[var(--app-text-subtle)]">In flight</span>}
                     </td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>

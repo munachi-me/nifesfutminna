@@ -5,6 +5,7 @@ import { AttachmentGallery } from "@/components/content/AttachmentGallery";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { RichText } from "@/components/content/RichText";
 import { Container } from "@/components/public/Container";
+import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { findFirstAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 import { attachmentSummaries } from "@/lib/content/attachments";
@@ -52,7 +53,7 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
   return (
     <article className="py-12 sm:py-16">
       <Container className="max-w-4xl">
-        <Link href="/programs" className="text-xs font-bold text-[#c2186f] hover:text-[#111016]">← All programs</Link>
+        <PublicBackLink fallback="/programs" label="All programs" />
         <div className="mt-6 overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0]">
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ece4d6]">
             <ProgramImage title={program.title} src={imageFile ? `/api/files/${imageFile.id}` : null} priority fit="contain" sizes="(min-width: 1024px) 896px, 100vw" />

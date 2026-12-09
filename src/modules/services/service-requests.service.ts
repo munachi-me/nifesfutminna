@@ -166,6 +166,19 @@ export async function reviewServiceRequest(params: {
   return { ok: true as const };
 }
 
+export async function getServiceRequestForActor(actor: Actor, requestId: string) {
+  const request = await prisma.serviceRequest.findUnique({
+    where: { id: requestId },
+    include: {
+      serviceType: { include: { unit: { include: { campus: { select: { key: true, name: true } } } } } },
+      history: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!request) return null;
+  if (!canReview(actor, request)) return null;
+  return request;
+}
+
 export async function listServiceRequestsForActor(actor: Actor) {
   if (can(actor, "services:manage", {})) {
     return prisma.serviceRequest.findMany({

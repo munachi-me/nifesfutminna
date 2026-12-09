@@ -6,6 +6,7 @@ import { listMembers } from "@/modules/members/member.service";
 import { prisma } from "@/lib/db/client";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { PendingButton } from "@/components/PendingButton";
@@ -178,7 +179,7 @@ export default async function MembersPage({
                   const units = member.unitMemberships.map((m) => m.unit.name);
                   const phone = contact && isValidContactPhone(member.phone) ? member.phone : null;
                   return (
-                    <tr key={member.id}>
+                    <ClickableTableRow key={member.id} href={`${base}/members/${member.id}`}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <RowActionLink href={`${base}/members/${member.id}`} icon="eye">
@@ -219,7 +220,7 @@ export default async function MembersPage({
                       <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
-                    </tr>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

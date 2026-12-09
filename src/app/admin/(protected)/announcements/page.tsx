@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { formatDateTimeInput } from "@/lib/datetime";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -172,7 +174,7 @@ export default async function AdminAnnouncements({
                     expiresAt: announcement.expiresAt,
                   });
                   return (
-                    <tr key={announcement.id}>
+                    <ClickableTableRow key={announcement.id} href={`${base}/announcements?edit=${announcement.id}#edit-announcement`}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${announcement.title}`}>
                           <RowActionGroupLabel>Manage</RowActionGroupLabel>
@@ -222,7 +224,7 @@ export default async function AdminAnnouncements({
                       </td>
                       <td className="max-w-[22rem]">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate font-semibold text-[var(--app-text)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</span>
+                          <Link href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</Link>
                           {announcement.isPinned ? <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
                         </span>
                       </td>
@@ -242,7 +244,7 @@ export default async function AdminAnnouncements({
                           </div>
                         ) : <span className="text-[var(--app-text-subtle)]">—</span>}
                       </td>
-                    </tr>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

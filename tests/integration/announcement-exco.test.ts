@@ -17,6 +17,7 @@ suite("announcement executive delegation", () => {
   let unitId = "";
   let otherUnitId = "";
   let familyId = "";
+  let familyIdentityId = "";
   let headUserId = "";
   let targetUserId = "";
   let unitMembershipId = "";
@@ -29,11 +30,17 @@ suite("announcement executive delegation", () => {
   beforeAll(async () => {
     const campus = await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } });
     campusId = campus.id;
-    const units = await prisma.unit.findMany({ where: { campusId, isActive: true }, orderBy: { name: "asc" }, take: 2 });
-    if (units.length < 2) throw new Error("Two GK units are required for this test");
-    unitId = units[0]!.id;
-    otherUnitId = units[1]!.id;
-    const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId, isActive: true }, orderBy: { academicLevel: "asc" } });
+    const otherUnit = await prisma.unit.findFirstOrThrow({ where: { campusId, isActive: true }, orderBy: { name: "asc" } });
+    otherUnitId = otherUnit.id;
+    const unit = await prisma.unit.create({
+      data: { campusId, key: `QA_EXCO_${suffix}`, name: `QA Exco Unit ${suffix}`, headDesignation: "QA Cord" },
+    });
+    unitId = unit.id;
+    const identity = await prisma.familyIdentity.create({ data: { name: `QA Exco Forum ${suffix}` } });
+    familyIdentityId = identity.id;
+    const family = await prisma.campusFamily.create({
+      data: { campusId, familyIdentityId: identity.id, academicLevel: "100" },
+    });
     familyId = family.id;
 
     const head = await prisma.user.create({
@@ -73,6 +80,9 @@ suite("announcement executive delegation", () => {
     await prisma.notification.deleteMany({ where: { userId: { in: [headUserId, targetUserId] } } });
     await prisma.auditLog.deleteMany({ where: { reason: { contains: suffix } } });
     await prisma.user.deleteMany({ where: { id: { in: [headUserId, targetUserId] } } });
+    if (unitId) await prisma.unit.deleteMany({ where: { id: unitId } });
+    if (familyId) await prisma.campusFamily.deleteMany({ where: { id: familyId } });
+    if (familyIdentityId) await prisma.familyIdentity.deleteMany({ where: { id: familyIdentityId } });
   });
 
   it("appoints a unit announcement executive, restricts deletion and revokes access", async () => {

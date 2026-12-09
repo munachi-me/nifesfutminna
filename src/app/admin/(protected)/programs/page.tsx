@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -183,7 +184,7 @@ export default async function AdminPrograms({
                   const target = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
                   const imageId = programImageId(program.files);
                   return (
-                    <tr key={program.id}>
+                    <ClickableTableRow key={program.id} href={`${base}/programs/${program.id}`}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${program.title}`}>
                           <RowActionGroupLabel>View</RowActionGroupLabel>
@@ -245,7 +246,7 @@ export default async function AdminPrograms({
                           <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
                             <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} sizes="56px" />
                           </span>
-                          <span className="block truncate font-semibold text-[var(--app-text)]" title={program.title}>{program.title}</span>
+                          <Link href={`${base}/programs/${program.id}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={program.title}>{program.title}</Link>
                         </div>
                       </td>
                       <td className="max-w-[15rem]">
@@ -255,7 +256,7 @@ export default async function AdminPrograms({
                       <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(program.startsAt)}</td>
                       <td><StatusBadge status={program.status} /></td>
                       <td className="whitespace-nowrap text-[var(--app-text-muted)]">{program._count.registrations} regs · {program._count.attendanceSessions} sessions</td>
-                    </tr>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

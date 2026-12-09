@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getCurrentActor } from "@/lib/auth/server";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
@@ -168,6 +169,7 @@ export default async function MemberDirectoryPage({
                   phone: executive ? member.phone : null,
                 }}
                 showContact={executive}
+                showPhoneText={false}
               />
             );
           })}
@@ -198,7 +200,7 @@ export default async function MemberDirectoryPage({
                   const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
                   const units = member.unitMemberships.map((membership) => membership.unit.name);
                   return (
-                    <tr key={member.id}>
+                    <ClickableTableRow key={member.id} href={`/directory/${member.id}`}>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
@@ -216,7 +218,7 @@ export default async function MemberDirectoryPage({
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
-                    </tr>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

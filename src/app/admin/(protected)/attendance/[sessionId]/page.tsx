@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
@@ -13,7 +14,7 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { formatDateTimeWAT } from "@/lib/datetime";
-import { MemberAvatar } from "@/components/MemberAvatar";
+import { MemberReference } from "@/components/members/MemberReference";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
 import { Icon } from "@/components/dashboard/Icon";
@@ -201,7 +202,7 @@ export default async function SessionDetail({
                 </thead>
                 <tbody>
                   {rows.map(({ member, record }) => (
-                    <tr key={member.id}>
+                    <ClickableTableRow key={member.id} href={`${base}/members/${member.id}`}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Attendance actions for ${member.name}`}>
                           {record ? (
@@ -235,15 +236,12 @@ export default async function SessionDetail({
                         </RowActionMenu>
                       </td>
                       <td>
-                        <div className="flex items-center gap-2.5">
-                          <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
-                          <div className="min-w-0">
-                            <p className="truncate text-[12px] font-semibold text-[var(--app-text)]">{member.name}</p>
-                            <p className="truncate text-[10px] text-[var(--app-text-muted)]">
-                              {[member.department, member.academicLevel ? `${member.academicLevel}L` : null, member.campus?.key].filter(Boolean).join(" · ") || "Profile details not set"}
-                            </p>
-                          </div>
-                        </div>
+                        <MemberReference
+                          href={`${base}/members/${member.id}`}
+                          name={member.name}
+                          photoUrl={member.photoFileId ? `/api/members/${member.id}/photo` : null}
+                          meta={[member.department, member.academicLevel ? `${member.academicLevel}L` : null, member.campus?.key].filter(Boolean).join(" · ") || "Profile details not set"}
+                        />
                       </td>
                       <td>
                         {record ? <StatusBadge status={record.status} /> : (
@@ -254,7 +252,7 @@ export default async function SessionDetail({
                       </td>
                       <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{record ? formatDateTimeWAT(record.createdAt) : "—"}</td>
                       <td className="text-[11px] capitalize text-[var(--app-text-muted)]">{record?.markedVia.toLowerCase() ?? "—"}</td>
-                    </tr>
+                    </ClickableTableRow>
                   ))}
                 </tbody>
               </table>

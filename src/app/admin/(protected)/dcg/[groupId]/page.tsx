@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { MemberReference } from "@/components/members/MemberReference";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { can } from "@/lib/rbac/authorize";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
@@ -246,17 +248,14 @@ export default async function AdminDcgGroupPage({
               <thead><tr><th>Member</th><th>Requested</th><th>Actions</th></tr></thead>
               <tbody>
                 {pendingMemberships.map((membership) => (
-                  <tr key={membership.id}>
+                  <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
                     <td>
-                      <div className="flex items-center gap-2">
-                        <MemberAvatar name={membership.user.name} src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} size="xs" />
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--app-text)]">{membership.user.name}</p>
-                          <p className="text-[10px] text-[var(--app-text-muted)]">
-                            {[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}
-                          </p>
-                        </div>
-                      </div>
+                      <MemberReference
+                        href={`${base}/members/${membership.user.id}`}
+                        name={membership.user.name}
+                        photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null}
+                        meta={[membership.user.department, membership.user.academicLevel ? `${membership.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}
+                      />
                     </td>
                     <td className="text-xs text-[var(--app-text-muted)]">{formatDateTimeWAT(membership.joinedAt)}</td>
                     <td>
@@ -275,7 +274,7 @@ export default async function AdminDcgGroupPage({
                         </form>
                       </div>
                     </td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>
@@ -290,17 +289,14 @@ export default async function AdminDcgGroupPage({
               <thead><tr><th>Member</th><th>Department</th><th>Level</th><th>Actions</th></tr></thead>
               <tbody>
                 {activeMemberships.map((membership) => (
-                  <tr key={membership.id}>
+                  <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
                     <td>
-                      <div className="flex items-center gap-2">
-                        <MemberAvatar name={membership.user.name} src={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} size="xs" />
-                        <div>
-                          <Link href={`${base}/members/${membership.user.id}`} className="text-xs font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
-                            {membership.user.name}
-                          </Link>
-                          <p className="text-[10px] text-[var(--app-text-muted)]">{membership.user.gender ?? "Gender not set"}</p>
-                        </div>
-                      </div>
+                      <MemberReference
+                        href={`${base}/members/${membership.user.id}`}
+                        name={membership.user.name}
+                        photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null}
+                        meta={membership.user.gender ?? "Gender not set"}
+                      />
                     </td>
                     <td className="text-xs text-[var(--app-text-muted)]">{membership.user.department ?? "—"}</td>
                     <td className="text-xs text-[var(--app-text-muted)]">{membership.user.academicLevel ? `${membership.user.academicLevel}L` : "—"}</td>
@@ -311,7 +307,7 @@ export default async function AdminDcgGroupPage({
                         <PendingButton label="Remove" pendingLabel="Saving…" variant="secondary" className="text-xs" />
                       </form>
                     </td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
@@ -74,7 +75,7 @@ export default async function AdminApplications({
             ...(selectedCampus ? { unit: { campusId: selectedCampus.id } } : {}),
             ...(unitIds.length || campusIds.length ? { OR: [...(unitIds.length ? [{ unitId: { in: unitIds } }] : []), ...(campusIds.length ? [{ unit: { campusId: { in: campusIds } } }] : [])] } : {}),
           },
-          include: { user: { select: { name: true, academicLevel: true } }, unit: { include: { campus: true } } },
+          include: { user: { select: { id: true, name: true, academicLevel: true } }, unit: { include: { campus: true } } },
           orderBy: { createdAt: "asc" },
           take: 200,
         })
@@ -86,7 +87,7 @@ export default async function AdminApplications({
             ...(selectedCampus ? { family: { campusId: selectedCampus.id } } : {}),
             ...(familyIds.length || campusIds.length ? { OR: [...(familyIds.length ? [{ familyId: { in: familyIds } }] : []), ...(campusIds.length ? [{ family: { campusId: { in: campusIds } } }] : [])] } : {}),
           },
-          include: { user: { select: { name: true, academicLevel: true } }, family: { include: { identity: true, campus: true } } },
+          include: { user: { select: { id: true, name: true, academicLevel: true } }, family: { include: { identity: true, campus: true } } },
           orderBy: { createdAt: "asc" },
           take: 200,
         })
@@ -138,15 +139,15 @@ export default async function AdminApplications({
                   <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {unitApplications.map((application) => (
-                      <tr key={application.id}>
+                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
                         <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
-                        <td className="font-semibold text-[var(--app-text)]">{application.user.name}</td>
-                        <td>{application.unit.name}</td>
+                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                        <td><Link href={`${base}/units/${application.unitId}`} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
                         <td>{application.unit.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      </tr>
+                      </ClickableTableRow>
                     ))}
                   </tbody>
                 </table>
@@ -166,15 +167,15 @@ export default async function AdminApplications({
                   <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Family</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {familyApplications.map((application) => (
-                      <tr key={application.id}>
+                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
                         <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
-                        <td className="font-semibold text-[var(--app-text)]">{application.user.name}</td>
-                        <td>{application.family.identity.name} <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
+                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                        <td><Link href={`${base}/families/${application.familyId}`} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
                         <td>{application.family.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      </tr>
+                      </ClickableTableRow>
                     ))}
                   </tbody>
                 </table>
