@@ -13,15 +13,23 @@ vi.mock("next/headers", () => ({
   headers: async () => {
     const value = new Headers();
     if (state.workspace) value.set("x-nifes-workspace", state.workspace);
+    value.set("x-nifes-campus", "GK");
     return value;
   },
 }));
-vi.mock("@/lib/auth/auth", () => ({
-  MEMBER_SESSION_SECONDS: 7 * 24 * 60 * 60,
-  auth: { api: { getSession: async () => state.session } },
-}));
+vi.mock("@/lib/auth/auth", () => {
+  const auth = { api: { getSession: async () => state.session } };
+  return {
+    MEMBER_SESSION_SECONDS: 7 * 24 * 60 * 60,
+    auth,
+    authForCampus: () => auth,
+  };
+});
 vi.mock("@/lib/auth/admin-context", () => ({ getAdminContext: async () => state.context }));
-vi.mock("@/lib/db/client", () => ({ prisma: { user: { findUnique: async () => state.user } } }));
+vi.mock("@/lib/db/client", () => {
+  const prisma = { user: { findUnique: async () => state.user } };
+  return { prisma, getCampusPrisma: () => prisma };
+});
 vi.mock("@/modules/administration/admin-positions", () => ({
   getActiveAdminAssignment: async () => state.active,
 }));

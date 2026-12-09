@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PublicAnnouncementCard } from "@/components/public/PublicAnnouncementCard";
 import { PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -17,16 +17,22 @@ export const metadata = pageMetadata({
 
 export default async function PublicAnnouncements() {
   const now = new Date();
-  const announcements = await prisma.announcement.findMany({
-    where: {
-      audience: "PUBLIC",
-      status: "PUBLISHED",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+  const announcements = await findManyAcross(
+    (db) => db.announcement.findMany({
+      where: {
+        audience: "PUBLIC",
+        status: "PUBLISHED",
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      include: { campus: true, files: { where: { visibility: "PUBLIC" } } },
+      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+      take: 50,
+    }),
+    {
+      sort: (a, b) => Number(b.isPinned) - Number(a.isPinned) || b.createdAt.getTime() - a.createdAt.getTime(),
+      take: 50,
     },
-    include: { campus: true, files: { where: { visibility: "PUBLIC" } } },
-    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-    take: 50,
-  });
+  );
   const photo = PHOTOS.find((item) => item.key === "community")!;
 
   return (

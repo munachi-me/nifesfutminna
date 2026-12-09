@@ -1,5 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { acknowledgeAlertAction } from "@/app/admin/actions";
@@ -8,8 +8,14 @@ export default async function AlertsPage() {
   await requireSuperAdmin();
 
   const [open, acknowledged] = await Promise.all([
-    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" } }),
-    prisma.adminAlert.findMany({ where: { acknowledgedAt: { not: null } }, orderBy: { acknowledgedAt: "desc" }, take: 30 }),
+    findManyAcross(
+      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" } }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime() },
+    ),
+    findManyAcross(
+      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: { not: null } }, orderBy: { acknowledgedAt: "desc" }, take: 30 }),
+      { sort: (a, b) => (b.acknowledgedAt?.getTime() ?? 0) - (a.acknowledgedAt?.getTime() ?? 0), take: 30 },
+    ),
   ]);
 
   return (

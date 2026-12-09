@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma, prisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
 export type PublicCouncilMember = {
   userId: string;
@@ -52,10 +53,10 @@ function addMember(
  * live leadership, unit-head and 500L family-head records so an administrative
  * reassignment appears immediately without editing page content.
  */
-export async function getPublicCampusCouncil(campusId: string) {
+export async function getPublicCampusCouncil(campusId: string, db = prisma) {
   const now = new Date();
   const [campus, fybTerm] = await Promise.all([
-    prisma.campus.findUnique({
+    db.campus.findUnique({
       where: { id: campusId },
       include: {
         leadershipPositions: {
@@ -106,7 +107,7 @@ export async function getPublicCampusCouncil(campusId: string) {
         },
       },
     }),
-    prisma.familyHeadTerm.findFirst({
+    db.familyHeadTerm.findFirst({
       where: { endedAt: null, family: { campusId, isActive: true, academicLevel: "500" } },
       include: {
         user: {
@@ -163,5 +164,15 @@ export async function getPublicCampusCouncil(campusId: string) {
 
 export async function getPublicCouncil(campusIds: string[]) {
   const councils = await Promise.all(campusIds.map((campusId) => getPublicCampusCouncil(campusId)));
+  return councils.filter((council): council is NonNullable<typeof council> => council !== null);
+}
+
+export async function getPublicCouncilForCampuses(campuses: Array<{ id: string; key: string }>) {
+  const councils = await Promise.all(
+    campuses.map((campus) => {
+      const key = normalizeCampusKey(campus.key);
+      return key ? getPublicCampusCouncil(campus.id, getCampusPrisma(key)) : Promise.resolve(null);
+    }),
+  );
   return councils.filter((council): council is NonNullable<typeof council> => council !== null);
 }

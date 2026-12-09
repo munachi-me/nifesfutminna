@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL } } });
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const memberEmail = `e2e-responsive-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
@@ -114,14 +114,14 @@ async function measure(page: import("@playwright/test").Page) {
 }
 
 test.beforeAll(async ({ request }) => {
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Responsive Member", email: memberEmail, password: memberPassword },
+    data: { name: "E2E Responsive Member", email: memberEmail, password: memberPassword, campusId: campus.id },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
   memberId = user.id;
-  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const photo = await prisma.storedFile.create({
     data: {
       storageKey: `e2e-responsive-photo-${Date.now()}`,

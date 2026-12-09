@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { auth } from "@/lib/auth/auth";
-import { prisma } from "@/lib/db/client";
+import { authForCampus } from "@/lib/auth/auth";
+import { gkPrisma } from "@/lib/db/client";
 
-const suite = process.env.DATABASE_URL ? describe : describe.skip;
+const auth = authForCampus("GK");
+const prisma = gkPrisma;
+const suite = process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const createdUserIds: string[] = [];
 const createdEmails: string[] = [];

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas } from "@/lib/db/client";
+import { findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
@@ -22,53 +23,77 @@ export default async function SystemRolesPage({
   const campusFilterKey = (campusKey ?? pathCampus)?.toUpperCase();
   const campusBasePath = `${workspaceBase ?? "/super-admin"}/system/roles`;
 
-  const [users, campuses, units, families, dcgGroups, roles, assignments] = await Promise.all([
-    prisma.user.findMany({
-      where: { status: "ACTIVE", ...(campusFilterKey ? { campus: { key: campusFilterKey } } : {}) },
-      select: {
-        id: true,
-        name: true,
-        campus: { select: { key: true } },
-        academicLevel: true,
-        department: true,
-        photoFileId: true,
-        unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
-        familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
-        leadershipAssignments: {
-          where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
-          select: { position: { select: { key: true, title: true } } },
+  const [users, campuses, units, families, dcgGroups, roleRows, assignments] = await Promise.all([
+    findManyAcross(
+      (db) => db.user.findMany({
+        where: { status: "ACTIVE", ...(campusFilterKey ? { campus: { key: campusFilterKey } } : {}) },
+        select: {
+          id: true,
+          name: true,
+          campus: { select: { key: true } },
+          academicLevel: true,
+          department: true,
+          photoFileId: true,
+          unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
+          familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+          leadershipAssignments: {
+            where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+            select: { position: { select: { key: true, title: true } } },
+          },
         },
-      },
-      orderBy: { name: "asc" },
-      take: 1000,
-    }),
-    prisma.campus.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.unit.findMany({ where: { isActive: true }, include: { campus: { select: { key: true } } }, orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }] }),
-    prisma.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: { select: { key: true } } }, orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }] }),
-    prisma.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
-    prisma.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
-    prisma.roleAssignment.findMany({
-      where: {
-        effectiveUntil: null,
-        ...(campusFilterKey ? { OR: [
-          { campus: { key: campusFilterKey } },
-          { unit: { campus: { key: campusFilterKey } } },
-          { family: { campus: { key: campusFilterKey } } },
-          { dcgGroup: { campus: { key: campusFilterKey } } },
-        ] } : {}),
-      },
-      include: {
-        user: { select: { name: true, email: true } },
-        role: true,
-        campus: true,
-        unit: { include: { campus: { select: { key: true } } } },
-        family: { include: { identity: true, campus: { select: { key: true } } } },
-        dcgGroup: true,
-      },
-      orderBy: { createdAt: "desc" },
-      take: 300,
-    }),
+        orderBy: { name: "asc" },
+        take: 1000,
+      }),
+      { sort: (a, b) => a.name.localeCompare(b.name), take: 1000 },
+    ),
+    findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })),
+    findManyAcross(
+      (db) => db.unit.findMany({ where: { isActive: true }, include: { campus: { select: { key: true } } }, orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }] }),
+      { sort: (a, b) => a.campus.key.localeCompare(b.campus.key) || a.name.localeCompare(b.name) },
+    ),
+    findManyAcross(
+      (db) => db.campusFamily.findMany({ where: { isActive: true }, include: { identity: true, campus: { select: { key: true } } }, orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }] }),
+      { sort: (a, b) => a.campus.key.localeCompare(b.campus.key) || a.academicLevel.localeCompare(b.academicLevel) },
+    ),
+    findManyAcross(
+      (db) => db.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
+      { sort: (a, b) => a.name.localeCompare(b.name) },
+    ),
+    Promise.all(allCampusPrismas().map(({ db }) =>
+      db.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
+    )),
+    findManyAcross(
+      (db) => db.roleAssignment.findMany({
+        where: {
+          effectiveUntil: null,
+          ...(campusFilterKey ? { OR: [
+            { campus: { key: campusFilterKey } },
+            { unit: { campus: { key: campusFilterKey } } },
+            { family: { campus: { key: campusFilterKey } } },
+            { dcgGroup: { campus: { key: campusFilterKey } } },
+          ] } : {}),
+        },
+        include: {
+          user: { select: { name: true, email: true } },
+          role: true,
+          campus: true,
+          unit: { include: { campus: { select: { key: true } } } },
+          family: { include: { identity: true, campus: { select: { key: true } } } },
+          dcgGroup: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 300,
+      }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 300 },
+    ),
   ]);
+  const roleMap = new Map<string, (typeof roleRows)[number][number]>();
+  for (const role of roleRows.flat()) {
+    const existing = roleMap.get(role.key);
+    if (existing) existing._count.assignments += role._count.assignments;
+    else roleMap.set(role.key, { ...role, _count: { ...role._count } });
+  }
+  const roles = [...roleMap.values()].sort((a, b) => a.key.localeCompare(b.key));
 
   const selectedCampus = campuses.find((campus) => campus.key === campusFilterKey);
   const pickerMembers: PickerMember[] = users.map((user) => ({

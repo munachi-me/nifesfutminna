@@ -10,7 +10,7 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 | Area | Evidence |
 |---|---|
 | Next.js App Router, strict TypeScript, Tailwind 4, modular monolith | `tsconfig.json`, `src/app`, `src/modules`, `postcss.config.mjs` |
-| Two campuses only, one database | `Campus`, `prisma/seed.ts` |
+| Two campuses only, two isolated campus databases | `Campus`, `src/lib/db/client.ts`, `prisma/seed.ts` |
 | Campus-scoped and resource-scoped authorization | `src/lib/rbac/authorize.ts`, `src/lib/rbac/permissions.ts` |
 | Designations separate from permissions | `Tag`, `UserTag`, `src/lib/rbac/designations.ts` |
 | Automatic general membership, email verification gate, no administrator approval | `src/modules/registration/registration.service.ts`, `src/lib/auth/auth.ts`, `User.status` default `ACTIVE`, `User.emailVerified` |

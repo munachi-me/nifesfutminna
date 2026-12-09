@@ -3,7 +3,7 @@ import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { CampusWorkspaceLinks, CampusWorkspaceUrl } from "@/components/app/CampusWorkspaceLinks";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { buildSuperAdminNavigation } from "@/lib/dashboard/navigation";
-import { prisma } from "@/lib/db/client";
+import { countAcross } from "@/lib/db/cross-campus";
 
 export const metadata: Metadata = { title: "Super Administrator" };
 
@@ -11,8 +11,8 @@ export default async function SuperAdminLayout({ children }: { children: React.R
   await requireSuperAdmin();
   const [{ nav, roleLabel, contextLabel }, unreadNotifications, openAlerts] = await Promise.all([
     buildSuperAdminNavigation(),
-    prisma.notification.count({ where: { readAt: null } }),
-    prisma.adminAlert.count({ where: { acknowledgedAt: null } }),
+    countAcross((db) => db.notification.count({ where: { readAt: null } })),
+    countAcross((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
   ]);
 
   return (

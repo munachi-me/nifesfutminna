@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL } } });
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const email = `e2e-responsive-ui-${Date.now()}@example.com`;
 const password = "E2ePassword123!";
@@ -33,14 +33,14 @@ async function loginSuperAdmin(page: Page) {
 }
 
 test.beforeAll(async ({ request }) => {
+  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Responsive UI Member", email, password },
+    data: { name: "E2E Responsive UI Member", email, password, campusId: campus.id },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
   memberId = user.id;
-  const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const photo = await prisma.storedFile.create({
     data: {
       storageKey: `e2e-responsive-ui-photo-${Date.now()}`,
@@ -109,10 +109,12 @@ test("member notification dialog and directory grid stay inside mobile viewports
   expect((await documentOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
-  await page.goto("/directory");
   for (const [width, columns] of [[320, 2], [430, 2], [480, 3], [768, 4]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    const count = await page.locator('[data-inventory-grid="grid"]').evaluate((element) =>
+    await page.goto("/directory");
+    const grid = page.locator('[data-inventory-grid="grid"]');
+    await expect(grid).toBeVisible();
+    const count = await grid.evaluate((element) =>
       getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean).length,
     );
     expect(count, `directory grid at ${width}px`).toBe(columns);

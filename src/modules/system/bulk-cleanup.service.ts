@@ -1,5 +1,6 @@
-import type { Prisma, StoredFileVisibility } from "@prisma/client";
-import { prisma } from "@/lib/db/client";
+import type { Prisma, PrismaClient, StoredFileVisibility } from "@prisma/client";
+import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { canPurge, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -107,11 +108,12 @@ export function parseBulkCleanupFilters(
 
 async function resolveFilters(
   input: BulkCleanupFilterInput,
+  db: PrismaClient = prisma,
 ): Promise<{ ok: true; filters: BulkCleanupFilters } | { ok: false; reason: BulkCleanupFailure }> {
   const parsed = parseBulkCleanupFilters(input);
   if (!parsed.ok || !parsed.filters.campusKey) return parsed;
 
-  const campus = await prisma.campus.findUnique({
+  const campus = await db.campus.findUnique({
     where: { key: parsed.filters.campusKey },
     select: { id: true },
   });
@@ -203,7 +205,7 @@ function buildNotificationWhere(filters: BulkCleanupFilters): Prisma.Notificatio
 
 async function buildEmailWhere(
   filters: BulkCleanupFilters,
-  client: Prisma.TransactionClient | typeof prisma = prisma,
+  client: Prisma.TransactionClient | PrismaClient,
 ): Promise<Prisma.EmailDeliveryRecordWhereInput> {
   const base = dateOnly(filters);
   if (!filters.campusId) return base;
@@ -223,22 +225,22 @@ async function buildEmailWhere(
   };
 }
 
-export async function previewBulkCleanup(input: BulkCleanupFilterInput): Promise<BulkCleanupPreview> {
-  const resolved = await resolveFilters(input);
+export async function previewBulkCleanup(input: BulkCleanupFilterInput, db: PrismaClient = prisma): Promise<BulkCleanupPreview> {
+  const resolved = await resolveFilters(input, db);
   if (!resolved.ok) return resolved;
   const { filters } = resolved;
 
   const [users, sessions, auditLogs, dcgGroups, announcements, programs, files, notifications, email] =
     await Promise.all([
-      prisma.user.count({ where: buildUserWhere(filters) }),
-      prisma.session.count({ where: buildSessionWhere(filters) }),
-      prisma.auditLog.count({ where: buildAuditWhere(filters) }),
-      prisma.dcgGroup.count({ where: buildDcgWhere(filters) }),
-      prisma.announcement.count({ where: buildAnnouncementWhere(filters) }),
-      prisma.program.count({ where: buildProgramWhere(filters) }),
-      prisma.storedFile.count({ where: buildFileWhere(filters) }),
-      prisma.notification.count({ where: buildNotificationWhere(filters) }),
-      prisma.emailDeliveryRecord.count({ where: await buildEmailWhere(filters) }),
+      db.user.count({ where: buildUserWhere(filters) }),
+      db.session.count({ where: buildSessionWhere(filters) }),
+      db.auditLog.count({ where: buildAuditWhere(filters) }),
+      db.dcgGroup.count({ where: buildDcgWhere(filters) }),
+      db.announcement.count({ where: buildAnnouncementWhere(filters) }),
+      db.program.count({ where: buildProgramWhere(filters) }),
+      db.storedFile.count({ where: buildFileWhere(filters) }),
+      db.notification.count({ where: buildNotificationWhere(filters) }),
+      db.emailDeliveryRecord.count({ where: await buildEmailWhere(filters, db) }),
     ]);
 
   return {
@@ -276,6 +278,7 @@ export async function performBulkCleanup(
     reason: string;
     confirmation: string;
   },
+  db: PrismaClient = prisma,
 ): Promise<BulkCleanupResult> {
   if (!canPurge(actor)) return { ok: false, reason: "FORBIDDEN" };
 
@@ -288,7 +291,7 @@ export async function performBulkCleanup(
     return { ok: false, reason: "CONFIRMATION_REQUIRED" };
   }
 
-  const resolved = await resolveFilters(input.filters);
+  const resolved = await resolveFilters(input.filters, db);
   if (!resolved.ok) return resolved;
   const { filters } = resolved;
   const selected = new Set(datasets);
@@ -319,7 +322,7 @@ export async function performBulkCleanup(
     for (const id of ids) jobIds.add(id);
   };
 
-  await prisma.$transaction(
+  await db.$transaction(
     async (tx) => {
       if (selected.has("sessions")) {
         deleted.sessions = (await tx.session.deleteMany({ where: buildSessionWhere(filters) })).count;
@@ -474,4 +477,54 @@ export async function performBulkCleanup(
   });
 
   return { ok: true, deleted, related, storage };
+}
+
+/** Preview across both campus databases unless a campus key is supplied. */
+export async function previewBulkCleanupAcrossCampuses(input: BulkCleanupFilterInput): Promise<BulkCleanupPreview> {
+  const key = normalizeCampusKey(input.campusKey);
+  if (key) return previewBulkCleanup(input, getCampusPrisma(key));
+
+  const results = await Promise.all(
+    allCampusPrismas().map(({ db }) => previewBulkCleanup({ ...input, campusKey: null }, db)),
+  );
+  const failed = results.find((result) => !result.ok);
+  if (failed && !failed.ok) return failed;
+  const okResults = results.filter((result): result is Extract<BulkCleanupPreview, { ok: true }> => result.ok);
+  const counts = emptyCounts();
+  for (const result of okResults) {
+    for (const dataset of BULK_CLEANUP_DATASETS) counts[dataset] += result.counts[dataset];
+  }
+  return { ok: true, filters: okResults[0]?.filters ?? { campusKey: null, campusId: null, from: null, to: null, auditIds: [] }, counts };
+}
+
+/** Perform cleanup in the selected campus DB, or in both when no campus is selected. */
+export async function performBulkCleanupAcrossCampuses(
+  actor: Actor,
+  input: {
+    datasets: readonly string[];
+    filters: BulkCleanupFilterInput;
+    reason: string;
+    confirmation: string;
+  },
+): Promise<BulkCleanupResult> {
+  const key = normalizeCampusKey(input.filters.campusKey);
+  if (key) return performBulkCleanup(actor, input, getCampusPrisma(key));
+
+  const results = await Promise.all(
+    allCampusPrismas().map(({ db }) =>
+      performBulkCleanup(actor, { ...input, filters: { ...input.filters, campusKey: null } }, db),
+    ),
+  );
+  const failed = results.find((result) => !result.ok);
+  if (failed && !failed.ok) return failed;
+  const okResults = results.filter((result): result is Extract<BulkCleanupResult, { ok: true }> => result.ok);
+  const deleted = emptyCounts();
+  const related = { programs: 0, announcements: 0, files: 0 };
+  for (const result of okResults) {
+    for (const dataset of BULK_CLEANUP_DATASETS) deleted[dataset] += result.deleted[dataset];
+    related.programs += result.related.programs;
+    related.announcements += result.related.announcements;
+    related.files += result.related.files;
+  }
+  return { ok: true, deleted, related };
 }

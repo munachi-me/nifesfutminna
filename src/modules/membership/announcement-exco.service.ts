@@ -82,8 +82,8 @@ export async function appointUnitAnnouncementExco(
     ensureRole(UNIT_ROLE),
     ensureTag(DESIGNATION.UNIT_EXECUTIVE, "Unit Executive"),
   ]);
-  await prisma.$transaction([
-    prisma.roleAssignment.create({
+  await prisma.$transaction(async (tx) => {
+    await tx.roleAssignment.create({
       data: {
         userId: input.userId,
         roleId,
@@ -92,12 +92,12 @@ export async function appointUnitAnnouncementExco(
         unitId: unit.id,
         grantedById: actorUserId(actor),
       },
-    }),
-    prisma.unitMembership.update({
+    });
+    await tx.unitMembership.update({
       where: { id: membership.id },
       data: { role: membership.role === "MEMBER" ? "EXECUTIVE" : membership.role },
-    }),
-  ]);
+    });
+  });
   await assignTag({
     userId: input.userId,
     key: DESIGNATION.UNIT_EXECUTIVE,
@@ -152,8 +152,8 @@ export async function appointFamilyAnnouncementExco(
     ensureRole(FAMILY_ROLE),
     ensureTag(DESIGNATION.FAMILY_EXECUTIVE, "Family Executive"),
   ]);
-  await prisma.$transaction([
-    prisma.roleAssignment.create({
+  await prisma.$transaction(async (tx) => {
+    await tx.roleAssignment.create({
       data: {
         userId: input.userId,
         roleId,
@@ -162,12 +162,12 @@ export async function appointFamilyAnnouncementExco(
         familyId: family.id,
         grantedById: actorUserId(actor),
       },
-    }),
-    prisma.familyMembership.update({
+    });
+    await tx.familyMembership.update({
       where: { id: membership.id },
       data: { role: membership.role === "MEMBER" ? "EXECUTIVE" : membership.role },
-    }),
-  ]);
+    });
+  });
   await assignTag({
     userId: input.userId,
     key: DESIGNATION.FAMILY_EXECUTIVE,

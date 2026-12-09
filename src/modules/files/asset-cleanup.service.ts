@@ -141,15 +141,13 @@ export async function processAssetDeletionJobs(actor: Actor, jobIds: string[]): 
         job.resourceType as "image" | "raw",
         job.visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE",
       );
-      await prisma.$transaction([
-        prisma.assetDeletionJob.update({
+      await prisma.$transaction(async (tx) => {
+        await tx.assetDeletionJob.update({
           where: { id: job.id },
           data: { status: "SUCCEEDED", completedAt: new Date(), lastError: null, nextRetryAt: null },
-        }),
-        ...(job.storedFileId
-          ? [prisma.storedFile.deleteMany({ where: { id: job.storedFileId } })]
-          : []),
-      ]);
+        });
+        if (job.storedFileId) await tx.storedFile.deleteMany({ where: { id: job.storedFileId } });
+      });
       result.succeeded++;
       await recordAudit({
         ...actorAuditFields(actor),
@@ -214,8 +212,8 @@ export async function retryAssetDeletionJobs(actor: Actor, jobIds?: string[]) {
   return { ok: true as const, result };
 }
 
-export async function listAssetDeletionJobs(params: { status?: string; take?: number } = {}) {
-  return prisma.assetDeletionJob.findMany({
+export async function listAssetDeletionJobs(params: { status?: string; take?: number } = {}, db = prisma) {
+  return db.assetDeletionJob.findMany({
     where: params.status ? { status: params.status as never } : {},
     include: {
       request: { include: { user: { select: { id: true, name: true, anonymizedAt: true } } } },
@@ -226,20 +224,20 @@ export async function listAssetDeletionJobs(params: { status?: string; take?: nu
   });
 }
 
-export async function getAssetCleanupSummary() {
+export async function getAssetCleanupSummary(db = prisma) {
   const [pending, failed, succeeded, skipped] = await Promise.all([
-    prisma.assetDeletionJob.count({ where: { status: { in: ["PENDING", "RUNNING"] } } }),
-    prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
-    prisma.assetDeletionJob.count({ where: { status: "SUCCEEDED" } }),
-    prisma.assetDeletionJob.count({ where: { status: "SKIPPED" } }),
+    db.assetDeletionJob.count({ where: { status: { in: ["PENDING", "RUNNING"] } } }),
+    db.assetDeletionJob.count({ where: { status: "FAILED" } }),
+    db.assetDeletionJob.count({ where: { status: "SUCCEEDED" } }),
+    db.assetDeletionJob.count({ where: { status: "SKIPPED" } }),
   ]);
   return { pending, failed, succeeded, skipped };
 }
 
 /** Orphan candidates are unreferenced files older than a day; never auto-deleted. */
-export async function listOrphanAssetCandidates() {
+export async function listOrphanAssetCandidates(db = prisma) {
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  return prisma.storedFile.findMany({
+  return db.storedFile.findMany({
     where: {
       ownerId: null,
       uploadedById: null,

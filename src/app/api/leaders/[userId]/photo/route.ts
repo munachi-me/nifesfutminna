@@ -1,10 +1,8 @@
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas } from "@/lib/db/client";
 import { getStorageProvider, isStorageConfigured } from "@/lib/storage";
 
-export async function GET(_request: Request, context: { params: Promise<{ userId: string }> }) {
-  const { userId } = await context.params;
-  const now = new Date();
-  const user = await prisma.user.findFirst({
+async function loadExecutivePhoto(db: ReturnType<typeof allCampusPrismas>[number]["db"], userId: string, now: Date) {
+  const user = await db.user.findFirst({
     where: {
       id: userId,
       status: "ACTIVE",
@@ -25,17 +23,25 @@ export async function GET(_request: Request, context: { params: Promise<{ userId
     },
     select: { photoFileId: true },
   });
-  if (!user?.photoFileId) return new Response("Not found", { status: 404 });
-
-  const file = await prisma.storedFile.findUnique({ where: { id: user.photoFileId } });
-  if (!file || file.category !== "PROFILE_PHOTO" || file.visibility === "QUARANTINED") {
-    return new Response("Not found", { status: 404 });
-  }
-  if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
-
-  await prisma.fileAccessAudit
+  if (!user?.photoFileId) return null;
+  const file = await db.storedFile.findUnique({ where: { id: user.photoFileId } });
+  if (!file || file.category !== "PROFILE_PHOTO" || file.visibility === "QUARANTINED") return null;
+  await db.fileAccessAudit
     .create({ data: { fileId: file.id, granted: true, detail: "public-executive-photo" } })
     .catch(() => undefined);
+  return file;
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ userId: string }> }) {
+  const { userId } = await context.params;
+  const now = new Date();
+  let file: Awaited<ReturnType<typeof loadExecutivePhoto>> = null;
+  for (const { db } of allCampusPrismas()) {
+    file = await loadExecutivePhoto(db, userId, now);
+    if (file) break;
+  }
+  if (!file) return new Response("Not found", { status: 404 });
+  if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
 
   const provider = getStorageProvider();
   if (file.visibility === "PUBLIC") {

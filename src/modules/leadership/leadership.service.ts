@@ -19,8 +19,8 @@ export const POSITION_ROLE: Record<string, RoleKey> = {
   BROTHERS_CORD: "CAMPUS_BROTHERS_CORD",
 };
 
-export async function listCampusCouncil(campusId: string) {
-  return prisma.campusLeadershipPosition.findMany({
+export async function listCampusCouncil(campusId: string, db = prisma) {
+  return db.campusLeadershipPosition.findMany({
     where: { campusId, isActive: true },
     include: {
       assignments: {
@@ -34,10 +34,10 @@ export async function listCampusCouncil(campusId: string) {
   });
 }
 
-export async function getPublicPresidentContacts(campusIds: string[]): Promise<PublicPresidentContact[]> {
+export async function getPublicPresidentContacts(campusIds: string[], db = prisma): Promise<PublicPresidentContact[]> {
   if (campusIds.length === 0) return [];
   const now = new Date();
-  const candidates = await prisma.leadershipAssignment.findMany({
+  const candidates = await db.leadershipAssignment.findMany({
     where: {
       position: { key: "PRESIDENT", campusId: { in: campusIds } },
       effectiveUntil: null,

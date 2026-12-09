@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
 import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
 import { pageMetadata } from "@/lib/seo";
@@ -20,7 +21,9 @@ const MAPS = {
 
 export async function generateMetadata({ params }: { params: Promise<{ campusKey: string }> }) {
   const { campusKey } = await params;
-  const campus = await prisma.campus.findUnique({ where: { key: campusKey.toUpperCase() } });
+  const key = normalizeCampusKey(campusKey);
+  if (!key) return {};
+  const campus = await getCampusPrisma(key).campus.findUnique({ where: { key } });
   if (!campus) return {};
   return pageMetadata({
     title: campus.name,
@@ -31,8 +34,11 @@ export async function generateMetadata({ params }: { params: Promise<{ campusKey
 
 export default async function CampusPage({ params }: { params: Promise<{ campusKey: string }> }) {
   const { campusKey } = await params;
-  const campus = await prisma.campus.findUnique({
-    where: { key: campusKey.toUpperCase() },
+  const key = normalizeCampusKey(campusKey);
+  if (!key) notFound();
+  const db = getCampusPrisma(key);
+  const campus = await db.campus.findUnique({
+    where: { key },
     include: {
       units: {
         orderBy: { name: "asc" },
@@ -58,8 +64,8 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
 
   const now = new Date();
   const [contacts, programs, announcements] = await Promise.all([
-    getPublicPresidentContacts([campus.id]),
-    prisma.program.findMany({
+    getPublicPresidentContacts([campus.id], db),
+    db.program.findMany({
       where: {
         campusId: campus.id,
         visibility: "PUBLIC",
@@ -70,7 +76,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
       orderBy: { startsAt: "asc" },
       take: 3,
     }),
-    prisma.announcement.findMany({
+    db.announcement.findMany({
       where: {
         campusId: campus.id,
         audience: "PUBLIC",

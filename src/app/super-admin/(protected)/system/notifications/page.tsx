@@ -1,6 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import Link from "next/link";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { can, canPurge } from "@/lib/rbac/authorize";
 import { PendingButton } from "@/components/PendingButton";
@@ -32,15 +32,24 @@ export default async function NotificationHistoryPage({
       : {}),
   };
   const [notifications, unread, categories, openAlerts] = await Promise.all([
-    prisma.notification.findMany({
-      where,
-      include: { user: { select: { name: true, email: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 200,
-    }),
-    prisma.notification.count({ where: { readAt: null } }),
-    prisma.notification.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
-    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+    findManyAcross(
+      (db) => db.notification.findMany({
+        where,
+        include: { user: { select: { name: true, email: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+      }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
+    ),
+    countAcross((db) => db.notification.count({ where: { readAt: null } })),
+    findManyAcross(
+      (db) => db.notification.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+      { dedupeBy: (row) => row.category, sort: (a, b) => a.category.localeCompare(b.category) },
+    ),
+    findManyAcross(
+      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
+    ),
   ]);
 
   return (

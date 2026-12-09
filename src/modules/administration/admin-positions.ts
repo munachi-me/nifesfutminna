@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/db/client";
+import type { PrismaClient } from "@prisma/client";
+import { bossoPrisma, gkPrisma, prisma } from "@/lib/db/client";
+import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import type { RoleKey, RoleScopeType } from "@/lib/rbac/permissions";
 
 const CAMPUS_ROLE_TITLES: Partial<Record<RoleKey, string>> = {
@@ -25,6 +27,7 @@ export interface AdminPositionOption {
   label: string;
   scopeType: RoleScopeType;
   campusId: string | null;
+  campusKey?: CampusKey | null;
   unitId: string | null;
   familyId: string | null;
   dcgGroupId: string | null;
@@ -105,6 +108,7 @@ function toOption(assignment: {
     label: adminPositionLabel(assignment),
     scopeType: assignment.scopeType,
     campusId: assignment.campusId,
+    campusKey: normalizeCampusKey(assignment.campus?.key),
     unitId: assignment.unitId,
     familyId: assignment.familyId,
     dcgGroupId: assignment.dcgGroupId,
@@ -114,8 +118,9 @@ function toOption(assignment: {
 export async function listActiveAdminPositionsForUser(
   userId: string,
   now: Date = new Date(),
+  db: PrismaClient = prisma,
 ): Promise<AdminPositionOption[]> {
-  const assignments = await prisma.roleAssignment.findMany({
+  const assignments = await db.roleAssignment.findMany({
     where: {
       userId,
       effectiveFrom: { lte: now },
@@ -136,8 +141,27 @@ export async function lookupActiveAdminPositionsByEmail(email: string): Promise<
   return listActiveAdminPositionsForUser(user.id);
 }
 
-export async function getActiveAdminAssignment(userId: string, assignmentId: string, now: Date = new Date()) {
-  const assignment = await prisma.roleAssignment.findFirst({
+export async function lookupActiveAdminPositionsByEmailAcrossCampuses(email: string): Promise<AdminPositionOption[]> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return [];
+  const [gkUser, bossoUser] = await Promise.all([
+    gkPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
+    bossoPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
+  ]);
+  const options = await Promise.all([
+    gkUser ? listActiveAdminPositionsForUser(gkUser.id, new Date(), gkPrisma) : Promise.resolve([]),
+    bossoUser ? listActiveAdminPositionsForUser(bossoUser.id, new Date(), bossoPrisma) : Promise.resolve([]),
+  ]);
+  return options.flat();
+}
+
+export async function getActiveAdminAssignment(
+  userId: string,
+  assignmentId: string,
+  now: Date = new Date(),
+  db: PrismaClient = prisma,
+) {
+  const assignment = await db.roleAssignment.findFirst({
     where: {
       id: assignmentId,
       userId,

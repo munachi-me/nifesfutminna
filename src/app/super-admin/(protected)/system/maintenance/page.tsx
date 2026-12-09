@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { reconcileFybAction, storageUsageAction } from "@/app/admin/actions";
@@ -9,18 +9,21 @@ export default async function MaintenancePage() {
   await requireSuperAdmin();
 
   const [orphanedFamilyPhotos, familyForums, fybFamilies, storageSnapshots, recentErrors] = await Promise.all([
-    prisma.user.count({ where: { photoFileId: null, image: { not: null } } }),
-    prisma.familyIdentity.count(),
-    prisma.campusFamily.findMany({
+    countAcross((db) => db.user.count({ where: { photoFileId: null, image: { not: null } } })),
+    countAcross((db) => db.familyIdentity.count()),
+    findManyAcross((db) => db.campusFamily.findMany({
       where: { isActive: true, academicLevel: "500" },
       include: {
         identity: true,
         campus: { select: { key: true } },
         headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
       },
-    }),
-    prisma.storageUsageSnapshot.count(),
-    prisma.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 5 }),
+    })),
+    countAcross((db) => db.storageUsageSnapshot.count()),
+    findManyAcross(
+      (db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 5 }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
+    ),
   ]);
 
   return (

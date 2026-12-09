@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentActor } from "@/lib/auth/server";
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma } from "@/lib/db/client";
 import { isEligibleForProgram } from "@/modules/programs/programs.service";
 import { buildProgramCalendar } from "@/modules/programs/program-calendar";
 
@@ -9,7 +9,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ pr
   if (!actor) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
 
   const { programId } = await context.params;
-  const program = await prisma.program.findUnique({ where: { id: programId } });
+  if (!actor.campusKey) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  const program = await getCampusPrisma(actor.campusKey).program.findUnique({ where: { id: programId } });
   if (!program) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   if (!(await isEligibleForProgram(actor.id, program))) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });

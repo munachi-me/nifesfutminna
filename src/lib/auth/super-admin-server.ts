@@ -16,6 +16,7 @@ export function superAdminActor(): SuperAdminActor {
     status: "ACTIVE",
     gender: null,
     campusId: null,
+    campusKey: null,
     isSuperAdmin: true,
     adminAssignmentId: null,
     roleLabel: "Super Administrator",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { prisma } from "@/lib/db/client";
+import { countAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
@@ -25,21 +25,37 @@ export default async function SystemOverviewPage() {
     failedCleanup,
     anonymisedAccounts,
   ] = await Promise.all([
-    prisma.user.count({ where: { status: "ACTIVE" } }),
-    prisma.campus.findMany({ include: { _count: { select: { members: true, units: true, campusFamilies: true } } }, orderBy: { sortOrder: "asc" } }),
-    prisma.roleAssignment.count({ where: { effectiveUntil: null } }),
-    prisma.unitMembershipApplication.count({ where: { status: "PENDING" } }).then(async (units) => units + (await prisma.familyMembershipApplication.count({ where: { status: "PENDING" } }))),
-    prisma.accountDeletionRequest.count({ where: { status: "PENDING" } }),
-    prisma.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
-    prisma.program.count({ where: { status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } } }),
-    prisma.announcement.count({ where: { status: "PUBLISHED" } }),
-    prisma.storageUsageSnapshot.findFirst({ orderBy: { capturedAt: "desc" } }),
-    prisma.emailDeliveryRecord.count({ where: { status: "SENT" } }),
-    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
-    prisma.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
-    prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
-    prisma.assetDeletionJob.count({ where: { status: "FAILED" } }),
-    prisma.user.count({ where: { anonymizedAt: { not: null } } }),
+    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+    findCampusRowsAcross((db) =>
+      db.campus.findMany({
+        include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
+        orderBy: { sortOrder: "asc" },
+      }),
+    ),
+    countAcross((db) => db.roleAssignment.count({ where: { effectiveUntil: null } })),
+    countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })).then(async (units) =>
+      units + (await countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } }))),
+    ),
+    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+    countAcross((db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
+    countAcross((db) => db.program.count({ where: { status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } } })),
+    countAcross((db) => db.announcement.count({ where: { status: "PUBLISHED" } })),
+    findManyAcross(
+      (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
+      { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
+    ).then((rows) => rows[0] ?? null),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
+    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    findManyAcross(
+      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
+    ),
+    findManyAcross(
+      (db) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 6 },
+    ),
+    countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    countAcross((db) => db.user.count({ where: { anonymizedAt: { not: null } } })),
   ]);
 
   return (
