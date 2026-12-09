@@ -18,6 +18,12 @@ import {
   setMembershipStatus,
 } from "@/modules/membership/membership.service";
 import { assignCampusPosition, removeCampusPosition } from "@/modules/leadership/leadership.service";
+import {
+  assignFamilyExecutive,
+  assignUnitExecutive,
+  removeFamilyExecutive,
+  removeUnitExecutive,
+} from "@/modules/leadership/leadership-executives.service";
 import { approveProgram, cancelOrPostpone, createProgram, updateProgram } from "@/modules/programs/programs.service";
 import {
   archiveAnnouncement,
@@ -219,6 +225,64 @@ export async function assignFamilyHeadAction(form: FormData) {
   });
   revalidatePath("/admin");
   workspaceRedirect(actor, `${returnTo(form, "/admin")}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function assignUnitExecutiveAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await assignUnitExecutive({
+    actor,
+    unitId,
+    userId: value(form, "userId"),
+    positionTitle: value(form, "positionTitle"),
+    reason: value(form, "reason") || "Unit executive appointment",
+  });
+  revalidatePath(`/admin/units/${unitId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "executive=1" : `error=${result.reason}`}`);
+}
+
+export async function removeUnitExecutiveAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const unitId = value(form, "unitId");
+  const result = await removeUnitExecutive({
+    actor,
+    unitId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || "Unit executive appointment ended",
+  });
+  revalidatePath(`/admin/units/${unitId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/units/${unitId}`)}?${result.ok ? "executiveRemoved=1" : `error=${result.reason}`}`);
+}
+
+export async function assignFamilyExecutiveAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await assignFamilyExecutive({
+    actor,
+    familyId,
+    userId: value(form, "userId"),
+    positionTitle: value(form, "positionTitle"),
+    reason: value(form, "reason") || "Family executive appointment",
+  });
+  revalidatePath(`/admin/families/${familyId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "executive=1" : `error=${result.reason}`}`);
+}
+
+export async function removeFamilyExecutiveAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const familyId = value(form, "familyId");
+  const result = await removeFamilyExecutive({
+    actor,
+    familyId,
+    userId: value(form, "userId"),
+    reason: value(form, "reason") || "Family executive appointment ended",
+  });
+  revalidatePath(`/admin/families/${familyId}`);
+  workspaceRedirect(actor, `${returnTo(form, `/admin/families/${familyId}`)}?${result.ok ? "executiveRemoved=1" : `error=${result.reason}`}`);
 }
 
 export async function removeUnitHeadAction(form: FormData) {

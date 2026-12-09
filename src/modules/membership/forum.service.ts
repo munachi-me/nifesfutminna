@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { can, type Actor } from "@/lib/rbac/authorize";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
-import { assignTag, endTag } from "@/modules/tags/designation.service";
+import { syncFamilyHeadTags } from "@/modules/tags/designation.service";
 
 export const FORUM_CONFIRMATION = "PROMOTE FORUM";
 export const FORUM_LEVELS = ["100", "200", "300", "400", "500"] as const;
@@ -131,24 +131,17 @@ async function ensureIncomingForum(tx: Prisma.TransactionClient, campusId: strin
   return true;
 }
 
-async function syncFybDesignations(actor: Actor, families: Array<{ id: string; campusId: string; academicLevel: string }>) {
+async function syncFamilyHeadDesignations(actor: Actor, families: Array<{ id: string; campusId: string; academicLevel: string }>) {
   for (const family of families) {
     const heads = await prisma.familyHeadTerm.findMany({ where: { familyId: family.id, endedAt: null } });
     for (const head of heads) {
-      if (family.academicLevel === "500") {
-        await assignTag({
-          userId: head.userId,
-          key: "FYB_CORD",
-          scope: { campusId: family.campusId, familyId: family.id },
-          assignedById: actorUserId(actor),
-        });
-      } else {
-        await endTag({
-          userId: head.userId,
-          key: "FYB_CORD",
-          scope: { campusId: family.campusId, familyId: family.id },
-        });
-      }
+      await syncFamilyHeadTags({
+        userId: head.userId,
+        familyId: family.id,
+        campusId: family.campusId,
+        familyLevel: family.academicLevel,
+        assignedById: actorUserId(actor),
+      });
     }
   }
 }
@@ -183,7 +176,7 @@ export async function promoteForums(actor: Actor, input: ForumPromotionInput & {
   );
 
   const familyAfter = familyBefore.map((family) => ({ ...family, academicLevel: resolved.toLevel }));
-  await syncFybDesignations(actor, familyAfter.map((family) => ({ ...family, campusId: resolved.campus.id })));
+  await syncFamilyHeadDesignations(actor, familyAfter.map((family) => ({ ...family, campusId: resolved.campus.id })));
 
   await recordAudit({
     ...actorAuditFields(actor),

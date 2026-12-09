@@ -71,7 +71,8 @@ The seed is idempotent and never creates fake members. Each database contains on
 - Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
 - The Super Administrator uses `SAU`/`SAP` at `/super-admin/login`; all Super Administrator surfaces live under `/super-admin`. It is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
-- Unit Heads administer only their unit; Forum Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives get no administrative access.
+- Unit Heads administer only their unit; Forum Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives keep an official position and designation but get no administrative access.
+- Leadership classification is derived from the appointment record, not from profile tags: Unit Heads are also Campus Excos, every Forum Head is a Level Cord, and the 500L Forum Head is additionally an FYB Cord and Campus Exco. Official positions such as Prayer Cord, Music Director, Assistant Prayer Cord or a family executive title are shown separately from these classifications.
 - Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
 - The FYB Cord is the 500L Forum Head, represented as a dual designation on one person. It is never a separate appointment.
 - The Sisters and Welfare Cord is one person with two designations.
@@ -82,6 +83,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 - Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
 - The public `/leadership` page is generated from live campus council records, separates GK and Bosso with campus tabs, and renders compact person rows.
+- The member directory supports position-based discovery by name, official position, leadership classification, unit, family and level. Campus-specific searches query only that campus database; all-campus searches merge both and warn if one campus is unavailable.
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.

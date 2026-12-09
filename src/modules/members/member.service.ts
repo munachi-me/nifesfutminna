@@ -103,6 +103,37 @@ export async function listMembers(
             OR: [
               { name: { contains: filters.search, mode: "insensitive" as const } },
               { email: { contains: filters.search, mode: "insensitive" as const } },
+              {
+                unitMemberships: {
+                  some: {
+                    status: "ACTIVE" as const,
+                    OR: [
+                      { positionTitle: { contains: filters.search, mode: "insensitive" as const } },
+                      { unit: { name: { contains: filters.search, mode: "insensitive" as const } } },
+                      { unit: { headDesignation: { contains: filters.search, mode: "insensitive" as const } } },
+                    ],
+                  },
+                },
+              },
+              {
+                familyMemberships: {
+                  some: {
+                    status: "ACTIVE" as const,
+                    OR: [
+                      { positionTitle: { contains: filters.search, mode: "insensitive" as const } },
+                      { family: { identity: { name: { contains: filters.search, mode: "insensitive" as const } } } },
+                    ],
+                  },
+                },
+              },
+              {
+                leadershipAssignments: {
+                  some: {
+                    OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }],
+                    position: { title: { contains: filters.search, mode: "insensitive" as const } },
+                  },
+                },
+              },
             ],
           }]
         : []),

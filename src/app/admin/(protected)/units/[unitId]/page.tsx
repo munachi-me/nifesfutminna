@@ -13,8 +13,10 @@ import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import {
   appointUnitAnnouncementExcoAction,
+  assignUnitExecutiveAction,
   assignUnitHeadAction,
   decideUnitApplicationAction,
+  removeUnitExecutiveAction,
   revokeAnnouncementExcoAction,
   setMembershipStatusAction,
   updateUnitAction,
@@ -25,13 +27,13 @@ export default async function UnitAdmin({
   searchParams,
 }: {
   params: Promise<{ unitId: string }>;
-  searchParams: Promise<{ decided?: string; assigned?: string; updated?: string; exco?: string; excoRemoved?: string; error?: string }>;
+  searchParams: Promise<{ decided?: string; assigned?: string; updated?: string; exco?: string; excoRemoved?: string; executive?: string; executiveRemoved?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { unitId } = await params;
-  const { error, exco, excoRemoved } = await searchParams;
+  const { error, exco, excoRemoved, executive, executiveRemoved } = await searchParams;
 
   const unit = await prisma.unit.findUnique({
     where: { id: unitId },
@@ -39,8 +41,10 @@ export default async function UnitAdmin({
       campus: true,
       memberships: {
         where: { status: "ACTIVE" },
-        include: { user: { select: { id: true, name: true, gender: true, academicLevel: true } } },
-        orderBy: { role: "asc" },
+        include: {
+          user: { select: { id: true, name: true, gender: true, academicLevel: true, department: true, photoFileId: true } },
+        },
+        orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
       },
       applications: {
         where: { status: "PENDING" },
@@ -103,6 +107,17 @@ export default async function UnitAdmin({
   const excoPickerMembers: PickerMember[] = pickerMembers.filter((member) =>
     excoCandidates.some((membership) => membership.user.id === member.id),
   );
+  const memberPickerMembers: PickerMember[] = unit.memberships
+    .filter((membership) => membership.role !== "HEAD")
+    .map((membership) => ({
+      id: membership.user.id,
+      name: membership.user.name,
+      campusKey: unit.campus.key,
+      academicLevel: membership.user.academicLevel,
+      department: membership.user.department,
+      photoUrl: membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null,
+      positions: [],
+    }));
   const attendance = await getAttendanceKpis(unit.memberships.map((membership) => membership.user.id), { campusId: unit.campusId, unitId: unit.id });
 
   return (
@@ -120,6 +135,8 @@ export default async function UnitAdmin({
             : `That unit change could not be completed (${error}).`}
         </Notice>
       ) : null}
+      {executive ? <Notice tone="success">Unit executive position saved. It is a designation only and grants no administrative access.</Notice> : null}
+      {executiveRemoved ? <Notice tone="success">Unit executive position removed. The member remains in the unit.</Notice> : null}
       {exco ? <Notice tone="success">Announcement executive appointed. Their access is limited to this unit&apos;s announcements.</Notice> : null}
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
       <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Unit attendance consistency" />
@@ -193,6 +210,82 @@ export default async function UnitAdmin({
             </div>
           );
         })()}
+      </Card>
+
+      <Card
+        title="Unit executives"
+        description="Official positions within this unit. Unit executives are classified as Unit Excos, keep their actual position title, and receive no administrative access. Unit Head positions are derived from the unit configuration."
+        action={canManage && unit.memberships.some((membership) => membership.role !== "HEAD") ? (
+          <RowActionMenu label="Assign unit executive">
+            <form action={assignUnitExecutiveAction} className="space-y-2 p-1.5">
+              <input type="hidden" name="unitId" value={unit.id} />
+              <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+              <MemberCombobox
+                members={memberPickerMembers}
+                label="Active unit member"
+                placeholder="Search active unit member"
+                required
+              />
+              <label className="field-label text-xs">
+                Official position
+                <input name="positionTitle" required placeholder="e.g. Assistant Prayer Cord" className="field mt-1" />
+              </label>
+              <PendingButton label="Assign executive" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                <Icon name="check" className="h-4 w-4" /> Assign executive
+              </PendingButton>
+            </form>
+          </RowActionMenu>
+        ) : null}
+      >
+        {unit.memberships.filter((membership) => membership.role === "EXECUTIVE").length === 0 ? (
+          <EmptyState message="No unit executives yet." />
+        ) : (
+          <ul className="app-assignment-list text-sm">
+            {unit.memberships.filter((membership) => membership.role === "EXECUTIVE").map((membership) => (
+              <li key={membership.id} className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <p className="app-assignment-name">{membership.user.name}</p>
+                  <p className="app-assignment-meta">Unit Exco · {membership.user.academicLevel ? `${membership.user.academicLevel}L` : "Level not set"}</p>
+                </div>
+                <span className="app-assignment-position"><span className="app-position-badge">{membership.positionTitle || "Unit Executive"}</span></span>
+                <span className="app-assignment-meta">{unit.campus.key}</span>
+                {canManage ? (
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Actions for ${membership.user.name}`}>
+                      <form action={assignUnitExecutiveAction} className="space-y-2 p-1.5">
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="userId" value={membership.user.id} />
+                        <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                        <label className="field-label text-xs">
+                          Official position
+                          <input name="positionTitle" required defaultValue={membership.positionTitle ?? ""} className="field mt-1" />
+                        </label>
+                        <PendingButton label="Save position" pendingLabel="Saving…" variant="plain" className="app-menu-item w-full justify-start">
+                          <Icon name="check" className="h-4 w-4" /> Save position
+                        </PendingButton>
+                      </form>
+                      <RowActionSeparator />
+                      <form action={removeUnitExecutiveAction} data-row-menu-keep-open>
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="userId" value={membership.user.id} />
+                        <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                        <ConfirmSubmit
+                          label="Remove executive position"
+                          pendingLabel="Removing…"
+                          confirmLabel="Remove position"
+                          title="Remove this executive position?"
+                          description={`${membership.user.name} will remain a unit member but lose the ${membership.positionTitle || "executive"} position.`}
+                          className="app-menu-item app-menu-danger w-full justify-start"
+                          icon="trash"
+                        />
+                      </form>
+                    </RowActionMenu>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <Card title={`Pending applications (${unit.applications.length})`}>
@@ -271,7 +364,7 @@ export default async function UnitAdmin({
                     </RowActionMenu>
                   </td>
                   <td className="max-w-[18rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{membership.user.name}</span></td>
-                  <td>{membership.role === "HEAD" ? "Head" : "Member"}</td>
+                  <td>{membership.role === "HEAD" ? "Head" : membership.role === "EXECUTIVE" ? membership.positionTitle || "Unit Executive" : "Member"}</td>
                   <td><AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                 </tr>
               ))}

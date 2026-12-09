@@ -117,7 +117,7 @@ export default async function MembersPage({
       />
 
       <FilterBar action={`${base}/members`}>
-        <FilterSearch defaultValue={q} placeholder="Search member name or email" label="Search members" />
+        <FilterSearch defaultValue={q} placeholder="Search name, email or official position" label="Search members by name, email or official position" />
         <FilterSelect name="level" label="Academic level" defaultValue={level ?? ""}>
           <option value="">All levels</option>
           {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}

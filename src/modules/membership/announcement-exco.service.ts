@@ -80,7 +80,7 @@ export async function appointUnitAnnouncementExco(
 
   const [roleId] = await Promise.all([
     ensureRole(UNIT_ROLE),
-    ensureTag(DESIGNATION.UNIT_EXECUTIVE, "Unit Executive"),
+    ensureTag(DESIGNATION.UNIT_EXECUTIVE, "Unit Exco"),
   ]);
   await prisma.$transaction(async (tx) => {
     await tx.roleAssignment.create({
@@ -150,7 +150,7 @@ export async function appointFamilyAnnouncementExco(
 
   const [roleId] = await Promise.all([
     ensureRole(FAMILY_ROLE),
-    ensureTag(DESIGNATION.FAMILY_EXECUTIVE, "Family Executive"),
+    ensureTag(DESIGNATION.FAMILY_EXECUTIVE, "Family Exco"),
   ]);
   await prisma.$transaction(async (tx) => {
     await tx.roleAssignment.create({
@@ -223,30 +223,42 @@ export async function revokeAnnouncementExco(
     await tx.roleAssignment.update({ where: { id: assignment.id }, data: { effectiveUntil: now } });
     if (assignment.unitId) {
       await tx.unitMembership.updateMany({
-        where: { unitId: assignment.unitId, userId: assignment.userId, role: "EXECUTIVE" },
+        where: { unitId: assignment.unitId, userId: assignment.userId, role: "EXECUTIVE", positionTitle: null },
         data: { role: "MEMBER" },
       });
     }
     if (assignment.familyId) {
       await tx.familyMembership.updateMany({
-        where: { familyId: assignment.familyId, userId: assignment.userId, role: "EXECUTIVE" },
+        where: { familyId: assignment.familyId, userId: assignment.userId, role: "EXECUTIVE", positionTitle: null },
         data: { role: "MEMBER" },
       });
     }
   });
   if (assignment.unitId) {
-    await endTag({
-      userId: assignment.userId,
-      key: DESIGNATION.UNIT_EXECUTIVE,
-      scope: { campusId: assignment.unit!.campusId, unitId: assignment.unitId },
+    const generalExecutive = await prisma.unitMembership.findFirst({
+      where: { unitId: assignment.unitId, userId: assignment.userId, role: "EXECUTIVE", positionTitle: { not: null } },
+      select: { id: true },
     });
+    if (!generalExecutive) {
+      await endTag({
+        userId: assignment.userId,
+        key: DESIGNATION.UNIT_EXECUTIVE,
+        scope: { campusId: assignment.unit!.campusId, unitId: assignment.unitId },
+      });
+    }
   }
   if (assignment.familyId) {
-    await endTag({
-      userId: assignment.userId,
-      key: DESIGNATION.FAMILY_EXECUTIVE,
-      scope: { campusId: assignment.family!.campusId, familyId: assignment.familyId },
+    const generalExecutive = await prisma.familyMembership.findFirst({
+      where: { familyId: assignment.familyId, userId: assignment.userId, role: "EXECUTIVE", positionTitle: { not: null } },
+      select: { id: true },
     });
+    if (!generalExecutive) {
+      await endTag({
+        userId: assignment.userId,
+        key: DESIGNATION.FAMILY_EXECUTIVE,
+        scope: { campusId: assignment.family!.campusId, familyId: assignment.familyId },
+      });
+    }
   }
   await notify({
     userId: assignment.userId,
@@ -297,13 +309,13 @@ export async function revokeAnnouncementExcoForScope(params: {
     await tx.roleAssignment.updateMany({ where, data: { effectiveUntil: now } });
     if (params.unitId) {
       await tx.unitMembership.updateMany({
-        where: { unitId: params.unitId, userId: params.userId, role: "EXECUTIVE" },
+        where: { unitId: params.unitId, userId: params.userId, role: "EXECUTIVE", positionTitle: null },
         data: { role: "MEMBER" },
       });
     }
     if (params.familyId) {
       await tx.familyMembership.updateMany({
-        where: { familyId: params.familyId, userId: params.userId, role: "EXECUTIVE" },
+        where: { familyId: params.familyId, userId: params.userId, role: "EXECUTIVE", positionTitle: null },
         data: { role: "MEMBER" },
       });
     }
@@ -313,13 +325,24 @@ export async function revokeAnnouncementExcoForScope(params: {
     ? await prisma.unit.findUnique({ where: { id: params.unitId }, select: { campusId: true } })
     : await prisma.campusFamily.findUnique({ where: { id: params.familyId }, select: { campusId: true } });
   if (!scope) return;
-  await endTag({
-    userId: params.userId,
-    key: params.unitId ? DESIGNATION.UNIT_EXECUTIVE : DESIGNATION.FAMILY_EXECUTIVE,
-    scope: params.unitId
-      ? { campusId: scope.campusId, unitId: params.unitId }
-      : { campusId: scope.campusId, familyId: params.familyId },
-  });
+  const generalExecutive = params.unitId
+    ? await prisma.unitMembership.findFirst({
+        where: { unitId: params.unitId, userId: params.userId, role: "EXECUTIVE", positionTitle: { not: null } },
+        select: { id: true },
+      })
+    : await prisma.familyMembership.findFirst({
+        where: { familyId: params.familyId, userId: params.userId, role: "EXECUTIVE", positionTitle: { not: null } },
+        select: { id: true },
+      });
+  if (!generalExecutive) {
+    await endTag({
+      userId: params.userId,
+      key: params.unitId ? DESIGNATION.UNIT_EXECUTIVE : DESIGNATION.FAMILY_EXECUTIVE,
+      scope: params.unitId
+        ? { campusId: scope.campusId, unitId: params.unitId }
+        : { campusId: scope.campusId, familyId: params.familyId },
+    });
+  }
   await recordAudit({
     ...actorAuditFields(params.actor),
     action: "announcement_exco.revoke",

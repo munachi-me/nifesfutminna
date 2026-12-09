@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 — 2026-12-11 (leadership classification and position-based discovery)
+
+- Added `positionTitle` to unit and family memberships for official non-head executive positions.
+- Added `Unit Exco`, `Family Exco`, `Level Cord` and `Campus Exco` classification tags. Unit Heads are Campus Excos; every Forum Head is a Level Cord; the 500L Forum Head also holds FYB Cord and Campus Exco on the same person.
+- Added unit and family executive management with position-title validation, audit records and no automatic administrative access.
+- Extended `/directory` with position, classification, unit, family and level searches, classification filters and campus-aware all-campus merging.
+- Added a campus leadership directory covering Unit Heads, Unit Excos, Level Cords and Family Excos.
+- Added migration `20261211100000_leadership_classification` with backfill for existing Unit Heads and Forum Heads.
+
 ## 0.5.0 — 2026-12-07 (email design system, code-only verification and action menu)
 
 - Rebuilt every outgoing email on one table-based, inline-styled template system with NIFES branding, responsive mobile rules, Outlook fallback, plain-text output, contact details and official social links.

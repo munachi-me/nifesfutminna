@@ -353,6 +353,7 @@ model UnitMembership {
   unitId        String
   userId        String
   role          UnitMemberRole   @default(MEMBER)
+  positionTitle String? // Official title for non-head unit executives.
   status        MembershipStatus @default(ACTIVE)
   joinedAt      DateTime         @default(now())
   suspendedAt   DateTime?
@@ -425,6 +426,7 @@ model FamilyMembership {
   familyId      String
   userId        String
   role          FamilyMemberRole @default(MEMBER)
+  positionTitle String? // Official title for non-head family executives.
   status        MembershipStatus @default(ACTIVE)
   joinedAt      DateTime         @default(now())
   suspendedAt   DateTime?

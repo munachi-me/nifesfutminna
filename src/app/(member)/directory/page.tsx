@@ -1,22 +1,30 @@
 import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { PositionBadges } from "@/components/app/PositionBadges";
 import { ProfileCard } from "@/components/members/ProfileCard";
 import { MembershipInventoryViewToggle, type InventoryView } from "@/components/members/MembershipInventoryViewToggle";
 import { filterHref } from "@/lib/filters";
-import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
-import { directoryFilterOptions, listDirectoryMembers } from "@/modules/members/member-directory.service";
+import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
+import { directoryFilterOptions, listDirectoryMembers, type DirectoryClassification } from "@/modules/members/member-directory.service";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
 
 const LEVELS = ["100", "200", "300", "400", "500"];
+const CLASSIFICATIONS: Array<{ key: DirectoryClassification; label: string }> = [
+  { key: "CAMPUS_EXCO", label: "Campus Executives" },
+  { key: "UNIT_HEAD", label: "Unit Heads" },
+  { key: "UNIT_EXCO", label: "Unit Executives" },
+  { key: "LEVEL_CORD", label: "Level Cords" },
+  { key: "FAMILY_EXCO", label: "Family Executives" },
+];
 
 export default async function MemberDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; family?: string; unit?: string; page?: string; view?: string }>;
+  searchParams: Promise<{ q?: string; campus?: string; level?: string; family?: string; unit?: string; classification?: string; page?: string; view?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
@@ -29,12 +37,15 @@ export default async function MemberDirectoryPage({
   const family = options.families.find((item) => item.id === params.family);
   const unit = options.units.find((item) => item.id === params.unit);
   const page = Number(params.page ?? "1");
-  const { members, total, pageCount } = await listDirectoryMembers({
+  const classification = CLASSIFICATIONS.find((item) => item.key === params.classification)?.key;
+  const { members, total, pageCount, unavailableCampuses } = await listDirectoryMembers({
     q: params.q,
     campusId: requestedCampus?.id,
+    campusKey: requestedCampus ? normalizeCampusKey(requestedCampus.key) ?? undefined : undefined,
     academicLevel: LEVELS.includes(params.level ?? "") ? params.level : undefined,
     familyId: family?.id,
     unitId: unit?.id,
+    classification,
     page: Number.isFinite(page) ? page : 1,
   });
 
@@ -44,6 +55,7 @@ export default async function MemberDirectoryPage({
     params.level ? { key: "level", label: `${params.level}L`, href: filterHref("/directory", params, { level: undefined, page: undefined }) } : null,
     family ? { key: "family", label: family.identity.name, href: filterHref("/directory", params, { family: undefined, page: undefined }) } : null,
     unit ? { key: "unit", label: unit.name, href: filterHref("/directory", params, { unit: undefined, page: undefined }) } : null,
+    classification ? { key: "classification", label: CLASSIFICATIONS.find((item) => item.key === classification)?.label ?? classification, href: filterHref("/directory", params, { classification: undefined, page: undefined }) } : null,
   ].filter((item): item is { key: string; label: string; href: string } => Boolean(item));
 
   return (
@@ -56,7 +68,7 @@ export default async function MemberDirectoryPage({
       />
 
       <FilterBar action="/directory">
-        <FilterSearch defaultValue={params.q} placeholder="Search by member name" label="Search member name" />
+        <FilterSearch defaultValue={params.q} placeholder="Search name, position, unit, family or level" label="Search members by name, official position, leadership classification, unit, family or level" />
         <FilterSelect name="campus" label="Campus" defaultValue={requestedCampus?.key.toLowerCase() ?? ""}>
           <option value="">All campuses</option>
           {allOptions.campuses.map((campus) => <option key={campus.id} value={campus.key.toLowerCase()}>{campus.key} Campus</option>)}
@@ -65,13 +77,22 @@ export default async function MemberDirectoryPage({
           <option value="">All levels</option>
           {LEVELS.map((level) => <option key={level} value={level}>{level}L</option>)}
         </FilterSelect>
-        <FilterPopover label="More filters" activeCount={[params.family, params.unit].filter(Boolean).length}>
+        <FilterPopover label="More filters" activeCount={[params.family, params.unit, classification].filter(Boolean).length}>
           <label className="field-label text-xs">
             Forum
             <select name="family" defaultValue={family?.id ?? ""} className="field mt-1">
               <option value="">All forums</option>
               {options.families.map((item) => (
                 <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L{requestedCampus && item.campus.key !== requestedCampus.key ? ` · ${item.campus.key}` : ""})</option>
+              ))}
+            </select>
+          </label>
+          <label className="field-label text-xs">
+            Leadership classification
+            <select name="classification" defaultValue={classification ?? ""} className="field mt-1">
+              <option value="">All classifications</option>
+              {CLASSIFICATIONS.map((item) => (
+                <option key={item.key} value={item.key}>{item.label}</option>
               ))}
             </select>
           </label>
@@ -88,6 +109,28 @@ export default async function MemberDirectoryPage({
         <FilterResultCount count={total} noun="members" />
       </FilterBar>
 
+      {unavailableCampuses.length > 0 ? (
+        <Notice tone="error">
+          {unavailableCampuses.join(" and ")} campus data could not be reached. Results below are incomplete.
+        </Notice>
+      ) : null}
+
+      <div className="flex flex-wrap gap-1.5" aria-label="Leadership categories">
+        {CLASSIFICATIONS.map((item) => (
+          <Link
+            key={item.key}
+            href={filterHref("/directory", params, { classification: item.key, page: undefined })}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+              classification === item.key
+                ? "border-[var(--app-brand-solid)] bg-[var(--app-brand-solid)] text-white"
+                : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)]/40"
+            }`}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
+
       <MembershipInventoryViewToggle basePath="/directory" params={params} view={view} />
       <FilterChips items={activeFilters} clearHref="/directory" />
 
@@ -97,6 +140,7 @@ export default async function MemberDirectoryPage({
         <div data-inventory-grid="grid" className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 md:grid-cols-4">
           {members.map((member) => {
             const positions = memberPositions(member);
+            const classifications = memberClassifications(member);
             const executive = isMainHouseExecutive(member);
             const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
             const units = member.unitMemberships.map((membership) => membership.unit.name);
@@ -113,6 +157,7 @@ export default async function MemberDirectoryPage({
                   name: member.name,
                   photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
                   positions,
+                  classifications,
                   campus: member.campus?.key ? `${member.campus.key} Campus` : null,
                   department: member.department,
                   academicLevel: member.academicLevel,
@@ -138,6 +183,7 @@ export default async function MemberDirectoryPage({
                   <th>Forum</th>
                   <th>Unit</th>
                   <th>Position</th>
+                  <th>Classification</th>
                   <th>Campus</th>
                   <th>Department</th>
                   <th className="text-right">Actions</th>
@@ -146,6 +192,7 @@ export default async function MemberDirectoryPage({
               <tbody>
                 {members.map((member) => {
                   const positions = memberPositions(member);
+                  const classifications = memberClassifications(member);
                   const executive = isMainHouseExecutive(member);
                   const phone = executive && isValidContactPhone(member.phone) ? member.phone : null;
                   const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
@@ -165,6 +212,7 @@ export default async function MemberDirectoryPage({
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
+                      <td className="max-w-[160px] text-[11px] text-[var(--app-text-muted)]">{classifications.join(", ") || "—"}</td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>

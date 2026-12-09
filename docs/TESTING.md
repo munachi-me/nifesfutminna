@@ -24,6 +24,8 @@ npm run build
 | Rate limiting | `tests/unit/rate-limit.test.ts` |
 | Super Administrator credentials, signed sessions and admin-context tokens | `tests/unit/admin-authentication.test.ts` |
 | Administrative assignment authority, self-assignment denial and FYB labels | `tests/unit/admin-authorization.test.ts` |
+| Official positions and leadership classifications for Unit Heads, Unit Excos, Level Cords, Family Excos and FYB Cord | `tests/unit/member-positions.test.ts` |
+| Position-based search, classification filters and campus-scoped/all-campus discovery | `tests/integration/leadership-search.test.ts` |
 | Rich-text allow-list, XSS removal, legacy rendering, plain-text conversion | `tests/unit/rich-text.test.ts` |
 | CSV/XLSX/PDF rendering, quoting and spreadsheet formula injection | `tests/unit/exports.test.ts` |
 | Report export authorization and system-only datasets | `tests/unit/report-permissions.test.ts` |
