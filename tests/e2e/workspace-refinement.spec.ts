@@ -393,6 +393,8 @@ test("membership inventory uses a compact responsive grid and profile card layou
   }
 
   const firstCard = page.locator('[data-person-row="directory"]').first();
+  const firstHref = await firstCard.getByRole("link", { name: /View member/i }).getAttribute("href");
+  console.log("PROFILE_LINK_DIAGNOSTICS", firstHref, page.url());
   await firstCard.getByRole("link", { name: /View member/i }).click();
   await expect(page).toHaveURL(/\/directory\/[^/]+$/, { timeout: 20_000 });
   await expect(page.locator("[data-profile-hero]")).toBeVisible();
