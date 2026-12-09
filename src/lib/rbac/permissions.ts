@@ -43,9 +43,10 @@ export const PERMISSIONS = [
   "attendance:manage",
   "attendance:mark",
   "attendance:correct",
-  // External services
+  // External services and private prayer requests
   "services:manage",
   "services:review",
+  "prayer:manage",
   // Files
   "files:manage",
   "files:read.private",

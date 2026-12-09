@@ -10,9 +10,13 @@ export function formatPhotoDate(value: string) {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
+export function photoDateLabel(value: string | null) {
+  return value ? formatPhotoDate(value) : "Date not verified";
+}
+
 export function PhotoCredit({ photo, light = false }: { photo: FellowshipPhoto; light?: boolean }) {
   const kind = photo.mediaType === "Photo" ? "Photo" : "Still";
-  const label = `${kind}: ${photo.credit} · ${photo.platform} · ${formatPhotoDate(photo.publishedAt)}`;
+  const label = `${kind}: ${photo.credit} · ${photo.platform} · ${photoDateLabel(photo.publishedAt)}`;
 
   return (
     <a

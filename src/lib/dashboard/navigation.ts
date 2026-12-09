@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma, prisma } from "@/lib/db/client";
 import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 import {
   can,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import type { DashboardNavGroup } from "@/components/dashboard/DashboardShell";
+import { getPrayerAccess } from "@/modules/prayer/prayer.service";
 
 const MEMBER_PERMISSIONS: readonly PermissionKey[] = [
   "members:read",
@@ -62,11 +63,12 @@ export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): Da
 }
 
 export async function buildSuperAdminNavigation() {
-    const [campuses, unitPending, familyPending, servicePending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
+    const [campuses, unitPending, familyPending, servicePending, prayerPending, deletionPending, failedEmail, failedCleanup] = await Promise.all([
       findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })),
       countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
       countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
       countAcross((db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
+      countAcross((db) => db.prayerRequest.count({ where: { status: { in: ["NEW", "RECEIVED"] } } })),
       countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
       countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
       countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
@@ -108,6 +110,7 @@ export async function buildSuperAdminNavigation() {
             { label: "Attendance follow-up", href: "/admin/attendance/follow-up", icon: "attendance" as const },
             { label: "Training records", href: "/admin/training", icon: "programs" as const },
             { label: "Service requests", href: "/admin/services", icon: "services" as const, badge: servicePending },
+            { label: "Prayer requests", href: "/admin/prayer-requests", icon: "services" as const, badge: prayerPending },
           ],
         },
         {
@@ -156,13 +159,14 @@ export async function buildAdminNavigation(actor: Actor) {
     "announcements:manage",
     ...ATTENDANCE_PERMISSIONS,
     ...SERVICE_PERMISSIONS,
+    "prayer:manage",
     "audit:read",
     "accounts:deletion.review",
   ]);
   const unitIds = unitIdsFor(actor, [...UNIT_PERMISSIONS, ...MEMBER_PERMISSIONS, ...ATTENDANCE_PERMISSIONS, "announcements:manage", "programs:manage"]);
   const familyIds = familyIdsFor(actor, [...FAMILY_PERMISSIONS, ...MEMBER_PERMISSIONS, ...ATTENDANCE_PERMISSIONS, "announcements:manage", "programs:manage"]);
 
-  const [campuses, unitPending, familyPending, servicePending, deletionPending] = await Promise.all([
+  const [campuses, unitPending, familyPending, servicePending, deletionPending, prayerAccess] = await Promise.all([
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
       orderBy: { sortOrder: "asc" },
@@ -212,7 +216,22 @@ export async function buildAdminNavigation(actor: Actor) {
           },
         })
       : Promise.resolve(0),
+    getPrayerAccess(actor),
   ]);
+
+  const prayerPending = prayerAccess.all
+    ? await countAcross((db) => db.prayerRequest.count({ where: { status: { in: ["NEW", "RECEIVED"] } } }))
+    : (
+        await Promise.all(
+          prayerAccess.campusKeys.map(async (key) => {
+            const db = getCampusPrisma(key);
+            const campus = await db.campus.findUnique({ where: { key }, select: { id: true } });
+            return campus
+              ? db.prayerRequest.count({ where: { campusId: campus.id, status: { in: ["NEW", "RECEIVED"] } } })
+              : 0;
+          }),
+        )
+      ).reduce((total, value) => total + value, 0);
 
   const organizationItems = [
     ...(hasPermissionAssignment(actor, MEMBER_PERMISSIONS)
@@ -259,6 +278,9 @@ export async function buildAdminNavigation(actor: Actor) {
       : []),
     ...(hasPermissionAssignment(actor, SERVICE_PERMISSIONS)
       ? [{ label: "Services", href: "/admin/services", icon: "services" as const, badge: servicePending }]
+      : []),
+    ...(prayerAccess.all || prayerAccess.campusKeys.length > 0
+      ? [{ label: "Prayer requests", href: "/admin/prayer-requests", icon: "services" as const, badge: prayerPending }]
       : []),
   ];
 

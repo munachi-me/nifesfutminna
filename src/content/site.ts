@@ -23,13 +23,15 @@ export const SITE = {
   },
 } as const;
 
+/** Single source of truth for official NIFES FUTMinna social destinations. */
 export const SOCIALS = [
-  { key: "facebook", label: "Facebook", handle: "@nifesfutminna", href: "https://facebook.com/nifesfutminna", blurb: "Celebration service pictorials" },
-  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://instagram.com/nifesfutminna", blurb: "Fellowship life and updates" },
+  { key: "facebook", label: "Facebook", handle: "@nifesfutminnaofficial", href: "https://www.facebook.com/nifesfutminnaofficial", blurb: "Fellowship life and pictorials" },
+  { key: "instagram", label: "Instagram", handle: "@nifesfutminna", href: "https://www.instagram.com/nifesfutminna?igsh=MXMzZDZzZnR2ZWFsaQ==", blurb: "Fellowship life and updates" },
+  { key: "x", label: "X", handle: "@nifesfutminna26", href: "https://x.com/nifesfutminna26", blurb: "Updates and reflections" },
   { key: "tiktok", label: "TikTok", handle: "@nifesfutminna", href: "https://www.tiktok.com/@nifesfutminna", blurb: "Short clips from campus" },
+  { key: "youtube", label: "YouTube", handle: "@nifesfutminnaa", href: "https://youtube.com/@nifesfutminnaa", blurb: "Messages and highlights" },
+  { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9Nz6wG315jKBrO0z", blurb: "Messages and teaching" },
   { key: "audiomack", label: "Audiomack", handle: "NIFESFUTMINNA", href: "https://audiomack.com/NIFESFUTMINNA", blurb: "Audio messages" },
-  { key: "spotify", label: "Spotify", handle: "NIFES FUTMinna", href: "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z", blurb: "Messages and teaching" },
-  { key: "youtube", label: "YouTube", handle: "@Nifesfutminnaa", href: "https://youtube.com/@Nifesfutminnaa", blurb: "Recent messages and highlights" },
 ] as const;
 
 export const VISION =

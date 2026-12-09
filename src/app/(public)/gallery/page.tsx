@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
-import { PhotoCard } from "@/components/public/FellowshipMedia";
+import { GalleryBento } from "@/components/public/GalleryBento";
 import { VideoEmbed } from "@/components/public/VideoEmbed";
 import { SocialIcon, SocialLinks } from "@/components/public/SocialLinks";
 import { FEATURED_VIDEOS, PHOTOS } from "@/content/media";
@@ -17,6 +17,7 @@ export const metadata = pageMetadata({
 
 export default function Gallery() {
   const hero = PHOTOS.find((photo) => photo.key === "website-worship")!;
+  const youtube = SOCIALS.find((social) => social.key === "youtube")!;
 
   return (
     <>
@@ -48,16 +49,7 @@ export default function Gallery() {
               message="New moments from fellowship life will appear here."
             />
           ) : (
-            <div className="mt-10 flex flex-wrap justify-center gap-4">
-              {PHOTOS.map((photo, index) => (
-                <div
-                  key={photo.key}
-                  className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.75rem)] xl:w-[calc(25%-0.75rem)]"
-                >
-                  <PhotoCard photo={photo} priority={index < 3} />
-                </div>
-              ))}
-            </div>
+            <GalleryBento photos={PHOTOS} />
           )}
         </Container>
       </section>
@@ -69,7 +61,7 @@ export default function Gallery() {
               <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">Watch</p>
               <h2 className="display-tight mt-4 text-4xl sm:text-5xl">The fellowship, in motion.</h2>
             </div>
-            <a href="https://youtube.com/@Nifesfutminnaa" target="_blank" rel="noreferrer noopener" className="text-sm font-bold text-[#ff9bce] hover:text-white">
+            <a href={youtube.href} target="_blank" rel="noreferrer noopener" className="text-sm font-bold text-[#ff9bce] hover:text-white">
               YouTube channel ↗
             </a>
           </div>

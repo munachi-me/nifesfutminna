@@ -4,8 +4,9 @@ export type FellowshipPhoto = {
   alt: string;
   caption: string;
   credit: string;
-  platform: "Facebook" | "Instagram" | "YouTube" | "NIFES FUTMinna media";
-  publishedAt: string;
+  platform: "Facebook" | "Instagram" | "YouTube" | "X" | "NIFES FUTMinna media";
+  /** Null when the source does not publish a verifiable date. */
+  publishedAt: string | null;
   mediaType: "Photo" | "Video still" | "Video thumbnail";
   sourceUrl: string;
   width: number;
@@ -104,6 +105,62 @@ export const PHOTOS: FellowshipPhoto[] = [
     sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
     width: 930,
     height: 1080,
+    category: "Worship",
+  },
+  {
+    key: "sourced-hall",
+    src: "/media/nifes/sourced/hall-gathering.webp",
+    alt: "The Chapel of Grace hall filled with NIFES FUTMinna students during a gathering.",
+    caption: "The Chapel of Grace hall during a fellowship gathering.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: null,
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/about.html",
+    width: 1600,
+    height: 1067,
+    category: "Fellowship",
+  },
+  {
+    key: "sourced-witness",
+    src: "/media/nifes/sourced/campus-witness.webp",
+    alt: "A NIFES FUTMinna member speaking beside a green campus bus.",
+    caption: "A member speaks beside a campus bus.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: null,
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/",
+    width: 1280,
+    height: 853,
+    category: "Community",
+  },
+  {
+    key: "sourced-prayer",
+    src: "/media/nifes/sourced/prayer-meeting.webp",
+    alt: "A NIFES FUTMinna member leading prayer during a prayer meeting.",
+    caption: "Prayer meeting with The Lord's Habitation.",
+    credit: "NIFES FUTMinna",
+    platform: "YouTube",
+    publishedAt: null,
+    mediaType: "Video thumbnail",
+    sourceUrl: "https://www.youtube.com/watch?v=18lnIWMbsi0",
+    width: 1280,
+    height: 720,
+    category: "Worship",
+  },
+  {
+    key: "sourced-prayer-night",
+    src: "/media/nifes/sourced/prayer-night.webp",
+    alt: "NIFES FUTMinna students praying with raised hands during a prayer gathering.",
+    caption: "A prayer gathering in black and white.",
+    credit: "NIFES FUTMinna",
+    platform: "NIFES FUTMinna media",
+    publishedAt: null,
+    mediaType: "Photo",
+    sourceUrl: "https://nifesfutminna.com.ng/gallery.html",
+    width: 1080,
+    height: 720,
     category: "Worship",
   },
   {

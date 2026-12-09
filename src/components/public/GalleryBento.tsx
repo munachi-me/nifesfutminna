@@ -1,0 +1,117 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import type { FellowshipPhoto } from "@/content/media";
+import { photoDateLabel } from "./FellowshipMedia";
+
+const SPANS = [
+  "col-span-2 row-span-2",
+  "col-span-2 row-span-1",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-1",
+  "col-span-2 row-span-2",
+  "col-span-1 row-span-1",
+  "col-span-1 row-span-1",
+  "col-span-2 row-span-1",
+] as const;
+
+export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const active = selected === null ? null : photos[selected];
+
+  useEffect(() => {
+    if (selected === null) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setSelected(null);
+      if (event.key === "ArrowRight") setSelected((index) => (index === null ? null : (index + 1) % photos.length));
+      if (event.key === "ArrowLeft") setSelected((index) => (index === null ? null : (index - 1 + photos.length) % photos.length));
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [photos.length, selected]);
+
+  function markFailed(key: string) {
+    setFailed((current) => new Set(current).add(key));
+  }
+
+  return (
+    <>
+      <div className="mt-10 grid auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[12rem] sm:gap-4 md:grid-cols-4 lg:auto-rows-[14rem]">
+        {photos.map((photo, index) => {
+          const isFailed = failed.has(photo.key);
+          return (
+            <figure
+              key={photo.key}
+              className={`group relative min-w-0 overflow-hidden rounded-[1.1rem] bg-[#111016] sm:rounded-[1.4rem] ${SPANS[index % SPANS.length]}`}
+            >
+              <button
+                type="button"
+                onClick={() => setSelected(index)}
+                className="absolute inset-0 h-full w-full cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c2186f]"
+                aria-label={`Open image: ${photo.caption}`}
+              >
+                {isFailed ? (
+                  <span className="grid h-full w-full place-items-center bg-[#2b2830] p-4 text-center text-xs font-semibold text-white/70">
+                    Image unavailable
+                  </span>
+                ) : (
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    priority={index < 3}
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    className="object-cover object-center transition duration-700 group-hover:scale-[1.03]"
+                    onError={() => markFailed(photo.key)}
+                  />
+                )}
+                <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
+                  <span className="block text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#ff9bce] sm:text-[10px]">{photo.category}</span>
+                  <span className="mt-1 block max-w-[24rem] text-xs font-bold leading-5 text-white sm:text-sm">{photo.caption}</span>
+                </span>
+              </button>
+            </figure>
+          );
+        })}
+      </div>
+
+      {active ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gallery-lightbox-caption"
+          onClick={() => setSelected(null)}
+        >
+          <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#111016] text-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="relative h-[min(68dvh,44rem)] w-full bg-black">
+              <Image src={active.src} alt={active.alt} fill sizes="100vw" className="object-contain" />
+            </div>
+            <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">{active.category}</p>
+                <p id="gallery-lightbox-caption" className="mt-1 break-words font-display text-lg font-extrabold leading-tight">{active.caption}</p>
+                <a href={active.sourceUrl} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/60 hover:text-white">
+                  {active.credit} · {active.platform} · {photoDateLabel(active.publishedAt)} ↗
+                </a>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => setSelected(((selected ?? 0) - 1 + photos.length) % photos.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-lg hover:bg-white/10" aria-label="Previous image">‹</button>
+                <button type="button" onClick={() => setSelected(((selected ?? 0) + 1) % photos.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-lg hover:bg-white/10" aria-label="Next image">›</button>
+                <button type="button" onClick={() => setSelected(null)} autoFocus className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-lg hover:bg-white/10" aria-label="Close image viewer">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

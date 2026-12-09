@@ -90,6 +90,8 @@ model User {
   accountStatusHistory       AccountStatusHistory[]
   accountDeletionRequests    AccountDeletionRequest[]      @relation("AccountDeletionRequester")
   accountDeletionDecisions   AccountDeletionRequest[]      @relation("AccountDeletionReviewer")
+  assignedPrayerRequests     PrayerRequest[]               @relation("PrayerRequestAssignee")
+  prayerRequestNotes         PrayerRequestNote[]           @relation("PrayerRequestNoteAuthor")
 }
 
 // Better Auth managed tables. Model names are mapped in src/lib/auth/auth.ts.
@@ -267,6 +269,7 @@ model Campus {
   announcements       Announcement[]
   leadershipPositions CampusLeadershipPosition[]
   files               StoredFile[]
+  prayerRequests      PrayerRequest[]
 }
 
 model CampusLeadershipPosition {
@@ -322,6 +325,7 @@ model Unit {
   serviceTypes    ServiceType[]
   userTags        UserTag[]
   serviceRequests ServiceRequest[]
+  prayerRequests  PrayerRequest[]             @relation("PrayerRequestUnit")
   files           StoredFile[]
 
   @@unique([campusId, key])
@@ -979,6 +983,67 @@ model ServiceRequestStatusHistory {
   request    ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([requestId])
+}
+
+// ---------------------------------------------------------------------------
+// Public prayer requests (private by default, prayer-team scoped)
+// ---------------------------------------------------------------------------
+
+enum PrayerRequestCategory {
+  PERSONAL
+  FAMILY
+  ACADEMIC
+  SPIRITUAL_GROWTH
+  HEALTH
+  THANKSGIVING
+  OTHER
+}
+
+enum PrayerRequestStatus {
+  NEW
+  RECEIVED
+  IN_PRAYER
+  ANSWERED
+  ARCHIVED
+}
+
+model PrayerRequest {
+  id             String                @id @default(cuid())
+  name           String?
+  email          String?
+  body           String
+  category       PrayerRequestCategory @default(OTHER)
+  contactConsent Boolean               @default(false)
+  status         PrayerRequestStatus   @default(NEW)
+  campusId       String?
+  assignedUnitId String?
+  assignedToId   String?
+  submissionId   String?               @unique
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  archivedAt     DateTime?
+
+  campus       Campus?             @relation(fields: [campusId], references: [id])
+  assignedUnit Unit?               @relation("PrayerRequestUnit", fields: [assignedUnitId], references: [id])
+  assignedTo   User?               @relation("PrayerRequestAssignee", fields: [assignedToId], references: [id])
+  notes        PrayerRequestNote[]
+
+  @@index([status, createdAt])
+  @@index([campusId, status])
+  @@index([assignedToId])
+}
+
+model PrayerRequestNote {
+  id        String   @id @default(cuid())
+  requestId String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now())
+
+  request PrayerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author  User?         @relation("PrayerRequestNoteAuthor", fields: [authorId], references: [id])
+
+  @@index([requestId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

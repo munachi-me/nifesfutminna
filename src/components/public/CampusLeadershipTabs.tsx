@@ -85,15 +85,16 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
               Current leadership records for this campus are being updated.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {active.members.map((member) => (
                 <ProfileCard
                   key={member.userId}
                   tone="public"
+                  compact
                   showContact
                   showPhoneText={false}
-                  imageFit="contain"
-                  imagePosition="center 20%"
+                  imageFit="cover"
+                  imagePosition="center 18%"
                   member={{
                     id: member.userId,
                     name: member.name,
