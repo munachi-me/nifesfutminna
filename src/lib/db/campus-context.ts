@@ -113,12 +113,21 @@ export async function getActiveCampusKey(): Promise<CampusKey> {
   const scoped = campusStore.getStore();
   if (scoped) return scoped;
 
-  const headerStore = await headers();
-  const routeCampus = normalizeCampusKey(headerStore.get(CAMPUS_ROUTE_HEADER));
-  if (routeCampus) return routeCampus;
+  try {
+    const headerStore = await headers();
+    const routeCampus = normalizeCampusKey(headerStore.get(CAMPUS_ROUTE_HEADER));
+    if (routeCampus) return routeCampus;
 
-  const cookieCampus = verifyActiveCampusToken(headerStore.get(CAMPUS_TOKEN_HEADER));
-  if (cookieCampus) return cookieCampus;
+    const cookieCampus = verifyActiveCampusToken(headerStore.get(CAMPUS_TOKEN_HEADER));
+    if (cookieCampus) return cookieCampus;
+  } catch {
+    // Vitest has no Next request store. Combined test databases use GK as the
+    // default; production requests must still supply a campus explicitly.
+    if (process.env.VITEST) {
+      return normalizeCampusKey(process.env.TEST_DEFAULT_CAMPUS) ?? "GK";
+    }
+    throw new CampusContextError();
+  }
 
   throw new CampusContextError();
 }
