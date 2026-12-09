@@ -31,15 +31,22 @@ async function campusForEmail(email: string): Promise<CampusKey | null> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return null;
   const [gkUser, bossoUser] = await Promise.all([
-    gkPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
-    bossoPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
+    gkPrisma.user.findUnique({
+      where: { email: normalized },
+      select: { id: true, campus: { select: { key: true } } },
+    }),
+    bossoPrisma.user.findUnique({
+      where: { email: normalized },
+      select: { id: true, campus: { select: { key: true } } },
+    }),
   ]);
-  if (gkUser && !bossoUser) return "GK";
-  if (bossoUser && !gkUser) return "BOSSO";
-  if (gkUser && bossoUser) return (await getActiveCampusKeyOrNull()) ?? null;
-  return null;
+  const gkKey = normalizeCampusKey(gkUser?.campus?.key);
+  const bossoKey = normalizeCampusKey(bossoUser?.campus?.key);
+  if (gkUser && bossoUser && gkUser.id !== bossoUser.id) {
+    return (await getActiveCampusKeyOrNull()) ?? gkKey ?? bossoKey;
+  }
+  return gkKey ?? bossoKey;
 }
-
 export async function registerAction(form: FormData) {
   const name = value(form, "name");
   const email = value(form, "email").toLowerCase();
