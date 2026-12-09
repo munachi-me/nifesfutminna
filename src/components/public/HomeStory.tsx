@@ -8,7 +8,7 @@ const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 
 export function HomeStory() {
   const community = byKey("website-life26");
-  const small = ["praise", "website-bible-study", "leadership", "outreach"].map(byKey);
+  const small = ["praise", "sourced-hall", "sourced-prayer", "outreach"].map(byKey);
 
   return (
     <section className="bg-[#111016] py-16 text-white sm:py-24 lg:py-28">

@@ -156,9 +156,14 @@ export async function getPublicCampusCouncil(campusId: string, db = prisma) {
     );
   }
 
+  const vacantPositions = campus.leadershipPositions
+    .filter((position) => position.assignments.every((assignment) => assignment.user.status !== "ACTIVE"))
+    .map((position) => position.title);
+
   return {
     campus: { id: campus.id, key: campus.key, name: campus.name },
     members: [...members.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    vacantPositions,
   };
 }
 
@@ -167,11 +172,15 @@ export async function getPublicCouncil(campusIds: string[]) {
   return councils.filter((council): council is NonNullable<typeof council> => council !== null);
 }
 
-export async function getPublicCouncilForCampuses(campuses: Array<{ id: string; key: string }>) {
+export async function getPublicCouncilForCampuses(campuses: Array<{ key: string }>) {
   const councils = await Promise.all(
-    campuses.map((campus) => {
+    campuses.map(async (campus) => {
       const key = normalizeCampusKey(campus.key);
-      return key ? getPublicCampusCouncil(campus.id, getCampusPrisma(key)) : Promise.resolve(null);
+      if (!key) return null;
+      const db = getCampusPrisma(key);
+      // Campus IDs differ between the two databases, so resolve the local row by key.
+      const localCampus = await db.campus.findUnique({ where: { key }, select: { id: true } });
+      return localCampus ? getPublicCampusCouncil(localCampus.id, db) : null;
     }),
   );
   return councils.filter((council): council is NonNullable<typeof council> => council !== null);

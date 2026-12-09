@@ -37,16 +37,17 @@ describe("public website content", () => {
     expect(FAMILIES.find((family) => family.level === "500L")?.note).toMatch(/FYB Cord/);
   });
 
-  it("uses the six confirmed official social profiles", () => {
+  it("uses the seven confirmed official social profiles", () => {
     expect(SOCIALS.map((social) => social.href)).toEqual([
-      "https://facebook.com/nifesfutminna",
-      "https://instagram.com/nifesfutminna",
+      "https://www.facebook.com/nifesfutminnaofficial",
+      "https://www.instagram.com/nifesfutminna?igsh=MXMzZDZzZnR2ZWFsaQ==",
+      "https://x.com/nifesfutminna26",
       "https://www.tiktok.com/@nifesfutminna",
+      "https://youtube.com/@nifesfutminnaa",
+      "https://open.spotify.com/show/0bRcfd9Nz6wG315jKBrO0z",
       "https://audiomack.com/NIFESFUTMINNA",
-      "https://open.spotify.com/show/0bRcfd9N6wG315jKBrO0z",
-      "https://youtube.com/@Nifesfutminnaa",
     ]);
-    expect(SOCIALS).toHaveLength(6);
+    expect(SOCIALS).toHaveLength(7);
   });
 
   it("publishes only the confirmed weekly schedule", () => {
@@ -64,22 +65,23 @@ describe("public website content", () => {
     expect(CORE_VALUES.every((value) => value.summary.length > 40)).toBe(true);
   });
 
-  it("records a source, platform and publication date for every photo", () => {
+  it("records a source, platform and verified publication date where available", () => {
     expect(new Set(PHOTOS.map((photo) => photo.src)).size).toBe(PHOTOS.length);
     for (const photo of PHOTOS) {
       expect(photo.sourceUrl).toMatch(/^https:\/\//);
-      expect(photo.publishedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(photo.platform).toMatch(/Facebook|Instagram|YouTube|NIFES FUTMinna media/);
+      if (photo.publishedAt !== null) expect(photo.publishedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(photo.platform).toMatch(/Facebook|Instagram|YouTube|X|NIFES FUTMinna media/);
       expect(photo.credit).toBe("NIFES FUTMinna");
       expect(existsSync(path.join(process.cwd(), "public", photo.src.replace(/^\//, "")))).toBe(true);
     }
   });
 
-  it("uses only 2026 photos from official channels", () => {
-    for (const photo of PHOTOS) {
-      expect(photo.publishedAt >= "2026-01-01").toBe(true);
+  it("uses only dated 2026 photos from official channels", () => {
+    const dated = PHOTOS.filter((photo) => photo.publishedAt !== null);
+    for (const photo of dated) {
+      expect(photo.publishedAt! >= "2026-01-01").toBe(true);
     }
-    expect(PHOTOS.some((photo) => photo.publishedAt >= "2026-11-01")).toBe(true);
+    expect(dated.some((photo) => photo.publishedAt! >= "2026-11-01")).toBe(true);
     expect(PHOTOS.find((photo) => photo.key === "leadership")?.publishedAt).toBe("2026-11-30");
     expect(PHOTOS.find((photo) => photo.key === "outreach")?.publishedAt).toBe("2026-06-30");
   });

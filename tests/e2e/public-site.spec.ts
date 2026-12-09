@@ -16,6 +16,7 @@ const PUBLIC_PAGES = [
   ["/announcements", /What you need to know/i],
   ["/services", /Ask a unit to serve/i],
   ["/services/request", /Tell us what you need/i],
+  ["/prayer-request", /We stand with you/i],
   ["/contact", /Talk to us/i],
   ["/privacy", /treated as a responsibility/i],
   ["/terms", /shared platform needs shared standards/i],
@@ -41,11 +42,19 @@ test("nested public pages provide an unobtrusive back control", async ({ page })
 test("official social links and email are present and safe", async ({ page }) => {
   await page.goto("/contact");
   const instagram = page.getByRole("link", { name: /Instagram/i }).first();
-  await expect(instagram).toHaveAttribute("href", "https://instagram.com/nifesfutminna");
+  await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/nifesfutminna?igsh=MXMzZDZzZnR2ZWFsaQ==");
   await expect(instagram).toHaveAttribute("rel", /noopener/);
+  await expect(page.getByRole("link", { name: /Facebook/i }).first()).toHaveAttribute(
+    "href",
+    "https://www.facebook.com/nifesfutminnaofficial",
+  );
+  await expect(page.getByRole("link", { name: /^X —/i }).first()).toHaveAttribute(
+    "href",
+    "https://x.com/nifesfutminna26",
+  );
   await expect(page.getByRole("link", { name: /youtube/i }).first()).toHaveAttribute(
     "href",
-    "https://youtube.com/@Nifesfutminnaa",
+    "https://youtube.com/@nifesfutminnaa",
   );
   await expect(page.getByRole("link", { name: /tiktok/i }).first()).toHaveAttribute(
     "href",
@@ -123,6 +132,30 @@ test("mobile navigation exposes the public pages", async ({ page }) => {
   await page.getByLabel("Open navigation menu").click();
   await expect(page.getByRole("link", { name: "Campuses", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Leadership", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Prayer", exact: true })).toBeVisible();
+});
+
+test("prayer request page explains privacy and exposes an accessible form", async ({ page }) => {
+  await page.goto("/prayer-request");
+  await expect(page.getByRole("heading", { level: 1, name: /We stand with you/i })).toBeVisible();
+  await expect(page.getByLabel(/Campus/)).toBeVisible();
+  await expect(page.getByLabel("Prayer request")).toBeVisible();
+  await expect(page.getByText(/Private by default/i).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send request" })).toBeVisible();
+});
+
+test("gallery uses a bento grid with an accessible lightbox", async ({ page }) => {
+  await page.goto("/gallery");
+  const images = page.getByRole("button", { name: /Open image:/i });
+  expect(await images.count()).toBeGreaterThan(4);
+  await images.first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Close image viewer" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Next image" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close image viewer" }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test("leadership page separates GK and Bosso and links campus details", async ({ page }) => {

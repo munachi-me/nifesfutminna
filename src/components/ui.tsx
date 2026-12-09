@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AvatarInitials } from "@/components/media/AvatarInitials";
 import Image from "next/image";
+import { statusLabel, statusToneClass } from "@/lib/ui/status";
 
 export function Card({
   title,
@@ -141,40 +142,14 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  ACTIVE: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  APPROVED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  PUBLISHED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  RESOLVED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  PENDING: "bg-amber-50 text-amber-700 ring-amber-200",
-  SUBMITTED: "bg-amber-50 text-amber-700 ring-amber-200",
-  UNDER_REVIEW: "bg-amber-50 text-amber-700 ring-amber-200",
-  DRAFT: "bg-slate-100 text-slate-600 ring-slate-200",
-  WITHDRAWN: "bg-slate-100 text-slate-600 ring-slate-200",
-  ARCHIVED: "bg-slate-100 text-slate-600 ring-slate-200",
-  CLOSED: "bg-slate-100 text-slate-600 ring-slate-200",
-  EXPIRED: "bg-slate-100 text-slate-600 ring-slate-200",
-  CANCELLED: "bg-red-50 text-red-700 ring-red-200",
-  REJECTED: "bg-red-50 text-red-700 ring-red-200",
-  SUSPENDED: "bg-red-50 text-red-700 ring-red-200",
-  DEACTIVATED: "bg-slate-100 text-slate-500 ring-slate-200",
-  GRADUATED: "bg-slate-100 text-slate-700 ring-slate-200",
-  SCHEDULED: "bg-sky-50 text-sky-700 ring-sky-200",
-  ONGOING: "bg-sky-50 text-sky-700 ring-sky-200",
-  OPEN: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  REGISTERED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-};
-
 export function StatusBadge({ status }: { status: string }) {
   const normalized = status.toUpperCase();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${
-        STATUS_STYLES[normalized] ?? "bg-slate-100 text-slate-700 ring-slate-200"
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${statusToneClass(normalized)}`}
     >
       <span className="h-1 w-1 rounded-full bg-current" aria-hidden />
-      {normalized.replaceAll("_", " ").toLowerCase()}
+      {statusLabel(normalized)}
     </span>
   );
 }

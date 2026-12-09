@@ -7,10 +7,12 @@ import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
+import { ProfileCard } from "@/components/members/ProfileCard";
 import { getCampusPrisma } from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
 import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
+import { getPublicCampusCouncil } from "@/modules/leadership/public-council.service";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -50,21 +52,12 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
           },
         },
       },
-      leadershipPositions: {
-        include: {
-          assignments: {
-            where: { effectiveUntil: null },
-            include: { user: { select: { id: true, name: true, phone: true } } },
-          },
-        },
-        orderBy: { sortOrder: "asc" },
-      },
     },
   });
   if (!campus) notFound();
 
   const now = new Date();
-  const [contacts, programs, announcements] = await Promise.all([
+  const [contacts, programs, announcements, council] = await Promise.all([
     getPublicPresidentContacts([campus.id], db),
     db.program.findMany({
       where: {
@@ -88,11 +81,11 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
       orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
       take: 3,
     }),
+    getPublicCampusCouncil(campus.id, db),
   ]);
   const contact = contacts[0];
   const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
   const map = MAPS[campus.key as keyof typeof MAPS];
-  const council = campus.leadershipPositions.filter((position) => position.assignments.length > 0);
 
   return (
     <>
@@ -212,32 +205,48 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
               The Main House Executive Council for {campus.name}.
             </p>
           </div>
-          {council.length === 0 ? (
+          {!council || council.members.length === 0 ? (
             <EmptyState
               compact
               title="Council details will be shared soon."
               message="Check back for the people serving this campus."
             />
           ) : (
-            <div className="mt-8 grid gap-x-8 gap-y-5 border-t border-[#111016]/15 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-              {council.map((position) => (
-                <div key={position.id}>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{position.title}</p>
-                  {position.assignments.map((assignment) => (
-                    <p key={assignment.id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-[#111016]">
-                      <span>{assignment.user.name}</span>
-                      {assignment.user.phone ? (
-                        <a href={phoneHref(assignment.user.phone)} className="text-xs font-semibold text-[#c2186f] hover:underline">
-                          {assignment.user.phone}
-                        </a>
-                      ) : (
-                        <span className="text-xs font-medium text-[#6c6570]">Phone not provided</span>
-                      )}
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="mt-8 grid grid-cols-2 gap-3 border-t border-[#111016]/15 pt-6 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                {council.members.map((member) => (
+                  <ProfileCard
+                    key={member.userId}
+                    tone="public"
+                    compact
+                    showContact
+                    showPhoneText={false}
+                    imageFit="cover"
+                    imagePosition="center 18%"
+                    member={{
+                      id: member.userId,
+                      name: member.name,
+                      photoUrl: member.photoUrl,
+                      positions: member.positions,
+                      campus: `${campus.key} Campus`,
+                      department: member.department,
+                      academicLevel: member.academicLevel,
+                      phone: member.phone,
+                      email: member.email,
+                      personRowVariant: "leadership",
+                    }}
+                  />
+                ))}
+              </div>
+              {council.vacantPositions.length > 0 ? (
+                <p className="mt-5 text-xs leading-6 text-[#6c6570]">
+                  Currently vacant: {council.vacantPositions.join(", ")}.
+                </p>
+              ) : null}
+              <Link href={`/leadership?campus=${campus.key.toLowerCase()}`} className="mt-5 inline-flex text-sm font-bold text-[#c2186f] hover:text-[#111016]">
+                See the full {campus.key} leadership page →
+              </Link>
+            </>
           )}
         </Container>
       </section>

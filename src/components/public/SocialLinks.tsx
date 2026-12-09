@@ -11,6 +11,9 @@ const ICONS: Record<string, React.ReactNode> = {
       <circle cx="17.2" cy="6.8" r="1.1" />
     </>
   ),
+  x: (
+    <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.22-6.82-5.96 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z" />
+  ),
   tiktok: (
     <path d="M14.6 3h3a5.6 5.6 0 0 0 4 4v3.1a8.7 8.7 0 0 1-4-1.2v5.6a6.5 6.5 0 1 1-6.5-6.5c.3 0 .7 0 1 .1v3.2a3.3 3.3 0 1 0 2.3 3.2V3Z" />
   ),
@@ -46,7 +49,7 @@ export function SocialIcon({ platform, className = "h-5 w-5" }: { platform: stri
 
 export function SocialLinks({ tone = "light" }: { tone?: "light" | "dark" }) {
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
       {SOCIALS.map((social) => (
         <a
           key={social.key}
@@ -56,11 +59,11 @@ export function SocialLinks({ tone = "light" }: { tone?: "light" | "dark" }) {
           aria-label={`${social.label} — ${social.handle}`}
           className={
             tone === "light"
-              ? "grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-white transition hover:border-white/40 hover:bg-white/10"
-              : "grid h-11 w-11 place-items-center rounded-full border border-[#ded6c8] bg-white text-[#17162e] transition hover:border-[#17162e]"
+              ? "grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/5 text-white transition hover:border-white/40 hover:bg-white/10 sm:h-11 sm:w-11"
+              : "grid h-10 w-10 place-items-center rounded-full border border-[#ded6c8] bg-white text-[#17162e] transition hover:border-[#17162e] sm:h-11 sm:w-11"
           }
         >
-          <SocialIcon platform={social.key} />
+          <SocialIcon platform={social.key} className="h-4 w-4 sm:h-5 sm:w-5" />
         </a>
       ))}
     </div>

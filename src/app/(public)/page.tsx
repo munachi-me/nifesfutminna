@@ -2,6 +2,7 @@ import { CampusesSection } from "@/components/public/CampusesSection";
 import { HomeHero } from "@/components/public/HomeHero";
 import { HomeIntro } from "@/components/public/HomeIntro";
 import { HomeJoin } from "@/components/public/HomeJoin";
+import { HomePrayer } from "@/components/public/HomePrayer";
 import { HomeRhythm } from "@/components/public/HomeRhythm";
 import { HomeSocial } from "@/components/public/HomeSocial";
 import { HomeStory } from "@/components/public/HomeStory";
@@ -54,6 +55,7 @@ export default async function Home() {
       <HomeRhythm />
       <ProgramMarquee />
       <UpdatesSection announcements={announcements} programs={programs} />
+      <HomePrayer />
       <HomeSocial />
       <HomeJoin />
     </>

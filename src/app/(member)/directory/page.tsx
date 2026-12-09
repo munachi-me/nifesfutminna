@@ -185,7 +185,6 @@ export default async function MemberDirectoryPage({
                   <th>Forum</th>
                   <th>Unit</th>
                   <th>Position</th>
-                  <th>Classification</th>
                   <th>Campus</th>
                   <th>Department</th>
                   <th className="text-right">Actions</th>
@@ -194,7 +193,6 @@ export default async function MemberDirectoryPage({
               <tbody>
                 {members.map((member) => {
                   const positions = memberPositions(member);
-                  const classifications = memberClassifications(member);
                   const executive = isMainHouseExecutive(member);
                   const phone = executive && isValidContactPhone(member.phone) ? member.phone : null;
                   const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
@@ -214,7 +212,6 @@ export default async function MemberDirectoryPage({
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
-                      <td className="max-w-[160px] text-[11px] text-[var(--app-text-muted)]">{classifications.join(", ") || "—"}</td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>

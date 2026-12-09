@@ -105,8 +105,7 @@ export function renderEmailLayout(input: {
 }): string {
   const eyebrow = input.eyebrow ?? "Member account";
   const footerNote = input.footerNote ?? "This is an automated message from the NIFES FUTMinna member platform.";
-  const socials = SOCIALS.filter((social) => ["facebook", "instagram", "youtube"].includes(social.key))
-    .map((social) => footerLink(social.label, social.href))
+  const socials = SOCIALS.map((social) => footerLink(social.label, social.href))
     .join(` <span style="color:${BORDER}">·</span> `);
 
   return `<!doctype html>

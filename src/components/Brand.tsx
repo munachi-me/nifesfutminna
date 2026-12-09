@@ -21,6 +21,7 @@ const NAV = [
   ["Leadership", "/leadership"],
   ["Programs", "/programs"],
   ["Gallery", "/gallery"],
+  ["Prayer", "/prayer-request"],
   ["Contact", "/contact"],
 ] as const;
 
@@ -40,6 +41,7 @@ const FOOTER_CONNECT = [
   ["Announcements", "/announcements"],
   ["Gallery", "/gallery"],
   ["Service requests", "/services"],
+  ["Prayer request", "/prayer-request"],
   ["Member portal", "/login"],
   ["Privacy", "/privacy"],
   ["Terms", "/terms"],
