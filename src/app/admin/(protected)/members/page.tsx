@@ -2,13 +2,13 @@ import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { listMembers } from "@/modules/members/member.service";
-import { prisma } from "@/lib/db/client";
+import { searchMembersDirectory, type DirectorySort } from "@/modules/members/member.service";
+import { allCampusPrismas } from "@/lib/db/client";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
-import { EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { EMPTY_ATTENDANCE_KPI } from "@/modules/attendance/attendance-kpi.service";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -21,10 +21,53 @@ import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.
 
 const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"] as const;
 
+function SortHeader({
+  label,
+  field,
+  sortBy,
+  sortDir,
+  href,
+}: {
+  label: string;
+  field: DirectorySort;
+  sortBy: DirectorySort;
+  sortDir: "asc" | "desc";
+  href: (overrides: { sort?: string; dir?: string }) => string;
+}) {
+  const active = sortBy === field;
+  const nextDir = active && sortDir === "asc" ? "desc" : "asc";
+  return (
+    <th aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+      <Link href={href({ sort: field, dir: nextDir })} className="inline-flex items-center gap-1 hover:text-[var(--app-text)]">
+        {label}
+        <span aria-hidden className={active ? "text-[var(--app-link)]" : "text-[var(--app-text-subtle)]"}>
+          {active ? (sortDir === "asc" ? "↑" : "↓") : "↕"}
+        </span>
+      </Link>
+    </th>
+  );
+}
+
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; campus?: string; level?: string; unit?: string; family?: string; updated?: string; deleted?: string; cleanup?: string; error?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    campus?: string;
+    level?: string;
+    unit?: string;
+    family?: string;
+    position?: string;
+    status?: string;
+    department?: string;
+    sort?: string;
+    dir?: string;
+    page?: string;
+    updated?: string;
+    deleted?: string;
+    cleanup?: string;
+    error?: string;
+  }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -32,46 +75,62 @@ export default async function MembersPage({
   if (!hasPermissionAssignment(actor, [...MEMBER_PERMISSIONS])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, deleted, cleanup, error } = await searchParams;
+  const { q, campus, level, unit, family, position, status, department, sort, dir, page: pageParam, deleted, cleanup, error } = await searchParams;
   const canDelete = can(actor, "system:manage", {});
   const campusContext = await resolveCampusContext(actor, [...MEMBER_PERMISSIONS], campus);
-  const selectedCampus = campusContext.selected;
+  const globalDirectory = Boolean(actor.isSuperAdmin && !campus && !actor.workspaceBase?.includes("/campus"));
+  const selectedCampus = globalDirectory ? null : campusContext.selected;
   const scopedUnitIds = unitIdsFor(actor, [...MEMBER_PERMISSIONS]);
   const scopedFamilyIds = familyIdsFor(actor, [...MEMBER_PERMISSIONS]);
+  const sortBy = (sort as DirectorySort | undefined) ?? "name";
+  const sortDir = dir === "desc" ? "desc" : "asc";
 
-  const [members, filterUnits, filterFamilies] = await Promise.all([
-    listMembers(actor, {
+  const filterEntries = globalDirectory
+    ? allCampusPrismas()
+    : allCampusPrismas().filter((entry) => entry.key === selectedCampus?.key);
+
+  const [directory, unitRows, familyRows] = await Promise.all([
+    searchMembersDirectory(actor, {
+      campusKey: selectedCampus?.key,
       search: q,
-      campusId: selectedCampus?.id,
       unitId: unit,
       familyId: family,
       academicLevel: level,
-      take: 200,
+      position,
+      status,
+      department,
+      sortBy,
+      sortDir,
+      page: Number(pageParam) || 1,
     }),
-    prisma.unit.findMany({
-      where: {
-        isActive: true,
-        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
-        ...(scopedUnitIds.length ? { id: { in: scopedUnitIds } } : {}),
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.campusFamily.findMany({
-      where: {
-        isActive: true,
-        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
-        ...(scopedFamilyIds.length ? { id: { in: scopedFamilyIds } } : {}),
-      },
-      select: { id: true, academicLevel: true, identity: { select: { name: true } } },
-      orderBy: { academicLevel: "asc" },
-    }),
+    Promise.all(filterEntries.map(({ key, db }) =>
+      db.unit.findMany({
+        where: {
+          isActive: true,
+          ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+          ...(scopedUnitIds.length && !actor.isSuperAdmin ? { id: { in: scopedUnitIds } } : {}),
+        },
+        select: { id: true, name: true, campus: { select: { key: true } } },
+        orderBy: { name: "asc" },
+      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+    )),
+    Promise.all(filterEntries.map(({ key, db }) =>
+      db.campusFamily.findMany({
+        where: {
+          isActive: true,
+          ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+          ...(scopedFamilyIds.length && !actor.isSuperAdmin ? { id: { in: scopedFamilyIds } } : {}),
+        },
+        select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
+        orderBy: { academicLevel: "asc" },
+      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+    )),
   ]);
 
-  const attendance = await getAttendanceKpis(
-    members.map((member) => member.id),
-    selectedCampus ? { campusId: selectedCampus.id } : {},
-  );
+  const members = directory.members;
+  const attendance = directory.attendance;
+  const filterUnits = unitRows.flat();
+  const filterFamilies = familyRows.flat();
 
   function canManageMember(member: (typeof members)[number]) {
     return (
@@ -81,24 +140,49 @@ export default async function MembersPage({
     );
   }
 
-  const query = { q, campus: selectedCampus?.key.toLowerCase(), level, unit, family };
+  const query = {
+    q,
+    campus: selectedCampus?.key.toLowerCase(),
+    level,
+    unit,
+    family,
+    position,
+    status,
+    department,
+    sort: sortBy === "name" && sortDir === "asc" ? undefined : sortBy,
+    dir: sortBy === "name" && sortDir === "asc" ? undefined : sortDir,
+  };
+  const sortHref = (overrides: { sort?: string; dir?: string }) =>
+    filterHref(`${base}/members`, { ...query, page: undefined }, { ...overrides, page: undefined });
+  const pageHref = (target: number) => filterHref(`${base}/members`, query, { page: String(target) });
+  const totalPages = Math.max(1, Math.ceil(directory.total / directory.pageSize));
+
   const activeFilters = [
     q ? { key: "q", label: `Search: ${q}`, href: filterHref(`${base}/members`, query, { q: undefined }) } : null,
     level ? { key: "level", label: `${level}L`, href: filterHref(`${base}/members`, query, { level: undefined }) } : null,
     unit ? { key: "unit", label: filterUnits.find((item) => item.id === unit)?.name ?? "Unit", href: filterHref(`${base}/members`, query, { unit: undefined }) } : null,
     family ? { key: "family", label: filterFamilies.find((item) => item.id === family)?.identity.name ?? "Family", href: filterHref(`${base}/members`, query, { family: undefined }) } : null,
+    position ? { key: "position", label: `Position: ${position}`, href: filterHref(`${base}/members`, query, { position: undefined }) } : null,
+    status ? { key: "status", label: `Status: ${status}`, href: filterHref(`${base}/members`, query, { status: undefined }) } : null,
+    department ? { key: "department", label: `Dept: ${department}`, href: filterHref(`${base}/members`, query, { department: undefined }) } : null,
   ].filter((item): item is { key: string; label: string; href: string } => Boolean(item));
 
   return (
     <div className="space-y-4">
       <PageHeader
         eyebrow="People"
-        title="Members"
-        description="Campus context controls the records and assignment candidates. Contact details require a separate permission."
+        title={globalDirectory ? "Global member directory" : "Members"}
+        description={
+          globalDirectory
+            ? "Every member across GK and Bosso, with campus-safe filtering, sorting and attendance. Contact details still require the separate contact permission."
+            : "Campus context controls the records and assignment candidates. Contact details require a separate permission."
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportLinks type="members" params={{ q, campus: selectedCampus?.id, unit, family, level }} />
-            <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{members.length} shown</span>
+            <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">
+              {directory.total} {directory.total === 1 ? "member" : "members"}
+            </span>
           </div>
         }
       />
@@ -108,13 +192,19 @@ export default async function MembersPage({
       ) : deleted ? (
         <Notice tone="success">Member account permanently deleted. Personal file cleanup completed.</Notice>
       ) : null}
+      {directory.unavailableCampuses.length > 0 ? (
+        <Notice tone="warning">
+          {directory.unavailableCampuses.join(" and ")} campus data could not be loaded. Results are incomplete; try again or contact the Super Administrator.
+        </Notice>
+      ) : null}
 
       <CampusTabs
         campuses={campusContext.campuses}
         selectedKey={selectedCampus?.key}
         basePath={`${base}/members`}
-        params={{ q, level, unit, family }}
-        canSwitch={campusContext.canSwitch}
+        params={{ q, level, unit, family, position, status, department, sort: query.sort, dir: query.dir }}
+        canSwitch={campusContext.canSwitch || globalDirectory}
+        includeAll={actor.isSuperAdmin}
       />
 
       <FilterBar action={`${base}/members`}>
@@ -123,13 +213,17 @@ export default async function MembersPage({
           <option value="">All levels</option>
           {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
         </FilterSelect>
-        <FilterPopover label="More filters" activeCount={[unit, family].filter(Boolean).length}>
+        <FilterPopover label="More filters" activeCount={[unit, family, position, status, department, query.sort].filter(Boolean).length}>
           {filterUnits.length > 0 ? (
             <label className="field-label text-xs">
               Unit
               <select name="unit" defaultValue={unit ?? ""} className="field mt-1">
                 <option value="">All units</option>
-                {filterUnits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {filterUnits.map((item) => (
+                  <option key={`${item.campusKey}-${item.id}`} value={item.id}>
+                    {globalDirectory ? `${item.campusKey} · ` : ""}{item.name}
+                  </option>
+                ))}
               </select>
             </label>
           ) : null}
@@ -138,18 +232,58 @@ export default async function MembersPage({
               Family
               <select name="family" defaultValue={family ?? ""} className="field mt-1">
                 <option value="">All families</option>
-                {filterFamilies.map((item) => <option key={item.id} value={item.id}>{item.identity.name} ({item.academicLevel}L)</option>)}
+                {filterFamilies.map((item) => (
+                  <option key={`${item.campusKey}-${item.id}`} value={item.id}>
+                    {globalDirectory ? `${item.campusKey} · ` : ""}{item.identity.name} ({item.academicLevel}L)
+                  </option>
+                ))}
               </select>
             </label>
           ) : null}
+          <label className="field-label text-xs">
+            Position
+            <input name="position" defaultValue={position ?? ""} placeholder="e.g. President, Choir" className="field mt-1" />
+          </label>
+          <label className="field-label text-xs">
+            Status
+            <select name="status" defaultValue={status ?? ""} className="field mt-1">
+              <option value="">All statuses</option>
+              {["ACTIVE", "GRADUATED", "SUSPENDED", "DEACTIVATED"].map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="field-label text-xs">
+            Department
+            <input name="department" defaultValue={department ?? ""} placeholder="Filter department" className="field mt-1" />
+          </label>
+          <label className="field-label text-xs">
+            Sort
+            <select name="sort" defaultValue={query.sort ?? "name"} className="field mt-1">
+              <option value="name">Name</option>
+              <option value="campus">Campus</option>
+              <option value="level">Level</option>
+              <option value="department">Department</option>
+              <option value="position">Position</option>
+              <option value="unit">Unit</option>
+              <option value="family">Family</option>
+              <option value="attendance">Attendance</option>
+              <option value="joined">Recently joined</option>
+            </select>
+          </label>
+          <label className="field-label text-xs">
+            Direction
+            <select name="dir" defaultValue={sortDir} className="field mt-1">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </label>
         </FilterPopover>
         <PendingButton label="Apply" pendingLabel="Applying…" variant="secondary" className="app-filter-trigger" />
-        <FilterResultCount count={members.length} noun="members" />
+        <FilterResultCount count={directory.total} noun="members" />
       </FilterBar>
 
       <FilterChips items={activeFilters} clearHref={filterHref(`${base}/members`, { campus: selectedCampus?.key.toLowerCase() })} />
 
-      {!selectedCampus ? (
+      {!selectedCampus && !globalDirectory ? (
         <EmptyState message="No campus is available in your administrative scope." />
       ) : members.length === 0 ? (
         <EmptyState message="No member records match these filters." />
@@ -160,14 +294,14 @@ export default async function MembersPage({
               <thead>
                 <tr>
                   <th className="app-action-col"><span className="sr-only">Actions</span></th>
-                  <th>Member</th>
-                  <th>Position</th>
-                  <th>Campus</th>
-                  <th>Family</th>
-                  <th>Unit</th>
-                  <th>Attendance</th>
-                  <th>Level</th>
-                  <th>Department</th>
+                  <SortHeader label="Member" field="name" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Position" field="position" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Campus" field="campus" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Family" field="family" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Unit" field="unit" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Attendance" field="attendance" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Level" field="level" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Department" field="department" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                 </tr>
               </thead>
               <tbody>
@@ -226,6 +360,17 @@ export default async function MembersPage({
               </tbody>
             </table>
           </div>
+          {totalPages > 1 ? (
+            <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border)] px-3 py-2.5" aria-label="Member directory pages">
+              <p className="text-[11px] text-[var(--app-text-muted)]">
+                Page {directory.page} of {totalPages} · showing {members.length} of {directory.total}
+              </p>
+              <div className="flex items-center gap-1.5">
+                {directory.page > 1 ? <Link href={pageHref(directory.page - 1)} className="btn-secondary px-2.5 py-1 text-[11px]">Previous</Link> : null}
+                {directory.page < totalPages ? <Link href={pageHref(directory.page + 1)} className="btn-secondary px-2.5 py-1 text-[11px]">Next</Link> : null}
+              </div>
+            </nav>
+          ) : null}
         </div>
       )}
     </div>

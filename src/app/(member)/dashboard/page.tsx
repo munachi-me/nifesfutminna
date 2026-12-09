@@ -9,6 +9,9 @@ import { displayUserTag } from "@/lib/rbac/tag-display";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -66,9 +69,10 @@ export default async function Dashboard({
 
   const unitIds = user.unitMemberships.map((membership) => membership.unitId);
   const familyIds = user.familyMemberships.map((membership) => membership.familyId);
-  const dcgIds = user.dcgMemberships.map((membership) => membership.dcgGroupId);
+  const activeDcgMemberships = user.dcgMemberships.filter((membership) => membership.status === "ACTIVE");
+  const dcgIds = activeDcgMemberships.map((membership) => membership.dcgGroupId);
 
-  const [programs, announcements, unreadCount, attendance] = await Promise.all([
+  const [programs, announcements, unreadCount, attendance, exitRequests] = await Promise.all([
     prisma.program.findMany({
       where: {
         status: { in: ["SCHEDULED", "ONGOING"] },
@@ -87,8 +91,10 @@ export default async function Dashboard({
     listAnnouncementsForMember(actor.id),
     prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
     getAttendanceKpi(actor.id),
+    listExitRequestsForMember(actor),
   ]);
 
+  const pendingExits = exitRequests.filter((request) => request.status === "PENDING");
   const pendingApplications = [
     ...user.unitApplications.map((application) => ({ id: application.id, name: application.unit.name, type: "Unit", createdAt: application.createdAt })),
     ...user.familyApplications.map((application) => ({ id: application.id, name: `${application.family.identity.name} forum`, type: "Forum", createdAt: application.createdAt })),
@@ -97,19 +103,23 @@ export default async function Dashboard({
   const profileComplete = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
   const showAdmin = hasAdminAccess(actor);
   const family = user.familyMemberships[0]?.family;
-  const dcg = user.dcgMemberships[0]?.dcgGroup;
+  const dcg = activeDcgMemberships[0]?.dcgGroup;
   const locationSummary = [user.campus?.name, user.department, user.academicLevel ? `${user.academicLevel}L` : null].filter(Boolean).join(" · ");
+  const attendanceLabel = attendance.percentage === null ? "—" : `${attendance.percentage}%`;
 
   return (
     <div className="space-y-5">
       {notice === "admin_required" ? <Notice tone="error">That area is reserved for authorized administrators.</Notice> : null}
 
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">
-            {greetingForNow()}, {user.name.split(" ")[0]}
-          </h1>
-          <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{locationSummary || "Your fellowship at a glance."}</p>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <MemberAvatar name={user.name} src={user.photoFileId ? `/api/members/${user.id}/photo` : null} size="sm" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">
+              {greetingForNow()}, {user.name.split(" ")[0]}
+            </h1>
+            <p className="mt-0.5 truncate text-xs text-[var(--app-text-muted)]">{locationSummary || "Your fellowship at a glance."}</p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/attendance/check-in" className="btn-secondary">Check in</Link>
@@ -117,6 +127,13 @@ export default async function Dashboard({
           {showAdmin ? <Link href="/admin" className="btn-secondary">Admin workspace</Link> : null}
         </div>
       </header>
+
+      <KpiGrid>
+        <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" tone="brand" />
+        <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your cohort forum"} href="/families" icon="families" />
+        <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
+        <KpiCard label="Attendance" value={attendanceLabel} detail={`${attendance.attended} of ${attendance.eligible} eligible sessions`} href="/attendance" icon="attendance" tone="info" />
+      </KpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
@@ -197,8 +214,8 @@ export default async function Dashboard({
               <h2 id="actions-heading" className="app-panel-title">Needs your attention</h2>
             </div>
             <div className="app-panel-body space-y-3">
-              {pendingApplications.length === 0 ? (
-                <p className="text-xs text-[var(--app-text-muted)]">No pending membership applications.</p>
+              {pendingApplications.length === 0 && pendingExits.length === 0 ? (
+                <p className="text-xs text-[var(--app-text-muted)]">Nothing needs your attention.</p>
               ) : (
                 <ul className="space-y-2">
                   {pendingApplications.map((application) => (
@@ -206,6 +223,15 @@ export default async function Dashboard({
                       <div className="min-w-0">
                         <p className="truncate font-medium text-[var(--app-text)]">{application.name}</p>
                         <p className="text-[10px] text-[var(--app-text-subtle)]">{application.type} · {formatDate(application.createdAt)}</p>
+                      </div>
+                      <StatusBadge status="PENDING" />
+                    </li>
+                  ))}
+                  {pendingExits.map((request) => (
+                    <li key={request.id} className="flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[var(--app-text)]">Exit: {request.unit?.name ?? request.family?.identity.name ?? request.dcgGroup?.name ?? "membership"}</p>
+                        <p className="text-[10px] text-[var(--app-text-subtle)] capitalize">{request.membershipType.toLowerCase()} · {formatDate(request.createdAt)}</p>
                       </div>
                       <StatusBadge status="PENDING" />
                     </li>

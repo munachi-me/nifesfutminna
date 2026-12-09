@@ -7,10 +7,10 @@ import { prisma } from "@/lib/db/client";
 import {
   applyToFamily,
   applyToUnit,
-  leaveUnit,
   withdrawUnitApplication,
 } from "@/modules/membership/membership.service";
-import { joinDcgGroup, leaveDcgGroup } from "@/modules/dcg/dcg.service";
+import { joinDcgGroup } from "@/modules/dcg/dcg.service";
+import { requestMembershipExit, withdrawMembershipExit } from "@/modules/membership-exit/exit.service";
 import { updateOwnProfile } from "@/modules/members/member.service";
 import {
   requestAccountDeletion,
@@ -44,9 +44,47 @@ export async function withdrawUnitApplicationAction(form: FormData) {
 export async function leaveUnitAction(form: FormData) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
-  const result = await leaveUnit(actor, value(form, "unitId"));
+  const membershipId = value(form, "membershipId") || (await prisma.unitMembership.findUnique({
+    where: { unitId_userId: { unitId: value(form, "unitId"), userId: actor.id } },
+    select: { id: true },
+  }))?.id;
+  if (!membershipId) redirect("/units?error=NOT_FOUND");
+  const result = await requestMembershipExit(actor, {
+    membershipType: "UNIT",
+    membershipId,
+    reason: value(form, "reason") || undefined,
+  });
   revalidatePath("/units");
-  redirect(`/units?${result.ok ? "left=1" : `error=${result.reason}`}`);
+  redirect(`/units?${result.ok ? "exitRequested=1" : `error=${result.reason}`}`);
+}
+
+export async function leaveFamilyAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const membershipId = value(form, "membershipId");
+  if (!membershipId) redirect("/families?error=NOT_FOUND");
+  const result = await requestMembershipExit(actor, {
+    membershipType: "FAMILY",
+    membershipId,
+    reason: value(form, "reason") || undefined,
+  });
+  revalidatePath("/families");
+  redirect(`/families?${result.ok ? "exitRequested=1" : `error=${result.reason}`}`);
+}
+
+export async function withdrawExitRequestAction(form: FormData) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+  const result = await withdrawMembershipExit(actor, value(form, "requestId"));
+  const returnTo = value(form, "returnTo");
+  const safeReturn = ["/units", "/families", "/dcg", "/dashboard/memberships"].includes(returnTo) || /^\/dcg\/[A-Za-z0-9_-]+$/.test(returnTo)
+    ? returnTo
+    : "/dashboard/memberships";
+  revalidatePath("/units");
+  revalidatePath("/families");
+  revalidatePath("/dcg");
+  revalidatePath("/dashboard/memberships");
+  redirect(`${safeReturn}?${result.ok ? "exitWithdrawn=1" : `error=${result.reason}`}`);
 }
 
 export async function applyToFamilyAction(form: FormData) {
@@ -69,10 +107,19 @@ export async function leaveDcgAction(form: FormData) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
   const groupId = value(form, "groupId");
-  const result = await leaveDcgGroup(actor, groupId);
+  const membershipId = value(form, "membershipId") || (await prisma.dcgMembership.findUnique({
+    where: { dcgGroupId_userId: { dcgGroupId: groupId, userId: actor.id } },
+    select: { id: true },
+  }))?.id;
+  if (!membershipId) redirect(`/dcg/${groupId}?error=NOT_FOUND`);
+  const result = await requestMembershipExit(actor, {
+    membershipType: "DCG",
+    membershipId,
+    reason: value(form, "reason") || undefined,
+  });
   revalidatePath("/dcg");
   revalidatePath(`/dcg/${groupId}`);
-  redirect(`/dcg/${groupId}?${result.ok ? "left=1" : `error=${result.reason}`}`);
+  redirect(`/dcg/${groupId}?${result.ok ? "exitRequested=1" : `error=${result.reason}`}`);
 }
 
 export async function registerProgramAction(form: FormData) {

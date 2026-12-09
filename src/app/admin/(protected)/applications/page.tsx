@@ -4,7 +4,8 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { decideFamilyApplicationAction, decideUnitApplicationAction } from "@/app/admin/actions";
+import { decideFamilyApplicationAction, decideMembershipExitAction, decideUnitApplicationAction } from "@/app/admin/actions";
+import { exitGroupLabel, listExitRequestsForAdmin } from "@/modules/membership-exit/exit.service";
 import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
@@ -43,6 +44,33 @@ function DecisionMenu({ kind, applicationId, returnTo }: { kind: "unit" | "forum
   );
 }
 
+function ExitDecisionMenu({ requestId, returnTo }: { requestId: string; returnTo: string }) {
+  return (
+    <RowActionMenu label="Exit request actions">
+      <RowActionGroupLabel>Decision</RowActionGroupLabel>
+      <form action={decideMembershipExitAction} className="space-y-2 p-1.5">
+        <input type="hidden" name="requestId" value={requestId} />
+        <input type="hidden" name="decision" value="APPROVED" />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
+        <PendingButton label="Approve exit" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+          <Icon name="check" className="h-4 w-4" /> Approve exit
+        </PendingButton>
+      </form>
+      <RowActionSeparator />
+      <form action={decideMembershipExitAction} className="space-y-2 p-1.5">
+        <input type="hidden" name="requestId" value={requestId} />
+        <input type="hidden" name="decision" value="DECLINED" />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <input name="reason" placeholder="Reason for declining (optional)" className="field text-xs" />
+        <PendingButton label="Decline" pendingLabel="Declining…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
+          <Icon name="close" className="h-4 w-4" /> Decline
+        </PendingButton>
+      </form>
+    </RowActionMenu>
+  );
+}
+
 export default async function AdminApplications({
   searchParams,
 }: {
@@ -56,18 +84,19 @@ export default async function AdminApplications({
 
   const canUnits = hasPermissionAssignment(actor, ["units:membership.decide"]);
   const canFamilies = hasPermissionAssignment(actor, ["families:membership.decide"]);
-  if (!canUnits && !canFamilies) {
+  const canDcg = hasPermissionAssignment(actor, ["dcg:membership.decide"]);
+  if (!canUnits && !canFamilies && !canDcg) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have permission to review membership applications.</p>;
   }
 
-  const campusIds = campusIdsFor(actor, ["units:membership.decide", "families:membership.decide"]);
+  const campusIds = campusIdsFor(actor, ["units:membership.decide", "families:membership.decide", "dcg:membership.decide"]);
   const unitIds = unitIdsFor(actor, ["units:membership.decide"]);
   const familyIds = familyIdsFor(actor, ["families:membership.decide"]);
-  const campusContext = await resolveCampusContext(actor, ["units:membership.decide", "families:membership.decide"], campusKey);
+  const campusContext = await resolveCampusContext(actor, ["units:membership.decide", "families:membership.decide", "dcg:membership.decide"], campusKey);
   const selectedCampus = campusContext.selected;
-  const returnTo = `${base}/applications?status=${status}`;
+  const returnTo = `${base}/applications?status=${status}${selectedCampus ? `&campus=${selectedCampus.key.toLowerCase()}` : ""}`;
 
-  const [unitApplications, familyApplications] = await Promise.all([
+  const [unitApplications, familyApplications, exitRequests] = await Promise.all([
     canUnits
       ? prisma.unitMembershipApplication.findMany({
           where: {
@@ -92,6 +121,7 @@ export default async function AdminApplications({
           take: 200,
         })
       : Promise.resolve([]),
+    listExitRequestsForAdmin(actor, { status, campusKey: selectedCampus?.key }),
   ]);
 
   return (
@@ -99,8 +129,8 @@ export default async function AdminApplications({
       <PageHeader
         eyebrow="People"
         title="Membership applications"
-        description="Campus context controls which unit and family applications are shown. Decisions are re-authorized on the server."
-        actions={<FilterResultCount count={unitApplications.length + familyApplications.length} noun="applications" />}
+        description="Campus context controls which unit, family and DCG membership requests are shown. Decisions are re-authorized on the server."
+        actions={<FilterResultCount count={unitApplications.length + familyApplications.length + exitRequests.length} noun="requests" />}
       />
       {decided ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Application decided.</p> : null}
       {error ? <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">That decision could not be saved.</p> : null}
@@ -184,6 +214,52 @@ export default async function AdminApplications({
           )}
         </section>
       ) : null}
+
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--app-text)]">Membership exit requests ({exitRequests.length})</h2>
+            <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">A pending request never removes the member. Approval ends the exact membership record and keeps its history.</p>
+          </div>
+        </div>
+        {exitRequests.length === 0 ? (
+          <EmptyState message={`No ${status.toLowerCase()} exit requests in your scope.`} />
+        ) : (
+          <div className="app-panel overflow-hidden">
+            <div className="app-table-wrap">
+              <table className="app-table min-w-[980px]">
+                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Type</th><th>Group</th><th>Campus</th><th>Submitted</th><th>Reason</th><th>Status</th></tr></thead>
+                <tbody>
+                  {exitRequests.map(({ request }) => {
+                    const groupHref = request.membershipType === "UNIT"
+                      ? `${base}/units/${request.unitId}`
+                      : request.membershipType === "FAMILY"
+                        ? `${base}/families/${request.familyId}`
+                        : `${base}/dcg/${request.dcgGroupId}`;
+                    return (
+                      <ClickableTableRow key={request.id} href={`${base}/members/${request.userId}`}>
+                        <td className="app-action-cell">
+                          {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                        </td>
+                        <td className="font-semibold text-[var(--app-text)]">
+                          <Link href={`${base}/members/${request.userId}`} className="hover:text-[var(--app-link)]">{request.user.name}</Link>
+                          <span className="mt-0.5 block text-[10px] font-normal text-[var(--app-text-subtle)]">{request.user.academicLevel ? `${request.user.academicLevel}L` : "Level not set"}</span>
+                        </td>
+                        <td className="capitalize text-[var(--app-text-secondary)]">{request.membershipType.toLowerCase()}</td>
+                        <td className="max-w-[16rem] truncate"><Link href={groupHref} className="hover:text-[var(--app-link)]">{exitGroupLabel(request)}</Link></td>
+                        <td>{request.campus.key}</td>
+                        <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.createdAt.toLocaleDateString("en-NG")}</td>
+                        <td className="max-w-[16rem] truncate text-[11px] text-[var(--app-text-muted)]" title={request.reason ?? undefined}>{request.reason ?? "—"}</td>
+                        <td><StatusBadge status={request.status} /></td>
+                      </ClickableTableRow>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

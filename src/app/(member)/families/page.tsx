@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PersonRow } from "@/components/PersonRow";
 import { PendingButton } from "@/components/PendingButton";
-import { applyToFamilyAction } from "../actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { applyToFamilyAction, leaveFamilyAction, withdrawExitRequestAction } from "../actions";
+import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
   return role === "HEAD" ? "Forum Head" : role === "EXECUTIVE" ? "Executive" : "Member";
@@ -13,25 +15,30 @@ function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
 export default async function FamiliesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ family?: string; applied?: string; error?: string }>;
+  searchParams: Promise<{ family?: string; applied?: string; exitRequested?: string; exitWithdrawn?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { family: requestedFamilyId, applied, error } = await searchParams;
+  const { family: requestedFamilyId, applied, exitRequested, exitWithdrawn, error } = await searchParams;
 
-  const user = await prisma.user.findUnique({
-    where: { id: actor.id },
-    include: {
-      familyMemberships: { include: { family: { include: { identity: true, campus: true } } } },
-      familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
-    },
-  });
+  const [user, exitRequests] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: actor.id },
+      include: {
+        familyMemberships: { include: { family: { include: { identity: true, campus: true } } } },
+        familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
+      },
+    }),
+    listExitRequestsForMember(actor),
+  ]);
   if (!user) return null;
 
   const activeMemberships = user.familyMemberships.filter((membership) => membership.status === "ACTIVE");
   const selectedMembership =
     activeMemberships.find((membership) => membership.familyId === requestedFamilyId) ?? activeMemberships[0] ?? null;
   const pendingApplication = user.familyApplications[0] ?? null;
+  const familyExits = exitRequests.filter((request) => request.membershipType === "FAMILY");
+  const pendingExitByMembership = new Map(familyExits.filter((request) => request.status === "PENDING").map((request) => [request.membershipId, request]));
 
   const [selectedFamily, forumFamily] = await Promise.all([
     selectedMembership
@@ -92,7 +99,17 @@ export default async function FamiliesPage({
         description="See every member of your forum. Forum membership follows your academic level and requires Forum Head approval. Forum reassignment is handled by authorized leadership."
       />
       {applied === "1" ? <Notice tone="success">Your forum application was sent to the Forum Head for review.</Notice> : null}
-      {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
+      {exitRequested === "1" ? <Notice tone="success">Your request to leave the forum was sent to the Forum Head for approval. You remain a member until it is approved.</Notice> : null}
+      {exitWithdrawn === "1" ? <Notice tone="success">Your pending forum exit request was withdrawn.</Notice> : null}
+      {error ? (
+        <Notice tone="error">
+          {error === "HEAD_MUST_BE_REPLACED"
+            ? "You currently lead this forum. A replacement must be assigned before your exit can be requested."
+            : error === "DUPLICATE_PENDING"
+              ? "You already have a pending exit request for this forum membership."
+              : `Could not complete the action (${error}).`}
+        </Notice>
+      ) : null}
 
       {activeMemberships.length > 1 ? (
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="My forums">
@@ -123,7 +140,27 @@ export default async function FamiliesPage({
           <Card
             title={`${selectedFamily.identity.name} forum members`}
             description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedFamily.academicLevel}L forum`}
-
+            action={selectedMembership.role === "HEAD" ? null : pendingExitByMembership.has(selectedMembership.id) ? (
+              <form action={withdrawExitRequestAction}>
+                <input type="hidden" name="requestId" value={pendingExitByMembership.get(selectedMembership.id)!.id} />
+                <input type="hidden" name="returnTo" value="/families" />
+                <PendingButton label="Withdraw exit request" pendingLabel="Withdrawing…" variant="plain" className="app-link-danger text-xs" />
+              </form>
+            ) : (
+              <form action={leaveFamilyAction} className="flex flex-wrap items-center justify-end gap-1.5">
+                <input type="hidden" name="membershipId" value={selectedMembership.id} />
+                <input name="reason" placeholder="Reason (optional)" className="field h-8 w-36 py-1 text-[11px]" />
+                <ConfirmSubmit
+                  label="Request to leave"
+                  confirmLabel="Submit request"
+                  pendingLabel="Submitting…"
+                  title="Request to leave this forum?"
+                  description="The Forum Head will review your request. You stay a member until it is approved, and you can withdraw the request before then."
+                  variant="warning"
+                  className="app-link-danger text-xs"
+                />
+              </form>
+            )}
           >
             {selectedMembers.length === 0 ? (
               <EmptyState message="No active forum members yet." />
@@ -165,6 +202,15 @@ export default async function FamiliesPage({
                 <p className="rounded-lg bg-[var(--app-brand-soft)] p-2 text-xs leading-5 text-[var(--app-brand-text)]">
                   The Forum Head also holds the FYB Cord designation. It is the same appointment.
                 </p>
+              ) : null}
+              {pendingExitByMembership.get(selectedMembership.id) ? (
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Exit request</dt>
+                  <dd className="mt-1 flex flex-wrap items-center gap-2 text-[var(--app-text-secondary)]">
+                    <StatusBadge status="PENDING" />
+                    <span className="text-[11px]">Awaiting the Forum Head.</span>
+                  </dd>
+                </div>
               ) : null}
             </dl>
           </Card>

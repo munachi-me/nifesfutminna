@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
-import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PersonRow } from "@/components/PersonRow";
 import { PendingButton } from "@/components/PendingButton";
-import { applyToUnitAction, leaveUnitAction, withdrawUnitApplicationAction } from "../actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { applyToUnitAction, leaveUnitAction, withdrawExitRequestAction, withdrawUnitApplicationAction } from "../actions";
+import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
   return role === "HEAD" ? "Unit Head" : role === "EXECUTIVE" ? "Executive" : "Member";
@@ -13,19 +15,22 @@ function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
 export default async function UnitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ unit?: string; applied?: string; left?: string; withdrawn?: string; error?: string }>;
+  searchParams: Promise<{ unit?: string; applied?: string; left?: string; withdrawn?: string; exitRequested?: string; exitWithdrawn?: string; error?: string }>;
 }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { unit: requestedUnitId, applied, left, withdrawn, error } = await searchParams;
+  const { unit: requestedUnitId, applied, left, withdrawn, exitRequested, exitWithdrawn, error } = await searchParams;
 
-  const user = await prisma.user.findUnique({
-    where: { id: actor.id },
-    include: {
-      unitMemberships: { include: { unit: true }, orderBy: { joinedAt: "asc" } },
-      unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
-    },
-  });
+  const [user, exitRequests] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: actor.id },
+      include: {
+        unitMemberships: { include: { unit: true }, orderBy: { joinedAt: "asc" } },
+        unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
+      },
+    }),
+    listExitRequestsForMember(actor),
+  ]);
   if (!user) return null;
 
   const activeMemberships = user.unitMemberships.filter((membership) => membership.status === "ACTIVE");
@@ -33,6 +38,8 @@ export default async function UnitsPage({
     activeMemberships.find((membership) => membership.unitId === requestedUnitId) ?? activeMemberships[0] ?? null;
   const pendingByUnit = new Map(user.unitApplications.map((application) => [application.unitId, application]));
   const activeByUnit = new Set(activeMemberships.map((membership) => membership.unitId));
+  const unitExits = exitRequests.filter((request) => request.membershipType === "UNIT");
+  const pendingExitByMembership = new Map(unitExits.filter((request) => request.status === "PENDING").map((request) => [request.membershipId, request]));
 
   const [selectedUnit, campusUnits] = await Promise.all([
     selectedMembership
@@ -94,7 +101,17 @@ export default async function UnitsPage({
       {applied === "1" ? <Notice tone="success">Your application was sent to the Unit Head for review.</Notice> : null}
       {left === "1" ? <Notice tone="success">You left the unit.</Notice> : null}
       {withdrawn === "1" ? <Notice tone="success">Your pending application was withdrawn.</Notice> : null}
-      {error ? <Notice tone="error">Could not complete the action ({error}).</Notice> : null}
+      {exitRequested === "1" ? <Notice tone="success">Your request to leave the unit was sent to the Unit Head for approval. You remain a member until it is approved.</Notice> : null}
+      {exitWithdrawn === "1" ? <Notice tone="success">Your pending exit request was withdrawn.</Notice> : null}
+      {error ? (
+        <Notice tone="error">
+          {error === "HEAD_MUST_BE_REPLACED"
+            ? "You currently lead this unit. A replacement must be assigned before your exit can be requested."
+            : error === "DUPLICATE_PENDING"
+              ? "You already have a pending exit request for this membership."
+              : `Could not complete the action (${error}).`}
+        </Notice>
+      ) : null}
 
       {activeMemberships.length === 0 ? (
         <Card title="You have not joined a unit yet" description="Choose a unit below to apply. The Unit Head reviews each application.">
@@ -131,12 +148,27 @@ export default async function UnitsPage({
               <Card
                 title={`${selectedUnit.name} members`}
                 description={`${selectedMembers.length} active ${selectedMembers.length === 1 ? "member" : "members"} · ${selectedUnit.headDesignation}${selectedUnit.alias ? ` · ${selectedUnit.alias}` : ""}`}
-                action={selectedMembership.role !== "HEAD" ? (
-                  <form action={leaveUnitAction}>
-                    <input type="hidden" name="unitId" value={selectedUnit.id} />
-                    <PendingButton label="Leave unit" pendingLabel="Leaving…" variant="plain" className="app-link-danger text-xs" />
+                action={selectedMembership.role === "HEAD" ? null : pendingExitByMembership.has(selectedMembership.id) ? (
+                  <form action={withdrawExitRequestAction}>
+                    <input type="hidden" name="requestId" value={pendingExitByMembership.get(selectedMembership.id)!.id} />
+                    <input type="hidden" name="returnTo" value="/units" />
+                    <PendingButton label="Withdraw exit request" pendingLabel="Withdrawing…" variant="plain" className="app-link-danger text-xs" />
                   </form>
-                ) : null}
+                ) : (
+                  <form action={leaveUnitAction} className="flex flex-wrap items-center justify-end gap-1.5">
+                    <input type="hidden" name="membershipId" value={selectedMembership.id} />
+                    <input name="reason" placeholder="Reason (optional)" className="field h-8 w-36 py-1 text-[11px]" />
+                    <ConfirmSubmit
+                      label="Request to leave"
+                      confirmLabel="Submit request"
+                      pendingLabel="Submitting…"
+                      title="Request to leave this unit?"
+                      description="The Unit Head will review your request. You stay a member until it is approved, and you can withdraw the request before then."
+                      variant="warning"
+                      className="app-link-danger text-xs"
+                    />
+                  </form>
+                )}
               >
                 {selectedMembers.length === 0 ? (
                   <EmptyState message="No active members yet." />
@@ -165,6 +197,15 @@ export default async function UnitsPage({
                     <div>
                       <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">About</dt>
                       <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedUnit.description}</dd>
+                    </div>
+                  ) : null}
+                  {pendingExitByMembership.get(selectedMembership.id) ? (
+                    <div>
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Exit request</dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2 text-[var(--app-text-secondary)]">
+                        <StatusBadge status="PENDING" />
+                        <span className="text-[11px]">Awaiting the Unit Head.</span>
+                      </dd>
                     </div>
                   ) : null}
                 </dl>

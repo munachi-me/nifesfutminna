@@ -48,9 +48,9 @@ export default async function ProfilePage({
           <Card title="About you">
             <div className="flex flex-wrap items-start gap-5">
               {user.photoFileId ? (
-                <Image src={`/api/files/${user.photoFileId}`} alt="Your profile photo" width={88} height={88} unoptimized className="h-22 w-22 rounded-xl object-cover ring-1 ring-slate-200" />
+                <Image src={`/api/files/${user.photoFileId}`} alt="Your profile photo" width={88} height={88} unoptimized className="h-20 w-20 rounded-xl object-cover ring-1 ring-slate-200" />
               ) : (
-                <div className="grid h-22 w-22 place-items-center rounded-xl bg-slate-100 text-sm font-bold text-slate-400">Photo</div>
+                <div className="grid h-20 w-20 place-items-center rounded-xl bg-slate-100 text-sm font-bold text-slate-400">Photo</div>
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold tracking-tight text-slate-900">{user.name}</p>
