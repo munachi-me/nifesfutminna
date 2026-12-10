@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/dashboard/Icon";
 import { NotificationDetailDialog, type NotificationDetail } from "./NotificationDetailDialog";
 import type { NotificationContext } from "@/modules/notifications/services/notification.service";
@@ -22,25 +23,52 @@ export function NotificationInbox({
   markReadAction?: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
   markUnreadAction?: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
 }) {
+  const router = useRouter();
   const [items, setItems] = useState(notifications);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const active = items.find((item) => item.id === activeId) ?? null;
+
+  useEffect(() => {
+    setItems(notifications);
+  }, [notifications]);
+
+  async function applyReadState(
+    notification: InboxNotification,
+    nextReadAt: string | null,
+    action: typeof markReadAction,
+  ) {
+    if (!action || busyId) return;
+    const previous = items;
+    setBusyId(notification.id);
+    setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: nextReadAt } : item));
+    try {
+      const result = await action(notification.id, context, notification.campusKey);
+      if (result && typeof result === "object" && "ok" in result && result.ok === false) {
+        throw new Error("Notification update failed");
+      }
+      router.refresh();
+    } catch {
+      setItems(previous);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   function open(notification: InboxNotification) {
     setActiveId(notification.id);
     if (!notification.readAt && markReadAction) {
-      setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
-      void markReadAction(notification.id, context, notification.campusKey);
+      void applyReadState(notification, new Date().toISOString(), markReadAction);
     }
   }
 
   function toggleRead(notification: InboxNotification) {
-    const nextReadAt = notification.readAt ? null : new Date().toISOString();
-    setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: nextReadAt } : item));
+    if (busyId) return;
     if (notification.readAt) {
-      void markUnreadAction?.(notification.id, context, notification.campusKey);
+      void applyReadState(notification, null, markUnreadAction);
     } else {
-      void markReadAction?.(notification.id, context, notification.campusKey);
+      void applyReadState(notification, new Date().toISOString(), markReadAction);
     }
   }
 
@@ -96,6 +124,7 @@ export function NotificationInbox({
               <button
                 type="button"
                 onClick={() => toggleRead(notification)}
+                disabled={busyId === notification.id}
                 aria-label={unread ? `Mark ${notification.title} as read` : `Mark ${notification.title} as unread`}
                 title={unread ? "Mark as read" : "Mark as unread"}
                 className="app-icon-button h-7 w-7 shrink-0"

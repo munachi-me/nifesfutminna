@@ -16,7 +16,6 @@ const PUBLIC_ROUTES = [
   "/gallery",
   "/announcements",
   "/services",
-  "/services/request",
   "/contact",
   "/privacy",
   "/terms",

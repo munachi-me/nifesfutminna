@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
-import { allCampusPrismas } from "@/lib/db/client";
-import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { PendingButton } from "@/components/PendingButton";
@@ -28,6 +27,7 @@ export default async function EmailDeliveryPage({
 }) {
   const actor = await requireSuperAdmin();
   const query = await searchParams;
+  const scope = await superAdminCampusScope();
 
   const where = {
     ...(query.status ? { status: query.status } : {}),
@@ -43,15 +43,16 @@ export default async function EmailDeliveryPage({
   };
 
   const [sent, failed, skipped, queued, recent, templateGroups] = await Promise.all([
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SKIPPED" } })),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } })),
-    findManyAcross(
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SKIPPED" } })),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } })),
+    scopedFindMany(
+      scope,
       (db) => db.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
     ),
-    Promise.all(allCampusPrismas().map(({ db }) =>
+    Promise.all(scope.owners.map(({ db }) =>
       db.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
     )),
   ]);

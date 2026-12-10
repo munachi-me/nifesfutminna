@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
   ACTIVE_CAMPUS_COOKIE,
+  CAMPUS_CONTEXT_HEADER,
   CAMPUS_ROUTE_HEADER,
   CAMPUS_TOKEN_HEADER,
 } from "@/lib/db/campus-constants";
@@ -97,6 +98,7 @@ export function middleware(req: NextRequest) {
 
   requestHeaders.delete(CAMPUS_ROUTE_HEADER);
   requestHeaders.delete(CAMPUS_TOKEN_HEADER);
+  requestHeaders.delete(CAMPUS_CONTEXT_HEADER);
 
   if (!pathname.startsWith("/api/auth")) {
     const requestedCampus = req.nextUrl.searchParams.get("campus");
@@ -106,10 +108,12 @@ export function middleware(req: NextRequest) {
       (requestedCampus === "gk" ? "GK" : requestedCampus === "bosso" ? "BOSSO" : null);
     if (routeCampus) {
       requestHeaders.set(CAMPUS_ROUTE_HEADER, routeCampus);
+      requestHeaders.set(CAMPUS_CONTEXT_HEADER, routeCampus);
     } else if (pathname.startsWith("/super-admin") || referer.includes("/super-admin")) {
-      // Non-campus super-admin routes are system-wide. Individual pages that
-      // aggregate both campuses use explicit clients; this default keeps
-      // legacy campus-scoped pages on the first campus.
+      // Non-campus super-admin routes are All Campuses by default. The legacy
+      // routed Prisma client still needs a safe default for old pages, but the
+      // explicit context header stays absent so new pages do not mistake All
+      // Campuses for GK.
       requestHeaders.set(CAMPUS_ROUTE_HEADER, "GK");
     } else {
       const activeCampus = req.cookies.get(ACTIVE_CAMPUS_COOKIE)?.value;

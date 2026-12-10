@@ -30,6 +30,7 @@ export default async function SuperAdminNotificationsPage({
       page={Math.max(1, Number(params.page) || 1)}
       updated={params.updated === "1"}
       title="Admin notifications"
+      readOnly
       returnTo={basePath}
       markAllAction={markAllAdminNotificationsReadAction}
       markReadAction={markAdminNotificationReadSilentAction}

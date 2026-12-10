@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { CampusWorkspaceLinks, CampusWorkspaceUrl } from "@/components/app/CampusWorkspaceLinks";
+import { SuperAdminCampusTabs } from "@/components/app/SuperAdminCampusTabs";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { buildSuperAdminNavigation } from "@/lib/dashboard/navigation";
-import { countDistinctAcross } from "@/lib/db/cross-campus";
+import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
 
 export const metadata: Metadata = { title: "Super Administrator" };
 
 export default async function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-  await requireSuperAdmin();
-  const [{ nav, roleLabel, contextLabel }, unreadNotifications, openAlerts] = await Promise.all([
+  const actor = await requireSuperAdmin();
+  const [{ nav, roleLabel, contextLabel }, unreadNotifications] = await Promise.all([
     buildSuperAdminNavigation(),
-    countDistinctAcross((db) => db.notification.findMany({ where: { readAt: null }, select: { id: true } })),
-    countDistinctAcross((db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, select: { id: true } })),
+    getUnreadNotificationCount(actor, "ADMIN"),
   ]);
 
   return (
     <DashboardShell
       variant="admin"
       nav={nav}
-      unreadCount={unreadNotifications + openAlerts}
+      unreadCount={unreadNotifications}
       workspace={{
         mode: "admin",
         label: "Super Administrator",
@@ -40,6 +40,9 @@ export default async function SuperAdminLayout({ children }: { children: React.R
     >
       <CampusWorkspaceLinks />
       <CampusWorkspaceUrl />
+      <div className="mb-3">
+        <SuperAdminCampusTabs />
+      </div>
       {children}
     </DashboardShell>
   );

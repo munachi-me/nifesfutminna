@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countDistinctAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
-import { sumOwnerCounts } from "@/lib/db/campus-owner";
+import { findCampusRowsAcross } from "@/lib/db/cross-campus";
+import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 
 export default async function SystemOverviewPage() {
   await requireSuperAdmin();
+  const scope = await superAdminCampusScope();
 
   const [
     activeMembers,
@@ -26,21 +27,21 @@ export default async function SystemOverviewPage() {
     failedCleanup,
     anonymisedAccounts,
   ] = await Promise.all([
-    sumOwnerCounts(({ db, campusId }) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
+    scopedCount(scope, (db, campusId) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
       db.campus.findMany({
         include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
         orderBy: { sortOrder: "asc" },
       }),
     ),
-    countDistinctAcross((db) => db.roleAssignment.findMany({ where: { effectiveUntil: null }, select: { id: true } })),
+    scopedCount(scope, (db) => db.roleAssignment.count({ where: { effectiveUntil: null } })),
     Promise.all([
-      sumOwnerCounts(({ db, campusId }) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
-      sumOwnerCounts(({ db, campusId }) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
+      scopedCount(scope, (db, campusId) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
+      scopedCount(scope, (db, campusId) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
     ]).then(([units, families]) => units + families),
-    countDistinctAcross((db) => db.accountDeletionRequest.findMany({ where: { status: "PENDING" }, select: { id: true } })),
-    countDistinctAcross((db) => db.serviceRequest.findMany({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } }, select: { id: true } })),
-    sumOwnerCounts(({ db, campusId }) =>
+    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+    scopedCount(scope, (db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
+    scopedCount(scope, (db, campusId) =>
       db.program.count({
         where: {
           status: { in: ["SCHEDULED", "ONGOING"] },
@@ -49,24 +50,29 @@ export default async function SystemOverviewPage() {
         },
       }),
     ),
-    sumOwnerCounts(({ db, campusId }) => db.announcement.count({ where: { campusId, status: "PUBLISHED" } })),
-    findManyAcross(
+    scopedCount(scope, (db, campusId) => db.announcement.count({ where: { campusId, status: "PUBLISHED" } })),
+    scopedFindMany(
+      scope,
       (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
       { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
     ).then((rows) => rows[0] ?? null),
-    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "SENT" }, select: { id: true } })),
-    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, select: { id: true } })),
-    findManyAcross(
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    scopedFindMany(
+      scope,
       (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
     ),
-    findManyAcross(
+    scopedFindMany(
+      scope,
       (db) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 6 },
     ),
-    countDistinctAcross((db) => db.assetDeletionJob.findMany({ where: { status: "FAILED" }, select: { id: true } })),
-    countDistinctAcross((db) => db.user.findMany({ where: { anonymizedAt: { not: null } }, select: { id: true } })),
+    scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    scopedCount(scope, (db) => db.user.count({ where: { anonymizedAt: { not: null } } })),
   ]);
+
+  const scopedCampuses = scope.key ? campuses.filter((campus) => campus.key === scope.key) : campuses;
 
   return (
     <div className="space-y-6">
@@ -90,7 +96,7 @@ export default async function SystemOverviewPage() {
         <div className="space-y-5">
           <Card title="Campus breakdown" description="Members, units and families across the fellowship.">
             <div className="grid gap-3 sm:grid-cols-2">
-              {campuses.map((campus) => (
+              {scopedCampuses.map((campus) => (
                 <Link key={campus.id} href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="rounded-xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <div className="flex items-start justify-between gap-3">
                     <div>

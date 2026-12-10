@@ -33,6 +33,7 @@ export async function NotificationInboxPage({
   updated,
   title = "Inbox",
   returnTo,
+  readOnly = false,
   markAllAction,
   markReadAction,
   markUnreadAction,
@@ -47,6 +48,7 @@ export async function NotificationInboxPage({
   updated?: boolean;
   title?: string;
   returnTo?: string;
+  readOnly?: boolean;
   markAllAction: (formData: FormData) => void | Promise<void>;
   markReadAction: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
   markUnreadAction: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
@@ -62,8 +64,8 @@ export async function NotificationInboxPage({
   const contextHref = (next: NotificationContext) => withQuery(`context=${next.toLowerCase()}`, filterKey);
   const filterHref = (next: NotificationReadFilter) => withQuery(contextParam, next === "all" ? "" : `filter=${next}`);
   const pageHref = (page: number) => withQuery(contextParam, filterKey, `page=${page}`);
-  const readCount = Math.max(0, inbox.total - inbox.unread);
-  const unreadLabel = context === "MEMBER" ? inbox.counts.memberUnread : inbox.counts.adminUnread;
+  const readCount = inbox.counts.read;
+  const unreadLabel = inbox.counts.unread;
 
   return (
     <div className="space-y-4">
@@ -76,7 +78,7 @@ export async function NotificationInboxPage({
             : "You are all caught up in this category."
         }
         actions={
-          inbox.unread ? (
+          !readOnly && inbox.counts.unread ? (
             <form action={markAllAction}>
               <input type="hidden" name="context" value={context} />
               {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
@@ -112,18 +114,20 @@ export async function NotificationInboxPage({
               ) : null}
             </div>
           ) : (
-            <span className="text-xs font-semibold text-[var(--app-text-secondary)]">Administrative notifications</span>
+            <span className="text-xs font-semibold text-[var(--app-text-secondary)]">
+              {context === "MEMBER" ? "Member notifications" : "Administrative notifications"}
+            </span>
           )}
           <span className="text-[10px] text-[var(--app-text-subtle)]">
-            Showing {inbox.notifications.length} of {inbox.total}
+            Showing {inbox.notifications.length} of {inbox.counts.total}
           </span>
         </div>
 
         <div className="app-panel-header border-t-0 py-2">
           <div className="app-campus-tabs" role="tablist" aria-label={`${context === "MEMBER" ? "Member" : "Admin"} notification filter`}>
             {([
-              ["all", `All (${inbox.total})`],
-              ["unread", `Unread (${inbox.unread})`],
+              ["all", `All (${inbox.counts.total})`],
+              ["unread", `Unread (${inbox.counts.unread})`],
               ["read", `Read (${readCount})`],
             ] as const).map(([value, label]) => (
               <Link
@@ -162,8 +166,8 @@ export async function NotificationInboxPage({
               timeLabel: timeAgo(notification.createdAt),
             }))}
             context={context}
-            markReadAction={markReadAction}
-            markUnreadAction={markUnreadAction}
+            markReadAction={readOnly ? undefined : markReadAction}
+            markUnreadAction={readOnly ? undefined : markUnreadAction}
           />
         )}
 

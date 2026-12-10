@@ -20,7 +20,7 @@ export default async function AccountDeletionRequestsPage({
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have account deletion review access.</p>;
   }
 
-  const requests = await listAccountDeletionRequests(actor);
+  const requests = await listAccountDeletionRequests(actor, actor.isSuperAdmin ? actor.campusKey : undefined);
   const pending = requests.filter((request) => request.status === "PENDING");
   const history = requests.filter((request) => request.status !== "PENDING");
 
@@ -65,6 +65,7 @@ export default async function AccountDeletionRequestsPage({
                             <RowActionGroupLabel>Review</RowActionGroupLabel>
                             <form action={reviewAccountDeletionAction} className="space-y-2 p-1.5">
                               <input type="hidden" name="requestId" value={request.id} />
+                              <input type="hidden" name="campusKey" value={(request as { campusKey?: string }).campusKey ?? request.user.campus?.key ?? ""} />
                               <input type="hidden" name="decision" value="APPROVED" />
                               <input name="note" placeholder="Decision note (optional)" className="field text-xs" />
                               <PendingButton label="Approve deletion" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
@@ -74,6 +75,7 @@ export default async function AccountDeletionRequestsPage({
                             <RowActionSeparator />
                             <form action={reviewAccountDeletionAction} className="space-y-2 p-1.5">
                               <input type="hidden" name="requestId" value={request.id} />
+                              <input type="hidden" name="campusKey" value={(request as { campusKey?: string }).campusKey ?? request.user.campus?.key ?? ""} />
                               <input type="hidden" name="decision" value="REJECTED" />
                               <input name="note" placeholder="Reason for rejection (optional)" className="field text-xs" />
                               <PendingButton label="Reject request" pendingLabel="Rejecting…" variant="plain" className="app-menu-item w-full justify-start">

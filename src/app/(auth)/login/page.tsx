@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
-import { loginAction } from "../actions";
+import { getAnyAuthSession } from "@/lib/auth/server";
+import { loginAction, logoutAction } from "../actions";
 
 export const metadata = {
   title: "Log in",
@@ -15,12 +16,31 @@ export default async function Login({
   searchParams: Promise<{ error?: string; reset?: string }>;
 }) {
   const { error, reset } = await searchParams;
+  const existing = await getAnyAuthSession();
+
+  if (existing) {
+    return (
+      <AuthShell
+        eyebrow="Account switch"
+        title="You are already signed in."
+        intro="Cookies are shared across tabs. Sign out before signing in as another member so no tab can show the wrong account."
+        footer={<p><Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/dashboard">Return to your dashboard</Link></p>}
+      >
+        <AuthNotice tone="info">
+          Signed in as {existing.session.user.name ?? existing.session.user.email}.
+        </AuthNotice>
+        <form action={logoutAction}>
+          <button type="submit" className="auth-submit">Sign out to switch account</button>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
       eyebrow="Member portal"
-      title="Welcome back."
-      intro="Log in to your member account and pick up where you left off."
+      title="Welcome back"
+      intro="Sign in to your member account."
       footer={
         <>
           <p>
@@ -29,12 +49,9 @@ export default async function Login({
               Create an account
             </Link>
           </p>
-          <p className="mt-3 text-xs leading-5 text-[#6c6570]">
-            New accounts verify their email with a 6-digit code before opening the member dashboard.{" "}
-            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/verify-email">
-              Resend a verification code
-            </Link>
-            .
+          <p className="mt-2 text-xs leading-5 text-[#6c6570]">
+            Need a verification code?{" "}
+            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/verify-email">Resend it</Link>.
           </p>
         </>
       }

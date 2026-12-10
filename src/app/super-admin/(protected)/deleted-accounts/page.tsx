@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { findCampusRowsAcross } from "@/lib/db/cross-campus";
+import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
@@ -12,9 +13,11 @@ export default async function DeletedAccountsPage({
 }) {
   await requireSuperAdmin();
   const { q, campus } = await searchParams;
+  const scope = await superAdminCampusScope();
 
   const [users, campuses, pendingCleanup] = await Promise.all([
-    findManyAcross(
+    scopedFindMany(
+      scope,
       (db) => db.user.findMany({
         where: {
           anonymizedAt: { not: null },
@@ -34,8 +37,8 @@ export default async function DeletedAccountsPage({
       }),
       { sort: (a, b) => (b.anonymizedAt?.getTime() ?? 0) - (a.anonymizedAt?.getTime() ?? 0), take: 200 },
     ),
-    findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })),
-    countAcross((db) => db.accountDeletionRequest.count({
+    findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })).then((rows) => scope.key ? rows.filter((row) => row.key === scope.key) : rows),
+    scopedCount(scope, (db) => db.accountDeletionRequest.count({
       where: { status: "APPROVED", cleanupCompletedAt: null },
     })),
   ]);

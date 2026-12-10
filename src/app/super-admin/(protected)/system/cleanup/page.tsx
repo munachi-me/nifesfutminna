@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countAcross } from "@/lib/db/cross-campus";
-import { allCampusPrismas } from "@/lib/db/client";
+import { scopedCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
@@ -23,15 +22,16 @@ export default async function CleanupHealthPage({
   const actor = await requireSuperAdmin();
   if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can run reconciliation and cleanup.</Notice>;
   const query = await searchParams;
+  const scope = await superAdminCampusScope();
 
   const [summaries, jobLists, orphanLists, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
-    Promise.all(allCampusPrismas().map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(allCampusPrismas().map(({ db }) => listAssetDeletionJobs({ status: query.status }, db))),
-    Promise.all(allCampusPrismas().map(({ db }) => listOrphanAssetCandidates(db))),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } })),
-    countAcross((db) => db.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } })),
-    countAcross((db) => db.backupRun.count({ where: { status: "FAILED" } })).catch(() => 0),
+    Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
+    Promise.all(scope.owners.map(({ db }) => listAssetDeletionJobs({ status: query.status }, db))),
+    Promise.all(scope.owners.map(({ db }) => listOrphanAssetCandidates(db))),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } })),
+    scopedCount(scope, (db) => db.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } })),
+    Promise.all(scope.owners.map(({ db }) => db.backupRun.count({ where: { status: "FAILED" } }).catch(() => 0))).then((counts) => counts.reduce((total, count) => total + count, 0)),
   ]);
   const summary = summaries.reduce(
     (total, row) => ({

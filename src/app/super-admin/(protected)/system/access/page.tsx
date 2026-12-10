@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
@@ -8,9 +8,11 @@ import { revokeRoleAction } from "@/app/admin/actions";
 
 export default async function AccessReviewPage() {
   await requireSuperAdmin();
+  const scope = await superAdminCampusScope();
 
   const [assignments, ended, members] = await Promise.all([
-    findManyAcross(
+    scopedFindMany(
+      scope,
       (db) => db.roleAssignment.findMany({
         where: { effectiveUntil: null },
         include: { user: { select: { id: true, name: true, email: true, status: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
@@ -18,7 +20,8 @@ export default async function AccessReviewPage() {
       }),
       { sort: (a, b) => a.role.key.localeCompare(b.role.key) || b.createdAt.getTime() - a.createdAt.getTime() },
     ),
-    findManyAcross(
+    scopedFindMany(
+      scope,
       (db) => db.roleAssignment.findMany({
         where: { effectiveUntil: { not: null } },
         include: { user: { select: { name: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
@@ -27,7 +30,7 @@ export default async function AccessReviewPage() {
       }),
       { sort: (a, b) => (b.effectiveUntil?.getTime() ?? 0) - (a.effectiveUntil?.getTime() ?? 0), take: 20 },
     ),
-    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+    scopedCount(scope, (db) => db.user.count({ where: { status: "ACTIVE" } })),
   ]);
 
   const campusCount = new Set(assignments.map((assignment) => assignment.campusId).filter(Boolean)).size;

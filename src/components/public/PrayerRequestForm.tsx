@@ -6,7 +6,7 @@ import { normalizePhoneNumber, PHONE_VALIDATION_MESSAGE } from "@/lib/validation
 
 type SubmitState = "idle" | "loading" | "success" | "error";
 
-export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string; name: string }> }) {
+export function PrayerRequestForm() {
   const [state, setState] = useState<SubmitState>("idle");
   const [message, setMessage] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -34,7 +34,6 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          campusKey: form.get("campusKey"),
           name: form.get("name"),
           email: form.get("email"),
           phone,
@@ -94,20 +93,11 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-2xl text-[#17162e]">Share a prayer request</h2>
         <p className="text-xs leading-6 text-[#6c6570]">
-          Private by default. Only the authorised campus prayer team can read it.
+          Private by default. Only the authorised prayer team can read it.
         </p>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <label className="field-label">
-          Campus <span className="font-normal text-[#8a8175]">(required to route your request)</span>
-          <select name="campusKey" required className="field">
-            <option value="">Select campus</option>
-            {campuses.map((campus) => (
-              <option key={campus.key} value={campus.key}>{campus.name}</option>
-            ))}
-          </select>
-        </label>
         <label className="field-label">
           Category <span className="font-normal text-[#8a8175]">(optional)</span>
           <select name="category" className="field" defaultValue="">

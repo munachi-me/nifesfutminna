@@ -7,6 +7,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
 export default async function AuditPage({
   searchParams,
@@ -24,12 +25,24 @@ export default async function AuditPage({
     return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have audit access.</p>;
   }
 
-  const logs = await prisma.auditLog.findMany({
-    where: system ? {} : { actor: { campusId: { in: campusIds.length ? campusIds : ["none"] } } },
-    include: { actor: { select: { name: true, email: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  });
+  const auditWhere = system ? {} : { actor: { campusId: { in: campusIds.length ? campusIds : ["none"] } } };
+  const logs = actor.isSuperAdmin
+    ? await scopedFindMany(
+        await superAdminCampusScope(),
+        (db) => db.auditLog.findMany({
+          where: auditWhere,
+          include: { actor: { select: { name: true, email: true } } },
+          orderBy: { createdAt: "desc" },
+          take: 200,
+        }),
+        { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
+      )
+    : await prisma.auditLog.findMany({
+        where: auditWhere,
+        include: { actor: { select: { name: true, email: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+      });
 
   return (
     <div className="space-y-4">

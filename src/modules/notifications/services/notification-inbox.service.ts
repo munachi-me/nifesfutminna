@@ -18,10 +18,11 @@ export interface NotificationInboxQuery {
 export type NotificationWithCampus = Notification & { campusKey: CampusKey };
 
 export interface NotificationInboxCounts {
+  total: number;
+  unread: number;
+  read: number;
   memberUnread: number;
-  memberTotal: number;
   adminUnread: number;
-  adminTotal: number;
 }
 
 function activeAssignments(actor: Actor) {
@@ -74,6 +75,9 @@ export function notificationWhereForActor(
   if (context === "MEMBER") {
     return { userId: actor.id, recipientContext: "MEMBER", ...readWhere };
   }
+  if (actor.isSuperAdmin) {
+    return { recipientContext: "ADMIN", ...readWhere };
+  }
   return { userId: actor.id, ...adminNotificationScopeWhere(actor), ...readWhere };
 }
 
@@ -86,6 +90,14 @@ function rowKey(row: { campusKey: CampusKey; id: string }): string {
   return `${row.campusKey}:${row.id}`;
 }
 
+
+/** Authoritative unread count for one portal context and the actor's scope. */
+export async function getUnreadNotificationCount(actor: Actor, context: NotificationContext): Promise<number> {
+  const where = notificationWhereForActor(actor, { context, filter: "unread" });
+  const counts = await Promise.all(notificationDatabases(actor).map(({ db }) => db.notification.count({ where })));
+  return counts.reduce((total, count) => total + count, 0);
+}
+
 export async function getNotificationInbox(
   actor: Actor,
   { context, filter = "all", page = 1 }: NotificationInboxQuery,
@@ -95,18 +107,23 @@ export async function getNotificationInbox(
   const databases = notificationDatabases(actor);
   const take = safePage * NOTIFICATION_PAGE_SIZE;
 
+  const memberUnreadWhere = notificationWhereForActor(actor, { context: "MEMBER", filter: "unread" });
+  const adminUnreadWhere = notificationWhereForActor(actor, { context: "ADMIN", filter: "unread" });
+  const contextWhere = notificationWhereForActor(actor, { context });
   const perCampus = await Promise.all(databases.map(async ({ key, db }) => {
-    const [rows, total, unread, memberUnread, adminUnread] = await Promise.all([
+    const [rows, filteredTotal, contextTotal, contextUnread, memberUnread, adminUnread] = await Promise.all([
       db.notification.findMany({ where, orderBy: { createdAt: "desc" }, take }),
       db.notification.count({ where }),
-      db.notification.count({ where: { ...where, readAt: null } }),
-      db.notification.count({ where: { userId: actor.id, recipientContext: "MEMBER", readAt: null } }),
-      db.notification.count({ where: { userId: actor.id, ...adminNotificationScopeWhere(actor), readAt: null } }),
+      db.notification.count({ where: contextWhere }),
+      db.notification.count({ where: { ...contextWhere, readAt: null } }),
+      db.notification.count({ where: memberUnreadWhere }),
+      db.notification.count({ where: adminUnreadWhere }),
     ]);
     return {
       rows: rows.map((row) => ({ ...row, campusKey: key })),
-      total,
-      unread,
+      total: filteredTotal,
+      contextTotal,
+      contextUnread,
       memberUnread,
       adminUnread,
     };
@@ -124,8 +141,10 @@ export async function getNotificationInbox(
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   const total = perCampus.reduce((sum, campus) => sum + campus.total, 0);
-  const unread = perCampus.reduce((sum, campus) => sum + campus.unread, 0);
   const start = (safePage - 1) * NOTIFICATION_PAGE_SIZE;
+  const contextTotal = perCampus.reduce((sum, campus) => sum + campus.contextTotal, 0);
+  const contextUnread = perCampus.reduce((sum, campus) => sum + campus.contextUnread, 0);
+  const unread = contextUnread;
   return {
     notifications: merged.slice(start, start + NOTIFICATION_PAGE_SIZE) as NotificationWithCampus[],
     total,
@@ -133,6 +152,9 @@ export async function getNotificationInbox(
     page: safePage,
     pageCount: Math.max(1, Math.ceil(total / NOTIFICATION_PAGE_SIZE)),
     counts: {
+      total: contextTotal,
+      unread: contextUnread,
+      read: Math.max(0, contextTotal - contextUnread),
       memberUnread: perCampus.reduce((sum, campus) => sum + campus.memberUnread, 0),
       adminUnread: perCampus.reduce((sum, campus) => sum + campus.adminUnread, 0),
     },

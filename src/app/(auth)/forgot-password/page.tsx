@@ -19,8 +19,8 @@ export default async function ForgotPassword({
   return (
     <AuthShell
       eyebrow="Password help"
-      title="Forgot your password?"
-      intro="Enter your account email. If an account exists for that address, we will send a reset link."
+      title="Reset your password"
+      intro="We will email a reset link if the account exists."
       footer={
         <p>
           Remembered it?{" "}

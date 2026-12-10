@@ -20,8 +20,8 @@ export default async function ResetPassword({
   return (
     <AuthShell
       eyebrow="Password help"
-      title="Choose a new password."
-      intro="Use at least 10 characters. A longer passphrase is easier to remember and harder to guess."
+      title="Choose a new password"
+      intro="Use at least 10 characters."
       footer={
         <p>
           Need a new link?{" "}

@@ -1,4 +1,5 @@
 import { getCampusPrisma, prisma } from "@/lib/db/client";
+import { compareCampuses } from "@/lib/campuses";
 import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 import {
   can,
@@ -28,7 +29,7 @@ const FAMILY_PERMISSIONS: readonly PermissionKey[] = ["families:manage", "famili
 const ATTENDANCE_PERMISSIONS: readonly PermissionKey[] = ["attendance:manage", "attendance:mark", "attendance:correct"];
 const SERVICE_PERMISSIONS: readonly PermissionKey[] = ["services:manage", "services:review"];
 
-export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): DashboardNavGroup[] {
+export function memberNavigation(): DashboardNavGroup[] {
   return [
     {
       label: "Your space",
@@ -47,9 +48,6 @@ export function memberNavigation(options: { dcgFacilitator?: boolean } = {}): Da
         { label: "My Unit", href: "/units", icon: "units" },
         { label: "My DCG", href: "/dcg", icon: "dcg" },
         { label: "Members Directory", href: "/directory", icon: "members" },
-        ...(options.dcgFacilitator
-          ? [{ label: "DCG administration", href: "/admin/dcg", icon: "dcg" as const }]
-          : []),
       ],
     },
     {
@@ -170,7 +168,7 @@ export async function buildAdminNavigation(actor: Actor) {
     prisma.campus.findMany({
       where: system ? {} : { id: { in: campusIds.length ? campusIds : ["none"] } },
       orderBy: { sortOrder: "asc" },
-    }),
+    }).then((rows) => rows.sort(compareCampuses)),
     hasPermissionAssignment(actor, UNIT_PERMISSIONS)
       ? prisma.unitMembershipApplication.count({
           where: {

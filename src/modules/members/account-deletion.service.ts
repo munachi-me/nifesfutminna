@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
+import { runWithCampus } from "@/lib/db/campus-context";
+import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -120,28 +122,44 @@ export async function withdrawAccountDeletionRequest(actor: Actor) {
   return { ok: true as const };
 }
 
-export async function listAccountDeletionRequests(actor: Actor) {
+export async function listAccountDeletionRequests(actor: Actor, campusKey?: CampusKey | null) {
   const system = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, [ACCOUNT_DELETION_REVIEW_PERMISSION]);
   if (!system && campusIds.length === 0) return [];
 
+  const include = {
+    user: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        status: true,
+        academicLevel: true,
+        department: true,
+        campus: { select: { key: true, name: true } },
+      },
+    },
+    decidedBy: { select: { name: true } },
+  } as const;
+
+  if (actor.isSuperAdmin) {
+    const owners = campusKey ? [{ key: campusKey, db: getCampusPrisma(campusKey) }] : allCampusPrismas();
+    const rows = await Promise.all(owners.map(async ({ key, db }) => {
+      const items = await db.accountDeletionRequest.findMany({
+        where: {},
+        include,
+        orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
+        take: 200,
+      });
+      return items.map((item) => ({ ...item, campusKey: key }));
+    }));
+    return rows.flat().sort((a, b) => a.status.localeCompare(b.status) || a.requestedAt.getTime() - b.requestedAt.getTime()).slice(0, 200);
+  }
+
   return prisma.accountDeletionRequest.findMany({
     where: system ? {} : { user: { campusId: { in: campusIds } } },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          status: true,
-          academicLevel: true,
-          department: true,
-          campus: { select: { key: true, name: true } },
-        },
-      },
-      decidedBy: { select: { name: true } },
-    },
+    include,
     orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
     take: 200,
   });
@@ -152,7 +170,13 @@ export async function reviewAccountDeletionRequest(params: {
   requestId: string;
   decision: "APPROVED" | "REJECTED";
   note?: string;
-}) {
+  campusKey?: CampusKey | null;
+}): Promise<{ ok: true; cleanup?: CleanupResult } | { ok: false; reason: string }> {
+  const key = params.campusKey ? normalizeCampusKey(params.campusKey) : null;
+  if (key) {
+    return runWithCampus(key, () => reviewAccountDeletionRequest({ ...params, campusKey: null }));
+  }
+
   const request = await prisma.accountDeletionRequest.findUnique({
     where: { id: params.requestId },
     include: {

@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { allCampusPrismas, getCampusPrisma } from "@/lib/db/client";
-import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
+import type { CampusKey } from "@/lib/db/campus-constants";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { actorAuditFields } from "@/lib/rbac/actor";
 import { can, canPurge, type Actor } from "@/lib/rbac/authorize";
@@ -10,7 +10,6 @@ import { PRAYER_CATEGORIES, PRAYER_STATUSES, type PrayerCategory, type PrayerSta
 import { normalizePhoneNumber } from "@/lib/validation/phone";
 
 export interface PublicPrayerRequestInput {
-  campusKey: string;
   name?: string;
   email?: string;
   phone?: string;
@@ -51,13 +50,11 @@ async function campusIdFor(db: PrismaClient, key: CampusKey) {
 }
 
 /**
- * Public intake. The request is stored in the selected campus database, never
- * logged with its text, and routed to that campus's Prayer Unit Head.
+ * Public intake. Prayer requests are a shared exception to campus database
+ * separation: the canonical shared copy lives in the GK database with no campus
+ * label, and both campus prayer teams read it through the shared request layer.
  */
 export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
-  const key = normalizeCampusKey(input.campusKey);
-  if (!key) return { ok: false as const, reason: "INVALID_CAMPUS" };
-
   const body = input.body.trim();
   const name = input.name?.trim().slice(0, 120) || null;
   const email = input.email?.trim().toLowerCase().slice(0, 254) || null;
@@ -69,16 +66,14 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
   if (email && !EMAIL_PATTERN.test(email)) return { ok: false as const, reason: "INVALID_EMAIL" };
   if (submissionId && !SUBMISSION_PATTERN.test(submissionId)) return { ok: false as const, reason: "INVALID_SUBMISSION" };
 
+  const key: CampusKey = "GK";
   const db = getCampusPrisma(key);
-  const campus = await db.campus.findUnique({ where: { key }, select: { id: true } });
-  if (!campus) return { ok: false as const, reason: "CAMPUS_NOT_FOUND" };
 
   if (submissionId) {
     const existing = await db.prayerRequest.findUnique({ where: { submissionId }, select: { id: true } });
     if (existing) return { ok: true as const, requestId: existing.id };
   }
 
-  const prayerUnit = await findPrayerUnit(db, campus.id);
   let created;
   try {
     created = await db.prayerRequest.create({
@@ -89,8 +84,8 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
         body,
         category: category(input.category),
         contactConsent: input.contactConsent === true,
-        campusId: campus.id,
-        assignedUnitId: prayerUnit?.id ?? null,
+        campusId: null,
+        assignedUnitId: null,
         submissionId,
       },
       select: { id: true },
@@ -103,12 +98,18 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
     throw error;
   }
 
-  if (prayerUnit) {
-    const heads = await db.unitMembership.findMany({
-      where: { unitId: prayerUnit.id, role: "HEAD", status: "ACTIVE", user: { status: "ACTIVE" } },
+  const prayerUnits = await Promise.all(allCampusPrismas().map(async ({ key: campusKey, db: campusDb }) => {
+    const campus = await campusDb.campus.findUnique({ where: { key: campusKey }, select: { id: true } });
+    if (!campus) return null;
+    const unit = await findPrayerUnit(campusDb, campus.id);
+    return unit ? { campusKey, campusId: campus.id, unitId: unit.id, db: campusDb } : null;
+  }));
+  await Promise.all(prayerUnits.filter((unit): unit is NonNullable<typeof unit> => unit !== null).map(async (unit) => {
+    const heads = await unit.db.unitMembership.findMany({
+      where: { unitId: unit.unitId, role: "HEAD", status: "ACTIVE", user: { status: "ACTIVE" } },
       select: { userId: true },
     });
-    await runWithCampus(key, () =>
+    await runWithCampus(unit.campusKey, () =>
       Promise.all(
         heads.map((head) =>
           notify({
@@ -117,13 +118,13 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
             body: "A new private prayer request is ready for the prayer team.",
             category: "SYSTEM",
             context: "ADMIN",
-            scope: { type: "UNIT", id: prayerUnit.id, campusId: campus.id },
-            link: `/admin/prayer-requests/${created.id}`,
+            scope: { type: "UNIT", id: unit.unitId, campusId: unit.campusId },
+            link: `/admin/prayer-requests/${created.id}?campus=${unit.campusKey}`,
           }),
         ),
       ),
     );
-  }
+  }));
 
   await runWithCampus(key, () =>
     recordAudit({
@@ -180,16 +181,14 @@ export async function canAccessPrayerRequests(actor: Actor): Promise<boolean> {
   return access.all || access.campusKeys.length > 0;
 }
 
-async function findRequest(actor: Actor, requestId: string) {
+async function findRequest(actor: Actor, requestId: string, campusKey?: CampusKey | null) {
   const access = await getPrayerAccess(actor);
   if (!access.all && access.campusKeys.length === 0) return null;
-  const keys = access.all ? (["GK", "BOSSO"] as CampusKey[]) : access.campusKeys;
+  const keys = campusKey ? [campusKey] : (["GK", "BOSSO"] as CampusKey[]);
   for (const key of keys) {
     const db = getCampusPrisma(key);
-    const campus = await campusIdFor(db, key);
-    if (!campus) continue;
     const request = await db.prayerRequest.findFirst({
-      where: { id: requestId, campusId: campus.id },
+      where: { id: requestId },
       include: {
         campus: { select: { key: true, name: true } },
         assignedTo: { select: { id: true, name: true } },
@@ -201,18 +200,17 @@ async function findRequest(actor: Actor, requestId: string) {
   return null;
 }
 
-export async function getPrayerRequestForActor(actor: Actor, requestId: string) {
-  return findRequest(actor, requestId);
+export async function getPrayerRequestForActor(actor: Actor, requestId: string, campusKey?: CampusKey | null) {
+  return findRequest(actor, requestId, campusKey);
 }
 
 export async function listPrayerRequests(actor: Actor, filters: PrayerRequestFilters) {
   const access = await getPrayerAccess(actor);
   if (!access.all && access.campusKeys.length === 0) return { ok: false as const, reason: "FORBIDDEN" };
 
-  const selectedCampus = filters.campusKey ? normalizeCampusKey(filters.campusKey) : null;
-  const keys = access.all
-    ? selectedCampus ? [selectedCampus] : (["GK", "BOSSO"] as CampusKey[])
-    : access.campusKeys.filter((key) => !selectedCampus || key === selectedCampus);
+  // Prayer requests are shared across both campus prayer teams. Campus filters
+  // are intentionally ignored so neither campus can hide the other's requests.
+  const keys = ["GK", "BOSSO"] as CampusKey[];
   const requestedStatus = status(filters.status);
   const requestedCategory = filters.category && PRAYER_CATEGORIES.some((item) => item.value === filters.category) ? filters.category : null;
   const q = filters.q?.trim().slice(0, 120) || null;
@@ -220,11 +218,8 @@ export async function listPrayerRequests(actor: Actor, filters: PrayerRequestFil
   const rows = await Promise.all(
     keys.map(async (key) => {
       const db = getCampusPrisma(key);
-      const campus = await campusIdFor(db, key);
-      if (!campus) return [];
       const items = await db.prayerRequest.findMany({
         where: {
-          campusId: campus.id,
           ...(requestedStatus ? { status: requestedStatus } : {}),
           ...(requestedCategory ? { category: requestedCategory as PrayerCategory } : {}),
           ...(q
@@ -260,8 +255,9 @@ export async function updatePrayerRequestStatus(params: {
   actor: Actor;
   requestId: string;
   status: string;
+  campusKey?: CampusKey | null;
 }) {
-  const found = await findRequest(params.actor, params.requestId);
+  const found = await findRequest(params.actor, params.requestId, params.campusKey);
   if (!found) return { ok: false as const, reason: "FORBIDDEN" };
   const next = status(params.status);
   if (!next) return { ok: false as const, reason: "INVALID_STATUS" };
@@ -288,8 +284,9 @@ export async function addPrayerRequestNote(params: {
   actor: Actor;
   requestId: string;
   body: string;
+  campusKey?: CampusKey | null;
 }) {
-  const found = await findRequest(params.actor, params.requestId);
+  const found = await findRequest(params.actor, params.requestId, params.campusKey);
   if (!found) return { ok: false as const, reason: "FORBIDDEN" };
   const body = params.body.trim();
   if (body.length < 1 || body.length > 2000) return { ok: false as const, reason: "INVALID_NOTE" };
@@ -313,35 +310,50 @@ export async function addPrayerRequestNote(params: {
   return { ok: true as const };
 }
 
-export async function getPrayerTeamMembers(actor: Actor, requestId: string) {
-  const found = await findRequest(actor, requestId);
+export async function getPrayerTeamMembers(actor: Actor, requestId: string, campusKey?: CampusKey | null) {
+  const found = await findRequest(actor, requestId, campusKey);
   if (!found) return [];
-  const unitId = found.request.assignedUnitId ?? (await findPrayerUnit(found.db, found.request.campusId!))?.id;
-  if (!unitId) return [];
-  return found.db.unitMembership.findMany({
-    where: { unitId, status: "ACTIVE", user: { status: "ACTIVE" } },
-    select: { user: { select: { id: true, name: true } } },
-    orderBy: { user: { name: "asc" } },
-  });
+  const unitIds = found.request.assignedUnitId
+    ? [found.request.assignedUnitId]
+    : (await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
+        const campus = await campusIdFor(db, key);
+        return campus ? (await findPrayerUnit(db, campus.id))?.id ?? null : null;
+      }))).filter((id): id is string => Boolean(id));
+  const rows = await Promise.all(allCampusPrismas().map(({ db }) =>
+    db.unitMembership.findMany({
+      where: { unitId: { in: unitIds.length ? unitIds : ["none"] }, status: "ACTIVE", user: { status: "ACTIVE" } },
+      select: { user: { select: { id: true, name: true } } },
+      orderBy: { user: { name: "asc" } },
+    }),
+  ));
+  const byId = new Map(rows.flat().map((row) => [row.user.id, row]));
+  return [...byId.values()].sort((a, b) => a.user.name.localeCompare(b.user.name));
 }
 
 export async function assignPrayerRequest(params: {
   actor: Actor;
   requestId: string;
   assignedToId?: string | null;
+  campusKey?: CampusKey | null;
 }) {
-  const found = await findRequest(params.actor, params.requestId);
+  const found = await findRequest(params.actor, params.requestId, params.campusKey);
   if (!found) return { ok: false as const, reason: "FORBIDDEN" };
   const assignedToId = params.assignedToId?.trim() || null;
 
   if (assignedToId) {
-    const unitId = found.request.assignedUnitId ?? (await findPrayerUnit(found.db, found.request.campusId!))?.id;
-    if (!unitId) return { ok: false as const, reason: "INVALID_ASSIGNEE" };
-    const member = await found.db.unitMembership.findFirst({
-      where: { unitId, userId: assignedToId, status: "ACTIVE", user: { status: "ACTIVE" } },
-      select: { id: true },
-    });
-    if (!member) return { ok: false as const, reason: "INVALID_ASSIGNEE" };
+    const unitIds = found.request.assignedUnitId
+      ? [found.request.assignedUnitId]
+      : (await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
+          const campus = await campusIdFor(db, key);
+          return campus ? (await findPrayerUnit(db, campus.id))?.id ?? null : null;
+        }))).filter((id): id is string => Boolean(id));
+    const member = await Promise.all(allCampusPrismas().map(({ db }) =>
+      db.unitMembership.findFirst({
+        where: { unitId: { in: unitIds.length ? unitIds : ["none"] }, userId: assignedToId, status: "ACTIVE", user: { status: "ACTIVE" } },
+        select: { id: true },
+      }),
+    ));
+    if (!member.some(Boolean)) return { ok: false as const, reason: "INVALID_ASSIGNEE" };
   }
 
   await found.db.prayerRequest.update({
@@ -360,9 +372,9 @@ export async function assignPrayerRequest(params: {
   return { ok: true as const };
 }
 
-export async function deletePrayerRequest(actor: Actor, requestId: string) {
+export async function deletePrayerRequest(actor: Actor, requestId: string, campusKey?: CampusKey | null) {
   if (!canPurge(actor)) return { ok: false as const, reason: "FORBIDDEN" };
-  const found = await findRequest(actor, requestId);
+  const found = await findRequest(actor, requestId, campusKey);
   if (!found) return { ok: false as const, reason: "NOT_FOUND" };
 
   await found.db.prayerRequest.delete({ where: { id: requestId } });

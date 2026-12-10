@@ -98,17 +98,22 @@ suite("private prayer requests", () => {
     await gk.user.deleteMany({ where: { id: { in: [headId, teamMemberId, outsider.id].filter(Boolean) } } });
   });
 
-  it("requires a campus so requests are routed to the right prayer team", async () => {
-    const result = await submitPrayerRequest({ campusKey: "", phone: "08031234567", body: "Please pray for this request." });
-    expect(result.ok).toBe(false);
+  it("does not require a campus and stores the request in the shared prayer store", async () => {
+    const result = await submitPrayerRequest({ phone: "08031234567", body: "Please pray for this request.", submissionId: `qa-prayer-${suffix}-shared` });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const request = await gk.prayerRequest.findUniqueOrThrow({ where: { id: result.requestId } });
+    expect(request.campusId).toBeNull();
+    expect(request.assignedUnitId).toBeNull();
+    gkRequestId = result.requestId;
   });
 
   it("requires a valid phone number for follow-up", async () => {
-    await expect(submitPrayerRequest({ campusKey: "GK", body: "Please pray for this request." })).resolves.toEqual({
+    await expect(submitPrayerRequest({ body: "Please pray for this request." })).resolves.toEqual({
       ok: false,
       reason: "INVALID_PHONE",
     });
-    await expect(submitPrayerRequest({ campusKey: "GK", phone: "12345", body: "Please pray for this request." })).resolves.toEqual({
+    await expect(submitPrayerRequest({ phone: "12345", body: "Please pray for this request." })).resolves.toEqual({
       ok: false,
       reason: "INVALID_PHONE",
     });
@@ -116,7 +121,6 @@ suite("private prayer requests", () => {
 
   it("stores a private request, notifies the prayer head and keeps the body out of audit metadata", async () => {
     const result = await submitPrayerRequest({
-      campusKey: "GK",
       name: "A Student",
       email: `qa-prayer-requester-${suffix}@example.com`,
       phone: "0803 123 4567",
@@ -130,11 +134,11 @@ suite("private prayer requests", () => {
 
     const request = await gk.prayerRequest.findUniqueOrThrow({ where: { id: gkRequestId } });
     expect(request.body).toContain("final-year project");
-    expect(request.campusId).toBe(gkCampusId);
+    expect(request.campusId).toBeNull();
     expect(request.phone).toBe("+2348031234567");
-    expect(request.assignedUnitId).not.toBeNull();
+    expect(request.assignedUnitId).toBeNull();
 
-    const notification = await gk.notification.findFirst({ where: { userId: headId, link: `/admin/prayer-requests/${gkRequestId}` } });
+    const notification = await gk.notification.findFirst({ where: { userId: headId, link: { startsWith: `/admin/prayer-requests/${gkRequestId}` } } });
     expect(notification).not.toBeNull();
 
     const audit = await gk.auditLog.findFirst({ where: { entityType: "PrayerRequest", entityId: gkRequestId } });
@@ -144,7 +148,6 @@ suite("private prayer requests", () => {
 
   it("is idempotent for the same client submission id", async () => {
     const result = await submitPrayerRequest({
-      campusKey: "GK",
       phone: "0803 123 4567",
       body: "A duplicate submission should not create a second record.",
       submissionId: `qa-prayer-${suffix}-gk`,
@@ -266,28 +269,29 @@ suite("private prayer requests", () => {
     }] };
 
     await expect(getPrayerAccess(bossoPresident)).resolves.toEqual({ all: false, campusKeys: ["BOSSO"] });
-    await expect(getPrayerRequestForActor(bossoPresident, gkRequestId)).resolves.toBeNull();
+    await expect(getPrayerRequestForActor(bossoPresident, gkRequestId)).resolves.not.toBeNull();
     const bossoView = await listPrayerRequests(bossoPresident, {});
-    if (bossoView.ok) expect(bossoView.items.some((item) => item.request.id === gkRequestId)).toBe(false);
+    if (bossoView.ok) expect(bossoView.items.some((item) => item.request.id === gkRequestId)).toBe(true);
 
     await expect(getPrayerAccess(revokedPresident)).resolves.toEqual({ all: false, campusKeys: [] });
     await expect(getPrayerAccess(inactivePresident)).resolves.toEqual({ all: false, campusKeys: [] });
   });
 
-  it("does not leak a Bosso request into the GK prayer workspace", async () => {
-    const result = await submitPrayerRequest({
-      campusKey: "BOSSO",
-      phone: "0906 123 4567",
-      body: "A Bosso-only private prayer request.",
-      submissionId: `qa-prayer-${suffix}-bosso`,
+  it("shares a legacy Bosso prayer request with the GK prayer team", async () => {
+    const created = await bosso.prayerRequest.create({
+      data: {
+        phone: "0906 123 4567",
+        body: "A legacy Bosso private prayer request.",
+        submissionId: `qa-prayer-${suffix}-bosso`,
+        campusId: bossoCampusId,
+      },
     });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    bossoRequestId = result.requestId;
+    bossoRequestId = created.id;
 
-    await expect(getPrayerRequestForActor(head, bossoRequestId)).resolves.toBeNull();
+    const found = await getPrayerRequestForActor(head, bossoRequestId, "BOSSO");
+    expect(found?.key).toBe("BOSSO");
     const visible = await listPrayerRequests(head, {});
-    if (visible.ok) expect(visible.items.some((item) => item.request.id === bossoRequestId)).toBe(false);
+    if (visible.ok) expect(visible.items.some((item) => item.request.id === bossoRequestId)).toBe(true);
   });
 
   it("supports status changes, internal notes and assignment within the prayer team", async () => {

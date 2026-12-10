@@ -3,11 +3,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { getOrdinaryAdminSessionView } from "@/lib/auth/admin-server";
-import { prisma } from "@/lib/db/client";
 import { buildAdminNavigation } from "@/lib/dashboard/navigation";
 import { listActiveAdminPositionsForUser } from "@/modules/administration/admin-positions";
 import { CampusWorkspaceLinks, CampusWorkspaceUrl } from "@/components/app/CampusWorkspaceLinks";
 import { campusKeyFromWorkspaceBase } from "@/lib/routes";
+import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
 
 export const metadata: Metadata = { title: "Administration" };
 
@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const [{ nav, roleLabel, contextLabel }, unreadCount, adminOptions] = await Promise.all([
     buildAdminNavigation(session.actor),
-    prisma.notification.count({ where: { userId: session.actor.id, readAt: null } }),
+    getUnreadNotificationCount(session.actor, "ADMIN"),
     listActiveAdminPositionsForUser(session.actor.id),
   ]);
 

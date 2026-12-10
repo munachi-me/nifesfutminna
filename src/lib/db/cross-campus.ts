@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { allCampusPrismas } from "./client";
+import { compareCampuses } from "@/lib/campuses";
 
 /**
  * Public pages read explicitly from both independent campus databases. These
@@ -58,5 +59,5 @@ export async function findCampusRowsAcross<T extends { key: string }>(
   for (const row of entries.flat()) {
     if (!byKey.has(row.item.key) || row.owner === row.item.key) byKey.set(row.item.key, row.item);
   }
-  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+  return [...byKey.values()].sort(compareCampuses);
 }

@@ -15,7 +15,6 @@ const PUBLIC_PAGES = [
   ["/gallery", /The fellowship, in frames/i],
   ["/announcements", /What you need to know/i],
   ["/services", /Ask a unit to serve/i],
-  ["/services/request", /Tell us what you need/i],
   ["/prayer-request", /We stand with you/i],
   ["/contact", /Talk to us/i],
   ["/privacy", /treated as a responsibility/i],
@@ -88,7 +87,7 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   test.setTimeout(90_000);
   await page.context().clearCookies();
   await page.goto("/login");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
   const password = page.locator('input[name="password"]');
   await expect(password).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Show password" }).click();
@@ -105,16 +104,16 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   await expect(page).toHaveURL(/\/login$/);
 
   await page.goto("/verify-email");
-  await expect(page.getByRole("heading", { level: 1, name: "Verify your email." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Verify your email" })).toBeVisible();
   await expect(page.getByLabel("Verification code")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send new code" })).toBeVisible();
   await expect(page.getByText(/verification link/i)).toHaveCount(0);
 
   await page.goto("/forgot-password");
-  await expect(page.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Reset your password" })).toBeVisible();
 
   await page.goto("/reset-password");
-  await expect(page.getByRole("heading", { level: 1, name: "Choose a new password." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Choose a new password" })).toBeVisible();
   await expect(page.getByText("This reset link is incomplete.")).toBeVisible();
 });
 
@@ -173,7 +172,7 @@ test("campus pages render upcoming program cards or a clear empty state", async 
 test("prayer request page explains privacy and exposes an accessible form", async ({ page }) => {
   await page.goto("/prayer-request");
   await expect(page.getByRole("heading", { level: 1, name: /We stand with you/i })).toBeVisible();
-  await expect(page.getByLabel(/Campus/)).toBeVisible();
+  await expect(page.getByText(/Shared with the prayer team/i)).toBeVisible();
   await expect(page.getByLabel("Prayer request")).toBeVisible();
   await expect(page.getByLabel(/Phone number/)).toBeVisible();
   await expect(page.getByLabel(/Phone number/)).toHaveAttribute("required", "");
@@ -211,12 +210,17 @@ test("service catalogue lists each service once", async ({ page }) => {
   expect(serviceHeadings).toHaveLength(5);
   expect(new Set(serviceHeadings).size).toBe(5);
 
-  await page.goto("/services/request");
   const serviceOptions = await page.locator('select[name="serviceName"] option').allTextContents();
   const services = serviceOptions.slice(1);
   expect(services).toHaveLength(5);
   expect(new Set(services).size).toBe(5);
   await expect(page.locator('select[name="campusId"]')).toBeVisible();
+});
+
+test("legacy service request URL redirects to the integrated form", async ({ page }) => {
+  await page.goto("/services/request");
+  await expect(page).toHaveURL(/\/services#request$/);
+  await expect(page.getByRole("heading", { level: 2, name: /Tell us about your event/i })).toBeVisible();
 });
 
 test("interactive controls expose pointer cursors and visible keyboard focus", async ({ page }) => {

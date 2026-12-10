@@ -1866,69 +1866,86 @@ html[data-theme="dark"] .app-theme--admin {
 .auth-password-toggle:hover { background: #f4efe5; color: #111016; }
 .auth-password-toggle:focus-visible { outline: 2px solid #c2186f; outline-offset: 1px; }
 
-/* Campus context, compact filters and member position primitives */
+html[data-theme="dark"] .auth-shell {
+  background-color: #111016;
+  background-image: none;
+}
+html[data-theme="dark"] .auth-shell .auth-card {
+  border-color: rgb(255 255 255 / 0.12);
+  background: #191821;
+  box-shadow: 0 24px 70px -48px rgb(0 0 0 / 0.8);
+}
+html[data-theme="dark"] .auth-shell .auth-label,
+html[data-theme="dark"] .auth-shell h1,
+html[data-theme="dark"] .auth-shell .font-display {
+  color: #f5f2f7;
+}
+html[data-theme="dark"] .auth-shell .auth-input {
+  border-color: rgb(255 255 255 / 0.16);
+  background: #111016;
+  color: #f5f2f7;
+}
+html[data-theme="dark"] .auth-shell .auth-input::placeholder { color: #7e7784; }
+html[data-theme="dark"] .auth-shell .auth-password-toggle {
+  background: #24222d;
+  color: #d8d2dc;
+}
+html[data-theme="dark"] .auth-shell .auth-password-toggle:hover { background: #302d3a; color: #fff; }
+html[data-theme="dark"] .auth-shell .auth-submit { background: #f5f2f7; color: #111016; }
+html[data-theme="dark"] .auth-shell .auth-submit:hover:not(:disabled) { background: #fff; }
+
+/* Campus context: restrained browser/editor-style workspace tabs */
 .app-theme .app-campus-tabs {
   display: flex;
   max-width: 100%;
   flex-wrap: nowrap;
-  gap: 0.35rem;
+  gap: 0.15rem;
   overflow-x: auto;
-  padding: 0.3rem;
-  border: 1px solid var(--app-border);
-  border-radius: 0.8rem;
-  background: var(--app-surface-muted);
+  padding: 0.2rem 0.25rem 0;
+  border-bottom: 1px solid var(--app-border);
+  background: transparent;
   scrollbar-width: thin;
 }
 
 .app-theme .app-campus-tab {
-  --campus-active-bg: var(--app-brand-solid);
-  --campus-active-border: color-mix(in srgb, var(--app-brand-solid) 72%, #000);
+  --campus-active-bg: var(--app-surface);
   position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2.3rem;
-  padding: 0.42rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--app-border) 82%, transparent);
-  border-radius: 0.55rem;
-  background-color: color-mix(in srgb, var(--app-surface) 82%, var(--app-surface-muted));
+  min-height: 2rem;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 0.35rem 0.35rem 0 0;
+  background-color: transparent;
   color: var(--app-text-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 650;
   letter-spacing: 0.01em;
   text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .app-theme .app-campus-tab:hover {
   color: var(--app-text);
-  border-color: color-mix(in srgb, var(--app-brand-solid) 32%, var(--app-border));
-  background-color: color-mix(in srgb, var(--app-surface) 65%, var(--app-brand-soft));
-}
-
-.app-theme .app-campus-tab:active {
-  transform: translateY(1px);
-  box-shadow: inset 0 1px 2px rgb(17 16 22 / 0.14);
+  background-color: var(--app-surface-muted);
 }
 
 .app-theme .app-campus-tab:focus-visible {
   outline: 2px solid var(--app-brand-solid);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .app-theme .app-campus-tab--active,
 .app-theme .app-campus-tab[aria-selected="true"],
 .app-theme .app-campus-tab--active:hover,
 .app-theme .app-campus-tab[aria-selected="true"]:hover {
-  border-color: var(--campus-active-border);
   background-color: var(--campus-active-bg);
   background-image: none;
-  color: #fff;
-  font-weight: 800;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    0 3px 10px color-mix(in srgb, var(--campus-active-bg) 30%, transparent);
+  color: var(--app-text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--app-brand-solid);
 }
 
 .app-theme .app-campus-tab--active::after,
@@ -1937,7 +1954,7 @@ html[data-theme="dark"] .app-theme--admin {
 }
 
 html[data-theme="dark"] .app-theme .app-campus-tab {
-  background-color: color-mix(in srgb, var(--app-surface) 72%, #000);
+  background-color: transparent;
 }
 
 html[data-theme="dark"] .app-theme .app-campus-tab--active,
@@ -1948,8 +1965,8 @@ html[data-theme="dark"] .app-theme .app-campus-tab[aria-selected="true"] {
 
 @media (max-width: 480px) {
   .app-theme .app-campus-tab {
-    min-height: 2.45rem;
-    padding-inline: 0.85rem;
+    min-height: 2.1rem;
+    padding-inline: 0.65rem;
   }
 }
 

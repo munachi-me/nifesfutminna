@@ -23,7 +23,6 @@ export async function POST(request: NextRequest) {
   }
 
   const result = await submitPrayerRequest({
-    campusKey: String(payload.campusKey ?? ""),
     name: typeof payload.name === "string" ? payload.name : undefined,
     email: typeof payload.email === "string" ? payload.email : undefined,
     phone: typeof payload.phone === "string" ? payload.phone : undefined,

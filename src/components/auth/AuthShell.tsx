@@ -38,17 +38,14 @@ export function AuthShell({
         <div className="flex flex-1 items-center justify-center py-8 sm:py-12">
           <section className={wide ? "w-full max-w-2xl" : "w-full max-w-[26rem]"}>
             <div className="auth-card">
-              <div className="mb-6">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#b01360]">{eyebrow}</p>
-                <h1 className="mt-2 font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.04em] text-[#111016] sm:text-[2rem]">{title}</h1>
-                <p className="mt-2 text-sm leading-6 text-[#5c5661]">{intro}</p>
+              <div className="mb-5">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b01360]">{eyebrow}</p>
+                <h1 className="mt-2 font-display text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] text-[#111016] sm:text-[1.9rem]">{title}</h1>
+                <p className="mt-1.5 text-sm leading-6 text-[#5c5661]">{intro}</p>
               </div>
               {children}
               {footer ? <div className="mt-6 border-t border-[#111016]/10 pt-4 text-sm text-[#5c5661]">{footer}</div> : null}
             </div>
-            <p className="mt-5 text-center text-[10px] leading-5 text-[#8b8490]">
-              One fellowship · two campuses · NIFES FUTMinna
-            </p>
           </section>
         </div>
       </div>

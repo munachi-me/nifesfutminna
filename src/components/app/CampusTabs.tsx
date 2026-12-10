@@ -20,6 +20,8 @@ export function CampusTabs({
   includeAll?: boolean;
   allLabel?: string;
 }) {
+  if (basePath.startsWith("/super-admin")) return null;
+
   const ordered = [...campuses].sort(compareCampuses);
   const matched = ordered.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
   const selected = matched ?? (includeAll ? null : ordered[0]);

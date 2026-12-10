@@ -160,7 +160,7 @@ export default async function Contact() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/services/request" className="public-btn public-btn-light">Start a request</Link>
+            <Link href="/services#request" className="public-btn public-btn-light">Start a request</Link>
             <Link href="/services" className="public-btn public-btn-ghost">See services</Link>
           </div>
         </Container>
