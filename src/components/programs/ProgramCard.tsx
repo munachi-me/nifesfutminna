@@ -49,13 +49,13 @@ export function ProgramCard({
 
   return (
     <article
-      className={`group flex h-full flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(17,16,22,0.08)] ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(17,16,22,0.08)] ${
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-2xl bg-[#ece4d6]">
         {image && publicTone ? (
-          <a href={image} target="_blank" rel="noreferrer" aria-label={`Open image ${program.imageName ?? program.title}`} className="absolute inset-0 block">
+          <a href={image} target="_blank" rel="noreferrer" aria-label={`Open image ${program.imageName ?? program.title}`} className="absolute inset-0 z-10 block">
             <ProgramImage title={program.title} src={image} priority={priority} fit={imageFit} className="transition duration-300 group-hover:scale-[1.015]" />
           </a>
         ) : (
@@ -84,7 +84,7 @@ export function ProgramCard({
         </div>
         <div>
           <h3 className={`font-display text-lg font-extrabold leading-tight tracking-[-0.025em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>
-            <Link href={href} className="hover:underline">{program.title}</Link>
+            <Link href={href} className={`hover:underline ${publicTone ? "after:absolute after:inset-0 after:content-['']" : ""}`}>{program.title}</Link>
           </h3>
           <div className={`mt-2 space-y-1 text-[11px] ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>
             <p className="flex items-center gap-1.5">
@@ -100,7 +100,7 @@ export function ProgramCard({
         {footer}
         <div className={`mt-auto flex items-center justify-between gap-3 border-t pt-3 ${publicTone ? "border-[#111016]/10" : "border-[var(--app-border)]"}`}>
           <span className={`text-[10px] font-bold uppercase tracking-[0.1em] ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>{date.year}</span>
-          <Link href={href} className={`inline-flex items-center gap-1.5 text-xs font-bold ${publicTone ? "text-[#c2186f] hover:text-[#111016]" : "text-[var(--app-link)] hover:underline"}`}>
+          <Link href={href} className={`inline-flex items-center gap-1.5 text-xs font-bold ${publicTone ? "relative z-10 text-[#c2186f] hover:text-[#111016]" : "text-[var(--app-link)] hover:underline"}`}>
             {actionLabel} <span aria-hidden>→</span>
           </Link>
         </div>
