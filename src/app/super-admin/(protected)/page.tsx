@@ -2,9 +2,8 @@ import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { allCampusPrismas } from "@/lib/db/client";
-import { countDistinctAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
-import { sumOwnerCounts } from "@/lib/db/campus-owner";
+import { findCampusRowsAcross } from "@/lib/db/cross-campus";
+import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
 function formatWhen(date: Date): string {
   return date.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
@@ -12,6 +11,7 @@ function formatWhen(date: Date): string {
 
 export default async function SuperAdminOverview() {
   await requireSuperAdmin();
+  const scope = await superAdminCampusScope();
 
   const [
     members,
@@ -28,19 +28,19 @@ export default async function SuperAdminOverview() {
     failedCleanup,
     auditRows,
   ] = await Promise.all([
-    sumOwnerCounts(({ db, campusId }) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
+    scopedCount(scope, (db, campusId) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
       db.campus.findMany({
         orderBy: { sortOrder: "asc" },
         include: { _count: { select: { members: true, units: true, campusFamilies: true, dcgGroups: true } } },
       }),
     ),
-    sumOwnerCounts(({ db, campusId }) => db.unit.count({ where: { campusId, isActive: true } })),
-    sumOwnerCounts(({ db, campusId }) => db.campusFamily.count({ where: { campusId, isActive: true } })),
-    sumOwnerCounts(({ db, campusId }) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
-    sumOwnerCounts(({ db, campusId }) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
-    sumOwnerCounts(({ db, campusId }) => db.membershipExitRequest.count({ where: { status: "PENDING", campusId } })),
-    sumOwnerCounts(({ db, campusId }) =>
+    scopedCount(scope, (db, campusId) => db.unit.count({ where: { campusId, isActive: true } })),
+    scopedCount(scope, (db, campusId) => db.campusFamily.count({ where: { campusId, isActive: true } })),
+    scopedCount(scope, (db, campusId) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
+    scopedCount(scope, (db, campusId) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
+    scopedCount(scope, (db, campusId) => db.membershipExitRequest.count({ where: { status: "PENDING", campusId } })),
+    scopedCount(scope, (db, campusId) =>
       db.program.count({
         where: {
           startsAt: { gte: new Date() },
@@ -49,20 +49,21 @@ export default async function SuperAdminOverview() {
         },
       }),
     ),
-    countDistinctAcross((db) => db.accountDeletionRequest.findMany({ where: { status: "PENDING" }, select: { id: true } })),
-    countDistinctAcross((db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, select: { id: true } })),
-    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, select: { id: true } })),
-    countDistinctAcross((db) => db.assetDeletionJob.findMany({ where: { status: "FAILED" }, select: { id: true } })),
-    Promise.all(allCampusPrismas().map(async ({ key, db }) => {
-      const rows = await db.auditLog.findMany({
-        include: { actor: { select: { name: true } } },
-        orderBy: { createdAt: "desc" },
-        take: 6,
-      });
-      return rows.map((row) => ({ ...row, campusKey: key }));
-    })).then((rows) => rows.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 8)),
+    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+    scopedCount(scope, (db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
+    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    scopedFindMany(scope, (db, _campusId, key) => db.auditLog.findMany({
+      include: { actor: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+    }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))), {
+      sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+      take: 8,
+    }),
   ]);
 
+  const scopedCampuses = scope.key ? campuses.filter((campus) => campus.key === scope.key) : campuses;
   const pendingApplications = unitPending + familyPending + exitPending;
   const securitySignals = alerts + failedEmail + failedCleanup;
 
@@ -93,7 +94,7 @@ export default async function SuperAdminOverview() {
       />
 
       <KpiGrid>
-        <KpiCard label="Active members" value={members} detail={`${campuses.length} campuses`} href="/super-admin/members" icon="members" tone="brand" />
+        <KpiCard label="Active members" value={members} detail={scope.key ? `${scope.key} campus` : `${scopedCampuses.length} campuses`} href="/super-admin/members" icon="members" tone="brand" />
         <KpiCard label="Pending requests" value={pendingApplications} detail={`${exitPending} exit requests`} href="/super-admin/applications" icon="list" tone={pendingApplications > 0 ? "warning" : "neutral"} />
         <KpiCard label="Upcoming programs" value={upcomingPrograms} detail={`${units} active units · ${forums} forums`} href="/super-admin/programs" icon="programs" />
         <KpiCard label="Security signals" value={securitySignals} detail={`${pendingDeletions} deletion reviews`} href="/super-admin/system/alerts" icon="shield" tone={securitySignals > 0 ? "warning" : "positive"} />
@@ -105,7 +106,7 @@ export default async function SuperAdminOverview() {
             <table className="app-table min-w-[560px]">
               <thead><tr><th>Campus</th><th>Members</th><th>Forums</th><th>Units</th><th>DCG</th><th className="text-right">Manage</th></tr></thead>
               <tbody>
-                {campuses.map((campus) => (
+                {scopedCampuses.map((campus) => (
                   <tr key={campus.id}>
                     <td className="font-semibold text-[var(--app-text)]">{campus.name}</td>
                     <td>{campus._count.members}</td>

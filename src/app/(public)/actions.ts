@@ -20,5 +20,5 @@ export async function submitServiceRequestAction(form: FormData) {
     details: value(form, "details"),
     eventDateTime: parseDateTimeInput(eventRaw),
   });
-  redirect(`/services/request?${result.ok ? `submitted=${result.requestId}` : `error=${result.reason}`}`);
+  redirect(`/services?${result.ok ? `submitted=${result.requestId}` : `error=${result.reason}`}#request`);
 }

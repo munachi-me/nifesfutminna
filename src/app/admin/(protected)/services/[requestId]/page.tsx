@@ -5,6 +5,7 @@ import { getServiceRequestForActor } from "@/modules/services/service-requests.s
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { reviewServiceRequestAction } from "@/app/admin/actions";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
 const STATUSES = ["UNDER_REVIEW", "APPROVED", "DECLINED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "ARCHIVED"] as const;
 
@@ -13,14 +14,15 @@ export default async function ServiceRequestDetail({
   searchParams,
 }: {
   params: Promise<{ requestId: string }>;
-  searchParams: Promise<{ updated?: string; error?: string }>;
+  searchParams: Promise<{ updated?: string; error?: string; campus?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { requestId } = await params;
-  const { updated, error } = await searchParams;
-  const request = await getServiceRequestForActor(actor, requestId);
+  const { updated, error, campus } = await searchParams;
+  const campusKey = normalizeCampusKey(campus);
+  const request = await getServiceRequestForActor(actor, requestId, campusKey);
   if (!request) notFound();
 
   return (
@@ -54,7 +56,8 @@ export default async function ServiceRequestDetail({
       <Card title="Update status">
         <form action={reviewServiceRequestAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
           <input type="hidden" name="requestId" value={request.id} />
-          <input type="hidden" name="returnTo" value={`${base}/services/${request.id}`} />
+          <input type="hidden" name="campusKey" value={request.campusKey} />
+          <input type="hidden" name="returnTo" value={`${base}/services/${request.id}?campus=${request.campusKey}`} />
           <label className="field-label text-xs">Status
             <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
               {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}

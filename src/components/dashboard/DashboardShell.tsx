@@ -187,7 +187,7 @@ export function DashboardShell({
 
   return (
     <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
-      {sessionUserId ? <SessionGuard userId={sessionUserId} /> : null}
+      {sessionUserId ? <SessionGuard userId={sessionUserId} logoutAction={logout} /> : null}
       <a href="#app-main" className="app-skip-link">
         Skip to content
       </a>

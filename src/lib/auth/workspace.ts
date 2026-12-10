@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import type { Actor } from "@/lib/rbac/authorize";
 import { getOrdinaryAdminActor, type AdminActor } from "./admin-server";
 import { getSuperAdminActor, type SuperAdminActor } from "./super-admin-server";
+import { CAMPUS_CONTEXT_HEADER, normalizeCampusKey } from "@/lib/db/campus-constants";
 
 export type WorkspaceActor = AdminActor | SuperAdminActor;
 
@@ -14,12 +15,13 @@ export async function getWorkspaceActor(): Promise<WorkspaceActor | null> {
   const headerStore = await headers();
   const workspace = headerStore.get("x-nifes-workspace");
   const workspaceBase = headerStore.get("x-nifes-base-path") ?? undefined;
+  const contextCampus = normalizeCampusKey(headerStore.get(CAMPUS_CONTEXT_HEADER));
   const actor = workspace === "super"
     ? await getSuperAdminActor()
     : workspace === "ordinary"
       ? await getOrdinaryAdminActor()
       : (await getOrdinaryAdminActor()) ?? (await getSuperAdminActor());
-  return actor ? { ...actor, workspaceBase } : null;
+  return actor ? { ...actor, workspaceBase, ...(actor.isSuperAdmin ? { campusKey: contextCampus } : {}) } : null;
 }
 
 export function workspaceActor(value: Actor | null | undefined): WorkspaceActor | null {

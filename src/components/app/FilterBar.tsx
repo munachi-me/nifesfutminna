@@ -1,11 +1,19 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 
 export function FilterBar({ action, children }: { action: string; children: ReactNode }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const routeCampus = /^\/(?:super-admin|admin)\/campuses\/(gk|bosso)/.exec(pathname)?.[1];
+  const campus = routeCampus ?? searchParams.get("campus");
   return (
     <form action={action} className="app-filter-bar">
+      {campus === "gk" || campus === "bosso" ? <input type="hidden" name="campus" value={campus} /> : null}
       {children}
     </form>
   );

@@ -118,12 +118,19 @@ function optionalDateTime(form: FormData, key: string): Date | undefined {
   return raw ? parseDateTimeInput(raw) ?? new Date(NaN) : undefined;
 }
 
+function withCampusContext(actor: { isSuperAdmin: boolean; campusKey?: string | null }, path: string): string {
+  if (!actor.isSuperAdmin || !actor.campusKey) return path;
+  if (path.startsWith("/super-admin/campuses/")) return path;
+  if (/[?&]campus=/.test(path)) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}campus=${actor.campusKey.toLowerCase()}`;
+}
+
 function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string; campusKey?: string | null }, path: string): string {
   const campusKey = actor.campusKey?.toLowerCase();
   const base =
     actor.workspaceBase ??
     (actor.isSuperAdmin ? "/super-admin" : campusKey ? `/admin/campuses/${campusKey}` : "/admin");
-  if (path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`)) return path;
+  if (path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`)) return withCampusContext(actor, path);
 
   const root = base.startsWith("/admin") ? "/admin" : base.startsWith("/super-admin") ? "/super-admin" : null;
   if (!root) return path;
@@ -135,10 +142,10 @@ function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string; c
     target = target.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
   }
 
-  if (target === root) return base;
-  if (target.startsWith(`${root}?`)) return `${base}${target.slice(root.length)}`;
-  if (target.startsWith(`${root}/`)) return `${base}${target.slice(root.length)}`;
-  return path;
+  if (target === root) return withCampusContext(actor, base);
+  if (target.startsWith(`${root}?`)) return withCampusContext(actor, `${base}${target.slice(root.length)}`);
+  if (target.startsWith(`${root}/`)) return withCampusContext(actor, `${base}${target.slice(root.length)}`);
+  return withCampusContext(actor, path);
 }
 function workspaceRedirect(actor: { isSuperAdmin: boolean; workspaceBase?: string; campusKey?: string | null }, path: string): never {
   redirect(workspacePath(actor, path));
@@ -965,14 +972,17 @@ export async function deleteStoredFileAction(form: FormData) {
 export async function reviewServiceRequestAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await inTargetCampus(actor, form, () => reviewServiceRequest({
+  const requestId = value(form, "requestId");
+  const campusKey = normalizeCampusKey(value(form, "campusKey"));
+  const result = await reviewServiceRequest({
     actor,
-    requestId: value(form, "requestId"),
+    requestId,
     status: value(form, "status") as ServiceStatus,
     note: optional(form, "note") ?? undefined,
-  }));
+    campusKey,
+  });
   revalidatePath("/admin/services");
-  revalidatePath(`/admin/services/${value(form, "requestId")}`);
+  revalidatePath(`/admin/services/${requestId}`);
   workspaceRedirect(actor, withResult(returnTo(form, "/admin/services"), "updated", result));
 }
 
@@ -1412,7 +1422,10 @@ export async function markAdminNotificationReadSilentAction(notificationId: stri
   if (!actor) return { ok: false as const };
   const { markNotificationRead } = await import("@/modules/notifications/services/notification-inbox.service");
   const result = await markNotificationRead(actor, notificationId, context, campusKey);
-  if (result.updated > 0) revalidatePath("/admin/notifications");
+  if (result.updated > 0) {
+    revalidatePath("/admin/notifications");
+    revalidatePath("/super-admin/system/notifications");
+  }
   return { ok: true as const, updated: result.updated };
 }
 
@@ -1421,7 +1434,10 @@ export async function markAdminNotificationUnreadSilentAction(notificationId: st
   if (!actor) return { ok: false as const };
   const { markNotificationUnread } = await import("@/modules/notifications/services/notification-inbox.service");
   const result = await markNotificationUnread(actor, notificationId, context, campusKey);
-  if (result.updated > 0) revalidatePath("/admin/notifications");
+  if (result.updated > 0) {
+    revalidatePath("/admin/notifications");
+    revalidatePath("/super-admin/system/notifications");
+  }
   return { ok: true as const, updated: result.updated };
 }
 
@@ -1512,12 +1528,13 @@ export async function reviewAccountDeletionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const result = await inTargetCampus(actor, form, () => reviewAccountDeletionRequest({
+  const result = await reviewAccountDeletionRequest({
     actor,
     requestId: value(form, "requestId"),
     decision,
     note: optional(form, "note") ?? undefined,
-  }));
+    campusKey: normalizeCampusKey(value(form, "campusKey")),
+  });
   revalidatePath("/admin/account-deletion-requests");
   const cleanupPending = result.ok && (result.cleanup?.failed ?? 0) > 0;
   workspaceRedirect(

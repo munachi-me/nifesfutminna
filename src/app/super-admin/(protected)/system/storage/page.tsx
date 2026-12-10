@@ -1,6 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { allCampusPrismas } from "@/lib/db/client";
-import { findManyAcross } from "@/lib/db/cross-campus";
+import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, getStorageProvider, isStorageConfigured } from "@/lib/storage";
 import { PendingButton } from "@/components/PendingButton";
@@ -18,6 +17,7 @@ export default async function StoragePage({
 }) {
   await requireSuperAdmin();
   const query = await searchParams;
+  const scope = await superAdminCampusScope();
 
   let liveUsage: Awaited<ReturnType<ReturnType<typeof getStorageProvider>["usage"]>> | null = null;
   let liveError: string | null = null;
@@ -44,15 +44,17 @@ export default async function StoragePage({
   };
 
   const [usageRows, snapshotLists, totals, categoryGroups, visibilityGroups, recent, cleanupRows, orphanLists, categoryRows] = await Promise.all([
-    findManyAcross(
+    scopedFindMany(
+      scope,
       (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
       { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
     ),
-    Promise.all(allCampusPrismas().map(({ db }) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }))),
-    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }))),
-    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }))),
-    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }))),
-    findManyAcross(
+    Promise.all(scope.owners.map(({ db }) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }))),
+    Promise.all(scope.owners.map(({ db }) => db.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }))),
+    Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }))),
+    Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }))),
+    scopedFindMany(
+      scope,
       (db) => db.storedFile.findMany({
         where,
         orderBy: { createdAt: "desc" },
@@ -61,9 +63,9 @@ export default async function StoragePage({
       }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 100 },
     ),
-    Promise.all(allCampusPrismas().map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(allCampusPrismas().map(({ db }) => listOrphanAssetCandidates(db))),
-    Promise.all(allCampusPrismas().map(({ db }) => db.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }))),
+    Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
+    Promise.all(scope.owners.map(({ db }) => listOrphanAssetCandidates(db))),
+    Promise.all(scope.owners.map(({ db }) => db.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }))),
   ]);
   const usage = usageRows[0] ?? null;
   const snapshots = snapshotLists.flat().sort((a, b) => b.capturedAt.getTime() - a.capturedAt.getTime()).slice(0, 8);

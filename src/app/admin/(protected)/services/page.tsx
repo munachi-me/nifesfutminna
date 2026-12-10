@@ -5,7 +5,7 @@ import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
-import { campusKeyFromWorkspaceBase } from "@/lib/routes";
+
 import { reviewServiceRequestAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { RowActionGroupLabel, RowActionMenu } from "@/components/RowActionMenu";
@@ -25,16 +25,14 @@ export default async function AdminServices({
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;
   }
   const { updated, error } = await searchParams;
-  const requests = await listServiceRequestsForActor(actor, {
-    campusKey: campusKeyFromWorkspaceBase(actor.workspaceBase),
-  });
+  const requests = await listServiceRequestsForActor(actor);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Operations"
         title="Service requests"
-        description="External service requests reviewed by the relevant unit."
+        description="External service requests reviewed by authorised administrators across both campuses."
         actions={<ExportLinks type="services" />}
       />
       {updated ? <Notice tone="success">Service request updated.</Notice> : null}
@@ -49,12 +47,13 @@ export default async function AdminServices({
               </thead>
               <tbody>
                 {requests.map((request) => (
-                  <ClickableTableRow key={request.id} href={`${base}/services/${request.id}`}>
+                  <ClickableTableRow key={`${request.campusKey}:${request.id}`} href={`${base}/services/${request.id}?campus=${request.campusKey}`}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${request.requesterName}`}>
                         <RowActionGroupLabel>Review request</RowActionGroupLabel>
                         <form action={reviewServiceRequestAction} className="space-y-2 p-1.5">
                           <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="campusKey" value={request.campusKey} />
                           <label className="field-label text-xs">Status
                             <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
                               {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
@@ -70,7 +69,7 @@ export default async function AdminServices({
                       </RowActionMenu>
                     </td>
                     <td className="max-w-[15rem]">
-                      <Link href={`${base}/services/${request.id}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={request.requesterName}>{request.requesterName}</Link>
+                      <Link href={`${base}/services/${request.id}?campus=${request.campusKey}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={request.requesterName}>{request.requesterName}</Link>
                     </td>
                     <td className="max-w-[14rem]">
                       <span className="block truncate" title={`${request.serviceType.name}${request.serviceType.unit ? ` · ${request.serviceType.unit.name} (${request.serviceType.unit.campus.key})` : ""}`}>

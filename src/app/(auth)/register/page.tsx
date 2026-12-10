@@ -37,7 +37,7 @@ export default async function Register({
       <AuthShell
         eyebrow="Already signed in"
         title="This browser has an active session."
-        intro="To protect the signed-in member, registration cannot replace an existing session. Sign out first if you want to create a different account."
+        intro="Sign out before creating a different account."
         footer={
           <p>
             Return to your{" "}
@@ -63,7 +63,7 @@ export default async function Register({
       wide
       eyebrow="Join the fellowship"
       title="Create your account."
-      intro="Join NIFES FUTMinna at GK or Bosso. Create your account, then verify your email with the 6-digit code we send you."
+      intro="Join NIFES FUTMinna at GK or Bosso."
       footer={
         <p>
           Already registered?{" "}
@@ -114,7 +114,7 @@ export default async function Register({
                 autoComplete="new-password"
                 minLength={10}
                 placeholder="At least 10 characters"
-                hint="Use at least 10 characters. A longer passphrase is easier to remember and harder to guess."
+                hint="At least 10 characters."
               />
             </div>
           </div>
@@ -180,14 +180,12 @@ export default async function Register({
             required
             className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
           />
-          <p className="text-xs leading-5 text-[#6c6570]">
-            A clear face photo is required. It helps forum and unit leaders recognise you. JPG, PNG or WebP only; maximum 5 MB.
-          </p>
+          <p className="text-xs leading-5 text-[#6c6570]">JPG, PNG or WebP; maximum 5 MB.</p>
         </fieldset>
 
         <SubmitButton label="Create account" pendingLabel="Creating account…" />
         <p className="text-xs leading-5 text-[#6c6570]">
-          After creating your account, check your inbox for a 6-digit verification code. If you do not see it, check your spam or promotions folder.
+          We will send a 6-digit verification code. Check spam or promotions if it does not arrive.
         </p>
       </form>
     </AuthShell>

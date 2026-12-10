@@ -3,6 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import { isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
+import { superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
 function Configured({ value }: { value: boolean }) {
   return <StatusBadge status={value ? "ACTIVE" : "DRAFT"} />;
@@ -10,6 +11,7 @@ function Configured({ value }: { value: boolean }) {
 
 export default async function SystemSettingsPage() {
   await requireSuperAdmin();
+  const scope = await superAdminCampusScope();
 
   const checks = [
     { label: "Application URL", value: Boolean(process.env.NEXT_PUBLIC_APP_URL), hint: "NEXT_PUBLIC_APP_URL" },
@@ -28,7 +30,10 @@ export default async function SystemSettingsPage() {
         description="Read-only deployment checks. Secret values are never rendered in the interface; use the environment setup guide to change configuration."
       />
 
-      <Card title="Configuration status" description="Presence checks only. A configured value is not proof that the provider is reachable.">
+      <Card
+        title="Global deployment settings"
+        description={`These checks apply to the whole deployment and are not duplicated per campus. Current campus context: ${scope.key ?? "All Campuses"}.`}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           {checks.map((check) => (
             <div key={check.label} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--app-border)] p-3">

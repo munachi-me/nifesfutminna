@@ -4,7 +4,7 @@ import { PageHero } from "@/components/public/PageHero";
 import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { PrayerRequestForm } from "@/components/public/PrayerRequestForm";
 import { PHOTOS } from "@/content/media";
-import { findCampusRowsAcross } from "@/lib/db/cross-campus";
+
 
 const STEPS = [
   {
@@ -12,8 +12,8 @@ const STEPS = [
     body: "Only the authorised prayer team at your campus can read your request.",
   },
   {
-    title: "Routed to your campus",
-    body: "Choose GK or Bosso so the right prayer team receives it.",
+    title: "Shared with the prayer team",
+    body: "Your request reaches the authorised prayer team across both campuses.",
   },
   {
     title: "Follow-up only if needed",
@@ -22,7 +22,6 @@ const STEPS = [
 ] as const;
 
 export async function PrayerPage() {
-  const campuses = await findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }));
   const photo = PHOTOS.find((item) => item.key === "social-prayer") ?? PHOTOS.find((item) => item.key === "website-prayer")!;
 
   return (
@@ -66,7 +65,7 @@ export async function PrayerPage() {
             </Link>
           </div>
 
-          <PrayerRequestForm campuses={campuses.map((campus) => ({ key: campus.key, name: campus.name }))} />
+          <PrayerRequestForm />
         </Container>
       </section>
     </>

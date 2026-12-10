@@ -7,6 +7,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { canPurge } from "@/lib/rbac/authorize";
 import { getPrayerRequestForActor, getPrayerTeamMembers } from "@/modules/prayer/prayer.service";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import {
   addPrayerNoteAction,
   assignPrayerAction,
@@ -19,15 +20,16 @@ export async function PrayerRequestDetail({
   searchParams,
 }: {
   requestId: string;
-  searchParams: { updated?: string; error?: string };
+  searchParams: { updated?: string; error?: string; campus?: string };
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
-  const found = await getPrayerRequestForActor(actor, requestId);
+  const campusKey = normalizeCampusKey(searchParams.campus);
+  const found = await getPrayerRequestForActor(actor, requestId, campusKey);
   if (!found) notFound();
   const { request } = found;
-  const team = await getPrayerTeamMembers(actor, requestId);
+  const team = await getPrayerTeamMembers(actor, requestId, found.key);
 
   return (
     <div className="space-y-5">
@@ -49,7 +51,7 @@ export async function PrayerRequestDetail({
             <dl className="space-y-3 text-sm">
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Status</dt><dd className="mt-1"><StatusBadge status={request.status} /></dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Received</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(request.createdAt)}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.campus?.name ?? found.key}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.campus?.name ?? "Shared across campuses"}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Category</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{PRAYER_CATEGORIES.find((item) => item.value === request.category)?.label ?? "Other"}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Assigned to</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.assignedTo?.name ?? "Unassigned"}</dd></div>
             </dl>
@@ -69,6 +71,7 @@ export async function PrayerRequestDetail({
         <Card title="Update status">
           <form action={updatePrayerStatusAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <input type="hidden" name="requestId" value={request.id} />
+            <input type="hidden" name="campusKey" value={found.key} />
             <label className="field-label min-w-0 flex-1 text-xs">Status
               <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
                 {PRAYER_STATUSES.map((item) => <option key={item} value={item}>{item.toLowerCase().replaceAll("_", " ")}</option>)}
@@ -80,6 +83,7 @@ export async function PrayerRequestDetail({
         <Card title="Assign within the prayer team">
           <form action={assignPrayerAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <input type="hidden" name="requestId" value={request.id} />
+            <input type="hidden" name="campusKey" value={found.key} />
             <label className="field-label min-w-0 flex-1 text-xs">Prayer team member
               <select name="assignedToId" defaultValue={request.assignedToId ?? ""} className="field mt-1 text-xs">
                 <option value="">Unassigned</option>
@@ -115,6 +119,7 @@ export async function PrayerRequestDetail({
         <Card title="Permanent deletion" description="Only the Super Administrator can permanently delete a prayer request.">
           <form action={deletePrayerAction}>
             <input type="hidden" name="requestId" value={request.id} />
+            <input type="hidden" name="campusKey" value={found.key} />
             <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="text-xs" />
           </form>
         </Card>

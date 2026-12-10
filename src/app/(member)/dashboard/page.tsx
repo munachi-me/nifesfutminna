@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
+import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
@@ -89,7 +90,7 @@ export default async function Dashboard({
       take: 5,
     }),
     listAnnouncementsForMember(actor.id),
-    prisma.notification.count({ where: { userId: actor.id, readAt: null } }),
+    getUnreadNotificationCount(actor, "MEMBER"),
     getAttendanceKpi(actor.id),
     listExitRequestsForMember(actor),
   ]);

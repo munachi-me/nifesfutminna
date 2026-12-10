@@ -7,6 +7,7 @@ import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize
 import { issueTrainingCompletionAction } from "@/app/admin/actions";
 import { listCompletionsForAdmin } from "@/modules/training/training.service";
 import { RowActionExternalLink, RowActionMenu } from "@/components/RowActionMenu";
+import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
 const ERROR_MESSAGES: Record<string, string> = {
   TITLE_REQUIRED: "Enter the training or programme title.",
@@ -31,16 +32,43 @@ export default async function TrainingRecordsPage({
   const { issued, error } = await searchParams;
   const system = can(actor, "system:manage", {});
   const campusIds = campusIdsFor(actor, ["members:manage"]);
-  const [members, programs, completions] = await Promise.all([
-    prisma.user.findMany({
-      where: { status: "ACTIVE", ...(system ? {} : { campusId: { in: campusIds.length ? campusIds : ["none"] } }) },
-      select: { id: true, name: true, campus: { select: { name: true } } },
-      orderBy: { name: "asc" },
-      take: 1000,
-    }),
-    prisma.program.findMany({ select: { id: true, title: true }, orderBy: { startsAt: "desc" }, take: 100 }),
-    listCompletionsForAdmin(actor),
-  ]);
+  const scope = actor.isSuperAdmin ? await superAdminCampusScope() : null;
+  const memberWhere = { status: "ACTIVE" as const, ...(system ? {} : { campusId: { in: campusIds.length ? campusIds : ["none"] } }) };
+  const completionInclude = {
+    user: { select: { id: true, name: true, campus: { select: { name: true } } } },
+    program: { select: { title: true } },
+  } as const;
+  const [members, programs, completions] = scope
+    ? await Promise.all([
+        scopedFindMany(scope, (db, campusId) => db.user.findMany({
+          where: { ...memberWhere, campusId },
+          select: { id: true, name: true, campus: { select: { name: true } } },
+          orderBy: { name: "asc" },
+          take: 1000,
+        }), { sort: (a, b) => a.name.localeCompare(b.name), take: 1000 }),
+        scopedFindMany(scope, (db, campusId) => db.program.findMany({
+          where: { campusId },
+          select: { id: true, title: true },
+          orderBy: { startsAt: "desc" },
+          take: 100,
+        }), { sort: (a, b) => a.title.localeCompare(b.title), take: 100 }),
+        scopedFindMany(scope, (db, campusId) => db.trainingCompletion.findMany({
+          where: { user: { campusId } },
+          include: completionInclude,
+          orderBy: { completedAt: "desc" },
+          take: 200,
+        }), { sort: (a, b) => b.completedAt.getTime() - a.completedAt.getTime(), take: 200 }),
+      ])
+    : await Promise.all([
+        prisma.user.findMany({
+          where: memberWhere,
+          select: { id: true, name: true, campus: { select: { name: true } } },
+          orderBy: { name: "asc" },
+          take: 1000,
+        }),
+        prisma.program.findMany({ select: { id: true, title: true }, orderBy: { startsAt: "desc" }, take: 100 }),
+        listCompletionsForAdmin(actor),
+      ]);
 
   return (
     <div className="space-y-6">
