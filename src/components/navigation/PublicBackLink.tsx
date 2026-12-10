@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export function PublicBackLink({
@@ -15,7 +16,7 @@ export function PublicBackLink({
 }) {
   const router = useRouter();
 
-  function goBack() {
+  function goBack(event: React.MouseEvent<HTMLAnchorElement>) {
     let referrer: URL | null = null;
     try {
       referrer = document.referrer ? new URL(document.referrer) : null;
@@ -29,15 +30,14 @@ export function PublicBackLink({
       referrer.href !== window.location.href;
 
     if (sameOriginPrevious && window.history.length > 1) {
+      event.preventDefault();
       router.back();
-      return;
     }
-    router.push(fallback);
   }
 
   return (
-    <button
-      type="button"
+    <Link
+      href={fallback}
       onClick={goBack}
       aria-label={`Go back to ${label}`}
       title={label}
@@ -46,6 +46,6 @@ export function PublicBackLink({
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-    </button>
+    </Link>
   );
 }

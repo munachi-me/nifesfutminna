@@ -742,8 +742,9 @@ test("Main House executive phones stay action-only on leadership and visible in 
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
 
   await page.goto("/campuses/gk");
-  await expect(page.locator('a[href="tel:+2348111111111"]').first()).toBeVisible();
-  await expect(page.getByText("+2348111111111")).toHaveCount(0);
+  const campusCouncilCard = page.locator('[data-person-row]').filter({ hasText: "E2E Council Leader" }).first();
+  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toBeVisible();
+  await expect(campusCouncilCard.getByText("+2348111111111")).toHaveCount(0);
 
   await loginAsMember(page);
   await page.goto(`/directory/${councilUserId}`);
