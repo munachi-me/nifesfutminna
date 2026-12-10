@@ -70,7 +70,7 @@ export default async function SystemOverviewPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Active members" value={activeMembers} hint="Accounts with active membership" />
         <Stat label="Active assignments" value={activeAssignments} hint="Live administrative roles" />
-        <Stat label="Pending applications" value={pendingApplications} hint="Unit and forum requests" />
+        <Stat label="Pending applications" value={pendingApplications} hint="Forum and unit requests" />
         <Stat label="Pending deletions" value={pendingDeletion} hint="Awaiting review" />
         <Stat label="Cleanup failures" value={failedCleanup} hint="Cloudinary deletions requiring retry" />
         <Stat label="Anonymised accounts" value={anonymisedAccounts} hint="Retained only for historical references" />
@@ -85,7 +85,7 @@ export default async function SystemOverviewPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
-                      <p className="mt-1 text-xs text-[var(--app-text-muted)]">{campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums</p>
+                      <p className="mt-1 text-xs text-[var(--app-text-muted)]">{campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units</p>
                     </div>
                     <span className="text-[var(--app-text-subtle)]" aria-hidden>→</span>
                   </div>

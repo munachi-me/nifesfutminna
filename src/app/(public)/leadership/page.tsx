@@ -21,7 +21,7 @@ export default async function LeadershipPage({
   searchParams: Promise<{ campus?: string }>;
 }) {
   const { campus } = await searchParams;
-  const hero = PHOTOS.find((photo) => photo.key === "website-leadership")!;
+  const hero = PHOTOS.find((photo) => photo.key === "social-freshers-men")!;
   const campuses = await findManyAcross(
     (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
     { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },

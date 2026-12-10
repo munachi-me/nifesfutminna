@@ -133,7 +133,7 @@ export default async function SettingsPage({
             </p>
           </Card>
 
-          <Card title="Profile photo" description="A clear photo helps unit and forum leaders identify you.">
+          <Card title="Profile photo" description="A clear photo helps forum and unit leaders identify you.">
             <div className="flex flex-wrap items-center gap-4">
               {user.photoFileId ? (
                 <Image

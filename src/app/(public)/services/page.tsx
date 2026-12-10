@@ -29,7 +29,7 @@ export default async function Services() {
       orderBy: { name: "asc" },
     })),
   );
-  const photo = PHOTOS.find((item) => item.key === "community")!;
+  const photo = PHOTOS.find((item) => item.key === "social-freshers-community")!;
 
   return (
     <>

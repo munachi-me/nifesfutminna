@@ -181,7 +181,7 @@ export default async function AdminPrograms({
               <tbody>
                 {programs.map((program) => {
                   const campusKey = program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both";
-                  const target = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
+                  const target = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus-wide";
                   const imageId = programImageId(program.files);
                   return (
                     <ClickableTableRow key={program.id} href={`${base}/programs/${program.id}`}>

@@ -33,14 +33,14 @@ export default async function PublicAnnouncements() {
       take: 50,
     },
   );
-  const photo = PHOTOS.find((item) => item.key === "website-community")!;
+  const photo = PHOTOS.find((item) => item.key === "social-freshers-community")!;
 
   return (
     <>
       <PageHero
         eyebrow="Announcements"
         title="What you need to know."
-        intro="Public notices from the fellowship. Campus, unit, forum and DCG updates live in the member area."
+        intro="Public notices from the fellowship. Campus, forum, unit and DCG updates live in the member area."
         imageSrc={photo.src}
         imageAlt={photo.alt}
         imagePosition="center 45%"
@@ -68,7 +68,7 @@ export default async function PublicAnnouncements() {
         <Container className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <p className="eyebrow">Member updates</p>
-            <h2 className="display-tight mt-2 text-3xl text-[#111016]">Campus, unit and forum notices.</h2>
+            <h2 className="display-tight mt-2 text-3xl text-[#111016]">Campus, forum and unit notices.</h2>
           </div>
           <Link href="/login" className="public-btn public-btn-dark">Member login</Link>
         </Container>

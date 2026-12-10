@@ -46,7 +46,7 @@ export default async function SystemSettingsPage() {
         <Card title="Security rules" description="These invariants are enforced in server-side services.">
           <ul className="space-y-3 text-sm leading-6 text-[var(--app-text-muted)]">
             <li>Tags are identification only; permissions come from active role assignments.</li>
-            <li>Every mutation rechecks the active assignment, campus, unit or family scope and gender restriction.</li>
+            <li>Every mutation rechecks the active assignment, campus, forum or unit scope and gender restriction.</li>
             <li>Private files require authenticated, scoped access; provider URLs are not authorization.</li>
             <li>The environment Super Administrator is not a member account and cannot be granted through the member UI.</li>
             <li>Only the Super Administrator, campus President and campus Vice-President may manage administrative assignments.</li>

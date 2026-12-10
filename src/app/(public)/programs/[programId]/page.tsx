@@ -47,14 +47,16 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
   }));
   if (!program) notFound();
 
-  const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
+  const audience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
   const imageFile = program.files.find((file) => file.mimeType.startsWith("image/"));
 
   return (
     <article className="py-12 sm:py-16">
-      <Container className="max-w-4xl">
-        <PublicBackLink fallback="/programs" label="All programs" />
-        <div className="mt-6 overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0]">
+      <Container className="relative max-w-4xl">
+        <div className="absolute right-3 top-3 z-10 sm:right-5 sm:top-5">
+          <PublicBackLink fallback="/programs" label="All programs" tone="overlay" />
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0]">
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ece4d6]">
             <ProgramImage title={program.title} src={imageFile ? `/api/files/${imageFile.id}` : null} priority fit="contain" sizes="(min-width: 1024px) 896px, 100vw" />
           </div>

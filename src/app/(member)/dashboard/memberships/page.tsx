@@ -37,7 +37,7 @@ export default async function MembershipsPage() {
       <PageHeader
         eyebrow="Memberships"
         title="Your place in the fellowship"
-        description="General membership is active automatically. Unit and forum memberships follow their own approval workflows."
+        description="General membership is active automatically. Forum and unit memberships follow their own approval workflows."
         actions={<Link href="/units" className="btn-primary">Explore units</Link>}
       />
 

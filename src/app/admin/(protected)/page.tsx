@@ -242,7 +242,7 @@ export default async function AdminOverview() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold text-[var(--app-text)]">{program.title}</p>
                       <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">
-                        {formatWhen(program.startsAt)} WAT · {program.unit?.name ?? program.family?.identity.name ?? program.campus?.key ?? "Campus"}
+                        {formatWhen(program.startsAt)} WAT · {program.family?.identity.name ?? program.unit?.name ?? program.campus?.key ?? "Campus"}
                       </p>
                     </div>
                     <Link href={`/admin/attendance?program=${program.id}`} className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Attendance</Link>
@@ -322,16 +322,16 @@ export default async function AdminOverview() {
             <section className="app-panel">
               <div className="app-panel-header"><h2 className="app-panel-title">Assigned groups</h2></div>
               <ul>
-                {scopedUnits.map((unit) => (
-                  <li key={unit.id} className="app-list-row">
-                    <Link href={`/admin/units/${unit.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{unit.name}</Link>
-                    <span className="text-[10px] text-[var(--app-text-subtle)]">{unit._count.memberships} members</span>
-                  </li>
-                ))}
                 {scopedFamilies.map((family) => (
                   <li key={family.id} className="app-list-row">
                     <Link href={`/admin/families/${family.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{family.identity.name} ({family.academicLevel}L)</Link>
                     <span className="text-[10px] text-[var(--app-text-subtle)]">{family._count.memberships} members</span>
+                  </li>
+                ))}
+                {scopedUnits.map((unit) => (
+                  <li key={unit.id} className="app-list-row">
+                    <Link href={`/admin/units/${unit.id}`} className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{unit.name}</Link>
+                    <span className="text-[10px] text-[var(--app-text-subtle)]">{unit._count.memberships} members</span>
                   </li>
                 ))}
               </ul>

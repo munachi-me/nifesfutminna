@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { PRAYER_CATEGORIES } from "@/content/prayer";
+import { normalizePhoneNumber, PHONE_VALIDATION_MESSAGE } from "@/lib/validation/phone";
 
 type SubmitState = "idle" | "loading" | "success" | "error";
 
 export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string; name: string }> }) {
   const [state, setState] = useState<SubmitState>("idle");
   const [message, setMessage] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const phoneRef = useRef<HTMLInputElement>(null);
   const [submissionId, setSubmissionId] = useState(() =>
     globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
@@ -16,6 +19,13 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
     event.preventDefault();
     if (state === "loading" || state === "success") return;
     const form = new FormData(event.currentTarget);
+    const phone = normalizePhoneNumber(String(form.get("phone") ?? ""));
+    if (!phone) {
+      setPhoneError(PHONE_VALIDATION_MESSAGE);
+      phoneRef.current?.focus();
+      return;
+    }
+    setPhoneError("");
     setState("loading");
     setMessage("");
 
@@ -27,6 +37,7 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
           campusKey: form.get("campusKey"),
           name: form.get("name"),
           email: form.get("email"),
+          phone,
           request: form.get("request"),
           category: form.get("category"),
           contactConsent: form.get("contactConsent") === "on",
@@ -41,7 +52,9 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
             ? "Too many requests have been sent from this connection. Please wait a few minutes and try again."
             : payload.error === "INVALID_EMAIL"
               ? "Check the email address, or leave it blank if you prefer not to share one."
-              : "We could not send your request. Check the form and try again.",
+              : payload.error === "INVALID_PHONE"
+                ? PHONE_VALIDATION_MESSAGE
+                : "We could not send your request. Check the form and try again.",
         );
         setState("error");
         return;
@@ -113,6 +126,27 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
           <input name="email" type="email" autoComplete="email" maxLength={254} className="field" />
         </label>
         <label className="field-label sm:col-span-2">
+          Phone number
+          <input
+            ref={phoneRef}
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            maxLength={24}
+            placeholder="0803 123 4567 or +234 803 123 4567"
+            aria-invalid={phoneError ? "true" : undefined}
+            aria-describedby={phoneError ? "prayer-phone-help prayer-phone-error" : "prayer-phone-help"}
+            className={`field ${phoneError ? "border-red-400" : ""}`}
+            onChange={() => phoneError && setPhoneError("")}
+          />
+          <span id="prayer-phone-help" className="mt-1 block text-[11px] font-normal leading-5 text-[#8a8175]">
+            Required so the authorised campus prayer team can follow up about this request only. It is never shown publicly and is not added to any unrelated contact or marketing list.
+          </span>
+          {phoneError ? <span id="prayer-phone-error" role="alert" className="mt-1 block text-[11px] font-semibold leading-5 text-red-600">{phoneError}</span> : null}
+        </label>
+        <label className="field-label sm:col-span-2">
           Prayer request
           <textarea
             name="request"
@@ -126,7 +160,7 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
         </label>
         <label className="flex items-start gap-3 text-xs leading-5 text-[#5c5661] sm:col-span-2">
           <input name="contactConsent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#c2186f]" />
-          <span>I am comfortable being contacted about this request if I provided an email address.</span>
+          <span>I am comfortable being contacted about this request by email or phone. My phone number is used only for this prayer-request follow-up.</span>
         </label>
         <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
           <label>
@@ -146,7 +180,7 @@ export function PrayerRequestForm({ campuses }: { campuses: Array<{ key: string;
         {state === "loading" ? "Sending request…" : "Send request"}
       </button>
       <p className="mt-4 text-xs leading-6 text-[#8a8175]">
-        Your request is never published. It is used only so the authorised prayer team can pray with you. Do not include emergency or urgent medical information.
+        Your request is never published. Your phone number is visible only to authorised prayer-team administrators and is used only to follow up on this request. Do not include emergency or urgent medical information.
       </p>
     </form>
   );

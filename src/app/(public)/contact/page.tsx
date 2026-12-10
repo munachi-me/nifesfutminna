@@ -40,7 +40,7 @@ export default async function Contact() {
     )
   ).flat();
   const contactByCampus = new Map(contacts.map((contact) => [contact.campusId, contact]));
-  const photo = PHOTOS.find((item) => item.key === "gk")!;
+  const photo = PHOTOS.find((item) => item.key === "social-freshers-community")!;
 
   return (
     <>

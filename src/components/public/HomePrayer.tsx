@@ -4,7 +4,7 @@ import { Container } from "./Container";
 import { PHOTOS } from "@/content/media";
 
 export function HomePrayer() {
-  const photo = PHOTOS.find((item) => item.key === "sourced-prayer")!;
+  const photo = PHOTOS.find((item) => item.key === "social-prayer")!;
 
   return (
     <section className="py-14 sm:py-20">

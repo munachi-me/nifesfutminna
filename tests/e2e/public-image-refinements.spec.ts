@@ -27,17 +27,17 @@ test("reused NIFES website images are local, optimised assets", async ({ request
 
 test("pre-authentication pages use the refreshed NIFES imagery", async ({ page }) => {
   await page.goto("/");
-  const hero = page.getByAltText("NIFES FUTMinna students worshipping together at a fellowship gathering.");
+  const hero = page.getByAltText("A NIFES FUTMinna member praying at a Freshers Week gathering.");
   await expect(hero).toBeVisible();
   expect(await hero.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await page.goto("/about");
-  const study = page.getByAltText("NIFES FUTMinna students studying the Bible together in a small group.");
+  const study = page.getByAltText("NIFES FUTMinna students seated together at the Freshers Summit on GK Campus.");
   await expect(study).toBeVisible();
   expect(await study.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   await page.goto("/leadership");
-  const leadership = page.getByAltText("A NIFES FUTMinna leader addressing students at a fellowship gathering.");
+  const leadership = page.getByAltText("NIFES FUTMinna students seated together at the Freshers Summit on GK Campus.");
   await expect(leadership).toBeVisible();
 
   await page.goto("/fellowship/units");

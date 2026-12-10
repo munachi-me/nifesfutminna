@@ -105,7 +105,7 @@ export default async function AdminAnnouncements({
       <PageHeader
         eyebrow="Operations"
         title="Announcements"
-        description="Titles and content are free text. Audience restrictions are enforced on the server, including campus, unit, family and DCG scope."
+        description="Titles and content are free text. Audience restrictions are enforced on the server, including campus, forum, unit and DCG scope."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ExportLinks type="announcements" />
@@ -163,7 +163,7 @@ export default async function AdminAnnouncements({
               <tbody>
                 {announcements.map((announcement) => {
                   const campusKey = announcement.campus?.key ?? announcement.unit?.campus.key ?? announcement.family?.campus.key ?? announcement.dcgGroup?.campus.key ?? "Both";
-                  const target = announcement.unit?.name ?? announcement.family?.identity.name ?? announcement.dcgGroup?.name ?? "Campus-wide";
+                  const target = announcement.family?.identity.name ?? announcement.unit?.name ?? announcement.dcgGroup?.name ?? "Campus-wide";
                   const deletable = canDelete || canDeleteAnnouncement(actor, {
                     audience: announcement.audience as import("@/modules/announcements/announcement.rules").AnnouncementAudience,
                     campusId: announcement.campusId,

@@ -22,6 +22,108 @@ export type FellowshipPhoto = {
  * before treating these as an archival media library.
  */
 export const PHOTOS: FellowshipPhoto[] = [
+  {
+    key: "social-freshers-worship",
+    src: "/media/nifes/social/freshers-summit-worship.webp",
+    alt: "A NIFES FUTMinna student leading worship at the Freshers Summit on GK Campus.",
+    caption: "Freshers Summit worship, GK Campus.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-06",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DgnsN3soLU-/",
+    width: 1600,
+    height: 1126,
+    campus: "GK",
+    category: "Worship",
+  },
+  {
+    key: "social-freshers-choir",
+    src: "/media/nifes/social/freshers-summit-choir.webp",
+    alt: "The NIFES FUTMinna choir singing at the Freshers Summit on GK Campus.",
+    caption: "The choir at Freshers Summit, GK Campus.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-06",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DgnsN3soLU-/",
+    width: 1600,
+    height: 1126,
+    campus: "GK",
+    category: "Worship",
+  },
+  {
+    key: "social-freshers-community",
+    src: "/media/nifes/social/freshers-summit-community.webp",
+    alt: "NIFES FUTMinna students gathered for the Freshers Summit on GK Campus.",
+    caption: "The Freshers Summit gathering, GK Campus.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-06",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DgnrDV_Frh_/",
+    width: 1600,
+    height: 1013,
+    campus: "GK",
+    category: "Community",
+  },
+  {
+    key: "social-freshers-men",
+    src: "/media/nifes/social/freshers-summit-men.webp",
+    alt: "NIFES FUTMinna students seated together at the Freshers Summit on GK Campus.",
+    caption: "Fellowship at Freshers Summit, GK Campus.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-06",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DgnrDV_Frh_/",
+    width: 1600,
+    height: 1013,
+    campus: "GK",
+    category: "Community",
+  },
+  {
+    key: "social-prayer",
+    src: "/media/nifes/social/freshers-week-prayer.webp",
+    alt: "A NIFES FUTMinna member praying during Freshers Week.",
+    caption: "Prayer during Freshers Week.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-09",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DguDi2GiKgj/",
+    width: 1600,
+    height: 1600,
+    category: "Worship",
+  },
+  {
+    key: "social-prayer-man",
+    src: "/media/nifes/social/freshers-week-prayer-man.webp",
+    alt: "A NIFES FUTMinna member praying at a Freshers Week gathering.",
+    caption: "Prayer during Freshers Week.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-09",
+    mediaType: "Photo",
+    sourceUrl: "https://www.instagram.com/p/DguDi2GiKgj/",
+    width: 1600,
+    height: 1600,
+    category: "Worship",
+  },
+  {
+    key: "social-word",
+    src: "/media/nifes/social/thanksgiving-service.webp",
+    alt: "A NIFES FUTMinna speaker sharing at a thanksgiving service.",
+    caption: "Thanksgiving service teaching.",
+    credit: "NIFES FUTMinna",
+    platform: "Instagram",
+    publishedAt: "2026-12-02",
+    mediaType: "Video still",
+    sourceUrl: "https://www.instagram.com/p/Dgb82HohuVK/",
+    width: 900,
+    height: 1600,
+    category: "Word",
+  },
 
   {
     key: "website-worship",
@@ -367,21 +469,21 @@ export const PHOTOS: FellowshipPhoto[] = [
 
 const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 
-export const HERO_PHOTO = byKey("website-worship");
-export const AUTH_PHOTO = byKey("hero-worship");
+export const HERO_PHOTO = byKey("social-prayer-man");
+export const AUTH_PHOTO = byKey("social-prayer");
 
 /**
  * Authentic NIFES FUTMinna photography for the authentication experience.
  * Portrait-orientation originals are preferred because the auth panel is tall.
  */
 export const AUTH_PHOTOS = {
-  login: byKey("hero-worship"),
-  register: byKey("gallery-community"),
-  admin: byKey("gallery-word"),
-  super: byKey("gallery-worship"),
+  login: byKey("social-prayer"),
+  register: byKey("social-freshers-community"),
+  admin: byKey("social-word"),
+  super: byKey("social-freshers-choir"),
 } as const;
 export const CAMPUS_PHOTOS = {
-  GK: byKey("gk"),
+  GK: byKey("social-freshers-worship"),
   BOSSO: byKey("bosso"),
 } as const;
 

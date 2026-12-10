@@ -7,11 +7,13 @@ import { can, canPurge, type Actor } from "@/lib/rbac/authorize";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { notify } from "@/modules/notifications/services/notification.service";
 import { PRAYER_CATEGORIES, PRAYER_STATUSES, type PrayerCategory, type PrayerStatus } from "@/content/prayer";
+import { normalizePhoneNumber } from "@/lib/validation/phone";
 
 export interface PublicPrayerRequestInput {
   campusKey: string;
   name?: string;
   email?: string;
+  phone?: string;
   body: string;
   category?: string;
   contactConsent?: boolean;
@@ -59,9 +61,11 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
   const body = input.body.trim();
   const name = input.name?.trim().slice(0, 120) || null;
   const email = input.email?.trim().toLowerCase().slice(0, 254) || null;
+  const phone = normalizePhoneNumber(input.phone);
   const submissionId = input.submissionId?.trim() || null;
 
   if (body.length < 5 || body.length > 4000) return { ok: false as const, reason: "INVALID_REQUEST" };
+  if (!phone) return { ok: false as const, reason: "INVALID_PHONE" };
   if (email && !EMAIL_PATTERN.test(email)) return { ok: false as const, reason: "INVALID_EMAIL" };
   if (submissionId && !SUBMISSION_PATTERN.test(submissionId)) return { ok: false as const, reason: "INVALID_SUBMISSION" };
 
@@ -81,6 +85,7 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
       data: {
         name,
         email,
+        phone,
         body,
         category: category(input.category),
         contactConsent: input.contactConsent === true,

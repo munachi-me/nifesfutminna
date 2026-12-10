@@ -46,7 +46,7 @@ export default async function AccessReviewPage() {
         <Stat label="Active members" value={members} />
         <Stat label="Live assignments" value={assignments.length} />
         <Stat label="Campuses with access" value={campusCount} />
-        <Stat label="Scoped units / forums" value={`${unitCount} / ${familyCount}`} />
+        <Stat label="Scoped forums / units" value={`${unitCount} / ${familyCount}`} />
       </div>
 
       <Card title="Live assignments" description="Assignments are grouped by role so unusual or duplicate access is easy to spot.">

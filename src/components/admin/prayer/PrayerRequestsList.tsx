@@ -85,6 +85,7 @@ export async function PrayerRequestsList({
                     <td className="whitespace-nowrap">{request.campus?.name ?? campusKey}</td>
                     <td className="max-w-[16rem]">
                       <span className="block truncate font-medium text-[var(--app-text)]">{request.name ?? "Anonymous"}</span>
+                      <span className="block truncate text-[var(--app-text-muted)]">{request.phone ?? "No phone"}</span>
                       <span className="block truncate text-[var(--app-text-muted)]">{request.email ?? "No email"}</span>
                     </td>
                     <td><StatusBadge status={request.status} /></td>

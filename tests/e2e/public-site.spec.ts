@@ -16,6 +16,7 @@ const PUBLIC_PAGES = [
   ["/announcements", /What you need to know/i],
   ["/services", /Ask a unit to serve/i],
   ["/services/request", /Tell us what you need/i],
+  ["/prayer", /We stand with you/i],
   ["/prayer-request", /We stand with you/i],
   ["/contact", /Talk to us/i],
   ["/privacy", /treated as a responsibility/i],
@@ -126,13 +127,40 @@ test("removed national about pages redirect to the local About page", async ({ p
   await expect(page).toHaveURL(/\/about$/);
 });
 
-test("mobile navigation exposes the public pages", async ({ page }) => {
+test("mobile navigation exposes the public pages and closes after selection", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("Open navigation menu").click();
-  await expect(page.getByRole("link", { name: "Campuses", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Leadership", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Prayer", exact: true })).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(menu.getByRole("link", { name: "Campuses", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Leadership", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Prayer", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  await menu.getByRole("link", { name: "Programs", exact: true }).click();
+  await expect(page).toHaveURL(/\/programs$/);
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+
+  await page.getByLabel("Open navigation menu").click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.getByLabel("Open navigation menu")).toBeFocused();
+
+  await page.getByLabel("Open navigation menu").click();
+  await page.mouse.click(8, 500);
+  await expect(menu).toBeHidden();
+  await expect(page.getByLabel("Open navigation menu")).toBeFocused();
+});
+
+test("campus pages render upcoming program cards or a clear empty state", async ({ page }) => {
+  await page.goto("/campuses/gk");
+  await expect(page.getByRole("heading", { name: /What's next at GK/i })).toBeVisible();
+  const cards = page.locator('a[href^="/programs/"]');
+  if ((await cards.count()) === 0) {
+    await expect(page.getByText(/No upcoming programs yet/i)).toBeVisible();
+  } else {
+    expect(await cards.count()).toBeGreaterThan(0);
+  }
 });
 
 test("prayer request page explains privacy and exposes an accessible form", async ({ page }) => {
@@ -140,7 +168,10 @@ test("prayer request page explains privacy and exposes an accessible form", asyn
   await expect(page.getByRole("heading", { level: 1, name: /We stand with you/i })).toBeVisible();
   await expect(page.getByLabel(/Campus/)).toBeVisible();
   await expect(page.getByLabel("Prayer request")).toBeVisible();
+  await expect(page.getByLabel(/Phone number/)).toBeVisible();
+  await expect(page.getByLabel(/Phone number/)).toHaveAttribute("required", "");
   await expect(page.getByText(/Private by default/i).first()).toBeVisible();
+  await expect(page.getByText(/used only to follow up on this request/i).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Send request" })).toBeVisible();
 });
 

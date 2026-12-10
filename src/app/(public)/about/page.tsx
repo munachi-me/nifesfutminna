@@ -14,8 +14,8 @@ export const metadata = pageMetadata({
 });
 
 export default function About() {
-  const hero = PHOTOS.find((photo) => photo.key === "community")!;
-  const study = PHOTOS.find((photo) => photo.key === "website-bible-study")!;
+  const hero = PHOTOS.find((photo) => photo.key === "social-freshers-community")!;
+  const study = PHOTOS.find((photo) => photo.key === "social-freshers-men")!;
 
   return (
     <>

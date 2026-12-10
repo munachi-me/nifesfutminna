@@ -155,7 +155,7 @@ export function AnnouncementComposer({
           </label>
           <div className="xl:col-span-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--app-border)] pt-4">
             <p className="max-w-xl text-xs leading-5 text-[var(--app-text-muted)]">
-              Cross-campus audiences require a system administrator. Unit and family administrators can only publish inside their assigned scope.
+              Cross-campus audiences require a system administrator. Forum and unit administrators can only publish inside their assigned scope.
             </p>
             <PendingButton label="Create announcement" pendingLabel="Publishing…" className="btn-primary" />
           </div>

@@ -5,6 +5,7 @@ import { Container } from "@/components/public/Container";
 import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
+import { PublicProgramCard } from "@/components/public/PublicProgramCard";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
 import { ProfileCard } from "@/components/members/ProfileCard";
@@ -66,9 +67,15 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         status: { in: ["SCHEDULED", "ONGOING"] },
         startsAt: { gte: now },
       },
-      include: { campus: true, unit: true, family: { include: { identity: true } } },
+      include: {
+        campus: true,
+        unit: true,
+        family: { include: { identity: true } },
+        dcgGroup: true,
+        files: { where: { visibility: "PUBLIC" }, select: { id: true, mimeType: true, originalName: true, sizeBytes: true } },
+      },
       orderBy: { startsAt: "asc" },
-      take: 3,
+      take: 6,
     }),
     db.announcement.findMany({
       where: {
@@ -89,12 +96,8 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
 
   return (
     <>
-      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
-        <Container className="py-3">
-          <PublicBackLink fallback="/campuses" label="All campuses" />
-        </Container>
-      </div>
       <PageHero
+        back={<PublicBackLink fallback="/campuses" label="All campuses" tone="overlay" />}
         eyebrow={`${campus.key} campus`}
         title={campus.name}
         intro={
@@ -149,7 +152,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
           </div>
           <div>
             <p className="max-w-2xl text-base leading-7 text-[#4d4852]">
-              {campus.name} is a student-led community with its own leadership, units and forum families. The
+              {campus.name} is a student-led community with its own leadership, forum families and units. The
               fellowship is campus-specific, but the welcome is the same: come as you are.
             </p>
           </div>
@@ -251,35 +254,51 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      {programs.length > 0 || announcements.length > 0 ? (
-        <section className="border-t border-[#111016]/15 py-16 sm:py-20">
-          <Container className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            {announcements.length > 0 ? (
+      <section className="border-t border-[#111016]/15 py-14 sm:py-20">
+        <Container>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Upcoming programs</p>
+              <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">What&apos;s next at {campus.key}.</h2>
+            </div>
+            <Link href="/programs" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">See all programs →</Link>
+          </div>
+          {programs.length === 0 ? (
+            <div className="mt-8">
+              <EmptyState
+                compact
+                title="No upcoming programs yet."
+                message="Check back soon, or follow the fellowship's official channels for new dates."
+              />
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {programs.map((program) => (
+                <PublicProgramCard key={program.id} program={program} />
+              ))}
+            </div>
+          )}
+        </Container>
+      </section>
+
+      {announcements.length > 0 ? (
+        <section className="border-t border-[#111016]/15 py-14 sm:py-20">
+          <Container>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">Announcements</p>
-                <div className="mt-5 border-t border-[#111016]/15">
-                  {announcements.map((announcement) => (
-                    <div key={announcement.id} className="border-b border-[#111016]/15 py-4">
-                      <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
-                    </div>
-                  ))}
-                </div>
+                <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Campus updates.</h2>
               </div>
-            ) : null}
-            {programs.length > 0 ? (
-              <div>
-                <p className="eyebrow">Upcoming</p>
-                <div className="mt-5 border-t border-[#111016]/15">
-                  {programs.map((program) => (
-                    <div key={program.id} className="border-b border-[#111016]/15 py-4">
-                      <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
-                      <p className="mt-1 text-sm text-[#5c5661]">{program.venue ?? "Venue to be announced"}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+              <Link href="/announcements" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">All announcements →</Link>
+            </div>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {announcements.map((announcement) => (
+                <article key={announcement.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] p-5">
+                  <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
+                </article>
+              ))}
+            </div>
           </Container>
         </section>
       ) : null}

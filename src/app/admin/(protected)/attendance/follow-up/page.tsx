@@ -68,7 +68,7 @@ export default async function AttendanceFollowUp({
                     <tr>
                       <th className="px-2 py-2">Member</th>
                       <th className="px-2 py-2">Level</th>
-                      <th className="px-2 py-2">Unit / Family</th>
+                      <th className="px-2 py-2">Forum / Unit</th>
                       <th className="px-2 py-2">Consecutive absences</th>
                       <th className="px-2 py-2">Last attended</th>
                       <th className="px-2 py-2"></th>
@@ -79,7 +79,7 @@ export default async function AttendanceFollowUp({
                       <tr key={member.id} className="border-t border-[var(--app-border)]">
                         <td className="px-2 py-2 font-medium text-[var(--app-text)]">{member.name}</td>
                         <td className="px-2 py-2 text-[var(--app-text-muted)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
-                        <td className="px-2 py-2 text-[var(--app-text-muted)]">{member.unit ?? member.family ?? "—"}</td>
+                        <td className="px-2 py-2 text-[var(--app-text-muted)]">{member.family ?? member.unit ?? "—"}</td>
                         <td className="px-2 py-2">
                           <span className={member.consecutiveAbsences >= 3 ? "rounded-full bg-rose-50 px-2 py-1 text-xs font-bold text-rose-700" : "text-[var(--app-text-muted)]"}>
                             {member.consecutiveAbsences}

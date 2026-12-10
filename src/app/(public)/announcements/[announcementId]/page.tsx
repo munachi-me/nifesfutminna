@@ -39,9 +39,11 @@ export default async function PublicAnnouncementDetail({ params }: { params: Pro
 
   return (
     <article className="py-12 sm:py-16">
-      <Container className="max-w-3xl">
-        <PublicBackLink fallback="/announcements" label="All announcements" />
-        <div className="mt-6 rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-8">
+      <Container className="relative max-w-3xl">
+        <div className="absolute right-3 top-3 z-10 sm:right-5 sm:top-5">
+          <PublicBackLink fallback="/announcements" label="All announcements" />
+        </div>
+        <div className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
             <span>{announcement.campus?.name ?? "NIFES FUTMinna"}</span>
             <span className="text-[#8b8490]">·</span>

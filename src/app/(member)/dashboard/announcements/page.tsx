@@ -18,7 +18,7 @@ export default async function MemberAnnouncements() {
       <PageHeader
         eyebrow="Announcements"
         title="Updates"
-        description="Announcements published for your campus, unit, forum or DCG audience."
+        description="Announcements published for your campus, forum, unit or DCG audience."
       />
       {announcements.length === 0 ? (
         <EmptyState title="No announcements yet" message="Updates for your audience will appear here." />

@@ -2580,6 +2580,7 @@ a.app-metric:hover {
 .public-back-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   border: 1px solid rgba(17, 16, 22, 0.16);
   border-radius: 999px;
@@ -2590,6 +2591,22 @@ a.app-metric:hover {
   line-height: 1;
   padding: 0.5rem 0.8rem;
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+.public-back-link--icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+.public-back-link--overlay {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(17, 16, 22, 0.42);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.public-back-link--overlay:hover {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: rgba(17, 16, 22, 0.62);
+  color: #fff;
 }
 .public-back-link:hover {
   border-color: rgba(194, 24, 111, 0.45);

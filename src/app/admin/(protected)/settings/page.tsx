@@ -55,7 +55,7 @@ export default async function AdminSettingsPage() {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{campus.name}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
+                      {campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units
                     </p>
                   </div>
                   <Link href={`${base}/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
@@ -67,7 +67,7 @@ export default async function AdminSettingsPage() {
           )}
         </Card>
 
-        <Card title="Membership settings" description="Unit and family configuration stays under their respective administrators.">
+        <Card title="Membership settings" description="Forum and unit configuration stays under their respective administrators.">
           <div className="space-y-3 text-sm">
             {hasPermissionAssignment(actor, ["units:manage", "units:membership.decide"]) ? (
               <Link href={`${base}/units`} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 font-medium text-slate-700 hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
@@ -85,7 +85,7 @@ export default async function AdminSettingsPage() {
               </Link>
             ) : null}
             <p className="text-xs leading-5 text-slate-500">
-              General membership activates automatically. Unit and forum membership decisions are recorded with reviewer and timestamp.
+              General membership activates automatically. Forum and unit membership decisions are recorded with reviewer and timestamp.
             </p>
           </div>
         </Card>

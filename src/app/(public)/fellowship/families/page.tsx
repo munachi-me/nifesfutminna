@@ -15,12 +15,8 @@ export const metadata = pageMetadata({
 export default function FamiliesPage() {
   return (
     <>
-      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
-        <Container className="py-3">
-          <PublicBackLink fallback="/fellowship" label="Fellowship" />
-        </Container>
-      </div>
       <PageHero
+        back={<PublicBackLink fallback="/fellowship" label="Fellowship" tone="overlay" />}
         eyebrow="Forums"
         title="A forum that moves with you."
         intro="Every member belongs to a forum according to their academic level. A forum follows its student group as it progresses, and each campus has its own forum record even where the forum name is shared."

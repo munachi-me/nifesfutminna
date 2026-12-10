@@ -1066,6 +1066,7 @@ model PrayerRequest {
   id             String                @id @default(cuid())
   name           String?
   email          String?
+  phone          String?
   body           String
   category       PrayerRequestCategory @default(OTHER)
   contactConsent Boolean               @default(false)

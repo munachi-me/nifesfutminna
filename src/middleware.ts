@@ -72,12 +72,6 @@ export function middleware(req: NextRequest) {
     if (campusRoute?.[1]) {
       const campus = campusRoute[1].toLowerCase();
       if (campus === "gk" || campus === "bosso") {
-        const rest = (campusRoute[2] ?? "").split("/").filter(Boolean);
-        if (rest.length === 0) {
-          const url = req.nextUrl.clone();
-          url.pathname = `/super-admin/campuses/${campus}/members`;
-          return NextResponse.redirect(url);
-        }
         requestHeaders.set("x-nifes-base-path", `/super-admin/campuses/${campus}`);
         return NextResponse.next({ request: { headers: requestHeaders } });
       }

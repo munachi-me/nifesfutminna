@@ -39,7 +39,7 @@ export default async function CompleteProfile({
     <AuthShell
       eyebrow="One required step"
       title="Add your profile photo."
-      intro="Every NIFES FUTMinna member needs a clear profile photo. Unit and family leaders use it to recognise you, and it appears on your member cards."
+      intro="Every NIFES FUTMinna member needs a clear profile photo. Forum and unit leaders use it to recognise you, and it appears on your member cards."
       footer={<p>Your account is active. Upload a photo to open the member dashboard.</p>}
     >
       {error ? <AuthNotice tone="error">{ERROR_MESSAGES[error] ?? "Upload failed. Please try again."}</AuthNotice> : null}
