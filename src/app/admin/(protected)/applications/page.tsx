@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma } from "@/lib/db/client";
+import { campusOwners } from "@/lib/db/campus-owner";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { decideFamilyApplicationAction, decideMembershipExitAction, decideUnitApplicationAction } from "@/app/admin/actions";
@@ -13,16 +14,18 @@ import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterResultCount } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { filterHref } from "@/lib/filters";
+import { adminCampusSectionPath } from "@/lib/routes";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
 
-function DecisionMenu({ kind, applicationId, returnTo }: { kind: "unit" | "forum"; applicationId: string; returnTo: string }) {
+function DecisionMenu({ kind, applicationId, campusKey, returnTo }: { kind: "unit" | "forum"; applicationId: string; campusKey: string; returnTo: string }) {
   const action = kind === "unit" ? decideUnitApplicationAction : decideFamilyApplicationAction;
   return (
     <RowActionMenu label="Application actions">
       <RowActionGroupLabel>Decision</RowActionGroupLabel>
       <form action={action} className="space-y-2 p-1.5">
         <input type="hidden" name="applicationId" value={applicationId} />
+        <input type="hidden" name="campusKey" value={campusKey} />
         <input type="hidden" name="decision" value="APPROVED" />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
@@ -33,6 +36,7 @@ function DecisionMenu({ kind, applicationId, returnTo }: { kind: "unit" | "forum
       <RowActionSeparator />
       <form action={action} className="space-y-2 p-1.5">
         <input type="hidden" name="applicationId" value={applicationId} />
+        <input type="hidden" name="campusKey" value={campusKey} />
         <input type="hidden" name="decision" value="REJECTED" />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input name="reason" placeholder="Reason for rejection (optional)" className="field text-xs" />
@@ -93,33 +97,45 @@ export default async function AdminApplications({
   const unitIds = unitIdsFor(actor, ["units:membership.decide"]);
   const familyIds = familyIdsFor(actor, ["families:membership.decide"]);
   const campusContext = await resolveCampusContext(actor, ["units:membership.decide", "families:membership.decide", "dcg:membership.decide"], campusKey);
-  const selectedCampus = campusContext.selected;
+  const globalDirectory = Boolean(actor.isSuperAdmin && !campusKey && !actor.workspaceBase?.includes("/campus"));
+  const selectedCampus = globalDirectory ? null : campusContext.selected;
+  const owners = globalDirectory
+    ? await campusOwners()
+    : selectedCampus
+      ? [{ key: selectedCampus.key as "GK" | "BOSSO", db: getCampusPrisma(selectedCampus.key), campusId: selectedCampus.id, campusName: selectedCampus.name }]
+      : [];
   const returnTo = `${base}/applications?status=${status}${selectedCampus ? `&campus=${selectedCampus.key.toLowerCase()}` : ""}`;
 
   const [unitApplications, familyApplications, exitRequests] = await Promise.all([
     canUnits
-      ? prisma.unitMembershipApplication.findMany({
-          where: {
-            status,
-            ...(selectedCampus ? { unit: { campusId: selectedCampus.id } } : {}),
-            ...(unitIds.length || campusIds.length ? { OR: [...(unitIds.length ? [{ unitId: { in: unitIds } }] : []), ...(campusIds.length ? [{ unit: { campusId: { in: campusIds } } }] : [])] } : {}),
-          },
-          include: { user: { select: { id: true, name: true, academicLevel: true } }, unit: { include: { campus: true } } },
-          orderBy: { createdAt: "asc" },
-          take: 200,
-        })
+      ? Promise.all(owners.map(async (owner) => {
+          const rows = await owner.db.unitMembershipApplication.findMany({
+            where: {
+              status,
+              unit: { campusId: owner.campusId },
+              ...(unitIds.length || campusIds.length ? { OR: [...(unitIds.length ? [{ unitId: { in: unitIds } }] : []), ...(campusIds.length ? [{ unit: { campusId: { in: campusIds } } }] : [])] } : {}),
+            },
+            include: { user: { select: { id: true, name: true, academicLevel: true } }, unit: { include: { campus: true } } },
+            orderBy: { createdAt: "asc" },
+            take: 200,
+          });
+          return rows.map((row) => ({ ...row, campusKey: owner.key }));
+        })).then((rows) => rows.flat())
       : Promise.resolve([]),
     canFamilies
-      ? prisma.familyMembershipApplication.findMany({
-          where: {
-            status,
-            ...(selectedCampus ? { family: { campusId: selectedCampus.id } } : {}),
-            ...(familyIds.length || campusIds.length ? { OR: [...(familyIds.length ? [{ familyId: { in: familyIds } }] : []), ...(campusIds.length ? [{ family: { campusId: { in: campusIds } } }] : [])] } : {}),
-          },
-          include: { user: { select: { id: true, name: true, academicLevel: true } }, family: { include: { identity: true, campus: true } } },
-          orderBy: { createdAt: "asc" },
-          take: 200,
-        })
+      ? Promise.all(owners.map(async (owner) => {
+          const rows = await owner.db.familyMembershipApplication.findMany({
+            where: {
+              status,
+              family: { campusId: owner.campusId },
+              ...(familyIds.length || campusIds.length ? { OR: [...(familyIds.length ? [{ familyId: { in: familyIds } }] : []), ...(campusIds.length ? [{ family: { campusId: { in: campusIds } } }] : [])] } : {}),
+            },
+            include: { user: { select: { id: true, name: true, academicLevel: true } }, family: { include: { identity: true, campus: true } } },
+            orderBy: { createdAt: "asc" },
+            take: 200,
+          });
+          return rows.map((row) => ({ ...row, campusKey: owner.key }));
+        })).then((rows) => rows.flat())
       : Promise.resolve([]),
     listExitRequestsForAdmin(actor, { status, campusKey: selectedCampus?.key }),
   ]);
@@ -141,6 +157,7 @@ export default async function AdminApplications({
         basePath={`${base}/applications`}
         params={{ status }}
         canSwitch={campusContext.canSwitch}
+        includeAll={actor.isSuperAdmin}
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -168,17 +185,21 @@ export default async function AdminApplications({
                 <table className="app-table min-w-[880px]">
                   <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
-                    {familyApplications.map((application) => (
-                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
-                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
-                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
-                        <td><Link href={`${base}/families/${application.familyId}`} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
+                    {familyApplications.map((application) => {
+                      const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
+                      const familyHref = adminCampusSectionPath(actor, application.campusKey, `/families/${application.familyId}`);
+                      return (
+                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                        <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                        <td><Link href={familyHref} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
                         <td>{application.family.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
                       </ClickableTableRow>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -196,17 +217,21 @@ export default async function AdminApplications({
                 <table className="app-table min-w-[880px]">
                   <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
-                    {unitApplications.map((application) => (
-                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
-                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
-                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
-                        <td><Link href={`${base}/units/${application.unitId}`} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
+                    {unitApplications.map((application) => {
+                      const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
+                      const unitHref = adminCampusSectionPath(actor, application.campusKey, `/units/${application.unitId}`);
+                      return (
+                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                        <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                        <td><Link href={unitHref} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
                         <td>{application.unit.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
                       </ClickableTableRow>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -232,17 +257,17 @@ export default async function AdminApplications({
                 <tbody>
                   {exitRequests.map(({ request }) => {
                     const groupHref = request.membershipType === "UNIT"
-                      ? `${base}/units/${request.unitId}`
+                      ? adminCampusSectionPath(actor, request.campus.key, `/units/${request.unitId}`)
                       : request.membershipType === "FAMILY"
-                        ? `${base}/families/${request.familyId}`
-                        : `${base}/dcg/${request.dcgGroupId}`;
+                        ? adminCampusSectionPath(actor, request.campus.key, `/families/${request.familyId}`)
+                        : adminCampusSectionPath(actor, request.campus.key, `/dcg/${request.dcgGroupId}`);
                     return (
-                      <ClickableTableRow key={request.id} href={`${base}/members/${request.userId}`}>
+                      <ClickableTableRow key={`${request.campus.key}:${request.id}`} href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)}>
                         <td className="app-action-cell">
                           {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                         </td>
                         <td className="font-semibold text-[var(--app-text)]">
-                          <Link href={`${base}/members/${request.userId}`} className="hover:text-[var(--app-link)]">{request.user.name}</Link>
+                          <Link href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)} className="hover:text-[var(--app-link)]">{request.user.name}</Link>
                           <span className="mt-0.5 block text-[10px] font-normal text-[var(--app-text-subtle)]">{request.user.academicLevel ? `${request.user.academicLevel}L` : "Level not set"}</span>
                         </td>
                         <td className="capitalize text-[var(--app-text-secondary)]">{request.membershipType.toLowerCase()}</td>

@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/db/client";
+import { allCampusPrismas, prisma } from "@/lib/db/client";
+import { campusOwners } from "@/lib/db/campus-owner";
 import {
   can,
   canReadMember,
@@ -11,7 +12,7 @@ import {
 import { listMembers } from "@/modules/members/member.service";
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
-import { getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
+import { getAttendanceKpis, type AttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 
 export const EXPORT_TYPES = [
   "members",
@@ -31,6 +32,18 @@ export const EXPORT_TYPES = [
 
 export type ExportType = (typeof EXPORT_TYPES)[number];
 export type ExportFormat = "csv" | "xlsx" | "pdf";
+
+async function exportDatabases(actor: Actor, campusId?: string) {
+  if (campusId) {
+    if (!actor.isSuperAdmin && actor.campusId !== campusId && !actor.assignments.some((assignment) => assignment.campusId === campusId)) {
+      throw new ExportError("FORBIDDEN");
+    }
+    const owner = (await campusOwners()).find((campus) => campus.campusId === campusId);
+    return owner ? [owner.db] : [];
+  }
+  if (actor.isSuperAdmin) return allCampusPrismas().map(({ db }) => db);
+  return [prisma];
+}
 
 export interface ExportFilters {
   from?: Date;
@@ -144,13 +157,19 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
         academicLevel: filters.level,
         take: MAX_EXPORT_ROWS,
       });
-      const attendance = await getAttendanceKpis(members.map((member) => member.id), {
-        campusId: filters.campusId,
-        unitId: filters.unitId,
-        familyId: filters.familyId,
-        from: filters.from,
-        to: filters.to,
-      });
+      const attendance = new Map<string, AttendanceKpi>();
+      await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
+        const ids = members.filter((member) => member.campus?.key === key).map((member) => member.id);
+        if (ids.length === 0) return;
+        const kpis = await getAttendanceKpis(ids, {
+          campusId: filters.campusId,
+          unitId: filters.unitId,
+          familyId: filters.familyId,
+          from: filters.from,
+          to: filters.to,
+        }, db);
+        for (const [id, kpi] of kpis) attendance.set(`${key}:${id}`, kpi);
+      }));
       return {
         title: "Member directory",
         columns: ["Name", "Email", "Phone", "Campus", "Department", "Level", "Gender", "Status", "Units", "Family", "Attendance %", "Attended", "Eligible", "Joined"],
@@ -176,9 +195,9 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
             member.status,
             member.unitMemberships.map((row) => row.unit.name).join(", "),
             member.familyMemberships.map((row) => row.family.identity.name).join(", "),
-            attendance.get(member.id)?.percentage ?? "N/A",
-            attendance.get(member.id)?.attended ?? 0,
-            attendance.get(member.id)?.eligible ?? 0,
+            attendance.get(`${member.campus?.key}:${member.id}`)?.percentage ?? "N/A",
+            attendance.get(`${member.campus?.key}:${member.id}`)?.attended ?? 0,
+            attendance.get(`${member.campus?.key}:${member.id}`)?.eligible ?? 0,
             iso(member.createdAt),
           ];
         }),
@@ -464,17 +483,17 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
       if (!hasPermissionAssignment(actor, ["leadership:manage"]) && !can(actor, "system:manage", {})) forbidden();
       const campusIds = campusIdsFor(actor, ["leadership:manage"]);
       const unrestricted = can(actor, "system:manage", {});
-      const rows = await prisma.leadershipAssignment.findMany({
-        where: unrestricted
-          ? {}
-          : { position: { campusId: { in: campusIds.length ? campusIds : ["none"] } } },
+      const rows = (await Promise.all((await exportDatabases(actor, filters.campusId)).map((db) => db.leadershipAssignment.findMany({
+        where: {
+          ...(filters.campusId ? { position: { campusId: filters.campusId } } : unrestricted ? {} : { position: { campusId: { in: campusIds.length ? campusIds : ["none"] } } }),
+        },
         include: {
           position: { include: { campus: true } },
           user: { select: { name: true, email: true } },
         },
         orderBy: { effectiveFrom: "desc" },
         take: MAX_EXPORT_ROWS,
-      });
+      })))).flat().filter((row, index, all) => all.findIndex((candidate) => candidate.id === row.id && candidate.position.campusId === row.position.campusId) === index);
       return {
         title: "Leadership history",
         columns: ["Campus", "Position", "Member", "Email", "From", "Until", "Notes"],
@@ -533,18 +552,18 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
       const unitIds = unitIdsFor(actor, ["units:manage"]);
       const campusIds = campusIdsFor(actor, ["units:manage"]);
       const unrestricted = can(actor, "units:manage", {});
-      const units = await prisma.unit.findMany({
-        where: unrestricted
-          ? {}
-          : {
-              OR: [
-                { id: { in: unitIds.length ? unitIds : ["none"] } },
-                { campusId: { in: campusIds.length ? campusIds : ["none"] } },
-              ],
-            },
+      const units = (await Promise.all((await exportDatabases(actor, filters.campusId)).map((db) => db.unit.findMany({
+        where: {
+          ...(filters.campusId ? { campusId: filters.campusId } : unrestricted ? {} : {
+            OR: [
+              { id: { in: unitIds.length ? unitIds : ["none"] } },
+              { campusId: { in: campusIds.length ? campusIds : ["none"] } },
+            ],
+          }),
+        },
         include: { campus: true, _count: { select: { memberships: true, programs: true } } },
         orderBy: [{ campus: { sortOrder: "asc" } }, { name: "asc" }],
-      });
+      })))).flat().filter((unit, index, all) => all.findIndex((candidate) => candidate.id === unit.id && candidate.campusId === unit.campusId) === index);
       return {
         title: "Units report",
         columns: ["Unit", "Alias", "Head designation", "Campus", "Active", "Members", "Programs"],
@@ -568,18 +587,18 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
       const familyIds = familyIdsFor(actor, ["families:manage"]);
       const campusIds = campusIdsFor(actor, ["families:manage"]);
       const unrestricted = can(actor, "families:manage", {});
-      const families = await prisma.campusFamily.findMany({
-        where: unrestricted
-          ? {}
-          : {
-              OR: [
-                { id: { in: familyIds.length ? familyIds : ["none"] } },
-                { campusId: { in: campusIds.length ? campusIds : ["none"] } },
-              ],
-            },
+      const families = (await Promise.all((await exportDatabases(actor, filters.campusId)).map((db) => db.campusFamily.findMany({
+        where: {
+          ...(filters.campusId ? { campusId: filters.campusId } : unrestricted ? {} : {
+            OR: [
+              { id: { in: familyIds.length ? familyIds : ["none"] } },
+              { campusId: { in: campusIds.length ? campusIds : ["none"] } },
+            ],
+          }),
+        },
         include: { campus: true, identity: true, _count: { select: { memberships: true } } },
         orderBy: [{ campus: { sortOrder: "asc" } }, { academicLevel: "asc" }],
-      });
+      })))).flat().filter((family, index, all) => all.findIndex((candidate) => candidate.id === family.id && candidate.campusId === family.campusId) === index);
       return {
         title: "Families report",
         columns: ["Family", "Level", "Campus", "Active", "Members"],

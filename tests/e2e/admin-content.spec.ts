@@ -25,12 +25,12 @@ test("super administrator content editors open without document replacement erro
   await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(1);
 
   await page.goto("/super-admin/families");
-  await expect(page.getByRole("tab", { name: "All campuses", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "All Campuses", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(2);
   await expect(page.getByRole("columnheader", { name: "Campus", exact: true })).toBeVisible();
 
   await page.goto("/super-admin/units");
-  await expect(page.getByRole("tab", { name: "All campuses", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "All Campuses", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "Prayer", exact: true })).toHaveCount(2);
 
   await page.goto("/super-admin/campuses/gk/units");
@@ -78,8 +78,8 @@ test("super administrator content editors open without document replacement erro
   }
 
   await page.goto("/super-admin/programs?campus=gk");
-  const gkTab = page.getByRole("tab", { name: "GK Campus", exact: true });
-  const bossoTab = page.getByRole("tab", { name: /Bosso Campus/i });
+  const gkTab = page.getByRole("tab", { name: "GK", exact: true });
+  const bossoTab = page.getByRole("tab", { name: "Bosso", exact: true });
   await expect(gkTab).toHaveAttribute("aria-selected", "true");
   await expect(bossoTab).toHaveAttribute("aria-selected", "false");
   await expect(gkTab).toHaveAttribute("href", "/super-admin/campuses/gk/programs");
@@ -104,20 +104,35 @@ test("super administrator content editors open without document replacement erro
   expect(tabStyles!.activeImage).toBe("none");
   expect(tabStyles!.activeColor).not.toBe(tabStyles!.inactiveColor);
 
+  for (const path of [
+    "/super-admin/members",
+    "/super-admin/families",
+    "/super-admin/units",
+    "/super-admin/leadership",
+    "/super-admin/applications",
+    "/super-admin/dcg",
+    "/super-admin/forum-promotion",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("tab", { name: "All Campuses", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "GK", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Bosso", exact: true })).toBeVisible();
+  }
+
   await page.goto("/super-admin/system/notifications");
-  await expect(page.getByRole("tab", { name: "Admin", exact: false })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Member", exact: false }).click();
-  await expect(page).toHaveURL(/context=member/);
-  await expect(page.getByRole("tab", { name: "Member", exact: false })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { level: 1, name: "Admin notifications" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Member", exact: false })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Admin", exact: false })).toHaveCount(0);
+  await expect(page.getByText("Administrative notifications")).toBeVisible();
 
   await page.goto("/super-admin/system/roles");
-  await expect(page.getByRole("tab", { name: "GK Campus", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "GK", exact: true })).toHaveAttribute(
     "href",
     "/super-admin/campuses/gk/system/roles",
   );
-  await page.getByRole("tab", { name: "GK Campus", exact: true }).click();
+  await page.getByRole("tab", { name: "GK", exact: true }).click();
   await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/system\/roles$/);
-  await expect(page.getByRole("tab", { name: "GK Campus", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "GK", exact: true })).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/super-admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

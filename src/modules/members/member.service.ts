@@ -145,22 +145,38 @@ export async function listMembers(
       ...(filters.academicLevel ? [{ academicLevel: filters.academicLevel }] : []),
     ],
   };
+  const include = {
+    campus: true,
+    unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
+    familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
+    familyHeadTerms: {
+      where: { endedAt: null },
+      include: { family: { include: { identity: true } } },
+    },
+    leadershipAssignments: {
+      where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+      include: { position: { select: { key: true, title: true } } },
+    },
+    tags: { include: { tag: true } },
+  } satisfies Prisma.UserInclude;
+  if (actor.isSuperAdmin && !filters.campusId) {
+    const rows = await Promise.all(allCampusPrismas().map(({ db }) => db.user.findMany({
+      where,
+      include,
+      orderBy: { createdAt: "desc" },
+      take: filters.take ?? 100,
+    })));
+    const seen = new Set<string>();
+    return rows.flat().filter((member) => {
+      const key = `${member.campusId}:${member.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, filters.take ?? 100);
+  }
   return prisma.user.findMany({
     where,
-    include: {
-      campus: true,
-      unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
-      familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
-      familyHeadTerms: {
-        where: { endedAt: null },
-        include: { family: { include: { identity: true } } },
-      },
-      leadershipAssignments: {
-        where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
-        include: { position: { select: { key: true, title: true } } },
-      },
-      tags: { include: { tag: true } },
-    },
+    include,
     orderBy: { createdAt: "desc" },
     take: filters.take ?? 100,
   });
@@ -461,7 +477,8 @@ export async function searchMembersDirectory(actor: Actor, filters: DirectoryFil
 
   const deduped = new Map<string, DirectoryMember>();
   for (const member of rows.flat()) {
-    if (!deduped.has(member.id)) deduped.set(member.id, member);
+    const key = `${member.campusKey}:${member.id}`;
+    if (!deduped.has(key)) deduped.set(key, member);
   }
   let members = [...deduped.values()];
 
@@ -477,15 +494,15 @@ export async function searchMembersDirectory(actor: Actor, filters: DirectoryFil
     const ids = members.filter((member) => member.campusKey === key).map((member) => member.id);
     if (ids.length === 0) return;
     const kpis = await getAttendanceKpis(ids, {}, db);
-    for (const [id, kpi] of kpis) attendance.set(id, kpi);
+    for (const [id, kpi] of kpis) attendance.set(`${key}:${id}`, kpi);
   }));
 
   const sortBy = filters.sortBy ?? "name";
   const direction = filters.sortDir === "desc" ? -1 : 1;
   members.sort((a, b) => {
     if (sortBy === "attendance") {
-      const av = attendance.get(a.id)?.percentage;
-      const bv = attendance.get(b.id)?.percentage;
+      const av = attendance.get(`${a.campusKey}:${a.id}`)?.percentage;
+      const bv = attendance.get(`${b.campusKey}:${b.id}`)?.percentage;
       const result = (av ?? -1) - (bv ?? -1);
       return (result || a.name.localeCompare(b.name)) * direction;
     }

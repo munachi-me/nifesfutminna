@@ -6,7 +6,10 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getSuperAdminActor } from "@/lib/auth/super-admin-server";
 import { can } from "@/lib/rbac/authorize";
 import { allCampusPrismas, prisma } from "@/lib/db/client";
+import { campusOwners } from "@/lib/db/campus-owner";
 import { runWithCampus } from "@/lib/db/campus-context";
+import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
+import { campusKeyFromWorkspaceBase } from "@/lib/routes";
 import {
   addFamilyMember,
   addUnitMember,
@@ -150,16 +153,43 @@ function returnTo(form: FormData, fallback: string): string {
   return target.startsWith("/admin") || target.startsWith("/super-admin") ? target : fallback;
 }
 
+async function targetCampusKey(
+  actor: NonNullable<Awaited<ReturnType<typeof getWorkspaceActor>>>,
+  form: FormData,
+): Promise<CampusKey> {
+  const routeKey = normalizeCampusKey(campusKeyFromWorkspaceBase(actor.workspaceBase)) ?? actor.campusKey ?? null;
+  if (!actor.isSuperAdmin) return actor.campusKey ?? routeKey ?? "GK";
+
+  const explicit = normalizeCampusKey(value(form, "campusKey")) ?? normalizeCampusKey(value(form, "campus"));
+  if (explicit) return explicit;
+
+  const campusId = value(form, "campusId");
+  if (campusId) {
+    const owner = (await campusOwners()).find((campus) => campus.campusId === campusId);
+    if (owner) return owner.key;
+  }
+  return routeKey ?? "GK";
+}
+
+async function inTargetCampus<T>(
+  actor: NonNullable<Awaited<ReturnType<typeof getWorkspaceActor>>>,
+  form: FormData,
+  work: () => Promise<T>,
+): Promise<T> {
+  const key = await targetCampusKey(actor, form);
+  return runWithCampus(key, work);
+}
+
 export async function decideUnitApplicationAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const result = await decideUnitApplication({
+  const result = await inTargetCampus(actor, form, () => decideUnitApplication({
     actor,
     applicationId: value(form, "applicationId"),
     decision,
     reason: optional(form, "reason") ?? undefined,
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "decided", result));
 }
@@ -168,12 +198,12 @@ export async function decideFamilyApplicationAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const result = await decideFamilyApplication({
+  const result = await inTargetCampus(actor, form, () => decideFamilyApplication({
     actor,
     applicationId: value(form, "applicationId"),
     decision,
     reason: optional(form, "reason") ?? undefined,
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "decided", result));
 }
@@ -199,13 +229,13 @@ export async function updateUnitAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await updateUnit(actor, unitId, {
+  const result = await inTargetCampus(actor, form, () => updateUnit(actor, unitId, {
     name: value(form, "name"),
     alias: optional(form, "alias") ?? undefined,
     headDesignation: value(form, "headDesignation"),
     description: optional(form, "description") ?? undefined,
     isActive: value(form, "isActive") === "on",
-  });
+  }));
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, `/admin/units/${unitId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -214,10 +244,10 @@ export async function updateFamilyAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await updateFamily(actor, familyId, {
+  const result = await inTargetCampus(actor, form, () => updateFamily(actor, familyId, {
     description: optional(form, "description") ?? undefined,
     isActive: value(form, "isActive") === "on",
-  });
+  }));
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, `/admin/families/${familyId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -225,13 +255,13 @@ export async function updateFamilyAction(form: FormData) {
 export async function assignUnitHeadAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await assignUnitHead({
+  const result = await inTargetCampus(actor, form, () => assignUnitHead({
     actor,
     unitId: value(form, "unitId"),
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Appointment",
     replace: value(form, "replace") === "1",
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "assigned", result));
 }
@@ -239,13 +269,13 @@ export async function assignUnitHeadAction(form: FormData) {
 export async function assignFamilyHeadAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await assignFamilyHead({
+  const result = await inTargetCampus(actor, form, () => assignFamilyHead({
     actor,
     familyId: value(form, "familyId"),
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Appointment",
     replace: value(form, "replace") === "1",
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "assigned", result));
 }
@@ -254,13 +284,13 @@ export async function assignUnitExecutiveAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await assignUnitExecutive({
+  const result = await inTargetCampus(actor, form, () => assignUnitExecutive({
     actor,
     unitId,
     userId: value(form, "userId"),
     positionTitle: value(form, "positionTitle"),
     reason: value(form, "reason") || "Unit executive appointment",
-  });
+  }));
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "executive", result));
 }
@@ -269,12 +299,12 @@ export async function removeUnitExecutiveAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await removeUnitExecutive({
+  const result = await inTargetCampus(actor, form, () => removeUnitExecutive({
     actor,
     unitId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Unit executive appointment ended",
-  });
+  }));
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "executiveRemoved", result));
 }
@@ -283,13 +313,13 @@ export async function assignFamilyExecutiveAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await assignFamilyExecutive({
+  const result = await inTargetCampus(actor, form, () => assignFamilyExecutive({
     actor,
     familyId,
     userId: value(form, "userId"),
     positionTitle: value(form, "positionTitle"),
     reason: value(form, "reason") || "Family executive appointment",
-  });
+  }));
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "executive", result));
 }
@@ -298,12 +328,12 @@ export async function removeFamilyExecutiveAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await removeFamilyExecutive({
+  const result = await inTargetCampus(actor, form, () => removeFamilyExecutive({
     actor,
     familyId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Family executive appointment ended",
-  });
+  }));
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "executiveRemoved", result));
 }
@@ -311,11 +341,11 @@ export async function removeFamilyExecutiveAction(form: FormData) {
 export async function removeUnitHeadAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await removeUnitHead({
+  const result = await inTargetCampus(actor, form, () => removeUnitHead({
     actor,
     unitId: value(form, "unitId"),
     reason: value(form, "reason") || "Appointment ended",
-  });
+  }));
   revalidatePath("/admin/leadership");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin/leadership"), "updated", result));
 }
@@ -323,11 +353,11 @@ export async function removeUnitHeadAction(form: FormData) {
 export async function removeFamilyHeadAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await removeFamilyHead({
+  const result = await inTargetCampus(actor, form, () => removeFamilyHead({
     actor,
     familyId: value(form, "familyId"),
     reason: value(form, "reason") || "Appointment ended",
-  });
+  }));
   revalidatePath("/admin/leadership");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin/leadership"), "updated", result));
 }
@@ -335,12 +365,12 @@ export async function removeFamilyHeadAction(form: FormData) {
 export async function reassignFamilyAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await reassignFamily({
+  const result = await inTargetCampus(actor, form, () => reassignFamily({
     actor,
     userId: value(form, "userId"),
     familyId: value(form, "familyId"),
     reason: value(form, "reason"),
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "reassigned", result));
 }
@@ -350,13 +380,13 @@ export async function setMembershipStatusAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const kind = value(form, "kind") === "family" ? "family" : "unit";
   const status = value(form, "status") as "SUSPENDED" | "REMOVED" | "ACTIVE";
-  const result = await setMembershipStatus({
+  const result = await inTargetCampus(actor, form, () => setMembershipStatus({
     actor,
     kind,
     membershipId: value(form, "membershipId"),
     status,
     reason: value(form, "reason") || "Administrative change",
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "updated", result));
 }
@@ -366,12 +396,12 @@ export async function addUnitMemberAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await addUnitMember({
+  const result = await inTargetCampus(actor, form, () => addUnitMember({
     actor,
     unitId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Added by unit administrator",
-  });
+  }));
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "memberAdded", result));
 }
@@ -380,12 +410,12 @@ export async function addFamilyMemberAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await addFamilyMember({
+  const result = await inTargetCampus(actor, form, () => addFamilyMember({
     actor,
     familyId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || "Added by forum administrator",
-  });
+  }));
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "memberAdded", result));
 }
@@ -394,11 +424,11 @@ export async function appointUnitAnnouncementExcoAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await appointUnitAnnouncementExco(actor, {
+  const result = await inTargetCampus(actor, form, () => appointUnitAnnouncementExco(actor, {
     unitId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || undefined,
-  });
+  }));
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/units/${unitId}`), "exco", result));
 }
@@ -407,11 +437,11 @@ export async function appointFamilyAnnouncementExcoAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await appointFamilyAnnouncementExco(actor, {
+  const result = await inTargetCampus(actor, form, () => appointFamilyAnnouncementExco(actor, {
     familyId,
     userId: value(form, "userId"),
     reason: value(form, "reason") || undefined,
-  });
+  }));
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/families/${familyId}`), "exco", result));
 }
@@ -419,10 +449,10 @@ export async function appointFamilyAnnouncementExcoAction(form: FormData) {
 export async function revokeAnnouncementExcoAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await revokeAnnouncementExco(actor, {
+  const result = await inTargetCampus(actor, form, () => revokeAnnouncementExco(actor, {
     assignmentId: value(form, "assignmentId"),
     reason: value(form, "reason") || "Announcement executive appointment ended",
-  });
+  }));
   revalidatePath("/admin");
   workspaceRedirect(actor, withResult(returnTo(form, "/admin"), "excoRemoved", result));
 }
@@ -431,14 +461,14 @@ export async function assignPositionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const campusId = value(form, "campusId");
-  const result = await assignCampusPosition({
+  const result = await inTargetCampus(actor, form, () => assignCampusPosition({
     actor,
     campusId,
     positionKey: value(form, "positionKey"),
     userId: value(form, "userId"),
     notes: optional(form, "notes") ?? undefined,
     replace: value(form, "replace") === "1",
-  });
+  }));
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/campuses/${campus?.key.toLowerCase() ?? "gk"}`), "assigned", result));
@@ -448,12 +478,12 @@ export async function removePositionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const campusId = value(form, "campusId");
-  const result = await removeCampusPosition({
+  const result = await inTargetCampus(actor, form, () => removeCampusPosition({
     actor,
     campusId,
     positionKey: value(form, "positionKey"),
     reason: value(form, "reason") || "Position ended",
-  });
+  }));
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/campuses/${campus?.key.toLowerCase() ?? "gk"}`), "updated", result));
@@ -465,7 +495,7 @@ export async function createProgramAction(form: FormData) {
   const startsAt = dateTime(form, "startsAt");
   const scope = value(form, "scope") as "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
   const visibility = value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS";
-  const result = await createProgram(actor, {
+  const result = await inTargetCampus(actor, form, () => createProgram(actor, {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
     scope,
@@ -484,7 +514,7 @@ export async function createProgramAction(form: FormData) {
     announcementTitle: optional(form, "announcementTitle") ?? undefined,
     announcementBody: optional(form, "announcementBody") ?? undefined,
     announcementAudience: (optional(form, "announcementAudience") as AnnouncementAudience | null) ?? undefined,
-  });
+  }));
   let attachmentFailures = 0;
   if (result.ok) {
     attachmentFailures = await uploadAttachments(form, actor, "PROGRAM_ATTACHMENT", {
@@ -543,7 +573,7 @@ export async function updateProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const startsAt = dateTime(form, "startsAt");
-  const result = await updateProgram(actor, value(form, "programId"), {
+  const result = await inTargetCampus(actor, form, () => updateProgram(actor, value(form, "programId"), {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
     startsAt,
@@ -552,7 +582,7 @@ export async function updateProgramAction(form: FormData) {
     capacity: optional(form, "capacity") ? Number(value(form, "capacity")) : undefined,
     requiresRegistration: value(form, "requiresRegistration") === "on",
     visibility: value(form, "visibility") === "PUBLIC" ? "PUBLIC" : "MEMBERS",
-  });
+  }));
   revalidatePath("/admin/programs");
   revalidatePath(`/admin/programs/${value(form, "programId")}`);
   workspaceRedirect(actor, `/admin/programs/${value(form, "programId")}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -561,7 +591,7 @@ export async function updateProgramAction(form: FormData) {
 export async function approveProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await approveProgram(actor, value(form, "programId"), value(form, "approve") !== "false");
+  const result = await inTargetCampus(actor, form, () => approveProgram(actor, value(form, "programId"), value(form, "approve") !== "false"));
   revalidatePath("/admin/programs");
   workspaceRedirect(actor, `/admin/programs?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -570,7 +600,7 @@ export async function cancelProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const status = value(form, "status") === "POSTPONED" ? "POSTPONED" : "CANCELLED";
-  const result = await cancelOrPostpone(actor, value(form, "programId"), status);
+  const result = await inTargetCampus(actor, form, () => cancelOrPostpone(actor, value(form, "programId"), status));
   revalidatePath("/admin/programs");
   workspaceRedirect(actor, `/admin/programs?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -579,7 +609,7 @@ export async function createAnnouncementAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const audience = value(form, "audience") as AnnouncementAudience;
-  const result = await createAnnouncement(actor, {
+  const result = await inTargetCampus(actor, form, () => createAnnouncement(actor, {
     title: value(form, "title"),
     body: value(form, "body"),
     audience,
@@ -591,7 +621,7 @@ export async function createAnnouncementAction(form: FormData) {
     isPinned: value(form, "isPinned") === "on",
     expiresAt: optionalDateTime(form, "expiresAt") ?? null,
     publish: value(form, "publish") === "on",
-  });
+  }));
   let attachmentFailures = 0;
   if (result.ok) {
     attachmentFailures = await uploadAttachments(form, actor, "ANNOUNCEMENT_ATTACHMENT", {
@@ -610,12 +640,12 @@ export async function createAnnouncementAction(form: FormData) {
 export async function updateAnnouncementAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await updateAnnouncement(actor, value(form, "announcementId"), {
+  const result = await inTargetCampus(actor, form, () => updateAnnouncement(actor, value(form, "announcementId"), {
     title: value(form, "title"),
     body: value(form, "body"),
     isPinned: value(form, "isPinned") === "on",
     expiresAt: optionalDateTime(form, "expiresAt") ?? null,
-  });
+  }));
   revalidatePath("/admin/announcements");
   workspaceRedirect(actor, `/admin/announcements?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -625,8 +655,8 @@ export async function announcementStatusAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const action = value(form, "action");
   const result = action === "publish"
-    ? await publishAnnouncement(actor, value(form, "announcementId"))
-    : await archiveAnnouncement(actor, value(form, "announcementId"));
+    ? await inTargetCampus(actor, form, () => publishAnnouncement(actor, value(form, "announcementId")))
+    : await inTargetCampus(actor, form, () => archiveAnnouncement(actor, value(form, "announcementId")));
   revalidatePath("/admin/announcements");
   workspaceRedirect(actor, `/admin/announcements?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -637,13 +667,13 @@ export async function openSessionAction(form: FormData) {
   const windowStart = dateTime(form, "windowStart");
   const windowEnd = dateTime(form, "windowEnd");
   const programId = value(form, "programId");
-  const result = await openSession({
+  const result = await inTargetCampus(actor, form, () => openSession({
     actor,
     programId,
     windowStart,
     windowEnd,
     title: optional(form, "title") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/attendance");
   revalidatePath(`/admin/programs/${programId}`);
   if (!result.ok) {
@@ -657,7 +687,7 @@ export async function closeSessionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const sessionId = value(form, "sessionId");
-  const result = await closeSession(actor, sessionId);
+  const result = await inTargetCampus(actor, form, () => closeSession(actor, sessionId));
   revalidatePath("/admin/attendance");
   revalidatePath(`/admin/programs/${value(form, "programId")}`);
   workspaceRedirect(actor, withResult(returnTo(form, `/admin/attendance/${sessionId}`), "closed", result));
@@ -666,11 +696,11 @@ export async function closeSessionAction(form: FormData) {
 export async function markAttendanceAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await markManually({
+  const result = await inTargetCampus(actor, form, () => markManually({
     actor,
     sessionId: value(form, "sessionId"),
     userId: value(form, "userId"),
-  });
+  }));
   revalidatePath(`/admin/attendance/${value(form, "sessionId")}`);
   workspaceRedirect(actor, `/admin/attendance/${value(form, "sessionId")}?${result.ok ? "marked=1" : `error=${result.reason}`}`);
 }
@@ -678,12 +708,12 @@ export async function markAttendanceAction(form: FormData) {
 export async function correctAttendanceAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await correctRecord({
+  const result = await inTargetCampus(actor, form, () => correctRecord({
     actor,
     recordId: value(form, "recordId"),
     newStatus: value(form, "newStatus") || "EXCUSED",
     reason: value(form, "reason"),
-  });
+  }));
   revalidatePath(`/admin/attendance/${value(form, "sessionId")}`);
   workspaceRedirect(actor, `/admin/attendance/${value(form, "sessionId")}?${result.ok ? "corrected=1" : `error=${result.reason}`}`);
 }
@@ -692,7 +722,7 @@ export async function reopenSessionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const sessionId = value(form, "sessionId");
-  const result = await reopenSession(actor, sessionId);
+  const result = await inTargetCampus(actor, form, () => reopenSession(actor, sessionId));
   revalidatePath(`/admin/attendance/${sessionId}`);
   revalidatePath(`/admin/programs/${value(form, "programId")}`);
   const target = returnTo(form, `/admin/attendance/${sessionId}`);
@@ -762,12 +792,12 @@ export async function deleteStoredFileAction(form: FormData) {
 export async function reviewServiceRequestAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await reviewServiceRequest({
+  const result = await inTargetCampus(actor, form, () => reviewServiceRequest({
     actor,
     requestId: value(form, "requestId"),
     status: value(form, "status") as ServiceStatus,
     note: optional(form, "note") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/services");
   revalidatePath(`/admin/services/${value(form, "requestId")}`);
   workspaceRedirect(actor, withResult(returnTo(form, "/admin/services"), "updated", result));
@@ -776,14 +806,14 @@ export async function reviewServiceRequestAction(form: FormData) {
 export async function createDcgGroupAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await createDcgGroup(actor, {
+  const result = await inTargetCampus(actor, form, () => createDcgGroup(actor, {
     campusId: value(form, "campusId"),
     name: value(form, "name"),
     locationName: optional(form, "location") ?? undefined,
     cellType: (optional(form, "cellType") as "ON_CAMPUS" | "OFF_CAMPUS" | null) ?? undefined,
     genderComposition: (optional(form, "genderComposition") as "MALE_ONLY" | "FEMALE_ONLY" | "MIXED" | null) ?? undefined,
     meetingSchedule: optional(form, "meetingSchedule") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "created=1" : `error=${result.reason}`}`);
 }
@@ -792,13 +822,13 @@ export async function updateDcgGroupAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await updateDcgGroup(actor, groupId, {
+  const result = await inTargetCampus(actor, form, () => updateDcgGroup(actor, groupId, {
     name: value(form, "name"),
     locationName: optional(form, "location") ?? undefined,
     cellType: (optional(form, "cellType") as "ON_CAMPUS" | "OFF_CAMPUS" | null) ?? undefined,
     genderComposition: (optional(form, "genderComposition") as "MALE_ONLY" | "FEMALE_ONLY" | "MIXED" | null) ?? undefined,
     meetingSchedule: optional(form, "meetingSchedule") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -806,7 +836,7 @@ export async function updateDcgGroupAction(form: FormData) {
 export async function deleteDcgGroupAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await deleteDcgGroup(actor, value(form, "groupId"), value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteDcgGroup(actor, value(form, "groupId"), value(form, "reason")));
   revalidatePath("/admin/dcg");
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
 }
@@ -816,7 +846,7 @@ export async function setDcgGroupActiveAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
   const active = value(form, "active") === "true";
-  const result = await setDcgGroupActive(actor, groupId, active);
+  const result = await inTargetCampus(actor, form, () => setDcgGroupActive(actor, groupId, active));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -826,12 +856,12 @@ export async function assignDcgFacilitatorAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await assignDcgFacilitator({
+  const result = await inTargetCampus(actor, form, () => assignDcgFacilitator({
     actor,
     groupId,
     userId: value(form, "userId"),
     notes: optional(form, "notes") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
@@ -841,7 +871,7 @@ export async function removeDcgFacilitatorAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await removeDcgFacilitator(actor, groupId);
+  const result = await inTargetCampus(actor, form, () => removeDcgFacilitator(actor, groupId));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -851,7 +881,7 @@ export async function addDcgMemberAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await addDcgMember({ actor, groupId, userId: value(form, "userId") });
+  const result = await inTargetCampus(actor, form, () => addDcgMember({ actor, groupId, userId: value(form, "userId") }));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
@@ -862,12 +892,12 @@ export async function decideDcgMembershipAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
   const status = value(form, "status") === "REJECTED" ? "REJECTED" : "ACTIVE";
-  const result = await decideDcgMembership({
+  const result = await inTargetCampus(actor, form, () => decideDcgMembership({
     actor,
     membershipId: value(form, "membershipId"),
     status,
     note: optional(form, "note") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -877,7 +907,7 @@ export async function removeDcgMemberAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await removeDcgMember(actor, value(form, "membershipId"));
+  const result = await inTargetCampus(actor, form, () => removeDcgMember(actor, value(form, "membershipId")));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -887,13 +917,13 @@ export async function createDcgMeetingAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await createDcgMeeting(actor, groupId, {
+  const result = await inTargetCampus(actor, form, () => createDcgMeeting(actor, groupId, {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
     startsAt: dateTime(form, "startsAt"),
     endsAt: optionalDateTime(form, "endsAt"),
     venue: optional(form, "venue") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "created=1" : `error=${result.reason}`}`);
@@ -903,13 +933,13 @@ export async function updateDcgMeetingAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await updateDcgMeeting(actor, value(form, "programId"), {
+  const result = await inTargetCampus(actor, form, () => updateDcgMeeting(actor, value(form, "programId"), {
     title: value(form, "title"),
     description: optional(form, "description") ?? undefined,
     startsAt: dateTime(form, "startsAt"),
     endsAt: optionalDateTime(form, "endsAt"),
     venue: optional(form, "venue") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -919,7 +949,7 @@ export async function cancelDcgMeetingAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = value(form, "groupId");
-  const result = await cancelDcgMeeting(actor, value(form, "programId"));
+  const result = await inTargetCampus(actor, form, () => cancelDcgMeeting(actor, value(form, "programId")));
   revalidatePath("/admin/dcg");
   revalidatePath(`/admin/dcg/${groupId}`);
   workspaceRedirect(actor, `/admin/dcg/${groupId}?${result.ok ? "updated=1" : `error=${result.reason}`}`);
@@ -929,14 +959,14 @@ export async function createDcgAnnouncementAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = optional(form, "groupId");
-  const result = await createDcgAnnouncement(actor, {
+  const result = await inTargetCampus(actor, form, () => createDcgAnnouncement(actor, {
     title: value(form, "title"),
     body: value(form, "body"),
     groupId,
     isPinned: value(form, "isPinned") === "on",
     expiresAt: optionalDateTime(form, "expiresAt") ?? null,
     publish: true,
-  });
+  }));
   let attachmentFailures = 0;
   if (result.ok) {
     attachmentFailures = await uploadAttachments(form, actor, "ANNOUNCEMENT_ATTACHMENT", {
@@ -962,7 +992,7 @@ export async function uploadDcgResourceAction(form: FormData) {
   if (!(file instanceof File) || file.size === 0) {
     workspaceRedirect(actor, `${groupId ? `/admin/dcg/${groupId}` : "/admin/dcg/content"}?error=NO_FILE`);
   }
-  const result = await uploadDcgResource({
+  const result = await inTargetCampus(actor, form, async () => uploadDcgResource({
     actor,
     groupId,
     name: file.name,
@@ -971,7 +1001,7 @@ export async function uploadDcgResourceAction(form: FormData) {
     title: optional(form, "title") ?? undefined,
     description: optional(form, "description") ?? undefined,
     category: optional(form, "category") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath("/admin/dcg/content");
   if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
@@ -982,11 +1012,11 @@ export async function updateDcgResourceAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = optional(form, "groupId");
-  const result = await updateDcgResource(actor, value(form, "fileId"), {
+  const result = await inTargetCampus(actor, form, () => updateDcgResource(actor, value(form, "fileId"), {
     title: optional(form, "title") ?? undefined,
     description: optional(form, "description") ?? undefined,
     category: optional(form, "category") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/dcg");
   revalidatePath("/admin/dcg/content");
   if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
@@ -997,7 +1027,7 @@ export async function deleteDcgResourceAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const groupId = optional(form, "groupId");
-  const result = await deleteDcgResource(actor, value(form, "fileId"));
+  const result = await inTargetCampus(actor, form, () => deleteDcgResource(actor, value(form, "fileId")));
   revalidatePath("/admin/dcg");
   revalidatePath("/admin/dcg/content");
   if (groupId) revalidatePath(`/admin/dcg/${groupId}`);
@@ -1008,7 +1038,7 @@ export async function deleteUnitAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const unitId = value(form, "unitId");
-  const result = await deleteUnit(actor, unitId, value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteUnit(actor, unitId, value(form, "reason")));
   revalidatePath("/admin/units");
   revalidatePath(`/admin/units/${unitId}`);
   workspaceRedirect(actor, `/admin/units?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
@@ -1018,7 +1048,7 @@ export async function deleteFamilyAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const familyId = value(form, "familyId");
-  const result = await deleteFamily(actor, familyId, value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteFamily(actor, familyId, value(form, "reason")));
   revalidatePath("/admin/families");
   revalidatePath(`/admin/families/${familyId}`);
   workspaceRedirect(actor, `/admin/families?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
@@ -1027,7 +1057,7 @@ export async function deleteFamilyAction(form: FormData) {
 export async function deleteAnnouncementAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await deleteAnnouncement(actor, value(form, "announcementId"), value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteAnnouncement(actor, value(form, "announcementId"), value(form, "reason")));
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");
   revalidatePath("/dashboard/announcements");
@@ -1038,7 +1068,7 @@ export async function deleteProgramAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const programId = value(form, "programId");
-  const result = await deleteProgram(actor, programId, value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteProgram(actor, programId, value(form, "reason")));
   revalidatePath("/admin/programs");
   revalidatePath(`/admin/programs/${programId}`);
   revalidatePath("/programs");
@@ -1049,7 +1079,7 @@ export async function deleteProgramAction(form: FormData) {
 export async function deleteMemberAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await deleteMemberPermanently(actor, value(form, "userId"), value(form, "reason"));
+  const result = await inTargetCampus(actor, form, () => deleteMemberPermanently(actor, value(form, "userId"), value(form, "reason")));
   revalidatePath("/admin/members");
   const cleanupPending = result.ok && (result.cleanup?.failed ?? 0) > 0;
   workspaceRedirect(
@@ -1061,12 +1091,12 @@ export async function deleteMemberAction(form: FormData) {
 export async function setAccountStatusAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  const result = await setAccountStatus(
+  const result = await inTargetCampus(actor, form, () => setAccountStatus(
     actor,
     value(form, "userId"),
     value(form, "status") as "ACTIVE" | "SUSPENDED" | "GRADUATED" | "DEACTIVATED",
     value(form, "reason") || "Administrative action",
-  );
+  ));
   revalidatePath("/admin/members");
   workspaceRedirect(actor, `/admin/members?${result.ok ? "updated=1" : `error=${result.reason}`}`);
 }
@@ -1204,20 +1234,20 @@ function adminNotificationContext(value: FormDataEntryValue | null): "MEMBER" | 
   return value === "ADMIN" ? "ADMIN" : "MEMBER";
 }
 
-export async function markAdminNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+export async function markAdminNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER", campusKey?: CampusKey | null) {
   const actor = await getWorkspaceActor();
   if (!actor) return { ok: false as const };
   const { markNotificationRead } = await import("@/modules/notifications/services/notification-inbox.service");
-  const result = await markNotificationRead(actor, notificationId, context);
+  const result = await markNotificationRead(actor, notificationId, context, campusKey);
   if (result.updated > 0) revalidatePath("/admin/notifications");
   return { ok: true as const, updated: result.updated };
 }
 
-export async function markAdminNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+export async function markAdminNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER", campusKey?: CampusKey | null) {
   const actor = await getWorkspaceActor();
   if (!actor) return { ok: false as const };
   const { markNotificationUnread } = await import("@/modules/notifications/services/notification-inbox.service");
-  const result = await markNotificationUnread(actor, notificationId, context);
+  const result = await markNotificationUnread(actor, notificationId, context, campusKey);
   if (result.updated > 0) revalidatePath("/admin/notifications");
   return { ok: true as const, updated: result.updated };
 }
@@ -1226,10 +1256,17 @@ export async function markAllAdminNotificationsReadAction(formData?: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const context = adminNotificationContext(formData?.get("context") ?? null);
+  const returnToRaw = String(formData?.get("returnTo") ?? "").trim();
+  const returnTo = returnToRaw.startsWith("/admin") || returnToRaw.startsWith("/super-admin")
+    ? returnToRaw
+    : actor.workspaceBase
+      ? `${actor.workspaceBase}/notifications`
+      : "/admin/notifications";
   const { markAllNotificationsRead } = await import("@/modules/notifications/services/notification-inbox.service");
   await markAllNotificationsRead(actor, context);
   revalidatePath("/admin/notifications");
-  redirect(`/admin/notifications?context=${context.toLowerCase()}&updated=1`);
+  revalidatePath("/super-admin/system/notifications");
+  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}updated=1`);
 }
 
 export async function clearNotificationsAction(form: FormData) {
@@ -1302,12 +1339,12 @@ export async function reviewAccountDeletionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const result = await reviewAccountDeletionRequest({
+  const result = await inTargetCampus(actor, form, () => reviewAccountDeletionRequest({
     actor,
     requestId: value(form, "requestId"),
     decision,
     note: optional(form, "note") ?? undefined,
-  });
+  }));
   revalidatePath("/admin/account-deletion-requests");
   const cleanupPending = result.ok && (result.cleanup?.failed ?? 0) > 0;
   workspaceRedirect(
@@ -1321,11 +1358,11 @@ export async function assignAdministrativePositionAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const userId = value(form, "userId");
-  const result = await assignAdministrativePosition(actor, {
+  const result = await inTargetCampus(actor, form, () => assignAdministrativePosition(actor, {
     userId,
     positionKey: value(form, "positionKey"),
     reason: optional(form, "reason") ?? undefined,
-  });
+  }));
   revalidatePath(`/admin/members/${userId}`);
   workspaceRedirect(actor, `/admin/members/${userId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
 }
@@ -1334,10 +1371,10 @@ export async function revokeAdministrativeAssignmentAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const userId = value(form, "userId");
-  const result = await revokeAdministrativeAssignment(actor, {
+  const result = await inTargetCampus(actor, form, () => revokeAdministrativeAssignment(actor, {
     assignmentId: value(form, "assignmentId"),
     reason: value(form, "reason") || "Administrative assignment ended",
-  });
+  }));
   revalidatePath(`/admin/members/${userId}`);
   workspaceRedirect(actor, `/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
 }
@@ -1381,13 +1418,13 @@ export async function issueTrainingCompletionAction(form: FormData) {
   if (!actor) redirect("/admin/login");
 
   const completedAtRaw = value(form, "completedAt");
-  const result = await issueTrainingCompletion(actor, {
+  const result = await inTargetCampus(actor, form, () => issueTrainingCompletion(actor, {
     userId: value(form, "userId"),
     programId: optional(form, "programId"),
     title: value(form, "title"),
     completedAt: completedAtRaw ? new Date(`${completedAtRaw}T12:00:00`) : undefined,
     notes: optional(form, "notes"),
-  });
+  }));
 
   if (!result.ok) workspaceRedirect(actor, `/admin/training?error=${encodeURIComponent(result.reason)}`);
   revalidatePath("/admin/training");
