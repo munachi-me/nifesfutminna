@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SocialLinks } from "@/components/public/SocialLinks";
+import { PublicMobileNav } from "@/components/public/PublicMobileNav";
+import { PUBLIC_NAV } from "@/content/public-nav";
 import { SITE } from "@/content/site";
 
 export function BrandMark({ size = 40 }: { size?: number }) {
@@ -13,17 +15,6 @@ export function BrandMark({ size = 40 }: { size?: number }) {
     </span>
   );
 }
-
-const NAV = [
-  ["Home", "/"],
-  ["About", "/about"],
-  ["Campuses", "/campuses"],
-  ["Leadership", "/leadership"],
-  ["Programs", "/programs"],
-  ["Gallery", "/gallery"],
-  ["Prayer", "/prayer-request"],
-  ["Contact", "/contact"],
-] as const;
 
 const FOOTER_EXPLORE = [
   ["About", "/about"],
@@ -69,7 +60,7 @@ export function PublicHeader() {
         </Link>
 
         <nav aria-label="Main navigation" className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7">
-          {NAV.map(([label, href]) => (
+          {PUBLIC_NAV.map(([label, href]) => (
             <Link
               key={href}
               href={href}
@@ -92,41 +83,7 @@ export function PublicHeader() {
               Join the fellowship
             </Link>
           </div>
-          <details className="relative lg:hidden">
-            <summary
-              className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-full border border-[#111016]/20 bg-transparent text-[#111016] [&::-webkit-details-marker]:hidden"
-              aria-label="Open navigation menu"
-            >
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-              </svg>
-            </summary>
-            <div className="absolute right-0 top-full z-50 mt-3 w-[min(20rem,calc(100vw-2.5rem))] rounded-3xl border border-[#111016]/15 bg-[#f3efe6] p-3 shadow-[0_30px_80px_-30px_rgba(17,16,22,0.65)]">
-              <nav aria-label="Mobile navigation" className="grid">
-                {NAV.map(([label, href]) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="rounded-2xl px-4 py-3 font-display text-2xl font-extrabold tracking-[-0.04em] text-[#111016] transition hover:bg-white"
-                  >
-                    {label}
-                  </Link>
-                ))}
-                <Link href="/fellowship" className="rounded-2xl px-4 py-3 text-sm font-bold text-[#3d3942] transition hover:bg-white">
-                  Fellowship life
-                </Link>
-                <Link href="/announcements" className="rounded-2xl px-4 py-3 text-sm font-bold text-[#3d3942] transition hover:bg-white">
-                  Announcements
-                </Link>
-                <Link href="/login" className="rounded-2xl px-4 py-3 text-sm font-bold text-[#3d3942] transition hover:bg-white">
-                  Login
-                </Link>
-                <Link href="/register" className="public-btn public-btn-dark mt-2">
-                  Join the fellowship
-                </Link>
-              </nav>
-            </div>
-          </details>
+          <PublicMobileNav />
         </div>
       </div>
     </header>

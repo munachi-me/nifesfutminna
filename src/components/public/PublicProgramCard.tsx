@@ -13,7 +13,7 @@ export interface PublicProgramCardData extends Omit<ProgramCardData, "imageId" |
 }
 
 export function PublicProgramCard({ program }: { program: PublicProgramCardData }) {
-  const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
+  const audience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
   const imageFile = program.files.find((file) => file.mimeType.startsWith("image/"));
   return (
     <ProgramCard

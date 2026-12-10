@@ -35,7 +35,7 @@ export default function Privacy() {
             </p>
             <p>
               Leadership designations identify responsibility. They do not automatically grant access to private
-              records. Administrative access is scoped to a campus, unit or forum.
+              records. Administrative access is scoped to a campus, forum or unit.
             </p>
             <h2 className="pt-4 font-display text-3xl text-[#17162e]">Files and media</h2>
             <p>

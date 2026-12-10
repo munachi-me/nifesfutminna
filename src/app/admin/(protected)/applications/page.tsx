@@ -129,7 +129,7 @@ export default async function AdminApplications({
       <PageHeader
         eyebrow="People"
         title="Membership applications"
-        description="Campus context controls which unit, family and DCG membership requests are shown. Decisions are re-authorized on the server."
+        description="Campus context controls which forum, unit and DCG membership requests are shown. Decisions are re-authorized on the server."
         actions={<FilterResultCount count={unitApplications.length + familyApplications.length + exitRequests.length} noun="requests" />}
       />
       {decided ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Application decided.</p> : null}
@@ -159,6 +159,34 @@ export default async function AdminApplications({
         </div>
       </div>
 
+      {canFamilies ? (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-[var(--app-text)]">Forum applications ({familyApplications.length})</h2>
+          {familyApplications.length === 0 ? <EmptyState message={`No ${status.toLowerCase()} forum applications in this campus context.`} /> : (
+            <div className="app-panel overflow-hidden">
+              <div className="app-table-wrap">
+                <table className="app-table min-w-[880px]">
+                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {familyApplications.map((application) => (
+                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
+                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                        <td><Link href={`${base}/families/${application.familyId}`} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
+                        <td>{application.family.campus.key}</td>
+                        <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
+                        <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                        <td><StatusBadge status={application.status} /></td>
+                      </ClickableTableRow>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : null}
+
       {canUnits ? (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Unit applications ({unitApplications.length})</h2>
@@ -174,34 +202,6 @@ export default async function AdminApplications({
                         <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                         <td><Link href={`${base}/units/${application.unitId}`} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
                         <td>{application.unit.campus.key}</td>
-                        <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
-                        <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                        <td><StatusBadge status={application.status} /></td>
-                      </ClickableTableRow>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      {canFamilies ? (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-[var(--app-text)]">Family applications ({familyApplications.length})</h2>
-          {familyApplications.length === 0 ? <EmptyState message={`No ${status.toLowerCase()} family applications in this campus context.`} /> : (
-            <div className="app-panel overflow-hidden">
-              <div className="app-table-wrap">
-                <table className="app-table min-w-[880px]">
-                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Family</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
-                  <tbody>
-                    {familyApplications.map((application) => (
-                      <ClickableTableRow key={application.id} href={`${base}/members/${application.user.id}`}>
-                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
-                        <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${application.user.id}`} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
-                        <td><Link href={`${base}/families/${application.familyId}`} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
-                        <td>{application.family.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>

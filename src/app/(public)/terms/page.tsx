@@ -23,12 +23,12 @@ export default function Terms() {
             <h2 className="font-display text-3xl text-[#17162e]">Accounts</h2>
             <p>
               Accounts are for NIFES FUTMinna members and authorised users. General membership activates automatically
-              on registration. Unit and forum membership require approval from the relevant Unit Head or Forum Head.
+              on registration. Forum and unit membership require approval from the relevant Unit Head or Forum Head.
             </p>
             <h2 className="pt-4 font-display text-3xl text-[#17162e]">Administrative access</h2>
             <p>
               Administrative access is limited to approved designations and scopes. Tags identify a role but do not
-              grant access by themselves. Attempting to access another campus, unit or forum without authorisation is
+              grant access by themselves. Attempting to access another campus, forum or unit without authorisation is
               prohibited.
             </p>
             <h2 className="pt-4 font-display text-3xl text-[#17162e]">Uploads</h2>

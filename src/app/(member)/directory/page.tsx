@@ -69,7 +69,7 @@ export default async function MemberDirectoryPage({
       />
 
       <FilterBar action="/directory">
-        <FilterSearch defaultValue={params.q} placeholder="Search name, position, unit, family or level" label="Search members by name, official position, leadership classification, unit, family or level" />
+        <FilterSearch defaultValue={params.q} placeholder="Search name, position, forum, unit or level" label="Search members by name, official position, leadership classification, forum, unit or level" />
         <FilterSelect name="campus" label="Campus" defaultValue={requestedCampus?.key.toLowerCase() ?? ""}>
           <option value="">All campuses</option>
           {allOptions.campuses.map((campus) => <option key={campus.id} value={campus.key.toLowerCase()}>{campus.key} Campus</option>)}

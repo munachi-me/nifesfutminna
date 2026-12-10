@@ -206,32 +206,6 @@ export default async function CampusAdmin({
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Units">
-          <ul className="app-assignment-list text-sm">
-            {units.map((unit) => (
-              <li key={unit.id} className="app-assignment-row">
-                <div className="app-assignment-person">
-                  <a className="app-assignment-name text-[var(--app-link)] hover:underline" href={`${base}/units/${unit.id}`}>{unit.name}</a>
-                  <p className="app-assignment-meta">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit._count.memberships} members · {unit._count.applications} applications</p>
-                </div>
-                <span className="app-assignment-position"><span className="app-position-badge">{unit.headDesignation}</span></span>
-                {canManageUnits && unit.memberships.length === 0 ? (
-                  <div className="app-assignment-actions">
-                    <RowActionMenu label={`Assign ${unit.headDesignation}`}>
-                      <form action={assignUnitHeadAction} className="space-y-2 p-1.5">
-                        <input type="hidden" name="unitId" value={unit.id} />
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                        <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
-                        <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
-                      </form>
-                    </RowActionMenu>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
-
         <Card title="Forums">
           <ul className="app-assignment-list text-sm">
             {families.map((family) => (
@@ -268,9 +242,78 @@ export default async function CampusAdmin({
             ))}
           </ul>
         </Card>
+
+        <Card title="Units">
+          <ul className="app-assignment-list text-sm">
+            {units.map((unit) => (
+              <li key={unit.id} className="app-assignment-row">
+                <div className="app-assignment-person">
+                  <a className="app-assignment-name text-[var(--app-link)] hover:underline" href={`${base}/units/${unit.id}`}>{unit.name}</a>
+                  <p className="app-assignment-meta">Head: {unit.memberships[0]?.user.name ?? "Vacant"} · {unit._count.memberships} members · {unit._count.applications} applications</p>
+                </div>
+                <span className="app-assignment-position"><span className="app-position-badge">{unit.headDesignation}</span></span>
+                {canManageUnits && unit.memberships.length === 0 ? (
+                  <div className="app-assignment-actions">
+                    <RowActionMenu label={`Assign ${unit.headDesignation}`}>
+                      <form action={assignUnitHeadAction} className="space-y-2 p-1.5">
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <MemberCombobox members={pickerMembers} label="Unit Head" placeholder="Search member" required />
+                        <PendingButton label="Assign" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
+                      </form>
+                    </RowActionMenu>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Pending forum applications">
+          {familyApplications.length === 0 ? <EmptyState message="No pending family applications." /> : (
+            <div className="app-table-wrap">
+              <table className="app-table min-w-[560px]">
+                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Applied</th></tr></thead>
+                <tbody>
+                  {familyApplications.map((application) => (
+                    <tr key={application.id}>
+                      <td className="app-action-cell">
+                        {canManageFamilies ? (
+                          <RowActionMenu label={`Actions for ${application.user.name} family application`}>
+                            <RowActionGroupLabel>Decision</RowActionGroupLabel>
+                            <form action={decideFamilyApplicationAction} className="p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="APPROVED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                                <Icon name="check" className="h-4 w-4" /> Approve
+                              </PendingButton>
+                            </form>
+                            <RowActionSeparator />
+                            <form action={decideFamilyApplicationAction} className="p-1">
+                              <input type="hidden" name="applicationId" value={application.id} />
+                              <input type="hidden" name="decision" value="REJECTED" />
+                              <input type="hidden" name="returnTo" value={returnTo} />
+                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
+                                <Icon name="close" className="h-4 w-4" /> Reject
+                              </PendingButton>
+                            </form>
+                          </RowActionMenu>
+                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                      </td>
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
         <Card title="Pending unit applications">
           {unitApplications.length === 0 ? <EmptyState message="No pending unit applications." /> : (
             <div className="app-table-wrap">
@@ -305,49 +348,6 @@ export default async function CampusAdmin({
                       </td>
                       <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
                       <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-
-        <Card title="Pending family applications">
-          {familyApplications.length === 0 ? <EmptyState message="No pending family applications." /> : (
-            <div className="app-table-wrap">
-              <table className="app-table min-w-[560px]">
-                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Family</th><th>Applied</th></tr></thead>
-                <tbody>
-                  {familyApplications.map((application) => (
-                    <tr key={application.id}>
-                      <td className="app-action-cell">
-                        {canManageFamilies ? (
-                          <RowActionMenu label={`Actions for ${application.user.name} family application`}>
-                            <RowActionGroupLabel>Decision</RowActionGroupLabel>
-                            <form action={decideFamilyApplicationAction} className="p-1">
-                              <input type="hidden" name="applicationId" value={application.id} />
-                              <input type="hidden" name="decision" value="APPROVED" />
-                              <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                                <Icon name="check" className="h-4 w-4" /> Approve
-                              </PendingButton>
-                            </form>
-                            <RowActionSeparator />
-                            <form action={decideFamilyApplicationAction} className="p-1">
-                              <input type="hidden" name="applicationId" value={application.id} />
-                              <input type="hidden" name="decision" value="REJECTED" />
-                              <input type="hidden" name="returnTo" value={returnTo} />
-                              <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
-                                <Icon name="close" className="h-4 w-4" /> Reject
-                              </PendingButton>
-                            </form>
-                          </RowActionMenu>
-                        ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
-                      </td>
-                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
-                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
                       <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                     </tr>
                   ))}

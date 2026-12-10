@@ -71,26 +71,26 @@ export default async function SuperAdminOverview() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Active members" value={members} hint="Across both campuses" />
-        <Stat label="Active units" value={units} hint={`${forums} campus forums · ${dcgGroups} DCG cells`} />
+        <Stat label="Campus forums" value={forums} hint="Cohort families across both campuses" />
         <Stat label="Pending requests" value={pendingApplications} hint={`${exitPending} membership exit${exitPending === 1 ? "" : "s"}`} />
         <Stat label="Upcoming programs" value={upcomingPrograms} hint="Scheduled or ongoing" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Campus forums" value={forums} hint="Cohort families across both campuses" />
+        <Stat label="Active units" value={units} hint={`${forums} campus forums · ${dcgGroups} DCG cells`} />
         <Stat label="DCG cells" value={dcgGroups} hint="Active cells (GK only)" />
         <Stat label="Pending deletions" value={pendingDeletions} hint="Awaiting Super Administrator review" />
         <Stat label="Security signals" value={alerts + failedEmail + failedCleanup} hint="Alerts and failed operations" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Campuses" description="Members, units and forums in each campus.">
+        <Card title="Campuses" description="Members, forums and units in each campus.">
           <ul className="divide-y divide-[var(--app-border)]">
             {campuses.map((campus) => (
               <li key={campus.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div>
                   <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
                   <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-                    {campus._count.members} members · {campus._count.units} units · {campus._count.campusFamilies} forums
+                    {campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units
                     {campus.key === "GK" ? ` · ${campus._count.dcgGroups} DCG cells` : ""}
                   </p>
                 </div>

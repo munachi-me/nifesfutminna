@@ -364,7 +364,7 @@ export function ProgramComposer({
                   <input name="publishLinkedAnnouncement" type="checkbox" checked={publishLinked} onChange={(event) => setPublishLinked(event.target.checked)} /> Publish the linked announcement immediately
                 </label>
                 <p className="text-xs leading-5 text-[var(--app-text-muted)]">
-                  The announcement uses the program title and details. Its audience follows the program scope: campus, unit, family or DCG.
+                  The announcement uses the program title and details. Its audience follows the program scope: campus, forum, unit or DCG.
                 </p>
               </div>
             ) : null}

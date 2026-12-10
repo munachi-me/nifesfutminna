@@ -58,6 +58,7 @@ export async function PrayerRequestDetail({
             <dl className="space-y-3 text-sm">
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Name</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.name ?? "Anonymous"}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Email</dt><dd className="mt-1 break-all text-[var(--app-text-secondary)]">{request.email ?? "Not provided"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Phone</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.phone ?? "Not provided"}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Contact consent</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{request.contactConsent ? "Given" : "Not given — do not contact"}</dd></div>
             </dl>
           </Card>

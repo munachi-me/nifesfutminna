@@ -44,12 +44,8 @@ export default async function ServiceRequestPage({
 
   return (
     <>
-      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
-        <Container className="py-3">
-          <PublicBackLink fallback="/services" label="Services" />
-        </Container>
-      </div>
       <PageHero
+        back={<PublicBackLink fallback="/services" label="Services" tone="overlay" />}
         eyebrow="Service request"
         title="Tell us what you need."
         intro="No account is required. Provide accurate contact details so the relevant unit can follow up. Submitting a request does not guarantee approval."

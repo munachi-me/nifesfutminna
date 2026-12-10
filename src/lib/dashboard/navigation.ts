@@ -95,8 +95,8 @@ export async function buildSuperAdminNavigation() {
             { label: "Members", href: "/admin/members", icon: "members" as const },
             { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
-            { label: "Units", href: "/admin/units", icon: "units" as const },
             { label: "Forums", href: "/admin/families", icon: "families" as const },
+            { label: "Units", href: "/admin/units", icon: "units" as const },
             { label: "Forum promotion", href: "/admin/forums", icon: "families" as const },
             { label: "DCG", href: "/admin/dcg", icon: "dcg" as const },
           ],
@@ -240,11 +240,11 @@ export async function buildAdminNavigation(actor: Actor) {
     ...(hasPermissionAssignment(actor, ["leadership:manage"])
       ? [{ label: "Leadership", href: "/admin/leadership", icon: "leadership" as const }]
       : []),
-    ...(hasPermissionAssignment(actor, UNIT_PERMISSIONS)
-      ? [{ label: "Units", href: "/admin/units", icon: "units" as const }]
-      : []),
     ...(hasPermissionAssignment(actor, FAMILY_PERMISSIONS)
       ? [{ label: "Forums", href: "/admin/families", icon: "families" as const }]
+      : []),
+    ...(hasPermissionAssignment(actor, UNIT_PERMISSIONS)
+      ? [{ label: "Units", href: "/admin/units", icon: "units" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ["members:manage", "families:reassign"])
       ? [{ label: "Forum promotion", href: "/admin/forums", icon: "families" as const }]

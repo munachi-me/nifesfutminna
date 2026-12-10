@@ -81,7 +81,7 @@ export default async function ProgramDetailPage({
     ?? program.family?.campus.name
     ?? program.dcgGroup?.campus.name
     ?? "Campus not set";
-  const targetLabel = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus-wide";
+  const targetLabel = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus-wide";
   const audienceLabel = `${program.scope.toLowerCase()} · ${targetLabel}`;
   const imageId = programImageId(program.files);
   const kpis = summary ?? {
@@ -139,7 +139,7 @@ export default async function ProgramDetailPage({
       {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
 
       {editOpen ? (
-        <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, unit or family scope.">
+        <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, forum or unit scope.">
           <form action={updateProgramAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="programId" value={program.id} />
             <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field" /></label>

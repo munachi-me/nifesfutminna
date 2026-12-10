@@ -160,8 +160,8 @@ export default async function MembersPage({
   const activeFilters = [
     q ? { key: "q", label: `Search: ${q}`, href: filterHref(`${base}/members`, query, { q: undefined }) } : null,
     level ? { key: "level", label: `${level}L`, href: filterHref(`${base}/members`, query, { level: undefined }) } : null,
+    family ? { key: "family", label: filterFamilies.find((item) => item.id === family)?.identity.name ?? "Forum", href: filterHref(`${base}/members`, query, { family: undefined }) } : null,
     unit ? { key: "unit", label: filterUnits.find((item) => item.id === unit)?.name ?? "Unit", href: filterHref(`${base}/members`, query, { unit: undefined }) } : null,
-    family ? { key: "family", label: filterFamilies.find((item) => item.id === family)?.identity.name ?? "Family", href: filterHref(`${base}/members`, query, { family: undefined }) } : null,
     position ? { key: "position", label: `Position: ${position}`, href: filterHref(`${base}/members`, query, { position: undefined }) } : null,
     status ? { key: "status", label: `Status: ${status}`, href: filterHref(`${base}/members`, query, { status: undefined }) } : null,
     department ? { key: "department", label: `Dept: ${department}`, href: filterHref(`${base}/members`, query, { department: undefined }) } : null,
@@ -214,6 +214,19 @@ export default async function MembersPage({
           {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
         </FilterSelect>
         <FilterPopover label="More filters" activeCount={[unit, family, position, status, department, query.sort].filter(Boolean).length}>
+          {filterFamilies.length > 0 ? (
+            <label className="field-label text-xs">
+              Forum
+              <select name="family" defaultValue={family ?? ""} className="field mt-1">
+                <option value="">All forums</option>
+                {filterFamilies.map((item) => (
+                  <option key={`${item.campusKey}-${item.id}`} value={item.id}>
+                    {globalDirectory ? `${item.campusKey} · ` : ""}{item.identity.name} ({item.academicLevel}L)
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {filterUnits.length > 0 ? (
             <label className="field-label text-xs">
               Unit
@@ -222,19 +235,6 @@ export default async function MembersPage({
                 {filterUnits.map((item) => (
                   <option key={`${item.campusKey}-${item.id}`} value={item.id}>
                     {globalDirectory ? `${item.campusKey} · ` : ""}{item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {filterFamilies.length > 0 ? (
-            <label className="field-label text-xs">
-              Family
-              <select name="family" defaultValue={family ?? ""} className="field mt-1">
-                <option value="">All families</option>
-                {filterFamilies.map((item) => (
-                  <option key={`${item.campusKey}-${item.id}`} value={item.id}>
-                    {globalDirectory ? `${item.campusKey} · ` : ""}{item.identity.name} ({item.academicLevel}L)
                   </option>
                 ))}
               </select>
@@ -263,8 +263,8 @@ export default async function MembersPage({
               <option value="level">Level</option>
               <option value="department">Department</option>
               <option value="position">Position</option>
+              <option value="family">Forum</option>
               <option value="unit">Unit</option>
-              <option value="family">Family</option>
               <option value="attendance">Attendance</option>
               <option value="joined">Recently joined</option>
             </select>
@@ -297,7 +297,7 @@ export default async function MembersPage({
                   <SortHeader label="Member" field="name" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Position" field="position" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Campus" field="campus" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
-                  <SortHeader label="Family" field="family" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <SortHeader label="Forum" field="family" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Unit" field="unit" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Attendance" field="attendance" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Level" field="level" sortBy={sortBy} sortDir={sortDir} href={sortHref} />

@@ -181,7 +181,7 @@ export default async function Register({
             className="block w-full rounded-xl border border-dashed border-[#111016]/25 bg-white/70 px-4 py-3 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
           />
           <p className="text-xs leading-5 text-[#6c6570]">
-            A clear face photo is required. It helps unit and family leaders recognise you. JPG, PNG or WebP only; maximum 5 MB.
+            A clear face photo is required. It helps forum and unit leaders recognise you. JPG, PNG or WebP only; maximum 5 MB.
           </p>
         </fieldset>
 

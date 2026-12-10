@@ -9,36 +9,36 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Fellowship",
-  description: "Weekly worship, Bible study, units, forums and Discipleship Cell Groups at NIFES FUTMinna.",
+  description: "Weekly worship, Bible study, forums, units and Discipleship Cell Groups at NIFES FUTMinna.",
   path: "/fellowship",
 });
 
 const EXPRESSIONS = [
   {
-    title: "Units",
-    href: "/fellowship/units",
-    photoKey: "website-bible-study",
-    label: "Serving together",
-    body: "Nine teams, from Prayer to Technical, where gifts become service.",
-  },
-  {
     title: "Forums",
     href: "/fellowship/families",
-    photoKey: "fellowship",
+    photoKey: "social-freshers-community",
     label: "Forum care",
     body: "Every student belongs to a forum with their academic level.",
   },
   {
+    title: "Units",
+    href: "/fellowship/units",
+    photoKey: "social-freshers-choir",
+    label: "Serving together",
+    body: "Nine teams, from Prayer to Technical, where gifts become service.",
+  },
+  {
     title: "DCG",
     href: "/fellowship/dcg",
-    photoKey: "gk",
+    photoKey: "social-freshers-men",
     label: "GK campus",
     body: "Discipleship Cell Groups for closer study, prayer and accountability.",
   },
 ] as const;
 
 export default function Fellowship() {
-  const hero = PHOTOS.find((photo) => photo.key === "website-worship")!;
+  const hero = PHOTOS.find((photo) => photo.key === "social-freshers-worship")!;
 
   return (
     <>
@@ -84,7 +84,7 @@ export default function Fellowship() {
               <p className="eyebrow">Find your place</p>
               <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Three ways to belong.</h2>
             </div>
-            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">Start with a Sunday, then go deeper through a unit, forum or DCG.</p>
+            <p className="max-w-sm text-sm leading-6 text-[#5c5661]">Start with a Sunday, then go deeper through a forum, unit or DCG.</p>
           </div>
 
           <div className="mt-10 grid gap-5 lg:grid-cols-3">

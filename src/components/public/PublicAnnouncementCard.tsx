@@ -16,9 +16,9 @@ export interface PublicAnnouncementCardData {
 export function PublicAnnouncementCard({ announcement }: { announcement: PublicAnnouncementCardData }) {
   const documentCount = announcement.files.filter((file) => !file.mimeType.startsWith("image/")).length;
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0] transition hover:border-[#c2186f]/35">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0] transition hover:border-[#c2186f]/35">
       {announcement.files.length ? (
-        <div className="border-b border-[#111016]/10 p-2.5">
+        <div className="relative z-10 border-b border-[#111016]/10 p-2.5">
           <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="card" tone="public" />
         </div>
       ) : null}
@@ -39,7 +39,7 @@ export function PublicAnnouncementCard({ announcement }: { announcement: PublicA
           <span className="text-[10px] font-semibold text-[#8b8490]">
             {documentCount ? `${documentCount} document${documentCount === 1 ? "" : "s"}` : "Update"}
           </span>
-          <Link href={`/announcements/${announcement.id}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c2186f] hover:text-[#111016]">
+          <Link href={`/announcements/${announcement.id}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c2186f] hover:text-[#111016] after:absolute after:inset-0 after:content-['']">
             Read update <span aria-hidden>→</span>
           </Link>
         </div>

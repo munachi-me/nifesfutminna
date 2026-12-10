@@ -42,7 +42,7 @@ export default async function MemberProgramDetail({ params }: { params: Promise<
   const attachments = [...program.files, ...(program.announcement?.files ?? [])].filter(
     (file, index, all) => all.findIndex((candidate) => candidate.id === file.id) === index,
   );
-  const audience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
+  const audience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
   const imageFile = attachments.find((file) => file.mimeType.startsWith("image/"));
   const registered = program.registrations.length > 0;
 

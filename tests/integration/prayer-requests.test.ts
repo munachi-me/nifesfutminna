@@ -89,8 +89,19 @@ suite("private prayer requests", () => {
   });
 
   it("requires a campus so requests are routed to the right prayer team", async () => {
-    const result = await submitPrayerRequest({ campusKey: "", body: "Please pray for this request." });
+    const result = await submitPrayerRequest({ campusKey: "", phone: "08031234567", body: "Please pray for this request." });
     expect(result.ok).toBe(false);
+  });
+
+  it("requires a valid phone number for follow-up", async () => {
+    await expect(submitPrayerRequest({ campusKey: "GK", body: "Please pray for this request." })).resolves.toEqual({
+      ok: false,
+      reason: "INVALID_PHONE",
+    });
+    await expect(submitPrayerRequest({ campusKey: "GK", phone: "12345", body: "Please pray for this request." })).resolves.toEqual({
+      ok: false,
+      reason: "INVALID_PHONE",
+    });
   });
 
   it("stores a private request, notifies the prayer head and keeps the body out of audit metadata", async () => {
@@ -98,6 +109,7 @@ suite("private prayer requests", () => {
       campusKey: "GK",
       name: "A Student",
       email: `qa-prayer-requester-${suffix}@example.com`,
+      phone: "0803 123 4567",
       body: "Please pray for peace during my final-year project.",
       category: "ACADEMIC",
       submissionId: `qa-prayer-${suffix}-gk`,
@@ -109,6 +121,7 @@ suite("private prayer requests", () => {
     const request = await gk.prayerRequest.findUniqueOrThrow({ where: { id: gkRequestId } });
     expect(request.body).toContain("final-year project");
     expect(request.campusId).toBe(gkCampusId);
+    expect(request.phone).toBe("+2348031234567");
     expect(request.assignedUnitId).not.toBeNull();
 
     const notification = await gk.notification.findFirst({ where: { userId: headId, link: `/admin/prayer-requests/${gkRequestId}` } });
@@ -122,6 +135,7 @@ suite("private prayer requests", () => {
   it("is idempotent for the same client submission id", async () => {
     const result = await submitPrayerRequest({
       campusKey: "GK",
+      phone: "0803 123 4567",
       body: "A duplicate submission should not create a second record.",
       submissionId: `qa-prayer-${suffix}-gk`,
     });
@@ -146,6 +160,7 @@ suite("private prayer requests", () => {
   it("does not leak a Bosso request into the GK prayer workspace", async () => {
     const result = await submitPrayerRequest({
       campusKey: "BOSSO",
+      phone: "0906 123 4567",
       body: "A Bosso-only private prayer request.",
       submissionId: `qa-prayer-${suffix}-bosso`,
     });

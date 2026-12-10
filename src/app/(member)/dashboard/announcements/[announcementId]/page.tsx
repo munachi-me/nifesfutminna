@@ -14,7 +14,7 @@ export default async function MemberAnnouncementDetail({ params }: { params: Pro
   const announcement = await getAnnouncementForMember(actor.id, announcementId);
   if (!announcement) notFound();
 
-  const audience = announcement.unit?.name ?? announcement.family?.identity.name ?? announcement.dcgGroup?.name ?? announcement.campus?.name ?? "NIFES FUTMinna";
+  const audience = announcement.family?.identity.name ?? announcement.unit?.name ?? announcement.dcgGroup?.name ?? announcement.campus?.name ?? "NIFES FUTMinna";
 
   return (
     <div className="space-y-4">

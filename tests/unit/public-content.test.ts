@@ -87,9 +87,9 @@ describe("public website content", () => {
   });
 
   it("uses a recent official hero image", () => {
-    expect(HERO_PHOTO.key).toBe("website-worship");
-    expect(HERO_PHOTO.platform).toBe("NIFES FUTMinna media");
-    expect(HERO_PHOTO.publishedAt).toBe("2026-12-05");
-    expect(HERO_PHOTO.sourceUrl).toContain("nifesfutminna.com.ng");
+    expect(HERO_PHOTO.key).toBe("social-prayer-man");
+    expect(HERO_PHOTO.platform).toBe("Instagram");
+    expect(HERO_PHOTO.publishedAt).toBe("2026-12-09");
+    expect(HERO_PHOTO.sourceUrl).toContain("instagram.com");
   });
 });

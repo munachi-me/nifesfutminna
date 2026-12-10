@@ -13,6 +13,7 @@ export function PageHero({
   imageAlt,
   imagePosition = "center",
   imageFit = "cover",
+  back,
 }: {
   eyebrow: string;
   title: string;
@@ -22,9 +23,11 @@ export function PageHero({
   imageAlt?: string;
   imagePosition?: string;
   imageFit?: ImageFit;
+  back?: ReactNode;
 }) {
   return (
     <section className="relative isolate overflow-hidden bg-[#111016] text-white">
+      {back ? <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">{back}</div> : null}
       {imageSrc ? (
         <Image
           src={imageSrc}

@@ -129,8 +129,8 @@ export default async function Dashboard({
       </header>
 
       <KpiGrid>
-        <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" tone="brand" />
-        <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your cohort forum"} href="/families" icon="families" />
+        <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your cohort forum"} href="/families" icon="families" tone="brand" />
+        <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
         <KpiCard label="Attendance" value={attendanceLabel} detail={`${attendance.attended} of ${attendance.eligible} eligible sessions`} href="/attendance" icon="attendance" tone="info" />
       </KpiGrid>
@@ -141,7 +141,7 @@ export default async function Dashboard({
             <div className="app-panel-header">
               <div>
                 <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
-                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Campus, unit, forum and DCG events in your feed.</p>
+                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Campus, forum, unit and DCG events in your feed.</p>
               </div>
               <Link href="/dashboard/programs" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
@@ -164,7 +164,7 @@ export default async function Dashboard({
                         </p>
                       </div>
                       <span className="hidden shrink-0 text-[10px] font-medium text-[var(--app-text-subtle)] sm:block">
-                        {program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus"}
+                        {program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus"}
                       </span>
                     </li>
                   );

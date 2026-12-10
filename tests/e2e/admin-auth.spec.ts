@@ -47,3 +47,26 @@ test("notification inboxes remain protected by their own workspace", async ({ pa
   await page.goto("/notifications");
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("Super Administrator campus dashboards are standalone and forum-first", async ({ page }) => {
+  test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+
+  await page.goto("/super-admin/login");
+  await page.locator("#super-username").fill(process.env.SAU ?? "");
+  await page.locator("#super-password").fill(process.env.SAP ?? "");
+  await page.getByRole("button", { name: "Sign in as Super Administrator" }).click();
+  await page.waitForURL((url) => url.pathname === "/super-admin");
+
+  for (const [key, name] of [["gk", /Gidan Kwano/i], ["bosso", /Bosso/i]] as const) {
+    await page.goto(`/super-admin/campuses/${key}`);
+    await expect(page).not.toHaveURL(/\/super-admin\/members$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Campus members" })).toBeVisible();
+    await expect(page.getByText(/Campus forums/i).first()).toBeVisible();
+
+    const headings = await page.locator("h2, h3").allTextContents();
+    const forums = headings.findIndex((title) => title.trim() === "Forums");
+    const units = headings.findIndex((title) => title.trim() === "Units");
+    if (forums >= 0 && units >= 0) expect(forums).toBeLessThan(units);
+  }
+});

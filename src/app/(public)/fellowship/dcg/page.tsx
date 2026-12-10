@@ -15,12 +15,8 @@ export const metadata = pageMetadata({
 export default function DcgPage() {
   return (
     <>
-      <div className="border-b border-[#111016]/10 bg-[#faf7f0]">
-        <Container className="py-3">
-          <PublicBackLink fallback="/fellowship" label="Fellowship" />
-        </Container>
-      </div>
       <PageHero
+        back={<PublicBackLink fallback="/fellowship" label="Fellowship" tone="overlay" />}
         eyebrow="Discipleship Cell Groups"
         title="Small enough to know you. Serious enough to change you."
         intro="DCG stands for Discipleship Cell Group. These are smaller fellowship settings where students study Scripture, pray, care for one another and practise accountability. DCG currently operates at the GK campus."

@@ -62,7 +62,7 @@ export default async function MemberPrograms({
       <PageHeader
         eyebrow="Programs"
         title="Programs"
-        description="Campus, unit, forum and DCG programs available to you."
+        description="Campus, forum, unit and DCG programs available to you."
       />
       {registered === "1" ? <Notice tone="success">You are registered. We will see you there.</Notice> : null}
       {error ? <Notice tone="error">Could not register ({error}).</Notice> : null}
@@ -85,7 +85,7 @@ export default async function MemberPrograms({
               const attachments = [...program.files, ...(program.announcement?.files ?? [])].filter(
                 (file, index, all) => all.findIndex((candidate) => candidate.id === file.id) === index,
               );
-              const programAudience = program.unit?.name ?? program.family?.identity.name ?? program.dcgGroup?.name ?? "Campus";
+              const programAudience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus";
               const imageFile = attachments.find((file) => file.mimeType.startsWith("image/"));
               return (
                 <ProgramCard

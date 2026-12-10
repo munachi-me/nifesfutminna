@@ -243,14 +243,14 @@ export default async function LeadershipPage({
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-[var(--app-text)]">Leadership directory · {campus.key}</h2>
-        <p className="text-xs text-[var(--app-text-muted)]">Unit Heads, Unit Excos, Level Cords and Family Excos in this campus. Official positions are shown separately from classification; only approved roles grant administrative access.</p>
+        <p className="text-xs text-[var(--app-text-muted)]">Forum Heads, Forum Excos, Unit Heads, Unit Excos and Level Cords in this campus. Official positions are shown separately from classification; only approved roles grant administrative access.</p>
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[760px]">
               <thead><tr><th>Person</th><th>Official position</th><th>Classification</th><th>Scope</th><th className="text-right">Manage</th></tr></thead>
               <tbody>
                 {leadershipRows.length === 0 ? (
-                  <tr><td colSpan={5} className="text-[var(--app-text-muted)]">No unit or family executives recorded yet.</td></tr>
+                  <tr><td colSpan={5} className="text-[var(--app-text-muted)]">No forum or unit executives recorded yet.</td></tr>
                 ) : leadershipRows.map((row) => (
                   <ClickableTableRow key={row.key} href={row.href}>
                     <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/members/${row.userId}`} className="hover:text-[var(--app-link)]">{row.name}</Link></td>

@@ -6,10 +6,12 @@ export function PublicBackLink({
   fallback,
   label = "Back",
   className = "",
+  tone = "default",
 }: {
   fallback: string;
   label?: string;
   className?: string;
+  tone?: "default" | "overlay";
 }) {
   const router = useRouter();
 
@@ -34,9 +36,16 @@ export function PublicBackLink({
   }
 
   return (
-    <button type="button" onClick={goBack} className={`public-back-link ${className}`.trim()}>
-      <span aria-hidden>←</span>
-      <span>{label}</span>
+    <button
+      type="button"
+      onClick={goBack}
+      aria-label={`Go back to ${label}`}
+      title={label}
+      className={`public-back-link public-back-link--icon ${tone === "overlay" ? "public-back-link--overlay" : ""} ${className}`.trim()}
+    >
+      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
   );
 }
