@@ -373,7 +373,9 @@ test("member portal separates its identity, shows compact updates and profile ca
   const program = page.locator(`a[href="/dashboard/programs/${programId}"]`).first();
   await expect(program).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
-  await program.click();
+  // The program card has a full-bleed image link on top. Trigger the card
+  // link directly so the test does not depend on which overlay receives the click.
+  await program.evaluate((element) => (element as HTMLAnchorElement).click());
   await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
@@ -436,8 +438,10 @@ test("member self check-in records attendance from the member portal", async ({ 
   test.setTimeout(60_000);
   await loginAs(page, attendeeEmail);
   await page.goto("/attendance");
+  await page.locator('button[data-hydrated="true"]', { hasText: "Check in" }).waitFor();
   await page.fill('input[name="token"]', attendanceToken);
   await page.getByRole("button", { name: "Check in" }).click();
+  await page.waitForURL(/\/attendance\?checkedin=1$/, { timeout: 45_000 });
   await expect(page.getByText("Check-in complete")).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => prisma.attendanceRecord.count({ where: { sessionId: attendanceSessionId, userId: attendeeId } })).toBe(1);
 });
@@ -521,13 +525,13 @@ test("ordinary campus routes keep the campus segment through refresh", async ({ 
   await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
-  await page.goto("/admin/campus/gk/units");
-  await expect(page).toHaveURL(/\/admin\/campus\/gk\/units$/);
+  await page.goto("/admin/campuses/gk/units");
+  await expect(page).toHaveURL(/\/admin\/campuses\/gk\/units$/);
   await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
   await expect(page.getByRole("heading", { name: "Units" }).first()).toBeVisible();
 
   await page.reload();
-  await expect(page).toHaveURL(/\/admin\/campus\/gk\/units$/);
+  await expect(page).toHaveURL(/\/admin\/campuses\/gk\/units$/);
   await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
 });
 

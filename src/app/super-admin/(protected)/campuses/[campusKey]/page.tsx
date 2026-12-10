@@ -151,6 +151,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
     { label: "Announcements", href: `${base}/announcements` },
     { label: "Attendance", href: `${base}/attendance` },
     { label: "Service requests", href: `${base}/services` },
+    { label: "Prayer requests", href: `${base}/prayer-requests` },
     { label: "Reports", href: `${base}/reports` },
     { label: "Campus settings", href: `${base}/settings` },
   ];

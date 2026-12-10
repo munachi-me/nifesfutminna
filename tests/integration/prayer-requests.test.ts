@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/rbac/authorize";
+import { DEFAULT_ROLE_PERMISSIONS, type RoleKey } from "@/lib/rbac/permissions";
 import { getCampusPrisma } from "@/lib/db/client";
 import {
   addPrayerRequestNote,
@@ -19,6 +20,9 @@ const bosso = getCampusPrisma("BOSSO");
 
 suite("private prayer requests", () => {
   let gkCampusId = "";
+  let bossoCampusId = "";
+  let prayerUnitId = "";
+  let otherUnitId = "";
   let headId = "";
   let teamMemberId = "";
   let gkRequestId = "";
@@ -51,9 +55,15 @@ suite("private prayer requests", () => {
   };
 
   beforeAll(async () => {
-    const campus = await gk.campus.findUniqueOrThrow({ where: { key: "GK" } });
+    const [campus, bossoCampus] = await Promise.all([
+      gk.campus.findUniqueOrThrow({ where: { key: "GK" } }),
+      bosso.campus.findUniqueOrThrow({ where: { key: "BOSSO" } }),
+    ]);
     gkCampusId = campus.id;
+    bossoCampusId = bossoCampus.id;
     const prayerUnit = await gk.unit.findFirstOrThrow({ where: { campusId: gkCampusId, key: "PRAYER" } });
+    prayerUnitId = prayerUnit.id;
+    otherUnitId = (await gk.unit.findFirstOrThrow({ where: { campusId: gkCampusId, key: { not: "PRAYER" } } })).id;
 
     const [headUser, teamUser, outsiderUser] = await Promise.all([
       gk.user.create({ data: { name: `QA Prayer Head ${suffix}`, email: `qa-prayer-head-${suffix}@example.com`, campusId: gkCampusId, status: "ACTIVE" } }),
@@ -155,6 +165,113 @@ suite("private prayer requests", () => {
     const forbidden = await listPrayerRequests(outsider, {});
     expect(forbidden.ok).toBe(false);
     await expect(getPrayerRequestForActor(outsider, gkRequestId)).resolves.toBeNull();
+  });
+
+  it("grants prayer management to President, Vice-President and General Secretary, but not AGS", async () => {
+    const actorFor = (roleKey: RoleKey, campusId = gkCampusId): Actor => ({
+      id: `qa-${roleKey}`,
+      status: "ACTIVE",
+      campusId,
+      assignments: [{
+        roleId: `qa-${roleKey}`,
+        roleKey,
+        scopeType: "CAMPUS",
+        campusId,
+        permissions: DEFAULT_ROLE_PERMISSIONS[roleKey],
+      }],
+    });
+
+    for (const roleKey of ["CAMPUS_PRESIDENT", "CAMPUS_VICE_PRESIDENT", "CAMPUS_GENERAL_SECRETARY"] as const) {
+      const access = await getPrayerAccess(actorFor(roleKey));
+      expect(access).toEqual({ all: false, campusKeys: ["GK"] });
+      const visible = await listPrayerRequests(actorFor(roleKey), {});
+      expect(visible.ok).toBe(true);
+      if (visible.ok) expect(visible.items.some((item) => item.request.id === gkRequestId)).toBe(true);
+    }
+
+    await expect(getPrayerAccess(actorFor("CAMPUS_AGS"))).resolves.toEqual({ all: false, campusKeys: [] });
+    await expect(listPrayerRequests(actorFor("CAMPUS_AGS"), {})).resolves.toEqual({ ok: false, reason: "FORBIDDEN" });
+  });
+
+  it("allows the Prayer Cord through the unit-scoped permission without granting other unit heads access", async () => {
+    const prayerCord: Actor = {
+      id: "qa-prayer-cord",
+      status: "ACTIVE",
+      campusId: gkCampusId,
+      assignments: [{
+        roleId: "qa-prayer-cord",
+        roleKey: "UNIT_HEAD",
+        scopeType: "UNIT",
+        unitId: prayerUnitId,
+        permissions: DEFAULT_ROLE_PERMISSIONS.UNIT_HEAD,
+      }],
+    };
+    const otherUnitHead: Actor = {
+      ...prayerCord,
+      id: "qa-other-unit-head",
+      assignments: [{ ...prayerCord.assignments[0]!, unitId: otherUnitId }],
+    };
+    const familyHead: Actor = {
+      id: "qa-family-head",
+      status: "ACTIVE",
+      campusId: gkCampusId,
+      assignments: [{
+        roleId: "qa-family-head",
+        roleKey: "FAMILY_HEAD",
+        scopeType: "FAMILY",
+        familyId: "qa-family",
+        permissions: DEFAULT_ROLE_PERMISSIONS.FAMILY_HEAD,
+      }],
+    };
+    const member: Actor = { id: "qa-member", status: "ACTIVE", campusId: gkCampusId, assignments: [] };
+
+    await expect(getPrayerAccess(prayerCord)).resolves.toEqual({ all: false, campusKeys: ["GK"] });
+    await expect(getPrayerAccess(otherUnitHead)).resolves.toEqual({ all: false, campusKeys: [] });
+    await expect(getPrayerAccess(familyHead)).resolves.toEqual({ all: false, campusKeys: [] });
+    await expect(getPrayerAccess(member)).resolves.toEqual({ all: false, campusKeys: [] });
+    await expect(getPrayerRequestForActor(otherUnitHead, gkRequestId)).resolves.toBeNull();
+    await expect(getPrayerRequestForActor(familyHead, gkRequestId)).resolves.toBeNull();
+    await expect(getPrayerRequestForActor(member, gkRequestId)).resolves.toBeNull();
+  });
+
+  it("blocks cross-campus access, revoked assignments and inactive administrators", async () => {
+    const bossoPresident: Actor = {
+      id: "qa-bosso-president",
+      status: "ACTIVE",
+      campusId: bossoCampusId,
+      assignments: [{
+        roleId: "qa-bosso-president",
+        roleKey: "CAMPUS_PRESIDENT",
+        scopeType: "CAMPUS",
+        campusId: bossoCampusId,
+        permissions: DEFAULT_ROLE_PERMISSIONS.CAMPUS_PRESIDENT,
+      }],
+    };
+    const revokedPresident: Actor = {
+      id: "qa-revoked-president",
+      status: "ACTIVE",
+      campusId: gkCampusId,
+      assignments: [{
+        roleId: "qa-revoked-president",
+        roleKey: "CAMPUS_PRESIDENT",
+        scopeType: "CAMPUS",
+        campusId: gkCampusId,
+        permissions: DEFAULT_ROLE_PERMISSIONS.CAMPUS_PRESIDENT,
+        effectiveUntil: new Date(Date.now() - 60_000),
+      }],
+    };
+    const inactivePresident: Actor = { ...revokedPresident, id: "qa-inactive", status: "SUSPENDED", assignments: [{
+      ...revokedPresident.assignments[0]!,
+      effectiveUntil: null,
+    }] };
+
+    await expect(getPrayerAccess(bossoPresident)).resolves.toEqual({ all: false, campusKeys: ["BOSSO"] });
+    await expect(getPrayerRequestForActor(bossoPresident, gkRequestId)).resolves.toBeNull();
+    const bossoView = await listPrayerRequests(bossoPresident, {});
+    if (bossoView.ok) expect(bossoView.items.some((item) => item.request.id === gkRequestId)).toBe(false);
+
+    await expect(getPrayerAccess(revokedPresident)).resolves.toEqual({ all: false, campusKeys: [] });
+    await expect(getPrayerAccess(inactivePresident)).resolves.toEqual({ all: false, campusKeys: [] });
   });
 
   it("does not leak a Bosso request into the GK prayer workspace", async () => {

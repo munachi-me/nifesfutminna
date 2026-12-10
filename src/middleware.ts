@@ -21,9 +21,51 @@ import {
 const APP_HOST_SUFFIX = "app.";
 
 function campusFromPath(pathname: string): "GK" | "BOSSO" | null {
-  const match = /^\/(?:super-admin\/campuses|admin\/campus)\/([^/]+)/.exec(pathname);
+  const match = /^\/(?:super-admin\/campuses|admin\/campuses?|campuses?)\/([^/]+)/.exec(pathname);
   const value = match?.[1]?.toLowerCase();
   return value === "gk" ? "GK" : value === "bosso" ? "BOSSO" : null;
+}
+
+/** Maps legacy singular campus workspaces to their canonical plural paths. */
+function legacyCampusPath(pathname: string): string | null {
+  const admin = /^\/admin\/campus\/([^/]+)(\/.*)?$/.exec(pathname);
+  if (admin?.[1]) {
+    const key = admin[1].toLowerCase();
+    if (key === "gk" || key === "bosso") return `/admin/campuses/${key}${admin[2] ?? ""}`;
+  }
+  const superAdmin = /^\/super-admin\/campus\/([^/]+)(\/.*)?$/.exec(pathname);
+  if (superAdmin?.[1]) {
+    const key = superAdmin[1].toLowerCase();
+    if (key === "gk" || key === "bosso") return `/super-admin/campuses/${key}${superAdmin[2] ?? ""}`;
+  }
+  const campusForums = /^\/(admin|super-admin)\/campuses\/([^/]+)\/forums(\/.*)?$/.exec(pathname);
+  if (campusForums?.[2]) {
+    const key = campusForums[2].toLowerCase();
+    if (key === "gk" || key === "bosso") {
+      return `/${campusForums[1]}/campuses/${key}/forum-promotion${campusForums[3] ?? ""}`;
+    }
+  }
+  const publicCampus = /^\/campus\/([^/]+)(\/.*)?$/.exec(pathname);
+  if (publicCampus?.[1]) {
+    const key = publicCampus[1].toLowerCase();
+    if (key === "gk" || key === "bosso") {
+      return publicCampus[2]
+        ? `/admin/campuses/${key}${publicCampus[2]}`
+        : `/campuses/${key}`;
+    }
+  }
+  return null;
+}
+
+/** Campus identifiers are lowercase in every canonical URL. */
+function canonicalCampusPath(pathname: string): string | null {
+  const match = /^\/(admin\/campuses|super-admin\/campuses|campuses|campus|admin\/campus)\/([^/]+)(\/.*)?$/.exec(pathname);
+  if (!match) return null;
+  const key = match[2];
+  if (!key) return null;
+  const lower = key.toLowerCase();
+  if ((lower !== "gk" && lower !== "bosso") || key === lower) return null;
+  return `/${match[1]}/${lower}${match[3] ?? ""}`;
 }
 
 function pathnameOf(value: string): string {
@@ -38,6 +80,18 @@ export function middleware(req: NextRequest) {
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
   const isAppHost = host.startsWith(APP_HOST_SUFFIX);
   const pathname = req.nextUrl.pathname;
+  const legacyPath = legacyCampusPath(pathname);
+  if (legacyPath) {
+    const url = req.nextUrl.clone();
+    url.pathname = legacyPath;
+    return NextResponse.redirect(url, 308);
+  }
+  const canonicalPath = canonicalCampusPath(pathname);
+  if (canonicalPath) {
+    const url = req.nextUrl.clone();
+    url.pathname = canonicalPath;
+    return NextResponse.redirect(url, 308);
+  }
   const referer = req.headers.get("referer") ?? "";
   const requestHeaders = new Headers(req.headers);
 
@@ -78,11 +132,11 @@ export function middleware(req: NextRequest) {
     }
   } else if (pathname.startsWith("/admin") || (pathname.startsWith("/api") && referer.includes("/admin"))) {
     requestHeaders.set("x-nifes-workspace", "ordinary");
-    const campusRoute = /^\/admin\/campus\/([^/]+)(\/.*)?$/.exec(pathname);
+    const campusRoute = /^\/admin\/campuses?\/([^/]+)(\/.*)?$/.exec(pathname);
     if (campusRoute?.[1]) {
       const campus = campusRoute[1].toLowerCase();
       if (campus === "gk" || campus === "bosso") {
-        requestHeaders.set("x-nifes-base-path", `/admin/campus/${campus}`);
+        requestHeaders.set("x-nifes-base-path", `/admin/campuses/${campus}`);
       }
     }
   }

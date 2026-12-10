@@ -5,6 +5,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { listPrayerRequests } from "@/modules/prayer/prayer.service";
+import { campusKeyFromWorkspaceBase } from "@/lib/routes";
 
 export async function PrayerRequestsList({
   searchParams,
@@ -18,16 +19,16 @@ export async function PrayerRequestsList({
     q: searchParams.q,
     status: searchParams.status,
     category: searchParams.category,
-    campusKey: searchParams.campus,
+    campusKey: searchParams.campus ?? campusKeyFromWorkspaceBase(actor.workspaceBase) ?? undefined,
   });
   if (!result.ok) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have prayer request access.</p>;
   }
 
   const campuses = await findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }));
-  const allowedCampuses = result.access.all
-    ? campuses
-    : campuses.filter((campus) => result.access.campusKeys.some((key) => key === campus.key));
+  const workspaceCampus = campusKeyFromWorkspaceBase(actor.workspaceBase)?.toUpperCase();
+  const allowedCampuses = (result.access.all ? campuses : campuses.filter((campus) => result.access.campusKeys.some((key) => key === campus.key)))
+    .filter((campus) => !workspaceCampus || campus.key === workspaceCampus);
 
   return (
     <div className="space-y-5">

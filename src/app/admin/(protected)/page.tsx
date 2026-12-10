@@ -310,7 +310,7 @@ export default async function AdminOverview() {
               <ul>
                 {campuses.map((campus) => (
                   <li key={campus.id} className="app-list-row">
-                    <Link href={`/admin/campus/${campus.key.toLowerCase()}`} className="min-w-0 flex-1 text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{campus.name}</Link>
+                    <Link href={`/admin/campuses/${campus.key.toLowerCase()}`} className="min-w-0 flex-1 text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{campus.name}</Link>
                     <span className="text-[10px] text-[var(--app-text-subtle)]">{campus._count.members} members</span>
                   </li>
                 ))}

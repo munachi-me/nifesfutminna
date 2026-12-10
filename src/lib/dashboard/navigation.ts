@@ -97,7 +97,7 @@ export async function buildSuperAdminNavigation() {
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
             { label: "Forums", href: "/admin/families", icon: "families" as const },
             { label: "Units", href: "/admin/units", icon: "units" as const },
-            { label: "Forum promotion", href: "/admin/forums", icon: "families" as const },
+            { label: "Forum promotion", href: "/admin/forum-promotion", icon: "families" as const },
             { label: "DCG", href: "/admin/dcg", icon: "dcg" as const },
           ],
         },
@@ -247,7 +247,7 @@ export async function buildAdminNavigation(actor: Actor) {
       ? [{ label: "Units", href: "/admin/units", icon: "units" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ["members:manage", "families:reassign"])
-      ? [{ label: "Forum promotion", href: "/admin/forums", icon: "families" as const }]
+      ? [{ label: "Forum promotion", href: "/admin/forum-promotion", icon: "families" as const }]
       : []),
     ...(hasPermissionAssignment(actor, ["dcg:manage", "dcg:cell.manage"])
       ? [{ label: "DCG", href: "/admin/dcg", icon: "dcg" as const }]
@@ -303,7 +303,7 @@ export async function buildAdminNavigation(actor: Actor) {
       label: "Campuses",
       items: campuses.map((campus) => ({
         label: `${campus.name} campus`,
-        href: `/admin/campus/${campus.key.toLowerCase()}`,
+        href: `/admin/campuses/${campus.key.toLowerCase()}`,
         icon: "overview" as const,
       })),
     });
@@ -311,6 +311,16 @@ export async function buildAdminNavigation(actor: Actor) {
   if (organizationItems.length > 0) groups.push({ label: "Organization", items: organizationItems });
   if (operationItems.length > 0) groups.push({ label: "Operations", items: operationItems });
   if (governanceItems.length > 0) groups.push({ label: "Governance", items: governanceItems });
+
+  const campusWorkspace = actor.workspaceBase?.match(/^\/admin\/campuses\/[^/]+/)?.[0] ?? null;
+  const workspaceHref = (href: string) =>
+    campusWorkspace && href.startsWith("/admin/") && !href.startsWith("/admin/campuses/")
+      ? `${campusWorkspace}${href.slice("/admin".length)}`
+      : href;
+  const scopedGroups = groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, href: workspaceHref(item.href) })),
+  }));
 
   const primary = actor.assignments.find((assignment) => assignment.permissions.length > 0);
   const roleLabel = system
@@ -330,5 +340,5 @@ export async function buildAdminNavigation(actor: Actor) {
         ? "Forum-scoped access"
         : "Assigned scope";
 
-  return { nav: groups, roleLabel, contextLabel: scope };
+  return { nav: scopedGroups, roleLabel, contextLabel: scope };
 }

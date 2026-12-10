@@ -15,6 +15,19 @@ import AdminAnnouncements from "@/app/admin/(protected)/announcements/page";
 import AdminApplications from "@/app/admin/(protected)/applications/page";
 import LeadershipPage from "@/app/admin/(protected)/leadership/page";
 import AdminDcg from "@/app/admin/(protected)/dcg/page";
+import AdminDcgGroupPage from "@/app/admin/(protected)/dcg/[groupId]/page";
+import AdminDcgContentPage from "@/app/admin/(protected)/dcg/content/page";
+import AdminServices from "@/app/admin/(protected)/services/page";
+import ServiceRequestDetail from "@/app/admin/(protected)/services/[requestId]/page";
+import AdminPrayerRequestsPage from "@/app/admin/(protected)/prayer-requests/page";
+import AdminPrayerRequestPage from "@/app/admin/(protected)/prayer-requests/[requestId]/page";
+import AdminReportsPage from "@/app/admin/(protected)/reports/page";
+import AdminSettingsPage from "@/app/admin/(protected)/settings/page";
+import TrainingRecordsPage from "@/app/admin/(protected)/training/page";
+import AuditPage from "@/app/admin/(protected)/audit/page";
+import AdminNotificationsPage from "@/app/admin/(protected)/notifications/page";
+import AdminForumsPage from "@/app/admin/(protected)/forum-promotion/page";
+import AccountDeletionRequestsPage from "@/app/admin/(protected)/account-deletion-requests/page";
 
 type AdminPageProps = {
   params: Promise<Record<string, string>>;
@@ -47,7 +60,19 @@ function resolvePage(rest: string[]): { Component: AdminPageComponent; params: R
   if (section === "announcements") return page(AdminAnnouncements);
   if (section === "applications") return page(AdminApplications);
   if (section === "leadership") return page(LeadershipPage);
-  if (section === "dcg") return page(AdminDcg);
+  if (section === "services") return id ? page(ServiceRequestDetail, { requestId: id }) : page(AdminServices);
+  if (section === "prayer-requests") return id ? page(AdminPrayerRequestPage, { requestId: id }) : page(AdminPrayerRequestsPage);
+  if (section === "reports") return page(AdminReportsPage);
+  if (section === "settings") return page(AdminSettingsPage);
+  if (section === "training") return page(TrainingRecordsPage);
+  if (section === "audit") return page(AuditPage);
+  if (section === "notifications") return page(AdminNotificationsPage);
+  if (section === "forum-promotion") return page(AdminForumsPage);
+  if (section === "account-deletion-requests") return page(AccountDeletionRequestsPage);
+  if (section === "dcg") {
+    if (id === "content") return page(AdminDcgContentPage);
+    return id ? page(AdminDcgGroupPage, { groupId: id }) : page(AdminDcg);
+  }
   return null;
 }
 

@@ -227,6 +227,7 @@ export default async function ProgramDetailPage({
                         <span className="min-w-0 truncate text-[var(--app-text-muted)]">{file.originalName} · {formatBytes(file.sizeBytes)}</span>
                         <form action={deleteStoredFileAction}>
                           <input type="hidden" name="fileId" value={file.id} />
+                          <input type="hidden" name="returnTo" value={`${base}/programs/${program.id}`} />
                           <ConfirmSubmit label="Delete"
                             pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" icon="trash" />
                         </form>

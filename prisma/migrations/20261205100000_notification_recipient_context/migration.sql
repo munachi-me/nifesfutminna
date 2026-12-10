@@ -36,14 +36,22 @@ FROM "CampusFamily" f
 WHERE n."recipientContext" = 'ADMIN'
   AND n."link" = '/admin/families/' || f."id";
 
-UPDATE "Notification" n
-SET "recipientScopeType" = 'UNIT',
-    "recipientScopeId" = p."assignedUnitId",
-    "scopeCampusId" = p."campusId"
-FROM "PrayerRequest" p
-WHERE n."recipientContext" = 'ADMIN'
-  AND n."link" = '/admin/prayer-requests/' || p."id"
-  AND p."assignedUnitId" IS NOT NULL;
+-- The PrayerRequest table may not exist when this migration is replayed from
+-- scratch; its creation migration sorts later. Existing databases still get
+-- the classification update.
+DO $$
+BEGIN
+  UPDATE "Notification" n
+  SET "recipientScopeType" = 'UNIT',
+      "recipientScopeId" = p."assignedUnitId",
+      "scopeCampusId" = p."campusId"
+  FROM "PrayerRequest" p
+  WHERE n."recipientContext" = 'ADMIN'
+    AND n."link" = '/admin/prayer-requests/' || p."id"
+    AND p."assignedUnitId" IS NOT NULL;
+EXCEPTION
+  WHEN undefined_table THEN NULL;
+END $$;
 
 UPDATE "Notification"
 SET "recipientScopeType" = 'SYSTEM'

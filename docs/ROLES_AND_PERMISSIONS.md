@@ -15,21 +15,29 @@ The Super Administrator is an environment credential (`SAU`/`SAP`), not a `User`
 | Role | Scope | Administrative permissions |
 |---|---|---|
 | `SUPER_ADMIN` | SYSTEM | All permissions, including `system:manage`, `roles:manage`, `storage:manage` and audit access |
-| `CAMPUS_PRESIDENT` | CAMPUS | General campus administration |
-| `CAMPUS_VICE_PRESIDENT` | CAMPUS | General campus administration |
-| `CAMPUS_GENERAL_SECRETARY` | CAMPUS | General campus administration |
-| `CAMPUS_AGS` | CAMPUS | General campus administration |
+| `CAMPUS_PRESIDENT` | CAMPUS | General campus administration + `prayer:manage` |
+| `CAMPUS_VICE_PRESIDENT` | CAMPUS | General campus administration + `prayer:manage` |
+| `CAMPUS_GENERAL_SECRETARY` | CAMPUS | General campus administration + `prayer:manage` |
+| `CAMPUS_AGS` | CAMPUS | General campus administration; no prayer-request access |
 | `CAMPUS_FINANCIAL_SECRETARY` | CAMPUS | `members:read` only; no administration |
 | `CAMPUS_TREASURER` | CAMPUS | `members:read` only; no administration |
 | `CAMPUS_SISTERS_WELFARE_CORD` | CAMPUS, gender FEMALE | `members:read.sisters`, `members:manage.sisters` |
 | `CAMPUS_BROTHERS_CORD` | CAMPUS, gender MALE | `members:read.brothers`, `members:manage.brothers` |
-| `UNIT_HEAD` | UNIT | Unit management, unit membership decisions, unit programs/announcements/attendance, scoped member read and private files |
+| `UNIT_HEAD` | UNIT | Unit management, unit membership decisions, unit programs/announcements/attendance, scoped member read, private files and unit-scoped `prayer:manage` (only the Prayer Unit Head passes the Prayer Unit scope check) |
 | `FAMILY_HEAD` | FAMILY | Family management, family membership decisions, family programs/announcements/attendance, scoped member read and private files |
 | `UNIT_ANNOUNCEMENTS_EXECUTIVE` | UNIT | `announcements:manage` only; appointed by the Unit Head |
 | `FAMILY_ANNOUNCEMENTS_EXECUTIVE` | FAMILY | `announcements:manage` only; appointed by the Forum Head |
 | `MEMBER` | CAMPUS | No administrative permissions |
 
-The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private`, `audit:read` and `accounts:deletion.review`.
+The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private`, `audit:read` and `accounts:deletion.review`. The President, Vice-President and General Secretary additionally receive `prayer:manage`; AGS does not.
+
+## Prayer request access
+
+- Campus President, Vice-President and General Secretary receive `prayer:manage` at their campus scope.
+- The Prayer Cord receives `prayer:manage` through the Unit Head role at the Prayer Unit scope. The legacy active-Prayer-Unit-Head membership check remains as a compatibility fallback.
+- AGS, Financial Secretary, Treasurer, Brothers Cord, Sisters and Welfare Cord, Family Heads, ordinary members and Unit Heads of other units do not receive prayer-request access.
+- Super Administrator retains global access across both campus databases.
+- Every prayer request read, status update, assignment, note and deletion is server-checked against the actor's live assignment and campus scope, and sensitive actions write audit records.
 
 ## Scope matching
 

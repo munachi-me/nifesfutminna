@@ -152,17 +152,25 @@ export async function getPrayerAccess(actor: Actor): Promise<PrayerAccess> {
   for (const { key, db } of allCampusPrismas()) {
     const campus = await campusIdFor(db, key);
     if (!campus) continue;
-    const explicit = can(actor, "prayer:manage", { campusId: campus.id });
-    const unitHead = await db.unitMembership.findFirst({
-      where: {
-        userId: actor.id,
-        role: "HEAD",
-        status: "ACTIVE",
-        unit: { campusId: campus.id, OR: PRAYER_UNIT_FILTER },
-      },
-      select: { id: true },
-    });
-    if (explicit || unitHead) campusKeys.push(key);
+    const explicitCampus = can(actor, "prayer:manage", { campusId: campus.id });
+    const prayerUnit = await findPrayerUnit(db, campus.id);
+    const explicitPrayerUnit = prayerUnit ? can(actor, "prayer:manage", { unitId: prayerUnit.id }) : false;
+    // Existing Prayer Cord records may predate the role assignment. Keep the
+    // membership check so their access survives while new assignments use the
+    // unit-scoped prayer:manage permission.
+    const unitHead = prayerUnit
+      ? await db.unitMembership.findFirst({
+          where: {
+            userId: actor.id,
+            role: "HEAD",
+            status: "ACTIVE",
+            unitId: prayerUnit.id,
+            user: { status: "ACTIVE" },
+          },
+          select: { id: true },
+        })
+      : null;
+    if (explicitCampus || explicitPrayerUnit || unitHead) campusKeys.push(key);
   }
   return { all: false, campusKeys };
 }

@@ -37,6 +37,28 @@ test("super administrator content editors open without document replacement erro
   const activeNav = page.locator('nav a[aria-current="page"]').first();
   await expect(activeNav).toContainText(/Gidan Kwano|GK/i);
 
+  await page.goto("/super-admin/campuses/gk/services?updated=1");
+  await expect(page.getByRole("heading", { level: 1, name: "Service requests" })).toBeVisible();
+  await expect(page.getByText("Service request updated.", { exact: true })).toBeVisible();
+
+  await page.goto("/super-admin/campuses/bosso/services");
+  await expect(page.getByRole("heading", { level: 1, name: "Service requests" })).toBeVisible();
+
+  await page.goto("/super-admin/campuses/gk/prayer-requests");
+  await expect(page.getByRole("heading", { level: 1, name: "Prayer requests" })).toBeVisible();
+
+  await page.goto("/super-admin/campuses/bosso/prayer-requests");
+  await expect(page.getByRole("heading", { level: 1, name: "Prayer requests" })).toBeVisible();
+
+  const legacyServices = await request.get("/campus/GK/services?updated=1", { maxRedirects: 0 });
+  expect([301, 302, 307, 308]).toContain(legacyServices.status());
+  expect(legacyServices.headers()["location"]).toContain("/admin/campuses/gk/services");
+  expect(legacyServices.headers()["location"]).toContain("updated=1");
+
+  const legacyAdminCampus = await request.get("/admin/campus/gk/services", { maxRedirects: 0 });
+  expect([301, 302, 307, 308]).toContain(legacyAdminCampus.status());
+  expect(legacyAdminCampus.headers()["location"]).toContain("/admin/campuses/gk/services");
+
   await page.goto("/super-admin/system/data-cleanup");
   await expect(page.getByRole("heading", { level: 1, name: "Bulk cleanup" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Select every data set/ })).toBeVisible();

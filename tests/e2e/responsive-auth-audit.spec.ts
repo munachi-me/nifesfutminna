@@ -43,7 +43,7 @@ const SUPER_ROUTES = [
   "/super-admin/leadership",
   "/super-admin/units",
   "/super-admin/families",
-  "/super-admin/forums",
+  "/super-admin/forum-promotion",
   "/super-admin/dcg",
   "/super-admin/programs",
   "/super-admin/announcements",
@@ -51,6 +51,7 @@ const SUPER_ROUTES = [
   "/super-admin/attendance/follow-up",
   "/super-admin/training",
   "/super-admin/services",
+  "/super-admin/prayer-requests",
   "/super-admin/system/storage",
   "/super-admin/system/email",
   "/super-admin/system/notifications",
@@ -74,9 +75,10 @@ const SUPER_ROUTES = [
   "/super-admin/campuses/gk/dcg",
   "/super-admin/campuses/gk/reports",
   "/super-admin/campuses/gk/services",
+  "/super-admin/campuses/gk/prayer-requests",
+  "/super-admin/campuses/gk/forum-promotion",
   "/super-admin/campuses/gk/settings",
   "/super-admin/campuses/gk/training",
-  "/super-admin/campuses/gk/forums",
 ];
 
 async function measure(page: import("@playwright/test").Page) {
@@ -234,7 +236,7 @@ test("super admin portal has no document-level mobile overflow", async ({ page }
     ...(unitId ? [`/super-admin/units/${unitId}`, `/super-admin/campuses/gk/units/${unitId}`] : []),
     ...(familyId ? [`/super-admin/families/${familyId}`, `/super-admin/campuses/gk/families/${familyId}`] : []),
     ...(directoryMemberId ? [`/super-admin/members/${directoryMemberId}`, `/super-admin/campuses/gk/members/${directoryMemberId}`] : []),
-    "/super-admin/campus/gk",
+    "/super-admin/campuses/gk",
     "/super-admin/campuses/gk",
     "/super-admin/campuses/gk/audit",
     "/super-admin/campuses/gk/attendance/follow-up",

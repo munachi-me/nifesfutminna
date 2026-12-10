@@ -107,7 +107,7 @@ export default async function SuperAdminOverview() {
                   <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                     Dashboard
                   </Link>
-                  <Link href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-text-muted)] hover:underline">
+                  <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-text-muted)] hover:underline">
                     Manage
                   </Link>
                 </div>
