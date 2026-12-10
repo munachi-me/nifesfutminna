@@ -18,6 +18,10 @@ suite("attendance window uses West Africa Time", () => {
   let earlyMemberId = "";
   let manualMemberIds: string[] = [];
   let manualSessionId = "";
+  let manualProgramId = "";
+  let cancelledProgramId = "";
+  let duplicateProgramId = "";
+  let duplicateSessionId = "";
   let actor: Actor;
 
   beforeAll(async () => {
@@ -98,7 +102,11 @@ suite("attendance window uses West Africa Time", () => {
 
   afterAll(async () => {
     if (manualSessionId) await prisma.attendanceSession.deleteMany({ where: { id: manualSessionId } });
+    if (manualProgramId) await prisma.program.deleteMany({ where: { id: manualProgramId } });
+    if (duplicateSessionId) await prisma.attendanceSession.deleteMany({ where: { id: duplicateSessionId } });
     if (sessionId) await prisma.attendanceSession.deleteMany({ where: { id: sessionId } });
+    if (cancelledProgramId) await prisma.program.deleteMany({ where: { id: cancelledProgramId } });
+    if (duplicateProgramId) await prisma.program.deleteMany({ where: { id: duplicateProgramId } });
     if (programId) await prisma.program.deleteMany({ where: { id: programId } });
     if (memberId) await prisma.user.deleteMany({ where: { id: memberId } });
     if (earlyMemberId) await prisma.user.deleteMany({ where: { id: earlyMemberId } });
@@ -113,9 +121,21 @@ suite("attendance window uses West Africa Time", () => {
   });
 
   it("allows authorized manual marking after the check-in window and still rejects duplicates or closed sessions", async () => {
+    const manualProgram = await prisma.program.create({
+      data: {
+        title: `QA manual attendance program ${suffix}`,
+        scope: "CAMPUS",
+        campusId,
+        status: "SCHEDULED",
+        startsAt: new Date("2029-12-31T09:00:00.000Z"),
+        endsAt: new Date("2029-12-31T11:00:00.000Z"),
+        createdById: memberId,
+      },
+    });
+    manualProgramId = manualProgram.id;
     const opened = await openSession({
       actor,
-      programId,
+      programId: manualProgram.id,
       windowStart: parseDateTimeInput("2029-12-31T09:00")!,
       windowEnd: parseDateTimeInput("2029-12-31T10:00")!,
     });
@@ -139,5 +159,55 @@ suite("attendance window uses West Africa Time", () => {
       now: new Date("2030-01-01T08:30:00.000Z"),
     });
     expect(early).toEqual({ ok: false, reason: "OUTSIDE_WINDOW" });
+  });
+
+  it("rejects cancelled programs and duplicate active sessions", async () => {
+    const cancelled = await prisma.program.create({
+      data: {
+        title: `QA cancelled program ${suffix}`,
+        scope: "CAMPUS",
+        campusId,
+        status: "CANCELLED",
+        startsAt: new Date("2030-02-01T09:00:00.000Z"),
+        endsAt: new Date("2030-02-01T11:00:00.000Z"),
+        createdById: memberId,
+      },
+    });
+    cancelledProgramId = cancelled.id;
+    const cancelledResult = await openSession({
+      actor,
+      programId: cancelled.id,
+      windowStart: new Date("2030-02-01T09:00:00.000Z"),
+      windowEnd: new Date("2030-02-01T11:00:00.000Z"),
+    });
+    expect(cancelledResult).toEqual({ ok: false, reason: "PROGRAM_NOT_ACTIVE" });
+
+    const duplicateProgram = await prisma.program.create({
+      data: {
+        title: `QA duplicate session program ${suffix}`,
+        scope: "CAMPUS",
+        campusId,
+        status: "SCHEDULED",
+        startsAt: new Date("2030-02-02T09:00:00.000Z"),
+        endsAt: new Date("2030-02-02T11:00:00.000Z"),
+        createdById: memberId,
+      },
+    });
+    duplicateProgramId = duplicateProgram.id;
+    const first = await openSession({
+      actor,
+      programId: duplicateProgram.id,
+      windowStart: new Date("2030-02-02T09:00:00.000Z"),
+      windowEnd: new Date("2030-02-02T11:00:00.000Z"),
+    });
+    expect(first.ok).toBe(true);
+    if (first.ok) duplicateSessionId = first.sessionId;
+    const second = await openSession({
+      actor,
+      programId: duplicateProgram.id,
+      windowStart: new Date("2030-02-02T09:00:00.000Z"),
+      windowEnd: new Date("2030-02-02T11:00:00.000Z"),
+    });
+    expect(second).toEqual({ ok: false, reason: "SESSION_ALREADY_OPEN" });
   });
 });

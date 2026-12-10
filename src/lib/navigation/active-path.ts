@@ -19,16 +19,13 @@ export function matchesNavHref(pathname: string, href: string): boolean {
   return current === target || current.startsWith(`${target}/`);
 }
 
-/** Maps a campus-scoped workspace URL back to its canonical section URL. */
+/**
+ * Campus workspaces keep their campus segment so the campus navigation item,
+ * not Overview, owns the active state. Other nested routes keep their path and
+ * are resolved by the longest matching navigation href.
+ */
 export function canonicalNavPath(pathname: string): string {
-  const normalized = normalizePathname(pathname);
-  if (normalized === "/admin/campus" || normalized.startsWith("/admin/campus/")) {
-    return normalized.replace(/^\/admin\/campus\/[^/]+/, "/admin");
-  }
-  if (normalized === "/super-admin/campuses" || normalized.startsWith("/super-admin/campuses/")) {
-    return normalized.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
-  }
-  return normalized;
+  return normalizePathname(pathname);
 }
 
 /** Returns the longest matching href so exactly one navigation item is active. */

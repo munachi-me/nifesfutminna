@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { countDistinctAcross, findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { sumOwnerCounts } from "@/lib/db/campus-owner";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
@@ -25,27 +26,36 @@ export default async function SystemOverviewPage() {
     failedCleanup,
     anonymisedAccounts,
   ] = await Promise.all([
-    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+    sumOwnerCounts(({ db, campusId }) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
       db.campus.findMany({
         include: { _count: { select: { members: true, units: true, campusFamilies: true } } },
         orderBy: { sortOrder: "asc" },
       }),
     ),
-    countAcross((db) => db.roleAssignment.count({ where: { effectiveUntil: null } })),
-    countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })).then(async (units) =>
-      units + (await countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } }))),
+    countDistinctAcross((db) => db.roleAssignment.findMany({ where: { effectiveUntil: null }, select: { id: true } })),
+    Promise.all([
+      sumOwnerCounts(({ db, campusId }) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
+      sumOwnerCounts(({ db, campusId }) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
+    ]).then(([units, families]) => units + families),
+    countDistinctAcross((db) => db.accountDeletionRequest.findMany({ where: { status: "PENDING" }, select: { id: true } })),
+    countDistinctAcross((db) => db.serviceRequest.findMany({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } }, select: { id: true } })),
+    sumOwnerCounts(({ db, campusId }) =>
+      db.program.count({
+        where: {
+          status: { in: ["SCHEDULED", "ONGOING"] },
+          startsAt: { gte: new Date() },
+          OR: [{ campusId }, { unit: { campusId } }, { family: { campusId } }, { dcgGroup: { campusId } }],
+        },
+      }),
     ),
-    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
-    countAcross((db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
-    countAcross((db) => db.program.count({ where: { status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } } })),
-    countAcross((db) => db.announcement.count({ where: { status: "PUBLISHED" } })),
+    sumOwnerCounts(({ db, campusId }) => db.announcement.count({ where: { campusId, status: "PUBLISHED" } })),
     findManyAcross(
       (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
       { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
     ).then((rows) => rows[0] ?? null),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "SENT" }, select: { id: true } })),
+    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, select: { id: true } })),
     findManyAcross(
       (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
@@ -54,8 +64,8 @@ export default async function SystemOverviewPage() {
       (db) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 6 },
     ),
-    countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
-    countAcross((db) => db.user.count({ where: { anonymizedAt: { not: null } } })),
+    countDistinctAcross((db) => db.assetDeletionJob.findMany({ where: { status: "FAILED" }, select: { id: true } })),
+    countDistinctAcross((db) => db.user.findMany({ where: { anonymizedAt: { not: null } }, select: { id: true } })),
   ]);
 
   return (

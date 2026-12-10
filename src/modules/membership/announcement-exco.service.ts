@@ -109,6 +109,8 @@ export async function appointUnitAnnouncementExco(
     title: "Unit announcement executive",
     body: `You can now create, update and delete announcements for ${unit.name}. This access is limited to announcements.`,
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: { type: "UNIT", id: unit.id, campusId: unit.campusId },
     link: "/admin/announcements",
     email: true,
   });
@@ -179,6 +181,8 @@ export async function appointFamilyAnnouncementExco(
     title: "Family announcement executive",
     body: "You can now create, update and delete announcements for your family. This access is limited to announcements.",
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: { type: "FAMILY", id: family.id, campusId: family.campusId },
     link: "/admin/announcements",
     email: true,
   });
@@ -265,6 +269,10 @@ export async function revokeAnnouncementExco(
     title: "Announcement executive access removed",
     body: input.reason || "Your announcement executive appointment has ended.",
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: assignment.unitId
+      ? { type: "UNIT", id: assignment.unitId, campusId: assignment.unit?.campusId }
+      : { type: "FAMILY", id: assignment.familyId, campusId: assignment.family?.campusId },
     link: "/dashboard",
     email: true,
   });

@@ -10,11 +10,22 @@ export type NotificationCategory =
   | "SECURITY"
   | "SYSTEM";
 
+export type NotificationContext = "MEMBER" | "ADMIN";
+export type NotificationScopeType = "CAMPUS" | "UNIT" | "FAMILY" | "DCG" | "SYSTEM";
+
+export interface NotificationScope {
+  type: NotificationScopeType;
+  id?: string | null;
+  campusId?: string | null;
+}
+
 export interface NotifyParams {
   userId: string;
   title: string;
   body: string;
   category: NotificationCategory;
+  context?: NotificationContext;
+  scope?: NotificationScope;
   link?: string;
   email?: boolean;
 }
@@ -39,6 +50,10 @@ export async function notify(params: NotifyParams): Promise<void> {
         title: params.title,
         body: params.body,
         category: params.category,
+        recipientContext: params.context ?? "MEMBER",
+        recipientScopeType: params.context === "ADMIN" ? (params.scope?.type ?? "SYSTEM") : null,
+        recipientScopeId: params.context === "ADMIN" ? (params.scope?.id ?? null) : null,
+        scopeCampusId: params.context === "ADMIN" ? (params.scope?.campusId ?? null) : null,
         link: params.link,
       },
     });
@@ -145,6 +160,7 @@ export async function sendVerifiedWelcome(params: { userId: string }): Promise<{
       title: "Welcome to NIFES FUTMinna",
       body: "Your email is verified and your member account is active. Open your dashboard to explore units, your forum family and upcoming programs.",
       category: "SYSTEM",
+      recipientContext: "MEMBER",
       link: "/dashboard",
     },
   });

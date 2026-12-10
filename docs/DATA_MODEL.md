@@ -41,12 +41,12 @@
 - `AssetDeletionJob` — durable provider deletion job with resource type, visibility, attempts, status (`PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`, `SKIPPED`), retry time and error.
 - `StorageUsageSnapshot` — provider usage, bandwidth, transformations and credits.
 - `EmailDeliveryRecord` — recipient, template, category, related user/entity, dedupe key, provider acceptance, attempts, status, retry time, error and scrubbed body fields.
-- `Notification` — in-app recipient, title, body, category, link and read state.
+- `Notification` — in-app recipient, title, body, category, link and read state. `recipientContext` separates `MEMBER` from `ADMIN`; `recipientScopeType` (`CAMPUS`, `UNIT`, `FAMILY`, `DCG`, `SYSTEM`), `recipientScopeId` and `scopeCampusId` restrict administrative notices to the recipient's live assignment. The migration classifies historical rows conservatively: records whose scope cannot be proven become `SYSTEM` and are visible only to the Super Administrator.
 - `AdminAlert` — category, severity, message and acknowledgement.
 
 ## Attendance
 
-- `AttendanceSession` — program, open/closed window, opener/closer.
+- `AttendanceSession` — program, open/closed window, opener/closer. A partial unique index permits only one `OPEN` session per program; historical duplicates are closed by migration. Sessions may only be opened for `SCHEDULED` or `ONGOING` programs.
 - `AttendanceQrToken` — one static token per session (`sessionId @unique`).
 - `AttendanceRecord` — unique `(sessionId, userId)` prevents duplicates at the database.
 - `AttendanceCheckInAttempt` — anti-fraud and diagnostics.

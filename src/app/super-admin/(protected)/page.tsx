@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Card, PageHeader, Stat } from "@/components/ui";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
+import { countDistinctAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
+import { sumOwnerCounts } from "@/lib/db/campus-owner";
 
 export default async function SuperAdminOverview() {
   await requireSuperAdmin();
@@ -21,24 +22,32 @@ export default async function SuperAdminOverview() {
     failedEmail,
     failedCleanup,
   ] = await Promise.all([
-    countAcross((db) => db.user.count({ where: { status: "ACTIVE" } })),
+    sumOwnerCounts(({ db, campusId }) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
       db.campus.findMany({
         orderBy: { sortOrder: "asc" },
         include: { _count: { select: { members: true, units: true, campusFamilies: true, dcgGroups: true } } },
       }),
     ),
-    countAcross((db) => db.unit.count({ where: { isActive: true } })),
-    countAcross((db) => db.campusFamily.count()),
-    countAcross((db) => db.dcgGroup.count({ where: { isActive: true } })),
-    countAcross((db) => db.unitMembershipApplication.count({ where: { status: "PENDING" } })),
-    countAcross((db) => db.familyMembershipApplication.count({ where: { status: "PENDING" } })),
-    countAcross((db) => db.membershipExitRequest.count({ where: { status: "PENDING" } })),
-    countAcross((db) => db.program.count({ where: { startsAt: { gte: new Date() }, status: { in: ["SCHEDULED", "ONGOING"] } } })),
-    countAcross((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
-    countAcross((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
-    countAcross((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    countAcross((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    sumOwnerCounts(({ db, campusId }) => db.unit.count({ where: { campusId, isActive: true } })),
+    sumOwnerCounts(({ db, campusId }) => db.campusFamily.count({ where: { campusId, isActive: true } })),
+    sumOwnerCounts(({ db, campusId }) => db.dcgGroup.count({ where: { campusId, isActive: true } })),
+    sumOwnerCounts(({ db, campusId }) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
+    sumOwnerCounts(({ db, campusId }) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
+    sumOwnerCounts(({ db, campusId }) => db.membershipExitRequest.count({ where: { status: "PENDING", campusId } })),
+    sumOwnerCounts(({ db, campusId }) =>
+      db.program.count({
+        where: {
+          startsAt: { gte: new Date() },
+          status: { in: ["SCHEDULED", "ONGOING"] },
+          OR: [{ campusId }, { unit: { campusId } }, { family: { campusId } }, { dcgGroup: { campusId } }],
+        },
+      }),
+    ),
+    countDistinctAcross((db) => db.accountDeletionRequest.findMany({ where: { status: "PENDING" }, select: { id: true } })),
+    countDistinctAcross((db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, select: { id: true } })),
+    countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, select: { id: true } })),
+    countDistinctAcross((db) => db.assetDeletionJob.findMany({ where: { status: "FAILED" }, select: { id: true } })),
   ]);
   const pendingApplications = unitPending + familyPending + exitPending;
 

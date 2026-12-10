@@ -557,6 +557,8 @@ export async function assignDcgFacilitator(params: {
     title: "DCG facilitator assignment",
     body: `You are now the facilitator of ${group.name}.`,
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: { type: "DCG", id: group.id, campusId: group.campusId },
     email: true,
   }).catch(() => undefined);
   return { ok: true as const };
@@ -707,6 +709,8 @@ export async function requestDcgMembership(params: {
         title: "New DCG membership request",
         body: `A member requested to join ${group.name}.`,
         category: "MEMBERSHIP",
+        context: "ADMIN",
+        scope: { type: "DCG", id: group.id, campusId: group.campusId },
         link: `/admin/dcg`,
         email: true,
       }).catch(() => undefined),

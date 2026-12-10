@@ -1200,23 +1200,36 @@ export async function clearEmailRecordsAction(form: FormData) {
   await quickCleanup(actor, "email", form, "/super-admin/system/email");
 }
 
-export async function markAdminNotificationReadSilentAction(notificationId: string) {
-  const actor = await getWorkspaceActor();
-  if (!actor) return { ok: false as const };
-  const updated = await prisma.notification.updateMany({
-    where: { id: notificationId, userId: actor.id, readAt: null },
-    data: { readAt: new Date() },
-  });
-  if (updated.count > 0) revalidatePath("/admin/notifications");
-  return { ok: true as const, updated: updated.count };
+function adminNotificationContext(value: FormDataEntryValue | null): "MEMBER" | "ADMIN" {
+  return value === "ADMIN" ? "ADMIN" : "MEMBER";
 }
 
-export async function markAllAdminNotificationsReadAction() {
+export async function markAdminNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+  const actor = await getWorkspaceActor();
+  if (!actor) return { ok: false as const };
+  const { markNotificationRead } = await import("@/modules/notifications/services/notification-inbox.service");
+  const result = await markNotificationRead(actor, notificationId, context);
+  if (result.updated > 0) revalidatePath("/admin/notifications");
+  return { ok: true as const, updated: result.updated };
+}
+
+export async function markAdminNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+  const actor = await getWorkspaceActor();
+  if (!actor) return { ok: false as const };
+  const { markNotificationUnread } = await import("@/modules/notifications/services/notification-inbox.service");
+  const result = await markNotificationUnread(actor, notificationId, context);
+  if (result.updated > 0) revalidatePath("/admin/notifications");
+  return { ok: true as const, updated: result.updated };
+}
+
+export async function markAllAdminNotificationsReadAction(formData?: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
-  await prisma.notification.updateMany({ where: { userId: actor.id, readAt: null }, data: { readAt: new Date() } });
+  const context = adminNotificationContext(formData?.get("context") ?? null);
+  const { markAllNotificationsRead } = await import("@/modules/notifications/services/notification-inbox.service");
+  await markAllNotificationsRead(actor, context);
   revalidatePath("/admin/notifications");
-  redirect("/admin/notifications?updated=1");
+  redirect(`/admin/notifications?context=${context.toLowerCase()}&updated=1`);
 }
 
 export async function clearNotificationsAction(form: FormData) {

@@ -136,15 +136,17 @@ export async function getAttendanceKpis(
   const now = filters.to ?? new Date();
   const sessions = await db.attendanceSession.findMany({
     where: {
-      status: "CLOSED",
-      windowEnd: { lte: now },
+      OR: [
+        { status: "CLOSED", windowEnd: { lte: now } },
+        { status: "OPEN", windowEnd: { lte: now } },
+      ],
       ...(filters.programId ? { programId: filters.programId } : {}),
       program: {
         status: { notIn: ["DRAFT", "CANCELLED", "POSTPONED"] },
-        startsAt: { lte: now },
-        ...(filters.from || filters.to
-          ? { startsAt: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }
-          : {}),
+        startsAt: {
+          lte: filters.to ?? now,
+          ...(filters.from ? { gte: filters.from } : {}),
+        },
         ...(filters.unitId ? { unitId: filters.unitId } : {}),
         ...(filters.familyId ? { familyId: filters.familyId } : {}),
         ...(filters.campusId

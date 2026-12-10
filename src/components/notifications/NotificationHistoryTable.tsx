@@ -8,6 +8,7 @@ export interface NotificationHistoryItem extends NotificationDetail {
   recipient: string;
   createdLabel: string;
   readLabel: string;
+  scopeLabel?: string;
 }
 
 export function NotificationHistoryTable({ notifications }: { notifications: NotificationHistoryItem[] }) {
@@ -58,7 +59,10 @@ export function NotificationHistoryTable({ notifications }: { notifications: Not
                     <Icon name="chevron" className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-subtle)] transition group-hover:translate-x-0.5 group-hover:text-[var(--app-link)]" />
                   </button>
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{notification.category}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">
+                  <span className="block">{notification.category}</span>
+                  {notification.scopeLabel ? <span className="block text-[10px] text-[var(--app-text-subtle)]">{notification.scopeLabel}</span> : null}
+                </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{notification.createdLabel}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{notification.readLabel}</td>
               </tr>

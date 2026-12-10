@@ -105,6 +105,12 @@ async function notifyReviewers(key: CampusKey, request: ExitRequestWithRelations
     title: `New ${request.membershipType.toLowerCase()} exit request`,
     body: `${request.user.name} requested to leave ${exitGroupLabel(request)}. Review it in Applications.`,
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: request.membershipType === "UNIT"
+      ? { type: "UNIT", id: request.unitId, campusId: request.campusId }
+      : request.membershipType === "FAMILY"
+        ? { type: "FAMILY", id: request.familyId, campusId: request.campusId }
+        : { type: "DCG", id: request.dcgGroupId, campusId: request.campusId },
     link: "/admin/applications",
   }));
 }

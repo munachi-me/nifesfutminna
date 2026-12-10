@@ -116,6 +116,8 @@ export async function submitPrayerRequest(input: PublicPrayerRequestInput) {
             title: "New prayer request received",
             body: "A new private prayer request is ready for the prayer team.",
             category: "SYSTEM",
+            context: "ADMIN",
+            scope: { type: "UNIT", id: prayerUnit.id, campusId: campus.id },
             link: `/admin/prayer-requests/${created.id}`,
           }),
         ),

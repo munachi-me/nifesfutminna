@@ -39,6 +39,14 @@ export async function countAcross(run: (db: PrismaClient) => Promise<number>): P
   return results.reduce((total, value) => total + value, 0);
 }
 
+/** Counts unique record ids so a legacy duplicate row is not counted twice. */
+export async function countDistinctAcross(
+  run: (db: PrismaClient) => Promise<Array<{ id: string }>>,
+): Promise<number> {
+  const results = await Promise.all(allCampusPrismas().map(({ db }) => run(db)));
+  return new Set(results.flat().map((row) => row.id)).size;
+}
+
 /** Merges campus rows, preferring the database that owns each campus. */
 export async function findCampusRowsAcross<T extends { key: string }>(
   run: (db: PrismaClient) => Promise<T[]>,

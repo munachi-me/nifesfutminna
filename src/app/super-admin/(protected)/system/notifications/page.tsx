@@ -1,6 +1,7 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import Link from "next/link";
-import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
+import type { Prisma } from "@prisma/client";
+import { countDistinctAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { can, canPurge } from "@/lib/rbac/authorize";
 import { PendingButton } from "@/components/PendingButton";
@@ -14,13 +15,18 @@ import { formatDateTimeWAT } from "@/lib/datetime";
 export default async function NotificationHistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; cleared?: string; clearError?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; context?: string; filter?: string; cleared?: string; clearError?: string }>;
 }) {
   const actor = await requireSuperAdmin();
   if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can inspect notification history.</Notice>;
-  const { q, category, cleared, clearError } = await searchParams;
+  const { q, category, context: contextParam, filter, cleared, clearError } = await searchParams;
+  const context = contextParam === "member" ? "MEMBER" : "ADMIN";
+  const readFilter = filter === "unread" || filter === "read" ? filter : "all";
+  const contextKey = context.toLowerCase();
 
-  const where = {
+  const where: Prisma.NotificationWhereInput = {
+    recipientContext: context,
+    ...(readFilter === "unread" ? { readAt: null } : readFilter === "read" ? { readAt: { not: null } } : {}),
     ...(category ? { category } : {}),
     ...(q
       ? {
@@ -31,7 +37,7 @@ export default async function NotificationHistoryPage({
         }
       : {}),
   };
-  const [notifications, unread, categories, openAlerts] = await Promise.all([
+  const [notifications, unread, total, memberUnread, adminUnread, categories, openAlerts] = await Promise.all([
     findManyAcross(
       (db) => db.notification.findMany({
         where,
@@ -39,9 +45,12 @@ export default async function NotificationHistoryPage({
         orderBy: { createdAt: "desc" },
         take: 200,
       }),
-      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
+      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200, dedupeBy: (row) => row.id },
     ),
-    countAcross((db) => db.notification.count({ where: { readAt: null } })),
+    countDistinctAcross((db) => db.notification.findMany({ where: { ...where, readAt: null }, select: { id: true } })),
+    countDistinctAcross((db) => db.notification.findMany({ where, select: { id: true } })),
+    countDistinctAcross((db) => db.notification.findMany({ where: { recipientContext: "MEMBER", readAt: null }, select: { id: true } })),
+    countDistinctAcross((db) => db.notification.findMany({ where: { recipientContext: "ADMIN", readAt: null }, select: { id: true } })),
     findManyAcross(
       (db) => db.notification.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
       { dedupeBy: (row) => row.category, sort: (a, b) => a.category.localeCompare(b.category) },
@@ -62,9 +71,28 @@ export default async function NotificationHistoryPage({
       />
       {cleared ? <Notice tone="success">All in-app notifications were cleared.</Notice> : null}
       {clearError ? <Notice tone="error">Notifications could not be cleared ({clearError}).</Notice> : null}
+      <div className="app-campus-tabs" role="tablist" aria-label="Notification recipient category">
+        <Link href={filterHref("/super-admin/system/notifications", { q, category, filter: readFilter === "all" ? undefined : readFilter }, { context: "member" })} role="tab" aria-selected={context === "MEMBER"} className={`app-campus-tab ${context === "MEMBER" ? "app-campus-tab--active" : ""}`}>
+          Member{memberUnread ? ` (${memberUnread})` : ""}
+        </Link>
+        <Link href={filterHref("/super-admin/system/notifications", { q, category, filter: readFilter === "all" ? undefined : readFilter }, { context: "admin" })} role="tab" aria-selected={context === "ADMIN"} className={`app-campus-tab ${context === "ADMIN" ? "app-campus-tab--active" : ""}`}>
+          Admin{adminUnread ? ` (${adminUnread})` : ""}
+        </Link>
+      </div>
+      <div className="app-campus-tabs" role="tablist" aria-label="Notification read filter">
+        {([
+          ["all", `All (${total})`],
+          ["unread", `Unread (${unread})`],
+          ["read", `Read (${Math.max(0, total - unread)})`],
+        ] as const).map(([value, label]) => (
+          <Link key={value} href={filterHref("/super-admin/system/notifications", { q, category, context: contextKey }, { filter: value === "all" ? undefined : value })} role="tab" aria-selected={readFilter === value} className={`app-campus-tab ${readFilter === value ? "app-campus-tab--active" : ""}`}>
+            {label}
+          </Link>
+        ))}
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Records shown" value={notifications.length} hint="Latest 200 matching notifications" />
-        <Stat label="Unread platform-wide" value={unread} hint="Members have not opened these notifications" />
+        <Stat label={`Unread ${context === "MEMBER" ? "member" : "admin"}`} value={unread} hint="Recipients have not opened these notifications" />
         <Stat label="Unresolved alerts" value={openAlerts.length} hint="Security and anomaly signals" />
       </div>
       {openAlerts.length > 0 ? (
@@ -115,6 +143,8 @@ export default async function NotificationHistoryPage({
           {categories.map((row) => <option key={row.category} value={row.category}>{row.category}</option>)}
         </FilterSelect>
         <FilterSubmit />
+        <input type="hidden" name="context" value={contextKey} />
+        {readFilter !== "all" ? <input type="hidden" name="filter" value={readFilter} /> : null}
         <FilterResultCount count={notifications.length} noun="records" />
       </FilterBar>
       <FilterChips
@@ -136,6 +166,9 @@ export default async function NotificationHistoryPage({
               createdAt: notification.createdAt.toISOString(),
               readAt: notification.readAt?.toISOString() ?? null,
               recipient: notification.user.name,
+              scopeLabel: notification.recipientContext === "MEMBER"
+                ? "Member"
+                : `${notification.recipientScopeType ?? "SYSTEM"}${notification.recipientScopeId ? ` · ${notification.recipientScopeId.slice(0, 8)}` : ""}`,
               createdLabel: formatDateTimeWAT(notification.createdAt),
               readLabel: notification.readAt ? formatDateTimeWAT(notification.readAt) : "Unread",
             }))}

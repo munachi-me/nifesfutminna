@@ -4,6 +4,13 @@
  */
 export type SessionStatus = "OPEN" | "CLOSED" | "EXPIRED";
 
+/** Programs in these states may create sessions and accept attendance. */
+const ATTENDANCE_PROGRAM_STATUSES = new Set(["SCHEDULED", "ONGOING"]);
+
+export function programAcceptsAttendance(status: string): boolean {
+  return ATTENDANCE_PROGRAM_STATUSES.has(status);
+}
+
 /** Members only see attendance they were actually marked present for. */
 export const MEMBER_VISIBLE_ATTENDANCE_STATUS = "PRESENT" as const;
 
@@ -138,6 +145,8 @@ export const ATTENDANCE_ERROR_MESSAGES: Record<string, string> = {
   SESSION_NOT_FOUND: "That attendance session no longer exists.",
   FORBIDDEN: "You do not have permission to manage this attendance session.",
   NOT_FOUND: "That attendance record no longer exists.",
+  PROGRAM_NOT_ACTIVE: "This program is cancelled, postponed or not yet open for attendance.",
+  SESSION_ALREADY_OPEN: "This program already has an open attendance session.",
 };
 
 export function attendanceErrorMessage(reason: string | null | undefined): string {
