@@ -114,33 +114,29 @@ function optionalDateTime(form: FormData, key: string): Date | undefined {
   return raw ? parseDateTimeInput(raw) ?? new Date(NaN) : undefined;
 }
 
-function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string }, path: string): string {
-  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
-  if (!actor.workspaceBase) {
-    if (path === base || path.startsWith(`${base}/`)) return path;
-    if (path.startsWith("/admin")) return `${base}${path.slice("/admin".length)}`;
-    if (path.startsWith("/super-admin")) return `${base}${path.slice("/super-admin".length)}`;
-    return path;
+function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string; campusKey?: string | null }, path: string): string {
+  const campusKey = actor.campusKey?.toLowerCase();
+  const base =
+    actor.workspaceBase ??
+    (actor.isSuperAdmin ? "/super-admin" : campusKey ? `/admin/campus/${campusKey}` : "/admin");
+  if (path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`)) return path;
+
+  const root = base.startsWith("/admin") ? "/admin" : base.startsWith("/super-admin") ? "/super-admin" : null;
+  if (!root) return path;
+
+  let target = path;
+  if (target.startsWith("/admin/campus/")) {
+    target = target.replace(/^\/admin\/campus\/[^/]+/, "/admin");
+  } else if (target.startsWith("/super-admin/campuses/")) {
+    target = target.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
   }
 
-  // Server-action redirects must land on a real section route. The client
-  // restores the canonical campus segment after the navigation completes.
-  const campus = actor.workspaceBase.slice(actor.workspaceBase.lastIndexOf("/") + 1);
-  const root = actor.workspaceBase.startsWith("/admin/campus/") ? "/admin" : "/super-admin";
-  let target = path;
-  if (target.startsWith(actor.workspaceBase)) target = `${root}${target.slice(actor.workspaceBase.length)}`;
-  else if (target.startsWith("/admin/campus/")) target = target.replace(/^\/admin\/campus\/[^/]+/, root);
-  else if (target.startsWith("/super-admin/campuses/")) target = target.replace(/^\/super-admin\/campuses\/[^/]+/, root);
-  else if (target.startsWith("/admin")) target = `${root}${target.slice("/admin".length)}`;
-  else if (target.startsWith("/super-admin")) target = `${root}${target.slice("/super-admin".length)}`;
-  else return path;
-
-  const [pathname, query = ""] = target.split("?");
-  const params = new URLSearchParams(query);
-  params.set("campus", campus);
-  return `${pathname}?${params.toString()}`;
+  if (target === root) return base;
+  if (target.startsWith(`${root}?`)) return `${base}${target.slice(root.length)}`;
+  if (target.startsWith(`${root}/`)) return `${base}${target.slice(root.length)}`;
+  return path;
 }
-function workspaceRedirect(actor: { isSuperAdmin: boolean; workspaceBase?: string }, path: string): never {
+function workspaceRedirect(actor: { isSuperAdmin: boolean; workspaceBase?: string; campusKey?: string | null }, path: string): never {
   redirect(workspacePath(actor, path));
 }
 
