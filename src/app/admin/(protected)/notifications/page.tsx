@@ -20,10 +20,11 @@ export default async function AdminNotificationsPage({
   if (!actor) return null;
   const params = await searchParams;
   const context = params.context === "admin" ? "ADMIN" : "MEMBER";
+  const basePath = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   return (
     <NotificationInboxPage
       actor={actor}
-      basePath="/admin/notifications"
+      basePath={`${basePath}/notifications`}
       canViewAdmin
       context={context}
       filter={readFilter(params.filter)}

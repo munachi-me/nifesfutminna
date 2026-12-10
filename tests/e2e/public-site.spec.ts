@@ -16,7 +16,6 @@ const PUBLIC_PAGES = [
   ["/announcements", /What you need to know/i],
   ["/services", /Ask a unit to serve/i],
   ["/services/request", /Tell us what you need/i],
-  ["/prayer", /We stand with you/i],
   ["/prayer-request", /We stand with you/i],
   ["/contact", /Talk to us/i],
   ["/privacy", /treated as a responsibility/i],
@@ -30,6 +29,12 @@ for (const [path, heading] of PUBLIC_PAGES) {
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   });
 }
+
+test("legacy prayer alias redirects to the canonical public form", async ({ page }) => {
+  await page.goto("/prayer");
+  await expect(page).toHaveURL(/\/prayer-request$/);
+  await expect(page.getByRole("heading", { level: 1, name: /We stand with you/i })).toBeVisible();
+});
 
 test("nested public pages provide an unobtrusive back control", async ({ page }) => {
   await page.goto("/campuses/gk");

@@ -116,6 +116,8 @@ const GENERAL_CAMPUS_ADMIN: readonly PermissionKey[] = [
 
 const UNIT_HEAD_PERMISSIONS: readonly PermissionKey[] = [
   "units:manage",
+  // Unit-scoped so only the Prayer Unit Head can manage prayer requests.
+  "prayer:manage",
   "units:membership.decide",
   "programs:manage",
   "announcements:manage",
@@ -161,11 +163,14 @@ const DCG_FACILITATOR_PERMISSIONS: readonly PermissionKey[] = [
  * Default templates. The seed writes these into RolePermission rows; they are
  * configurable by the Super Administrator afterwards.
  */
+const CAMPUS_PRAYER_ADMIN: readonly PermissionKey[] = [...GENERAL_CAMPUS_ADMIN, "prayer:manage"];
+
 export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
   SUPER_ADMIN: [...PERMISSIONS],
-  CAMPUS_PRESIDENT: GENERAL_CAMPUS_ADMIN,
-  CAMPUS_VICE_PRESIDENT: GENERAL_CAMPUS_ADMIN,
-  CAMPUS_GENERAL_SECRETARY: GENERAL_CAMPUS_ADMIN,
+  CAMPUS_PRESIDENT: CAMPUS_PRAYER_ADMIN,
+  CAMPUS_VICE_PRESIDENT: CAMPUS_PRAYER_ADMIN,
+  CAMPUS_GENERAL_SECRETARY: CAMPUS_PRAYER_ADMIN,
+  // AGS keeps general campus administration but not prayer-request access.
   CAMPUS_AGS: GENERAL_CAMPUS_ADMIN,
   // Council members without general administration: identification + read only.
   CAMPUS_FINANCIAL_SECRETARY: ["members:read"],

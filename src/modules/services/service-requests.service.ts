@@ -179,9 +179,17 @@ export async function getServiceRequestForActor(actor: Actor, requestId: string)
   return request;
 }
 
-export async function listServiceRequestsForActor(actor: Actor) {
+export async function listServiceRequestsForActor(actor: Actor, options: { campusKey?: string | null } = {}) {
+  const campus = options.campusKey
+    ? await prisma.campus.findUnique({ where: { key: options.campusKey.toUpperCase() }, select: { id: true } })
+    : null;
+  const campusFilter = options.campusKey
+    ? { serviceType: { unit: { campusId: campus?.id ?? "none" } } }
+    : {};
+
   if (can(actor, "services:manage", {})) {
     return prisma.serviceRequest.findMany({
+      where: campusFilter,
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } }, history: true },
@@ -196,6 +204,7 @@ export async function listServiceRequestsForActor(actor: Actor) {
     .map((a) => a.campusId as string);
   return prisma.serviceRequest.findMany({
     where: {
+      ...campusFilter,
       OR: [
         { assignedUnitId: { in: unitIds.length ? unitIds : ["none"] } },
         { serviceType: { unit: { campusId: { in: campusIds.length ? campusIds : ["none"] } } } },

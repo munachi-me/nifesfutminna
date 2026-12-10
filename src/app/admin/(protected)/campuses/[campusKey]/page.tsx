@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { Card, EmptyState } from "@/components/ui";
 import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
@@ -30,11 +31,13 @@ export default async function CampusAdmin({
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
-  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campusKey } = await params;
+  const key = normalizeCampusKey(campusKey);
+  if (!key) notFound();
   const { assigned, decided, error } = await searchParams;
-  const campus = await prisma.campus.findUnique({ where: { key: campusKey.toUpperCase() } });
+  const campus = await prisma.campus.findUnique({ where: { key } });
   if (!campus) notFound();
+  const base = actor.workspaceBase ?? `/admin/campuses/${campus.key.toLowerCase()}`;
 
   const hasCampusAccess =
     can(actor, "members:read", { campusId: campus.id }) ||
@@ -97,7 +100,7 @@ export default async function CampusAdmin({
     campus.key === "GK" ? prisma.dcgGroup.findMany({ where: { campusId: campus.id }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 
-  const returnTo = `${base}/campus/${campus.key.toLowerCase()}`;
+  const returnTo = base;
   const pickerMembers: PickerMember[] = members.map((member) => ({
     id: member.id,
     name: member.name,

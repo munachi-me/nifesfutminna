@@ -23,9 +23,9 @@ export function CampusTabs({
   const ordered = [...campuses].sort(compareCampuses);
   const matched = ordered.find((campus) => campus.key.toLowerCase() === selectedKey?.toLowerCase());
   const selected = matched ?? (includeAll ? null : ordered[0]);
-  const campusRoute = /^\/(super-admin\/campuses|admin\/campus)\/[^/]+(\/.*)?$/.exec(basePath);
+  const campusRoute = /^\/(super-admin\/campuses|admin\/campuses)\/[^/]+(\/.*)?$/.exec(basePath);
   const workspaceRoot = basePath.startsWith("/admin") ? "/admin" : basePath.startsWith("/super-admin") ? "/super-admin" : null;
-  const campusRoot = workspaceRoot === "/admin" ? "/admin/campus" : workspaceRoot === "/super-admin" ? "/super-admin/campuses" : "";
+  const campusRoot = workspaceRoot === "/admin" ? "/admin/campuses" : workspaceRoot === "/super-admin" ? "/super-admin/campuses" : "";
   const campusSuffix = campusRoute?.[2] ?? (workspaceRoot ? basePath.slice(workspaceRoot.length) : "");
   const allHref = workspaceRoot
     ? filterHref(`${workspaceRoot}${campusSuffix}`, params, { campus: undefined })

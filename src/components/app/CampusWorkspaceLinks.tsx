@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const CAMPUS_PREFIXES = ["/super-admin/campuses/", "/admin/campus/"];
+const CAMPUS_PREFIXES = ["/super-admin/campuses/", "/admin/campuses/"];
 
 /** Canonical campus links need a document navigation because middleware scopes them. */
 export function CampusWorkspaceLinks() {
@@ -40,7 +40,7 @@ export function CampusWorkspaceUrl() {
         ? "/super-admin"
         : null;
     if (!root) return;
-    const prefix = root === "/admin" ? "/admin/campus/" : "/super-admin/campuses/";
+    const prefix = root === "/admin" ? "/admin/campuses/" : "/super-admin/campuses/";
     url.pathname = `${prefix}${campus}${url.pathname.slice(root.length)}`;
     url.searchParams.delete("campus");
     window.history.replaceState(null, "", url);

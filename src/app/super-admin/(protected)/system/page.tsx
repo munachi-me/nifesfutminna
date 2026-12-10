@@ -91,7 +91,7 @@ export default async function SystemOverviewPage() {
           <Card title="Campus breakdown" description="Members, units and families across the fellowship.">
             <div className="grid gap-3 sm:grid-cols-2">
               {campuses.map((campus) => (
-                <Link key={campus.id} href={`/super-admin/campus/${campus.key.toLowerCase()}`} className="rounded-xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
+                <Link key={campus.id} href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="rounded-xl border border-[var(--app-border)] p-4 transition hover:border-[var(--app-brand-solid)]/30 hover:bg-[var(--app-brand-soft)]">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>

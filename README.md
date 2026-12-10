@@ -2,7 +2,7 @@
 
 Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by two isolated PostgreSQL databases, one for GK and one for Bosso. The public site and Super Administrator system workspace aggregate read-only/public data across both; campus administration and member sessions are bound to the active campus database.
 
-The System Guide supplied by the project owner is the source of truth. See `docs/SYSTEM_BLUEPRINT.md`, `docs/ROLES_AND_PERMISSIONS.md` and `docs/AUDIT.md`.
+The System Guide supplied by the project owner is the source of truth. See `docs/SYSTEM_BLUEPRINT.md`, `docs/ROLES_AND_PERMISSIONS.md`, `docs/ROUTES.md` and `docs/AUDIT.md`.
 
 ## Stack
 
@@ -68,7 +68,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 - General membership activates automatically after registration. New accounts must enter the single-use 6-digit code emailed after registration before the member dashboard opens. Verification emails contain no links. Accounts that existed before this rule was introduced are grandfathered. No administrator approval is required.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
 - Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
-- Only President, Vice-President, General Secretary and AGS receive general campus administration. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
+- Only President, Vice-President, General Secretary and AGS receive general campus administration. Prayer-request management is additionally limited to President, Vice-President, General Secretary, the campus Prayer Cord and the Super Administrator. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
 - The Super Administrator uses `SAU`/`SAP` at `/super-admin/login`; all Super Administrator surfaces live under `/super-admin`. It is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
 - Unit Heads administer only their unit; Forum Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives keep an official position and designation but get no administrative access.
@@ -92,14 +92,14 @@ The seed is idempotent and never creates fake members. Each database contains on
 
 ## Documentation
 
-`docs/SYSTEM_BLUEPRINT.md` · `docs/ARCHITECTURE.md` · `docs/UI_AND_THEMING.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/BULK_CLEANUP.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
+`docs/SYSTEM_BLUEPRINT.md` · `docs/ROUTES.md` · `docs/ARCHITECTURE.md` · `docs/UI_AND_THEMING.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/BULK_CLEANUP.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
 
 ## Campus database split
 
 - `DATABASE_URL_POOLED_A` is the GK database; `DATABASE_URL_POOLED_B` is the Bosso database.
 - `src/lib/db/client.ts` exports `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` and the request-scoped `prisma` compatibility client.
 - `src/lib/db/campus-context.ts` resolves the active campus from an explicit `runWithCampus()` scope, the middleware route header, or the signed active-campus cookie. It never falls back to another campus.
-- Middleware derives the campus from `/admin/campus/[campus]` and `/super-admin/campuses/[campus]`, and from `?campus=` on auth routes. Public `/campuses/*` pages do not change the active campus cookie.
+- Middleware derives the campus from `/admin/campuses/[campus]`, `/super-admin/campuses/[campus]` and the legacy singular aliases, and from `?campus=` on auth routes. Public `/campuses/*` pages do not change the active campus cookie. Campus keys are lowercase in canonical URLs.
 - Better Auth has a separate instance and session store per campus. Login, registration, verification and password reset resolve the owning campus before choosing the auth instance.
 - Public queries and Super Administrator system pages use `src/lib/db/cross-campus.ts` helpers (`findManyAcross`, `findFirstAcross`, `countAcross`, `findCampusRowsAcross`) and merge results explicitly.
 - Cross-campus IDs are never assumed to exist in both databases. Campus-scoped rows must be queried from their owning database.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4 — 2026-12-14 (prayer access and URL standardisation)
+
+- Granted `prayer:manage` to the campus President, Vice-President and General Secretary, and to the Unit Head role at unit scope. Only the Prayer Cord passes the Prayer Unit scope check. AGS remains excluded. Added migration `20261214100000_prayer_request_management_permissions` and a permanent-deletion guard that remains Super Administrator-only.
+- Standardised campus URLs to `/campuses/[campusKey]`, `/admin/campuses/[campusKey]` and `/super-admin/campuses/[campusKey]`. Campus keys are lowercase. Legacy singular `/campus/*`, `/admin/campus/*` and `/super-admin/campus/*` paths permanently redirect with the query string preserved.
+- Fixed the campus services route. `/campus/GK/services?updated=1` now reaches `/admin/campuses/gk/services?updated=1` and shows the success state. The campus catch-all maps services, prayer requests, reports, settings, training, audit, notifications, forum promotion, account deletion and DCG pages.
+- Renamed forum promotion to `/admin/forum-promotion` and `/super-admin/forum-promotion`; `/admin/forums`, `/admin/cohorts` and the campus `forums` paths redirect. `/admin/families` remains the forum/family record collection.
+- Added `/prayer` → `/prayer-request` and `/admin/super-login` → `/super-admin/login` redirects. Removed the ordinary-admin system, deleted-account and cohort routes; those surfaces are Super Administrator-only or superseded.
+- Added `docs/ROUTES.md`, route helper coverage and tests for prayer permissions, campus redirects, services rendering and public prayer aliases.
+
 ## 0.5.3 — 2026-12-13 (notification, email table and image refinements)
 
 - Routed the header notification bell through the active workspace: member inbox at `/notifications`, ordinary administration at `/admin/notifications`, and the Super Administrator system inbox at `/super-admin/system/notifications`.
@@ -46,7 +55,7 @@
 - Renamed the family-facing product language to **forum** across member, admin, public and documentation surfaces.
 - Moved the academic level from the shared `FamilyIdentity` to each `CampusFamily`, so GK and Bosso advance independently. Added migration `20261207090000_forum_family_academic_level`.
 - Reworked forum promotion to advance the forum record and its members together. Forums are never renamed or merged, Forum Heads are not skipped, and a 100L **Freshers** forum is created when a campus has no 100L forum left.
-- Added `/admin/forums` and redirected `/admin/cohorts` to it. The promotion preview now lists affected forums and their resulting levels.
+- Added `/admin/forums` and redirected `/admin/cohorts` to it. The promotion preview now lists affected forums and their resulting levels. Superseded in 0.5.4 by `/admin/forum-promotion`.
 - Replaced grid/profile-card directories with list-first tables and compact person rows. Added a portal-based row action menu so actions no longer change row height or overflow the table.
 - Added campus tabs to the public leadership page so only one campus council is displayed at a time.
 - Moved all Super Administrator surfaces under `/super-admin`, with `/super-admin/login`, `/super-admin` and wrappers for system tools. Old `/admin/super-login` links redirect safely.

@@ -5,6 +5,7 @@ import { Card, PageHeader } from "@/components/ui";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
+import { adminCampusSectionPath } from "@/lib/routes";
 
 export default async function AdminSettingsPage() {
   const actor = await getWorkspaceActor();
@@ -58,7 +59,7 @@ export default async function AdminSettingsPage() {
                       {campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units
                     </p>
                   </div>
-                  <Link href={`${base}/campus/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
+                  <Link href={adminCampusSectionPath(actor, campus.key)} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
                     Open campus
                   </Link>
                 </li>

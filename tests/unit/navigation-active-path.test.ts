@@ -29,16 +29,16 @@ describe("navigation active-state matching", () => {
   });
 
   it("keeps campus workspace routes on the campus navigation item", () => {
-    expect(canonicalNavPath("/admin/campus/gk/units")).toBe("/admin/campus/gk/units");
-    expect(canonicalNavPath("/admin/campus/bosso/members/abc")).toBe("/admin/campus/bosso/members/abc");
+    expect(canonicalNavPath("/admin/campuses/gk/units")).toBe("/admin/campuses/gk/units");
+    expect(canonicalNavPath("/admin/campuses/bosso/members/abc")).toBe("/admin/campuses/bosso/members/abc");
     expect(canonicalNavPath("/super-admin/campuses/gk/attendance")).toBe("/super-admin/campuses/gk/attendance");
     expect(canonicalNavPath("/admin/members")).toBe("/admin/members");
-    expect(canonicalNavPath("/admin/campus/gk")).toBe("/admin/campus/gk");
+    expect(canonicalNavPath("/admin/campuses/gk")).toBe("/admin/campuses/gk");
 
-    const hrefs = ["/admin", "/admin/campus/gk", "/admin/campus/bosso", "/admin/members"];
-    expect(getActiveHref("/admin/campus/gk", hrefs)).toBe("/admin/campus/gk");
-    expect(getActiveHref("/admin/campus/gk/units", hrefs)).toBe("/admin/campus/gk");
-    expect(getActiveHref("/admin/campus/bosso", hrefs)).toBe("/admin/campus/bosso");
+    const hrefs = ["/admin", "/admin/campuses/gk", "/admin/campuses/bosso", "/admin/members"];
+    expect(getActiveHref("/admin/campuses/gk", hrefs)).toBe("/admin/campuses/gk");
+    expect(getActiveHref("/admin/campuses/gk/units", hrefs)).toBe("/admin/campuses/gk");
+    expect(getActiveHref("/admin/campuses/bosso", hrefs)).toBe("/admin/campuses/bosso");
     expect(getActiveHref("/admin", hrefs)).toBe("/admin");
   });
 

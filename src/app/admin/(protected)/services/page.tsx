@@ -5,6 +5,7 @@ import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listServiceRequestsForActor } from "@/modules/services/service-requests.service";
+import { campusKeyFromWorkspaceBase } from "@/lib/routes";
 import { reviewServiceRequestAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { RowActionGroupLabel, RowActionMenu } from "@/components/RowActionMenu";
@@ -23,8 +24,10 @@ export default async function AdminServices({
   if (!hasPermissionAssignment(actor, ["services:manage", "services:review"])) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have service request access.</p>;
   }
-  const { error } = await searchParams;
-  const requests = await listServiceRequestsForActor(actor);
+  const { updated, error } = await searchParams;
+  const requests = await listServiceRequestsForActor(actor, {
+    campusKey: campusKeyFromWorkspaceBase(actor.workspaceBase),
+  });
 
   return (
     <div className="space-y-6">
@@ -34,7 +37,8 @@ export default async function AdminServices({
         description="External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership."
         actions={<ExportLinks type="services" />}
       />
-            {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+      {updated ? <Notice tone="success">Service request updated.</Notice> : null}
+      {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
 
       {requests.length === 0 ? <EmptyState message="No service requests in your scope." /> : (
         <div className="app-panel overflow-hidden">

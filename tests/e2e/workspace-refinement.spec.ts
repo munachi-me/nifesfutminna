@@ -521,7 +521,7 @@ test("ordinary campus routes keep the campus segment through refresh", async ({ 
   await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
-  await page.goto("/admin/campus/gk/units");
+  await page.goto("/admin/campuses/gk/units");
   await expect(page).toHaveURL(/\/admin\/campus\/gk\/units$/);
   await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
   await expect(page.getByRole("heading", { name: "Units" }).first()).toBeVisible();

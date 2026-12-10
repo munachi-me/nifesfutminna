@@ -118,15 +118,15 @@ function workspacePath(actor: { isSuperAdmin: boolean; workspaceBase?: string; c
   const campusKey = actor.campusKey?.toLowerCase();
   const base =
     actor.workspaceBase ??
-    (actor.isSuperAdmin ? "/super-admin" : campusKey ? `/admin/campus/${campusKey}` : "/admin");
+    (actor.isSuperAdmin ? "/super-admin" : campusKey ? `/admin/campuses/${campusKey}` : "/admin");
   if (path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`)) return path;
 
   const root = base.startsWith("/admin") ? "/admin" : base.startsWith("/super-admin") ? "/super-admin" : null;
   if (!root) return path;
 
   let target = path;
-  if (target.startsWith("/admin/campus/")) {
-    target = target.replace(/^\/admin\/campus\/[^/]+/, "/admin");
+  if (target.startsWith("/admin/campus/") || target.startsWith("/admin/campuses/")) {
+    target = target.replace(/^\/admin\/campuses?\/[^/]+/, "/admin");
   } else if (target.startsWith("/super-admin/campuses/")) {
     target = target.replace(/^\/super-admin\/campuses\/[^/]+/, "/super-admin");
   }
@@ -441,7 +441,7 @@ export async function assignPositionAction(form: FormData) {
   });
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
-  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`), "assigned", result));
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campuses/${campus?.key.toLowerCase() ?? "gk"}`), "assigned", result));
 }
 
 export async function removePositionAction(form: FormData) {
@@ -456,7 +456,7 @@ export async function removePositionAction(form: FormData) {
   });
   revalidatePath("/admin");
   const campus = await prisma.campus.findUnique({ where: { id: campusId } });
-  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campus/${campus?.key.toLowerCase() ?? "gk"}`), "updated", result));
+  workspaceRedirect(actor, withResult(returnTo(form, `/admin/campuses/${campus?.key.toLowerCase() ?? "gk"}`), "updated", result));
 }
 
 export async function createProgramAction(form: FormData) {
@@ -754,7 +754,7 @@ export async function deleteStoredFileAction(form: FormData) {
   } else {
     result = await deleteFile(actor, fileId);
   }
-  const target = actor.isSuperAdmin ? "/super-admin/system/storage" : "/admin/system/storage";
+  const target = optional(form, "returnTo") ?? (actor.isSuperAdmin ? "/super-admin/system/storage" : `${actor.workspaceBase ?? "/admin"}/programs`);
   revalidatePath(target);
   workspaceRedirect(actor, `${target}?${result?.ok ? "deleted=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
 }
@@ -1363,17 +1363,17 @@ export async function promoteForumAction(form: FormData) {
 
   if (!result.ok) {
     query.set("error", result.reason);
-    workspaceRedirect(actor, `/admin/forums?${query.toString()}`);
+    workspaceRedirect(actor, `/admin/forum-promotion?${query.toString()}`);
   }
 
-  revalidatePath("/admin/forums");
+  revalidatePath("/admin/forum-promotion");
   revalidatePath("/admin/members");
   revalidatePath("/admin/families");
   query.set("promoted", String(result.promoted));
   query.set("skipped", String(result.skipped));
   query.set("forums", result.families.map((forum) => forum.name).join(", "));
   if (result.incomingForumCreated) query.set("incoming", "1");
-  workspaceRedirect(actor, `/admin/forums?${query.toString()}`);
+  workspaceRedirect(actor, `/admin/forum-promotion?${query.toString()}`);
 }
 
 export async function issueTrainingCompletionAction(form: FormData) {

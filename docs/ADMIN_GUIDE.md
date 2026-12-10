@@ -38,7 +38,8 @@ President, Vice-President, General Secretary and AGS can manage their own campus
 - service requests and reports;
 - audit records for their campus.
 
-They cannot read another campus's restricted records.
+They cannot read another campus's restricted records. Prayer-request management is narrower: only the President, Vice-President and General Secretary receive it at campus scope. AGS does not.
+
 
 ## Unit Heads
 
@@ -64,7 +65,7 @@ Open **Attendance → Follow-up** to see active members who did not check in for
 
 ## Forum promotion
 
-Campus administrators with both `members:manage` and `families:reassign` can open **Forum promotion** at `/admin/forums`. Choose a campus, current level and target level, then optionally select one forum or preview all forums at that level.
+Campus administrators with both `members:manage` and `families:reassign` can open **Forum promotion** at `/admin/forum-promotion`. Choose a campus, current level and target level, then optionally select one forum or preview all forums at that level.
 
 The preview shows each affected forum, its current level, its resulting level and its members. Forum Heads are not skipped: they advance with their forum, so a 500L Forum Head remains the Forum Head and automatically holds the FYB Cord designation.
 
@@ -90,11 +91,23 @@ Members can add a program to Google Calendar, Apple Calendar or another calendar
 
 ## Services
 
-External requests arrive from the public service form. The relevant unit reviews and authorized leadership approves. Status history is retained.
+External requests arrive from the public service form. The relevant unit reviews and authorized leadership approves. Status history is retained. Campus administrators open the campus service list at `/admin/campuses/[campusKey]/services`; the list is limited to that campus. The `updated=1` query displays the success state after a status change.
+
+## Prayer requests
+
+Public visitors submit private prayer requests at `/prayer-request`. The request is stored only in the selected campus database and routed to that campus's Prayer Unit.
+
+Authorised prayer-request managers are:
+
+- the campus President, Vice-President and General Secretary, within their campus;
+- the campus Prayer Cord, through the Prayer Unit scope;
+- the Super Administrator, across both campuses.
+
+AGS, other Unit Heads, Family Heads, ordinary members and the gender cords cannot open prayer requests. Open `/admin/campuses/[campusKey]/prayer-requests` (or the global `/admin/prayer-requests` route). The server checks the live role assignment, campus scope and Prayer Unit scope before returning any request. Status changes, assignment, internal notes and deletion are audited; permanent deletion remains Super Administrator-only. Do not copy or forward prayer-request content.
 
 ## Account deletion requests
 
-Open `/admin/deleted-accounts`. Review pending member requests within your campus. You cannot review your own request. Approval queues personal Cloudinary deletions, anonymises the member, ends live access, scrubs email payloads and preserves a non-identifying audit trail; rejection leaves the account active and records the decision note. This action requires `accounts:deletion.review` or `system:manage`.
+Open `/super-admin/deleted-accounts` as the Super Administrator. Ordinary administrators do not receive this page. Review pending member requests within your campus. You cannot review your own request. Approval queues personal Cloudinary deletions, anonymises the member, ends live access, scrubs email payloads and preserves a non-identifying audit trail; rejection leaves the account active and records the decision note. This action requires `accounts:deletion.review` or `system:manage`.
 
 Anonymised accounts appear in the deleted-accounts history and never in active directories. Personal files are removed after Cloudinary confirms deletion; organisational attachments and scoped documents remain.
 

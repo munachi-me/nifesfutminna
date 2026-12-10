@@ -14,12 +14,21 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      "/about/vision-mission",
-      "/about/core-values",
-      "/about/beliefs",
-      "/about/philosophy",
-      "/about/history",
-    ].map((source) => ({ source, destination: "/about", permanent: true }));
+      ...["/about/vision-mission", "/about/core-values", "/about/beliefs", "/about/philosophy", "/about/history"].map(
+        (source) => ({ source, destination: "/about", permanent: true }),
+      ),
+      // Legacy campus workspaces used singular "campus". The canonical
+      // structures are /admin/campuses/* and /super-admin/campuses/*.
+      // Old public/admin aliases.
+      { source: "/prayer", destination: "/prayer-request", permanent: true },
+      { source: "/admin/cohorts", destination: "/admin/forum-promotion", permanent: true },
+      { source: "/admin/forums", destination: "/admin/forum-promotion", permanent: true },
+      { source: "/super-admin/forums", destination: "/super-admin/forum-promotion", permanent: true },
+      { source: "/admin/super-login", destination: "/super-admin/login", permanent: true },
+      { source: "/admin/system", destination: "/admin", permanent: true },
+      { source: "/admin/system/:path*", destination: "/admin", permanent: true },
+      { source: "/admin/deleted-accounts", destination: "/admin", permanent: true },
+    ];
   },
   async headers() {
     return [
