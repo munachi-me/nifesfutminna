@@ -98,7 +98,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   const notificationRow = page.locator("[data-notification-row]").filter({ hasText: notificationTitle });
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("white-space", "nowrap");
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("text-overflow", "ellipsis");
-  await page.getByRole("button", { name: notificationTitle }).click();
+  await page.getByRole("button", { name: notificationTitle, exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Open this notification to read the full message")).toBeVisible();

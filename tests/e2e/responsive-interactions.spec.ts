@@ -97,7 +97,7 @@ test("member notification dialog and directory grid stay inside mobile viewports
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: /A very long notification title/i }).click();
+  await page.getByRole("button", { name: "A very long notification title that should wrap safely inside the mobile dialog without pushing the page sideways", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   const dialogBox = await dialog.boundingBox();
