@@ -5,10 +5,10 @@ import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { PositionBadges } from "@/components/app/PositionBadges";
-import { ProfileCard } from "@/components/members/ProfileCard";
+import { DirectoryMemberCard } from "@/components/members/DirectoryMemberCard";
 import { MembershipInventoryViewToggle, type InventoryView } from "@/components/members/MembershipInventoryViewToggle";
 import { filterHref } from "@/lib/filters";
-import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
+import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
 import { directoryFilterOptions, listDirectoryMembers, type DirectoryClassification } from "@/modules/members/member-directory.service";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
@@ -141,35 +141,21 @@ export default async function MemberDirectoryPage({
         <div data-inventory-grid="grid" className="grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5">
           {members.map((member) => {
             const positions = memberPositions(member);
-            const classifications = memberClassifications(member);
             const executive = isMainHouseExecutive(member);
-            const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
+            const families = member.familyMemberships.map((membership) => membership.family.identity.name);
             const units = member.unitMemberships.map((membership) => membership.unit.name);
-            const description = [
-              families.length ? `Forum: ${families.join(", ")}` : null,
-              units.length ? `Units: ${units.join(", ")}` : null,
-            ].filter(Boolean).join(" · ");
             return (
-              <ProfileCard
+              <DirectoryMemberCard
                 key={member.id}
-                compact
+                href={`/directory/${member.id}`}
                 member={{
                   id: member.id,
                   name: member.name,
-                  photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
-                  positions,
-                  classifications,
-                  campus: member.campus?.key ? `${member.campus.key} Campus` : null,
-                  department: member.department,
-                  academicLevel: member.academicLevel,
-                  description: description || null,
-                  href: `/directory/${member.id}`,
-                  actionLabel: "View member",
-                  personRowVariant: "directory",
-                  phone: executive ? member.phone : null,
+                  forum: families.join(", ") || null,
+                  unit: units.join(", ") || null,
+                  excoTag: executive ? positions[0] ?? "Exco" : null,
+                  phone: executive ? member.phone ?? null : null,
                 }}
-                showContact={executive}
-                showPhoneText={false}
               />
             );
           })}

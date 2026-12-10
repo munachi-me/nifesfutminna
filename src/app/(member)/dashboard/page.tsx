@@ -9,7 +9,6 @@ import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { displayUserTag } from "@/lib/rbac/tag-display";
 import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
-import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
@@ -106,7 +105,7 @@ export default async function Dashboard({
   const family = user.familyMemberships[0]?.family;
   const dcg = activeDcgMemberships[0]?.dcgGroup;
   const locationSummary = [user.campus?.name, user.department, user.academicLevel ? `${user.academicLevel}L` : null].filter(Boolean).join(" · ");
-  const attendanceLabel = attendance.percentage === null ? "—" : `${attendance.percentage}%`;
+  const attendanceLabel = attendance.percentage === null ? "N/A" : `${attendance.percentage}%`;
 
   return (
     <div className="space-y-5">
@@ -133,7 +132,7 @@ export default async function Dashboard({
         <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your cohort forum"} href="/families" icon="families" tone="brand" />
         <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
-        <KpiCard label="Attendance" value={attendanceLabel} detail={`${attendance.attended} of ${attendance.eligible} eligible sessions`} href="/attendance" icon="attendance" tone="info" />
+        <KpiCard label="Attendance rate" value={attendanceLabel} detail="Overall attendance" href="/attendance" icon="attendance" tone="neutral" />
       </KpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -196,14 +195,6 @@ export default async function Dashboard({
         </div>
 
         <aside className="space-y-4">
-          <section aria-labelledby="attendance-heading">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 id="attendance-heading" className="app-panel-title">Consistency</h2>
-              <Link href="/attendance" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Attendance</Link>
-            </div>
-            <AttendanceKpi kpi={attendance} label="Attendance rate" />
-          </section>
-
           <section className="app-panel" aria-labelledby="actions-heading">
             <div className="app-panel-header">
               <h2 id="actions-heading" className="app-panel-title">Needs your attention</h2>
