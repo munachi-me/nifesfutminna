@@ -13,6 +13,7 @@ import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
+import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import type { CampusKey } from "@/lib/db/campus-constants";
 
@@ -106,8 +107,9 @@ export default async function AdminFamiliesPage({
   const allFamilies = results
     .flatMap((result) => result.rows)
     .filter((family) => {
-      if (seen.has(family.id)) return false;
-      seen.add(family.id);
+      const key = `${family.campusKey}:${family.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     })
     .sort((a, b) => {
@@ -141,7 +143,7 @@ export default async function AdminFamiliesPage({
         eyebrow="People"
         title={globalDirectory ? "Global forums" : "Forums"}
         description={`${total} active campus forum ${total === 1 ? "record" : "records"} in your scope. A forum keeps its identity when its level advances.`}
-        actions={<ExportLinks type="families" />}
+        actions={<ExportLinks type="families" params={{ campus: selectedCampus?.id }} />}
       />
       <CampusTabs
         campuses={campusContext.campuses}
@@ -182,16 +184,19 @@ export default async function AdminFamiliesPage({
             <table className="app-table min-w-[900px]">
               <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Active members</th><th>Applications</th></tr></thead>
               <tbody>
-                {families.map((family) => (
-                  <ClickableTableRow key={family.id} href={`${base}/families/${family.id}`}>
+                {families.map((family) => {
+                  const familyHref = adminCampusSectionPath(actor, family.campusKey, `/families/${family.id}`);
+                  return (
+                  <ClickableTableRow key={`${family.campusKey}:${family.id}`} href={familyHref}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
-                        <RowActionLink href={`${base}/families/${family.id}`} icon="families">Manage forum</RowActionLink>
+                        <RowActionLink href={familyHref} icon="families">Manage forum</RowActionLink>
                         {canDelete ? (
                           <>
                             <RowActionSeparator />
                             <form action={deleteFamilyAction} data-row-menu-keep-open>
                               <input type="hidden" name="familyId" value={family.id} />
+                              <input type="hidden" name="campusKey" value={family.campusKey} />
                               <ConfirmSubmit
                                 label="Delete forum permanently"
                                 pendingLabel="Deleting…"
@@ -206,14 +211,15 @@ export default async function AdminFamiliesPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/families/${family.id}`} className="hover:text-[var(--app-link)]">{family.identity.name}</Link>{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={familyHref} className="hover:text-[var(--app-link)]">{family.identity.name}</Link>{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
                     <td>{family.campus.key}</td>
                     <td>{family.academicLevel}L</td>
                     <td>{family.headTerms[0]?.user.name ?? "Vacant"}{family.academicLevel === "500" && family.headTerms[0] ? <span className="ml-1 text-[10px] font-semibold text-[var(--app-brand-text)]">FYB Cord</span> : null}</td>
                     <td>{family._count.memberships}</td>
                     <td>{family._count.applications}</td>
                   </ClickableTableRow>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

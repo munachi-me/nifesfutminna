@@ -8,6 +8,7 @@ import {
   type NotificationReadFilter,
 } from "@/modules/notifications/services/notification-inbox.service";
 import type { NotificationContext } from "@/modules/notifications/services/notification.service";
+import type { CampusKey } from "@/lib/db/campus-constants";
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -25,10 +26,13 @@ export async function NotificationInboxPage({
   actor,
   basePath,
   canViewAdmin,
+  showContextTabs = true,
   context,
   filter,
   page = 1,
   updated,
+  title = "Inbox",
+  returnTo,
   markAllAction,
   markReadAction,
   markUnreadAction,
@@ -36,20 +40,28 @@ export async function NotificationInboxPage({
   actor: Actor;
   basePath: string;
   canViewAdmin: boolean;
+  showContextTabs?: boolean;
   context: NotificationContext;
   filter: NotificationReadFilter;
   page?: number;
   updated?: boolean;
+  title?: string;
+  returnTo?: string;
   markAllAction: (formData: FormData) => void | Promise<void>;
-  markReadAction: (notificationId: string, context: NotificationContext) => Promise<unknown>;
-  markUnreadAction: (notificationId: string, context: NotificationContext) => Promise<unknown>;
+  markReadAction: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
+  markUnreadAction: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
 }) {
   const inbox = await getNotificationInbox(actor, { context, filter, page });
   const contextKey = context.toLowerCase();
-  const filterKey = filter === "all" ? "" : `&filter=${filter}`;
-  const contextHref = (next: NotificationContext) => `${basePath}?context=${next.toLowerCase()}${filterKey}`;
-  const filterHref = (next: NotificationReadFilter) => `${basePath}?context=${contextKey}${next === "all" ? "" : `&filter=${next}`}`;
-  const pageHref = (page: number) => `${basePath}?context=${contextKey}${filterKey}&page=${page}`;
+  const contextParam = showContextTabs ? `context=${contextKey}` : "";
+  const filterKey = filter === "all" ? "" : `filter=${filter}`;
+  const withQuery = (...parts: string[]) => {
+    const query = parts.filter(Boolean).join("&");
+    return query ? `${basePath}?${query}` : basePath;
+  };
+  const contextHref = (next: NotificationContext) => withQuery(`context=${next.toLowerCase()}`, filterKey);
+  const filterHref = (next: NotificationReadFilter) => withQuery(contextParam, next === "all" ? "" : `filter=${next}`);
+  const pageHref = (page: number) => withQuery(contextParam, filterKey, `page=${page}`);
   const readCount = Math.max(0, inbox.total - inbox.unread);
   const unreadLabel = context === "MEMBER" ? inbox.counts.memberUnread : inbox.counts.adminUnread;
 
@@ -57,7 +69,7 @@ export async function NotificationInboxPage({
     <div className="space-y-4">
       <PageHeader
         eyebrow="Notifications"
-        title="Inbox"
+        title={title}
         description={
           unreadLabel
             ? `${unreadLabel} unread ${context === "MEMBER" ? "member" : "admin"} notification${unreadLabel === 1 ? "" : "s"}.`
@@ -67,6 +79,7 @@ export async function NotificationInboxPage({
           inbox.unread ? (
             <form action={markAllAction}>
               <input type="hidden" name="context" value={context} />
+              {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
               <PendingButton label={`Mark ${context === "MEMBER" ? "member" : "admin"} read`} pendingLabel="Marking…" variant="secondary" />
             </form>
           ) : null
@@ -77,26 +90,30 @@ export async function NotificationInboxPage({
 
       <section className="app-panel" aria-label="Notifications">
         <div className="app-panel-header">
-          <div className="app-campus-tabs" role="tablist" aria-label="Notification category">
-            <Link
-              href={contextHref("MEMBER")}
-              role="tab"
-              aria-selected={context === "MEMBER"}
-              className={`app-campus-tab ${context === "MEMBER" ? "app-campus-tab--active" : ""}`}
-            >
-              Member{inbox.counts.memberUnread ? ` (${inbox.counts.memberUnread})` : ""}
-            </Link>
-            {canViewAdmin ? (
+          {showContextTabs ? (
+            <div className="app-campus-tabs" role="tablist" aria-label="Notification category">
               <Link
-                href={contextHref("ADMIN")}
+                href={contextHref("MEMBER")}
                 role="tab"
-                aria-selected={context === "ADMIN"}
-                className={`app-campus-tab ${context === "ADMIN" ? "app-campus-tab--active" : ""}`}
+                aria-selected={context === "MEMBER"}
+                className={`app-campus-tab ${context === "MEMBER" ? "app-campus-tab--active" : ""}`}
               >
-                Admin{inbox.counts.adminUnread ? ` (${inbox.counts.adminUnread})` : ""}
+                Member{inbox.counts.memberUnread ? ` (${inbox.counts.memberUnread})` : ""}
               </Link>
-            ) : null}
-          </div>
+              {canViewAdmin ? (
+                <Link
+                  href={contextHref("ADMIN")}
+                  role="tab"
+                  aria-selected={context === "ADMIN"}
+                  className={`app-campus-tab ${context === "ADMIN" ? "app-campus-tab--active" : ""}`}
+                >
+                  Admin{inbox.counts.adminUnread ? ` (${inbox.counts.adminUnread})` : ""}
+                </Link>
+              ) : null}
+            </div>
+          ) : (
+            <span className="text-xs font-semibold text-[var(--app-text-secondary)]">Administrative notifications</span>
+          )}
           <span className="text-[10px] text-[var(--app-text-subtle)]">
             Showing {inbox.notifications.length} of {inbox.total}
           </span>
@@ -141,6 +158,7 @@ export async function NotificationInboxPage({
               link: notification.link,
               createdAt: notification.createdAt.toISOString(),
               readAt: notification.readAt?.toISOString() ?? null,
+              campusKey: notification.campusKey,
               timeLabel: timeAgo(notification.createdAt),
             }))}
             context={context}

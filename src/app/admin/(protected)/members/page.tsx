@@ -15,6 +15,7 @@ import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { PositionBadges } from "@/components/app/PositionBadges";
 import { filterHref } from "@/lib/filters";
+import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { memberPositions } from "@/modules/members/member-positions";
 import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
@@ -312,20 +313,21 @@ export default async function MembersPage({
                   const families = member.familyMemberships.map((m) => `${m.family.identity.name} (${m.family.academicLevel}L)`);
                   const units = member.unitMemberships.map((m) => m.unit.name);
                   const phone = contact && isValidContactPhone(member.phone) ? member.phone : null;
+                  const memberHref = adminCampusSectionPath(actor, member.campusKey, `/members/${member.id}`);
                   return (
-                    <ClickableTableRow key={member.id} href={`${base}/members/${member.id}`}>
+                    <ClickableTableRow key={`${member.campusKey}:${member.id}`} href={memberHref}>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
-                          <RowActionLink href={`${base}/members/${member.id}`} icon="eye">
+                          <RowActionLink href={memberHref} icon="eye">
                             {canManageAssignments ? "View / manage positions" : "View member"}
                           </RowActionLink>
                           {canManage ? (
-                            <RowActionLink href={`${base}/members/${member.id}#account-status`} icon="pencil">Edit status</RowActionLink>
+                            <RowActionLink href={`${memberHref}#account-status`} icon="pencil">Edit status</RowActionLink>
                           ) : null}
                           {canDelete ? (
                             <>
                               <RowActionSeparator />
-                              <RowActionLink href={`${base}/members/${member.id}#delete-member`} icon="trash" tone="danger">Delete member</RowActionLink>
+                              <RowActionLink href={`${memberHref}#delete-member`} icon="trash" tone="danger">Delete member</RowActionLink>
                             </>
                           ) : null}
                         </RowActionMenu>
@@ -335,7 +337,7 @@ export default async function MembersPage({
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
                             <div className="flex min-w-0 items-center gap-2">
-                              <Link href={`${base}/members/${member.id}`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                              <Link href={memberHref} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                               <StatusBadge status={member.status} />
                             </div>
                             {contact ? (
@@ -351,7 +353,7 @@ export default async function MembersPage({
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
-                      <td><AttendanceKpi kpi={attendance.get(member.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
+                      <td><AttendanceKpi kpi={attendance.get(`${member.campusKey}:${member.id}`) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                     </ClickableTableRow>

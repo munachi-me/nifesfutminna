@@ -5,6 +5,9 @@ import { PendingButton } from "@/components/PendingButton";
 import { can } from "@/lib/rbac/authorize";
 import { FORUM_CONFIRMATION, FORUM_LEVELS, previewForumPromotion } from "@/modules/membership/forum.service";
 import { promoteForumAction } from "@/app/admin/actions";
+import { CampusTabs } from "@/components/app/CampusTabs";
+import { resolveCampusContext } from "@/lib/rbac/campus-context";
+import { campusOwners } from "@/lib/db/campus-owner";
 
 const ERROR_MESSAGES: Record<string, string> = {
   CAMPUS_REQUIRED: "Choose GK or Bosso.",
@@ -27,25 +30,36 @@ export default async function ForumsPage({
   if (!actor) return null;
 
   const params = await searchParams;
-  const campuses = (await prisma.campus.findMany({ orderBy: { sortOrder: "asc" } })).filter(
+  const campusContext = await resolveCampusContext(actor, ["members:manage", "families:reassign"], params.campus);
+  const campuses = campusContext.campuses.filter(
     (campus) => actor.isSuperAdmin || (can(actor, "members:manage", { campusId: campus.id }) && can(actor, "families:reassign", { campusId: campus.id })),
   );
-
   if (campuses.length === 0) {
     return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">You do not have permission to promote forums.</p>;
   }
-
-  const campusKey = (params.campus ?? campuses[0]?.key ?? "").toUpperCase();
-  const campus = campuses.find((item) => item.key === campusKey) ?? campuses[0]!;
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
+  const globalDirectory = Boolean(actor.isSuperAdmin && !params.campus && !actor.workspaceBase?.includes("/campus"));
+  const selectedCampus = globalDirectory ? null : campusContext.selected;
+  const campusKey = selectedCampus?.key ?? "";
   const fromLevel = params.from ?? "100";
   const toLevel = params.to ?? String(Math.min(Number(fromLevel) + 100, 500));
   const familyId = params.family || null;
-  const sourceForums = await prisma.campusFamily.findMany({
-    where: { campusId: campus.id, isActive: true, academicLevel: fromLevel },
+  const sourceForums = selectedCampus ? await prisma.campusFamily.findMany({
+    where: { campusId: selectedCampus.id, isActive: true, academicLevel: fromLevel },
     include: { identity: true, _count: { select: { memberships: { where: { status: "ACTIVE" } } } } },
     orderBy: { identity: { name: "asc" } },
-  });
-  const preview = campusKey ? await previewForumPromotion(actor, { campusKey, fromLevel, toLevel, familyId }) : null;
+  }) : [];
+  const preview = selectedCampus ? await previewForumPromotion(actor, { campusKey, fromLevel, toLevel, familyId }) : null;
+  const overview = globalDirectory
+    ? await Promise.all((await campusOwners()).map(async (owner) => ({
+        owner,
+        forums: await owner.db.campusFamily.findMany({
+          where: { campusId: owner.campusId, isActive: true },
+          include: { identity: true, _count: { select: { memberships: { where: { status: "ACTIVE" } } } } },
+          orderBy: { academicLevel: "asc" },
+        }),
+      })))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -64,7 +78,33 @@ export default async function ForumsPage({
       ) : null}
       {params.error ? <Notice tone="error">{ERROR_MESSAGES[params.error] ?? `Promotion failed (${params.error}).`}</Notice> : null}
 
-      <Card title="Choose the forum" description="Preview first. Nothing changes until you confirm.">
+      <CampusTabs
+        campuses={campusContext.campuses}
+        selectedKey={selectedCampus?.key}
+        basePath={`${base}/forum-promotion`}
+        params={{ from: params.from, to: params.to, family: params.family }}
+        canSwitch={campusContext.canSwitch}
+        includeAll={actor.isSuperAdmin}
+      />
+
+      {globalDirectory ? (
+        <Card title="Choose a campus forum" description="Select GK or Bosso above, or open a forum below. Promotion is always applied to one campus database at a time.">
+          {overview.map(({ owner, forums }) => (
+            <div key={owner.key} className="border-t border-[var(--app-border)] py-3 first:border-t-0 first:pt-0">
+              <p className="text-sm font-semibold text-[var(--app-text)]">{owner.key} campus · {forums.length} active forum{forums.length === 1 ? "" : "s"}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {forums.map((forum) => (
+                  <a key={`${owner.key}:${forum.id}`} href={`${base}/forum-promotion?campus=${owner.key.toLowerCase()}&family=${forum.id}`} className="rounded-lg border border-[var(--app-border)] px-2.5 py-1.5 text-xs text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">
+                    {forum.identity.name} ({forum.academicLevel}L · {forum._count.memberships})
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
+      {!globalDirectory ? <Card title="Choose the forum" description="Preview first. Nothing changes until you confirm.">
         <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
           <label className="field-label">
             Campus
@@ -95,7 +135,7 @@ export default async function ForumsPage({
           </label>
           <PendingButton label="Preview forum" pendingLabel="Loading preview…" />
         </form>
-      </Card>
+      </Card> : null}
 
       {preview && !preview.ok ? <Notice tone="error">{ERROR_MESSAGES[preview.reason] ?? `Preview failed (${preview.reason}).`}</Notice> : null}
 

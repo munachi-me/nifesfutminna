@@ -13,6 +13,7 @@ import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
+import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import type { CampusKey } from "@/lib/db/campus-constants";
 
@@ -107,8 +108,9 @@ export default async function AdminUnitsPage({
   const allUnits = results
     .flatMap((result) => result.rows)
     .filter((unit) => {
-      if (seen.has(unit.id)) return false;
-      seen.add(unit.id);
+      const key = `${unit.campusKey}:${unit.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     })
     .sort((a, b) => {
@@ -141,7 +143,7 @@ export default async function AdminUnitsPage({
         eyebrow="People"
         title={globalDirectory ? "Global units" : "Units"}
         description={`${total} active campus unit ${total === 1 ? "record" : "records"} in your scope. Each unit has a Unit Head and a campus-specific membership.`}
-        actions={<ExportLinks type="units" />}
+        actions={<ExportLinks type="units" params={{ campus: selectedCampus?.id }} />}
       />
       <CampusTabs
         campuses={campusContext.campuses}
@@ -181,16 +183,19 @@ export default async function AdminUnitsPage({
             <table className="app-table min-w-[900px]">
               <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Active members</th><th>Applications</th></tr></thead>
               <tbody>
-                {units.map((unit) => (
-                  <ClickableTableRow key={unit.id} href={`${base}/units/${unit.id}`}>
+                {units.map((unit) => {
+                  const unitHref = adminCampusSectionPath(actor, unit.campusKey, `/units/${unit.id}`);
+                  return (
+                  <ClickableTableRow key={`${unit.campusKey}:${unit.id}`} href={unitHref}>
                     <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
-                        <RowActionLink href={`${base}/units/${unit.id}`} icon="units">Manage unit</RowActionLink>
+                        <RowActionLink href={unitHref} icon="units">Manage unit</RowActionLink>
                         {canDelete ? (
                           <>
                             <RowActionSeparator />
                             <form action={deleteUnitAction} data-row-menu-keep-open>
                               <input type="hidden" name="unitId" value={unit.id} />
+                              <input type="hidden" name="campusKey" value={unit.campusKey} />
                               <ConfirmSubmit
                                 label="Delete unit permanently"
                                 pendingLabel="Deleting…"
@@ -205,14 +210,15 @@ export default async function AdminUnitsPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/units/${unit.id}`} className="hover:text-[var(--app-link)]">{unit.name}</Link>{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={unitHref} className="hover:text-[var(--app-link)]">{unit.name}</Link>{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
                     <td>{unit.campus.key}</td>
                     <td>{unit.headDesignation}</td>
                     <td>{unit.memberships[0]?.user.name ?? "Vacant"}</td>
                     <td>{unit._count.memberships}</td>
                     <td>{unit._count.applications}</td>
                   </ClickableTableRow>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

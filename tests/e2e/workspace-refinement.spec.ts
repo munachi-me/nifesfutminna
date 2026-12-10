@@ -772,18 +772,18 @@ test("campus navigation keeps the campus in the URL and preserves the section", 
 
   await page.goto("/super-admin/campuses/gk/members");
   await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/members$/);
-  await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Bosso Campus" })).toHaveAttribute("href", "/super-admin/campuses/bosso/members");
-  await page.getByRole("tab", { name: "Bosso Campus" }).click();
+  await expect(page.getByRole("tab", { name: "GK", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Bosso", exact: true })).toHaveAttribute("href", "/super-admin/campuses/bosso/members");
+  await page.getByRole("tab", { name: "Bosso", exact: true }).click();
   await expect(page).toHaveURL(/\/super-admin\/campuses\/bosso\/members$/, { timeout: 15_000 });
   await page.waitForLoadState("load");
-  await expect(page.getByRole("tab", { name: "Bosso Campus" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Bosso", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page).not.toHaveURL(/[?&]campus=/);
 
   await page.goto("/super-admin/campuses/bosso/families");
   await page.waitForLoadState("load");
-  await expect(page.getByRole("tab", { name: "GK Campus" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "GK", exact: true })).toBeVisible();
   await page.waitForTimeout(500);
-  await page.getByRole("tab", { name: "GK Campus" }).click();
+  await page.getByRole("tab", { name: "GK", exact: true }).click();
   await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/families$/, { timeout: 15_000 });
 });

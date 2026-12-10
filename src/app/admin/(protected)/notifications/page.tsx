@@ -14,22 +14,25 @@ function readFilter(value?: string): NotificationReadFilter {
 export default async function AdminNotificationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ context?: string; filter?: string; page?: string; updated?: string }>;
+  searchParams: Promise<{ filter?: string; page?: string; updated?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const params = await searchParams;
-  const context = params.context === "admin" ? "ADMIN" : "MEMBER";
   const basePath = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
+  const inboxPath = `${basePath}/notifications`;
   return (
     <NotificationInboxPage
       actor={actor}
-      basePath={`${basePath}/notifications`}
+      basePath={inboxPath}
       canViewAdmin
-      context={context}
+      showContextTabs={false}
+      context="ADMIN"
       filter={readFilter(params.filter)}
       page={Math.max(1, Number(params.page) || 1)}
       updated={params.updated === "1"}
+      title="Admin notifications"
+      returnTo={inboxPath}
       markAllAction={markAllAdminNotificationsReadAction}
       markReadAction={markAdminNotificationReadSilentAction}
       markUnreadAction={markAdminNotificationUnreadSilentAction}

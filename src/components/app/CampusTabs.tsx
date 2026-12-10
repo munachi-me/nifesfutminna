@@ -10,7 +10,7 @@ export function CampusTabs({
   params = {},
   canSwitch,
   includeAll = false,
-  allLabel = "All campuses",
+  allLabel = "All Campuses",
 }: {
   campuses: CampusOption[];
   selectedKey?: string | null;
@@ -59,17 +59,18 @@ export function CampusTabs({
       ) : null}
       {ordered.map((campus) => {
         const active = campus.key === selected?.key;
+        const label = campus.key.toUpperCase() === "GK" ? "GK" : "Bosso";
         const href = campusHref(campus.key.toLowerCase());
         const className = `app-campus-tab ${active ? "app-campus-tab--active" : ""}`;
         // Campus workspaces use a full navigation so the campus segment is
         // applied by middleware before the route renders.
         return campusRoute ? (
           <a key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
-            {campus.key} Campus
+            {label}
           </a>
         ) : (
           <Link key={campus.id} href={href} role="tab" aria-selected={active} className={className}>
-            {campus.key} Campus
+            {label}
           </Link>
         );
       })}

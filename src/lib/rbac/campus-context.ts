@@ -86,10 +86,11 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
   return [...ids];
 }
 
-async function campusKeyFromWorkspace(): Promise<string | null> {
+async function campusKeyFromWorkspace(): Promise<"GK" | "BOSSO" | null> {
   try {
     const basePath = (await headers()).get("x-nifes-base-path") ?? "";
-    return /^\/(?:super-admin\/campuses|admin\/campuses?)\/([^/]+)/.exec(basePath)?.[1] ?? null;
+    const key = /^\/(?:super-admin\/campuses|admin\/campuses?)\/([^/]+)/.exec(basePath)?.[1]?.toUpperCase();
+    return key === "GK" || key === "BOSSO" ? key : null;
   } catch {
     return null;
   }
@@ -102,14 +103,23 @@ export async function resolveCampusContext(
   requestedKey?: string | null,
 ): Promise<CampusContext> {
   const all = await allCampusOptions();
+  const workspaceKey = await campusKeyFromWorkspace();
+  const system = actor.isSuperAdmin || can(actor, "system:manage", {});
+
+  if (system) {
+    const effectiveKey = workspaceKey ?? requestedKey?.toUpperCase() ?? all[0]?.key ?? null;
+    const selected = effectiveKey
+      ? all.find((campus) => campus.key.toUpperCase() === effectiveKey) ?? null
+      : null;
+    return { campuses: all, selected, canSwitch: true };
+  }
+
   const ids = await allowedCampusIds(actor, permissions);
   const campuses = all.filter((campus) => ids.includes(campus.id));
-  const effectiveKey = requestedKey ?? (await campusKeyFromWorkspace());
-  const requested = effectiveKey
-    ? campuses.find((campus) => campus.key.toLowerCase() === effectiveKey.toLowerCase())
-    : null;
-  const canSwitch =
-    campuses.length > 1 &&
-    (actor.isSuperAdmin || can(actor, "system:manage", {}) || campusIdsFor(actor, permissions).length > 1);
-  return { campuses, selected: requested ?? campuses[0] ?? null, canSwitch };
+  // An ordinary campus workspace is authoritative. A query-string campus can
+  // never move the administrator into another campus database.
+  const selected = workspaceKey
+    ? campuses.find((campus) => campus.key.toUpperCase() === workspaceKey) ?? null
+    : campuses[0] ?? null;
+  return { campuses, selected, canSwitch: false };
 }

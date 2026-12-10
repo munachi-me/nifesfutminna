@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Icon } from "@/components/dashboard/Icon";
 import { NotificationDetailDialog, type NotificationDetail } from "./NotificationDetailDialog";
 import type { NotificationContext } from "@/modules/notifications/services/notification.service";
+import type { CampusKey } from "@/lib/db/campus-constants";
 
 export interface InboxNotification extends NotificationDetail {
   timeLabel: string;
+  campusKey?: CampusKey;
 }
 
 export function NotificationInbox({
@@ -17,8 +19,8 @@ export function NotificationInbox({
 }: {
   notifications: InboxNotification[];
   context: NotificationContext;
-  markReadAction?: (notificationId: string, context: NotificationContext) => Promise<unknown>;
-  markUnreadAction?: (notificationId: string, context: NotificationContext) => Promise<unknown>;
+  markReadAction?: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
+  markUnreadAction?: (notificationId: string, context: NotificationContext, campusKey?: CampusKey | null) => Promise<unknown>;
 }) {
   const [items, setItems] = useState(notifications);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function NotificationInbox({
     setActiveId(notification.id);
     if (!notification.readAt && markReadAction) {
       setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
-      void markReadAction(notification.id, context);
+      void markReadAction(notification.id, context, notification.campusKey);
     }
   }
 
@@ -36,9 +38,9 @@ export function NotificationInbox({
     const nextReadAt = notification.readAt ? null : new Date().toISOString();
     setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: nextReadAt } : item));
     if (notification.readAt) {
-      void markUnreadAction?.(notification.id, context);
+      void markUnreadAction?.(notification.id, context, notification.campusKey);
     } else {
-      void markReadAction?.(notification.id, context);
+      void markReadAction?.(notification.id, context, notification.campusKey);
     }
   }
 

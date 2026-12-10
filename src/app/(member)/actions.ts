@@ -19,6 +19,7 @@ import {
 import { updateNotificationPreferences } from "@/modules/notifications/services/notification.service";
 import { registerForProgram } from "@/modules/programs/programs.service";
 import { uploadFile } from "@/modules/files/files.service";
+import type { CampusKey } from "@/lib/db/campus-constants";
 
 function value(form: FormData, key: string): string {
   return String(form.get(key) ?? "").trim();
@@ -186,20 +187,20 @@ function notificationContext(value: FormDataEntryValue | null): "MEMBER" | "ADMI
   return value === "ADMIN" ? "ADMIN" : "MEMBER";
 }
 
-export async function markNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+export async function markNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER", campusKey?: CampusKey | null) {
   const actor = await getCurrentActor();
   if (!actor) return { ok: false as const };
   const { markNotificationRead } = await import("@/modules/notifications/services/notification-inbox.service");
-  const result = await markNotificationRead(actor, notificationId, context);
+  const result = await markNotificationRead(actor, notificationId, context, campusKey);
   if (result.updated > 0) revalidatePath("/notifications");
   return { ok: true as const, updated: result.updated };
 }
 
-export async function markNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+export async function markNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER", campusKey?: CampusKey | null) {
   const actor = await getCurrentActor();
   if (!actor) return { ok: false as const };
   const { markNotificationUnread } = await import("@/modules/notifications/services/notification-inbox.service");
-  const result = await markNotificationUnread(actor, notificationId, context);
+  const result = await markNotificationUnread(actor, notificationId, context, campusKey);
   if (result.updated > 0) revalidatePath("/notifications");
   return { ok: true as const, updated: result.updated };
 }

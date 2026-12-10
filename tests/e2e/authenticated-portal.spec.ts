@@ -130,9 +130,9 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await expect(page.locator("table.app-table")).toBeVisible();
 
   await page.goto("/super-admin/system/notifications");
-  const history = page.locator("[data-notification-history-scroll]");
-  await expect(history).toBeVisible();
-  await expect(history.locator("table")).toHaveCSS("table-layout", "fixed");
+  await expect(page.getByRole("heading", { level: 1, name: "Admin notifications" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Member", exact: false })).toHaveCount(0);
+  await expect(page.getByText("Administrative notifications")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });

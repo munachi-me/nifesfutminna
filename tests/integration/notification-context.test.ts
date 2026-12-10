@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma, prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import {
@@ -31,9 +31,12 @@ suite("notification member/admin separation", () => {
   let unitAdminNotificationId = "";
   let otherUnitNotificationId = "";
   let unitHeadNotificationId = "";
+  let bossoUserId = "";
+  let bossoNotificationId = "";
   let campusActor: Actor;
   let unitHeadActor: Actor;
   let outsiderActor: Actor;
+  let superActor: Actor;
 
   beforeAll(async () => {
     const campus = await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } });
@@ -72,6 +75,27 @@ suite("notification member/admin separation", () => {
       permissions: ["units:manage"] as PermissionKey[],
     }]);
     outsiderActor = actorWith(outsiderId, []);
+    superActor = { ...actorWith(memberAdminId, []), isSuperAdmin: true };
+
+    const bossoDb = getCampusPrisma("BOSSO");
+    const bossoCampus = await bossoDb.campus.findUniqueOrThrow({ where: { key: "BOSSO" } });
+    const bossoUser = await bossoDb.user.create({
+      data: { id: memberAdminId, name: `QA Notify Bosso ${suffix}`, email: `qa-notify-bosso-${suffix}@example.com`, campusId: bossoCampus.id, status: "ACTIVE" },
+    });
+    bossoUserId = bossoUser.id;
+    const bossoNotification = await bossoDb.notification.create({
+      data: {
+        userId: memberAdminId,
+        title: "Bosso admin review",
+        body: "A Bosso campus administrative review.",
+        category: "SYSTEM",
+        recipientContext: "ADMIN",
+        recipientScopeType: "CAMPUS",
+        recipientScopeId: bossoCampus.id,
+        scopeCampusId: bossoCampus.id,
+      },
+    });
+    bossoNotificationId = bossoNotification.id;
 
     const [memberNotification, campusAdmin, unitAdmin, otherUnit, unitHeadNotification] = await Promise.all([
       prisma.notification.create({
@@ -143,6 +167,11 @@ suite("notification member/admin separation", () => {
     if (memberNotificationId) await prisma.notification.deleteMany({ where: { id: { in: [memberNotificationId, campusAdminNotificationId, unitAdminNotificationId, otherUnitNotificationId, unitHeadNotificationId] } } });
     if (memberAdminId) await prisma.notification.deleteMany({ where: { userId: { in: [memberAdminId, unitHeadId, outsiderId] } } });
     if (memberAdminId) await prisma.user.deleteMany({ where: { id: { in: [memberAdminId, unitHeadId, outsiderId] } } });
+    if (bossoUserId) {
+      const bossoDb = getCampusPrisma("BOSSO");
+      await bossoDb.notification.deleteMany({ where: { id: bossoNotificationId } });
+      await bossoDb.user.deleteMany({ where: { id: bossoUserId } });
+    }
   });
 
   it("keeps member and admin notifications in separate inboxes", async () => {
@@ -188,6 +217,19 @@ suite("notification member/admin separation", () => {
     expect(result.updated).toBe(0);
     const row = await prisma.notification.findUniqueOrThrow({ where: { id: otherUnitNotificationId } });
     expect(row.readAt).toBeNull();
+  });
+
+  it("aggregates admin notifications across campuses only for the Super Administrator", async () => {
+    const inbox = await getNotificationInbox(superActor, { context: "ADMIN" });
+    const bossoRow = inbox.notifications.find((row) => row.id === bossoNotificationId);
+    expect(bossoRow?.campusKey).toBe("BOSSO");
+    expect(inbox.notifications.map((row) => row.id)).toContain(campusAdminNotificationId);
+
+    const campusInbox = await getNotificationInbox(campusActor, { context: "ADMIN" });
+    expect(campusInbox.notifications.map((row) => row.id)).not.toContain(bossoNotificationId);
+
+    const marked = await markNotificationRead(superActor, bossoNotificationId, "ADMIN", "BOSSO");
+    expect(marked.updated).toBe(1);
   });
 
   it("persists explicit context and scope when creating notifications", async () => {

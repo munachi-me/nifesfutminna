@@ -1,5 +1,6 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db/client";
+import type { Notification, Prisma, PrismaClient } from "@prisma/client";
+import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
+import type { CampusKey } from "@/lib/db/campus-constants";
 import type { Actor } from "@/lib/rbac/authorize";
 import { isEffective } from "@/lib/rbac/authorize";
 import type { NotificationContext } from "./notification.service";
@@ -13,6 +14,8 @@ export interface NotificationInboxQuery {
   filter?: NotificationReadFilter;
   page?: number;
 }
+
+export type NotificationWithCampus = Notification & { campusKey: CampusKey };
 
 export interface NotificationInboxCounts {
   memberUnread: number;
@@ -74,86 +77,134 @@ export function notificationWhereForActor(
   return { userId: actor.id, ...adminNotificationScopeWhere(actor), ...readWhere };
 }
 
+function notificationDatabases(actor: Actor): Array<{ key: CampusKey; db: PrismaClient }> {
+  if (actor.isSuperAdmin) return [...allCampusPrismas()];
+  return [{ key: actor.campusKey ?? "GK", db: actor.campusKey ? getCampusPrisma(actor.campusKey) : prisma }];
+}
+
+function rowKey(row: { campusKey: CampusKey; id: string }): string {
+  return `${row.campusKey}:${row.id}`;
+}
+
 export async function getNotificationInbox(
   actor: Actor,
   { context, filter = "all", page = 1 }: NotificationInboxQuery,
 ) {
   const safePage = Math.max(1, Math.floor(page));
   const where = notificationWhereForActor(actor, { context, filter });
-  const [notifications, total, unread, memberUnread, adminUnread] = await Promise.all([
-    prisma.notification.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (safePage - 1) * NOTIFICATION_PAGE_SIZE,
-      take: NOTIFICATION_PAGE_SIZE,
-    }),
-    prisma.notification.count({ where }),
-    prisma.notification.count({ where: { ...where, readAt: null } }),
-    prisma.notification.count({ where: { userId: actor.id, recipientContext: "MEMBER", readAt: null } }),
-    prisma.notification.count({
-      where: { userId: actor.id, ...adminNotificationScopeWhere(actor), readAt: null },
-    }),
-  ]);
+  const databases = notificationDatabases(actor);
+  const take = safePage * NOTIFICATION_PAGE_SIZE;
+
+  const perCampus = await Promise.all(databases.map(async ({ key, db }) => {
+    const [rows, total, unread, memberUnread, adminUnread] = await Promise.all([
+      db.notification.findMany({ where, orderBy: { createdAt: "desc" }, take }),
+      db.notification.count({ where }),
+      db.notification.count({ where: { ...where, readAt: null } }),
+      db.notification.count({ where: { userId: actor.id, recipientContext: "MEMBER", readAt: null } }),
+      db.notification.count({ where: { userId: actor.id, ...adminNotificationScopeWhere(actor), readAt: null } }),
+    ]);
+    return {
+      rows: rows.map((row) => ({ ...row, campusKey: key })),
+      total,
+      unread,
+      memberUnread,
+      adminUnread,
+    };
+  }));
+
+  const seen = new Set<string>();
+  const merged = perCampus
+    .flatMap((campus) => campus.rows)
+    .filter((row) => {
+      const key = rowKey(row);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+  const total = perCampus.reduce((sum, campus) => sum + campus.total, 0);
+  const unread = perCampus.reduce((sum, campus) => sum + campus.unread, 0);
+  const start = (safePage - 1) * NOTIFICATION_PAGE_SIZE;
   return {
-    notifications,
+    notifications: merged.slice(start, start + NOTIFICATION_PAGE_SIZE) as NotificationWithCampus[],
     total,
     unread,
     page: safePage,
     pageCount: Math.max(1, Math.ceil(total / NOTIFICATION_PAGE_SIZE)),
-    counts: { memberUnread, adminUnread },
+    counts: {
+      memberUnread: perCampus.reduce((sum, campus) => sum + campus.memberUnread, 0),
+      adminUnread: perCampus.reduce((sum, campus) => sum + campus.adminUnread, 0),
+    },
   };
 }
+
+function targetDatabases(actor: Actor, campusKey?: CampusKey | null) {
+  if (!actor.isSuperAdmin) return notificationDatabases(actor);
+  if (campusKey) return [{ key: campusKey, db: getCampusPrisma(campusKey) }];
+  return allCampusPrismas();
+}
+
 
 export async function markNotificationRead(
   actor: Actor,
   notificationId: string,
   context: NotificationContext,
+  campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
-  const result = await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      userId: actor.id,
-      ...(context === "MEMBER"
-        ? { recipientContext: "MEMBER" }
-        : adminNotificationScopeWhere(actor)),
-      readAt: null,
-    },
-    data: { readAt: new Date() },
-  });
-  return { updated: result.count };
+  const results = await Promise.all(targetDatabases(actor, campusKey).map(({ db }) =>
+    db.notification.updateMany({
+      where: {
+        id: notificationId,
+        userId: actor.id,
+        ...(context === "MEMBER"
+          ? { recipientContext: "MEMBER" }
+          : adminNotificationScopeWhere(actor)),
+        readAt: null,
+      },
+      data: { readAt: new Date() },
+    }),
+  ));
+  return { updated: results.reduce((sum, result) => sum + result.count, 0) };
 }
 
 export async function markNotificationUnread(
   actor: Actor,
   notificationId: string,
   context: NotificationContext,
+  campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
-  const result = await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      userId: actor.id,
-      ...(context === "MEMBER"
-        ? { recipientContext: "MEMBER" }
-        : adminNotificationScopeWhere(actor)),
-    },
-    data: { readAt: null },
-  });
-  return { updated: result.count };
+  const results = await Promise.all(targetDatabases(actor, campusKey).map(({ db }) =>
+    db.notification.updateMany({
+      where: {
+        id: notificationId,
+        userId: actor.id,
+        ...(context === "MEMBER"
+          ? { recipientContext: "MEMBER" }
+          : adminNotificationScopeWhere(actor)),
+      },
+      data: { readAt: null },
+    }),
+  ));
+  return { updated: results.reduce((sum, result) => sum + result.count, 0) };
 }
 
 export async function markAllNotificationsRead(
   actor: Actor,
   context: NotificationContext,
+  campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
-  const result = await prisma.notification.updateMany({
-    where: {
-      userId: actor.id,
-      ...(context === "MEMBER"
-        ? { recipientContext: "MEMBER" }
-        : adminNotificationScopeWhere(actor)),
-      readAt: null,
-    },
-    data: { readAt: new Date() },
-  });
-  return { updated: result.count };
+  const results = await Promise.all(targetDatabases(actor, campusKey).map(({ db }) =>
+    db.notification.updateMany({
+      where: {
+        userId: actor.id,
+        ...(context === "MEMBER"
+          ? { recipientContext: "MEMBER" }
+          : adminNotificationScopeWhere(actor)),
+        readAt: null,
+      },
+      data: { readAt: new Date() },
+    }),
+  ));
+  return { updated: results.reduce((sum, result) => sum + result.count, 0) };
 }

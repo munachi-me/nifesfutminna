@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { prisma } from "@/lib/db/client";
+import { getCampusPrisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
@@ -16,6 +16,7 @@ import {
 } from "@/app/admin/actions";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
+import { adminCampusSectionPath } from "@/lib/routes";
 
 const CELL_TYPES = [
   { value: "ON_CAMPUS", label: "On campus" },
@@ -38,17 +39,19 @@ export default async function AdminDcg({
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { campus: campusKey, error, deleted, updated, created } = await searchParams;
   const campusContext = await resolveCampusContext(actor, ["dcg:manage", "dcg:cell.manage"], campusKey);
-  const selectedCampus = campusContext.selected;
-  const gk = campusContext.campuses.find((campus) => campus.key === "GK") ?? (await prisma.campus.findUnique({ where: { key: "GK" } }));
+  const globalDirectory = Boolean(actor.isSuperAdmin && !campusKey && !actor.workspaceBase?.includes("/campus"));
+  const selectedCampus = globalDirectory ? null : campusContext.selected;
+  const gkDb = getCampusPrisma("GK");
+  const gk = campusContext.campuses.find((campus) => campus.key === "GK") ?? (await gkDb.campus.findUnique({ where: { key: "GK" } }));
   if (!gk) return <EmptyState message="GK campus is not configured." />;
   const campusManager = can(actor, "dcg:manage", { campusId: gk.id }) || can(actor, "system:manage");
   const cellFacilitator = hasPermissionAssignment(actor, ["dcg:cell.manage"]);
-  const allowed = selectedCampus?.key === "GK" && (campusManager || cellFacilitator);
+  const allowed = (selectedCampus === null || selectedCampus.key === "GK") && (campusManager || cellFacilitator);
   const canDelete = can(actor, "system:manage", {});
   if (!allowed && selectedCampus?.key === "GK") return <Notice tone="error">You do not have DCG management access.</Notice>;
 
   const groups = allowed
-    ? await prisma.dcgGroup.findMany({
+    ? await gkDb.dcgGroup.findMany({
         where: {
           campusId: gk.id,
           ...(campusManager ? {} : { facilitatorAssignments: { some: { userId: actor.id, endedAt: null } } }),
@@ -69,14 +72,14 @@ export default async function AdminDcg({
       })
     : [];
   const activeMembers = allowed
-    ? await prisma.dcgMembership.groupBy({
+    ? await gkDb.dcgMembership.groupBy({
         by: ["dcgGroupId"],
         where: { dcgGroup: { campusId: gk.id }, status: "ACTIVE" },
         _count: { _all: true },
       })
     : [];
   const pendingMembers = allowed
-    ? await prisma.dcgMembership.groupBy({
+    ? await gkDb.dcgMembership.groupBy({
         by: ["dcgGroupId"],
         where: { dcgGroup: { campusId: gk.id }, status: "PENDING" },
         _count: { _all: true },
@@ -97,8 +100,9 @@ export default async function AdminDcg({
         selectedKey={selectedCampus?.key}
         basePath={`${base}/dcg`}
         canSwitch={campusContext.canSwitch}
+        includeAll={actor.isSuperAdmin}
       />
-      {selectedCampus?.key !== "GK" ? (
+      {selectedCampus && selectedCampus.key !== "GK" ? (
         <EmptyState message="DCG currently operates at GK campus only. Bosso DCG records are not configured." />
       ) : null}
       {error ? (
@@ -116,10 +120,11 @@ export default async function AdminDcg({
       {updated ? <Notice tone="success">DCG change saved.</Notice> : null}
       {created ? <Notice tone="success">DCG cell created.</Notice> : null}
 
-      {selectedCampus?.key === "GK" && campusManager ? (
+      {(selectedCampus === null || selectedCampus.key === "GK") && campusManager ? (
         <Card title="Create a DCG cell" description="Use a clear cell name and location. Existing names are updated rather than duplicated.">
           <form action={createDcgGroupAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <input type="hidden" name="campusId" value={gk.id} />
+            <input type="hidden" name="campusKey" value="GK" />
             <label className="field-label">
               Name
               <input name="name" required className="field" />
@@ -155,7 +160,7 @@ export default async function AdminDcg({
         </Card>
       ) : null}
 
-      {selectedCampus?.key === "GK" ? (
+      {selectedCampus === null || selectedCampus.key === "GK" ? (
         <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
           {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
             <div className="overflow-x-auto">
@@ -175,17 +180,18 @@ export default async function AdminDcg({
                   {groups.map((group) => {
                     const facilitator = group.facilitatorAssignments[0]?.user;
                     return (
-                      <ClickableTableRow key={group.id} href={`${base}/dcg/${group.id}`}>
+                      <ClickableTableRow key={`GK:${group.id}`} href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)}>
                         <td className="app-action-cell">
                           <RowActionMenu label={`Actions for ${group.name}`}>
                             <RowActionGroupLabel>Manage</RowActionGroupLabel>
-                            <RowActionLink href={`${base}/dcg/${group.id}`} icon="eye">Open cell workspace</RowActionLink>
+                            <RowActionLink href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} icon="eye">Open cell workspace</RowActionLink>
                             {campusManager ? <details>
                               <summary className="app-menu-item cursor-pointer list-none">
                                 <Icon name="dcg" className="h-4 w-4 shrink-0" /> Edit cell
                               </summary>
                               <form action={updateDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2 pt-3">
                                 <input type="hidden" name="groupId" value={group.id} />
+                                <input type="hidden" name="campusKey" value="GK" />
                                 <input name="name" required defaultValue={group.name} className="field text-xs" />
                                 <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
                                 <select name="cellType" defaultValue={group.cellType} className="field text-xs">
@@ -206,6 +212,7 @@ export default async function AdminDcg({
                             </details> : null}
                             {campusManager ? <form action={setDcgGroupActiveAction}>
                               <input type="hidden" name="groupId" value={group.id} />
+                              <input type="hidden" name="campusKey" value="GK" />
                               <input type="hidden" name="active" value={group.isActive ? "false" : "true"} />
                               <PendingButton
                                 label={group.isActive ? "Archive cell" : "Restore cell"}
@@ -222,6 +229,7 @@ export default async function AdminDcg({
                                 <RowActionSeparator />
                                 <form action={deleteDcgGroupAction} data-row-menu-keep-open>
                                   <input type="hidden" name="groupId" value={group.id} />
+                                  <input type="hidden" name="campusKey" value="GK" />
                                   <ConfirmSubmit
                                     label="Delete cell permanently"
                                     pendingLabel="Deleting…"
@@ -237,7 +245,7 @@ export default async function AdminDcg({
                           </RowActionMenu>
                         </td>
                         <td>
-                          <Link href={`${base}/dcg/${group.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
+                          <Link href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
                             {group.name}
                           </Link>
                           <p className="text-[11px] text-[var(--app-text-muted)]">{group.location ?? "Location not set"}</p>
@@ -250,7 +258,7 @@ export default async function AdminDcg({
                         </td>
                         <td className="text-xs">
                           {facilitator ? (
-                            <Link href={`${base}/members/${facilitator.id}`} className="font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]">
+                            <Link href={adminCampusSectionPath(actor, "GK", `/members/${facilitator.id}`)} className="font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]">
                               {facilitator.name}
                             </Link>
                           ) : (

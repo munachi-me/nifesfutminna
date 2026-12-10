@@ -27,6 +27,7 @@ export default async function NotificationsPage({
       actor={actor}
       basePath="/notifications"
       canViewAdmin={canViewAdmin}
+      showContextTabs={canViewAdmin}
       context={context}
       filter={readFilter(params.filter)}
       page={Math.max(1, Number(params.page) || 1)}
