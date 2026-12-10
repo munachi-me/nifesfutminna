@@ -438,6 +438,7 @@ test("member self check-in records attendance from the member portal", async ({ 
   test.setTimeout(60_000);
   await loginAs(page, attendeeEmail);
   await page.goto("/attendance");
+  await page.locator('button[data-hydrated="true"]').first().waitFor();
   await page.fill('input[name="token"]', attendanceToken);
   await page.getByRole("button", { name: "Check in" }).click();
   await page.waitForURL(/\/attendance\?checkedin=1$/, { timeout: 45_000 });

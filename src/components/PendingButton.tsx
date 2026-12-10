@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "outline" | "plain";
@@ -32,6 +32,8 @@ export function PendingButton({
   pendingChildren?: ReactNode;
 }) {
   const { pending } = useFormStatus();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const customClass = className?.trim();
   const hasOwnButtonClass = customClass?.split(/\s+/).some((name) => name.startsWith("btn-")) ?? false;
   const mergedClass = [hasOwnButtonClass ? "" : VARIANT_CLASSES[variant], customClass, pending ? "btn-pending" : ""]
@@ -45,6 +47,7 @@ export function PendingButton({
       type={type}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
+      data-hydrated={hydrated ? "true" : undefined}
       data-pending={pending ? "true" : undefined}
       className={mergedClass}
     >
