@@ -88,3 +88,21 @@ Unit tests cover the access rules and pure workflows. The membership flow was al
 6. Final brand colours and typography.
 7. Production domain/DNS access and the exact public/app host split.
 8. Any future student verification process. None is implemented today.
+
+## G. December 2026 improvement pass
+
+This pass audited the Super Administrator portal, both campus admin portals, the member portal, KPI calculations, attendance workflows and notifications. It reused the existing modules and did not introduce a second notification, attendance or KPI system.
+
+| Finding | Resolution |
+|---|---|
+| KPI totals double-counted the same campus because legacy campus rows exist in both databases | Added `src/lib/db/campus-owner.ts`. Platform member, forum, unit, DCG, pending-application and upcoming-program counts now resolve each campus from its owning database and filter by that `campusId`. Notification/alert/email counts use distinct IDs. |
+| Global forum and unit pages merged records from both databases without a campus filter | `/super-admin/families` and `/super-admin/units` now have All campuses / GK / Bosso tabs. All-campus mode queries each owner database with its own campus ID; same-name records remain distinct. Archived records are excluded from active KPIs. |
+| KPI cards and list totals used different queries | List totals now come from the same owner-scoped `where` as the rows. Forum and unit member counts count active memberships only. |
+| Campus workspace navigation marked **Overview** active on nested campus pages | `canonicalNavPath()` no longer rewrites `/admin/campus/*` or `/super-admin/campuses/*` to the workspace root, so the campus navigation item owns the active state. |
+| Member and administrative notifications shared one undifferentiated inbox | Added `Notification.recipientContext`, `recipientScopeType`, `recipientScopeId` and `scopeCampusId`. The inbox now has Member/Admin tabs, All/Unread/Read filters, per-record read toggles, category-scoped mark-all and unread counts. Admin queries are restricted by live campus/unit/family/DCG assignments on the server. |
+| Historical admin notifications had no scope metadata | Migrations classify rows conservatively. Records whose scope cannot be proven become `SYSTEM` and are visible only to the Super Administrator. Member-facing decisions such as "Unit application approved" remain `MEMBER`. |
+| Attendance sessions could be opened for cancelled/postponed programs and multiple sessions could be open for one program | `openSession`, `reopenSession`, QR check-in and manual marking now require a `SCHEDULED` or `ONGOING` program. A partial unique index enforces one `OPEN` session per program; the migration closes historical duplicates. |
+| Attendance KPI excluded an open session whose window had already ended | KPI sessions now include closed sessions and open sessions whose `windowEnd` has passed. |
+| Attendance exports ignored the selected program filter | Export dataset filtering now applies program, session, date and scope filters before rows are read. |
+
+Verification for this pass: `npm run typecheck`, `npm run lint`, `npm test`, full PostgreSQL integration suite (103 tests) and `npm run build` passed. Playwright admin authentication/content specs passed after the navigation and global-tab assertions were updated. The remaining decisions in section F are unchanged.

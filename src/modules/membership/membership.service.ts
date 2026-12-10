@@ -67,6 +67,8 @@ export async function applyToUnit(actor: Actor, unitId: string, note?: string) {
         title: "New unit membership application",
         body: `${actor.id === head.userId ? "A member" : "A member"} applied to ${unit.name}.`,
         category: "MEMBERSHIP",
+        context: "ADMIN",
+        scope: { type: "UNIT", id: unitId, campusId: unit.campusId },
         link: `/admin/units/${unitId}`,
       }),
     ),
@@ -255,6 +257,8 @@ export async function applyToFamily(actor: Actor, familyId: string, note?: strin
       title: "New family membership application",
       body: `A member applied to ${family.identity.name}.`,
       category: "MEMBERSHIP",
+      context: "ADMIN",
+      scope: { type: "FAMILY", id: familyId, campusId: family.campusId },
       link: `/admin/families/${familyId}`,
     });
   }
@@ -559,6 +563,8 @@ export async function assignFamilyHead(params: {
     title: "Forum Head appointment",
     body: `You are now Forum Head of ${family.identity.name}${family.academicLevel === "500" ? " and FYB Cord" : ""}.`,
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: { type: "FAMILY", id: family.id, campusId: family.campusId },
     email: true,
   });
   return { ok: true as const, fybCord: family.academicLevel === "500" };
@@ -614,6 +620,8 @@ export async function removeFamilyHead(params: {
       title: "Forum Head appointment ended",
       body: `Your appointment as Forum Head of ${family.identity.name} has ended.`,
       category: "MEMBERSHIP",
+      context: "ADMIN",
+      scope: { type: "FAMILY", id: family.id, campusId: family.campusId },
       email: true,
     }).catch(() => undefined);
   }
@@ -716,6 +724,8 @@ export async function assignUnitHead(params: {
     title: "Unit Head appointment",
     body: `You are now ${unit.headDesignation} of ${unit.name}.`,
     category: "MEMBERSHIP",
+    context: "ADMIN",
+    scope: { type: "UNIT", id: unit.id, campusId: unit.campusId },
     email: true,
   });
   return { ok: true as const };
@@ -769,6 +779,8 @@ export async function removeUnitHead(params: {
       title: "Unit Head appointment ended",
       body: `Your appointment as ${unit.headDesignation} of ${unit.name} has ended.`,
       category: "MEMBERSHIP",
+      context: "ADMIN",
+      scope: { type: "UNIT", id: unit.id, campusId: unit.campusId },
       email: true,
     }).catch(() => undefined);
   }

@@ -182,23 +182,36 @@ export async function markNotificationReadAction(form: FormData) {
   redirect("/notifications?updated=1");
 }
 
-export async function markNotificationReadSilentAction(notificationId: string) {
-  const actor = await getCurrentActor();
-  if (!actor) return { ok: false as const };
-  const updated = await prisma.notification.updateMany({
-    where: { id: notificationId, userId: actor.id, readAt: null },
-    data: { readAt: new Date() },
-  });
-  if (updated.count > 0) revalidatePath("/notifications");
-  return { ok: true as const, updated: updated.count };
+function notificationContext(value: FormDataEntryValue | null): "MEMBER" | "ADMIN" {
+  return value === "ADMIN" ? "ADMIN" : "MEMBER";
 }
 
-export async function markAllNotificationsReadAction() {
+export async function markNotificationReadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+  const actor = await getCurrentActor();
+  if (!actor) return { ok: false as const };
+  const { markNotificationRead } = await import("@/modules/notifications/services/notification-inbox.service");
+  const result = await markNotificationRead(actor, notificationId, context);
+  if (result.updated > 0) revalidatePath("/notifications");
+  return { ok: true as const, updated: result.updated };
+}
+
+export async function markNotificationUnreadSilentAction(notificationId: string, context: "MEMBER" | "ADMIN" = "MEMBER") {
+  const actor = await getCurrentActor();
+  if (!actor) return { ok: false as const };
+  const { markNotificationUnread } = await import("@/modules/notifications/services/notification-inbox.service");
+  const result = await markNotificationUnread(actor, notificationId, context);
+  if (result.updated > 0) revalidatePath("/notifications");
+  return { ok: true as const, updated: result.updated };
+}
+
+export async function markAllNotificationsReadAction(formData?: FormData) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
-  await prisma.notification.updateMany({ where: { userId: actor.id, readAt: null }, data: { readAt: new Date() } });
+  const context = notificationContext(formData?.get("context") ?? null);
+  const { markAllNotificationsRead } = await import("@/modules/notifications/services/notification-inbox.service");
+  await markAllNotificationsRead(actor, context);
   revalidatePath("/notifications");
-  redirect("/notifications?updated=1");
+  redirect(`/notifications?context=${context.toLowerCase()}&updated=1`);
 }
 
 export async function checkInAction(form: FormData) {

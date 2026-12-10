@@ -1,8 +1,13 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db/client";
-import { EmptyState, PageHeader } from "@/components/ui";
+import type { Actor } from "@/lib/rbac/authorize";
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { NotificationInbox } from "./NotificationInbox";
+import {
+  getNotificationInbox,
+  type NotificationReadFilter,
+} from "@/modules/notifications/services/notification-inbox.service";
+import type { NotificationContext } from "@/modules/notifications/services/notification.service";
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -17,73 +22,118 @@ function timeAgo(date: Date): string {
 }
 
 export async function NotificationInboxPage({
-  userId,
+  actor,
   basePath,
-  unreadOnly,
+  canViewAdmin,
+  context,
+  filter,
+  page = 1,
+  updated,
   markAllAction,
   markReadAction,
+  markUnreadAction,
 }: {
-  userId: string;
+  actor: Actor;
   basePath: string;
-  unreadOnly: boolean;
+  canViewAdmin: boolean;
+  context: NotificationContext;
+  filter: NotificationReadFilter;
+  page?: number;
+  updated?: boolean;
   markAllAction: (formData: FormData) => void | Promise<void>;
-  markReadAction: (notificationId: string) => Promise<unknown>;
+  markReadAction: (notificationId: string, context: NotificationContext) => Promise<unknown>;
+  markUnreadAction: (notificationId: string, context: NotificationContext) => Promise<unknown>;
 }) {
-  const [notifications, unreadCount, totalCount] = await Promise.all([
-    prisma.notification.findMany({
-      where: { userId, ...(unreadOnly ? { readAt: null } : {}) },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    }),
-    prisma.notification.count({ where: { userId, readAt: null } }),
-    prisma.notification.count({ where: { userId } }),
-  ]);
+  const inbox = await getNotificationInbox(actor, { context, filter, page });
+  const contextKey = context.toLowerCase();
+  const filterKey = filter === "all" ? "" : `&filter=${filter}`;
+  const contextHref = (next: NotificationContext) => `${basePath}?context=${next.toLowerCase()}${filterKey}`;
+  const filterHref = (next: NotificationReadFilter) => `${basePath}?context=${contextKey}${next === "all" ? "" : `&filter=${next}`}`;
+  const pageHref = (page: number) => `${basePath}?context=${contextKey}${filterKey}&page=${page}`;
+  const readCount = Math.max(0, inbox.total - inbox.unread);
+  const unreadLabel = context === "MEMBER" ? inbox.counts.memberUnread : inbox.counts.adminUnread;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         eyebrow="Notifications"
         title="Inbox"
-        description={unreadCount ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.` : "You are all caught up."}
+        description={
+          unreadLabel
+            ? `${unreadLabel} unread ${context === "MEMBER" ? "member" : "admin"} notification${unreadLabel === 1 ? "" : "s"}.`
+            : "You are all caught up in this category."
+        }
         actions={
-          unreadCount ? (
+          inbox.unread ? (
             <form action={markAllAction}>
-              <PendingButton label="Mark all read" pendingLabel="Marking…" variant="secondary" />
+              <input type="hidden" name="context" value={context} />
+              <PendingButton label={`Mark ${context === "MEMBER" ? "member" : "admin"} read`} pendingLabel="Marking…" variant="secondary" />
             </form>
           ) : null
         }
       />
 
+      {updated ? <Notice tone="success">Notifications marked as read.</Notice> : null}
+
       <section className="app-panel" aria-label="Notifications">
         <div className="app-panel-header">
-          <div className="app-campus-tabs" role="tablist" aria-label="Notification filter">
+          <div className="app-campus-tabs" role="tablist" aria-label="Notification category">
             <Link
-              href={basePath}
+              href={contextHref("MEMBER")}
               role="tab"
-              aria-selected={!unreadOnly}
-              className={`app-campus-tab ${!unreadOnly ? "app-campus-tab--active" : ""}`}
+              aria-selected={context === "MEMBER"}
+              className={`app-campus-tab ${context === "MEMBER" ? "app-campus-tab--active" : ""}`}
             >
-              All ({totalCount})
+              Member{inbox.counts.memberUnread ? ` (${inbox.counts.memberUnread})` : ""}
             </Link>
-            <Link
-              href={`${basePath}?filter=unread`}
-              role="tab"
-              aria-selected={unreadOnly}
-              className={`app-campus-tab ${unreadOnly ? "app-campus-tab--active" : ""}`}
-            >
-              Unread ({unreadCount})
-            </Link>
+            {canViewAdmin ? (
+              <Link
+                href={contextHref("ADMIN")}
+                role="tab"
+                aria-selected={context === "ADMIN"}
+                className={`app-campus-tab ${context === "ADMIN" ? "app-campus-tab--active" : ""}`}
+              >
+                Admin{inbox.counts.adminUnread ? ` (${inbox.counts.adminUnread})` : ""}
+              </Link>
+            ) : null}
           </div>
           <span className="text-[10px] text-[var(--app-text-subtle)]">
-            Showing {notifications.length} of {unreadOnly ? unreadCount : totalCount}
+            Showing {inbox.notifications.length} of {inbox.total}
           </span>
         </div>
 
-        {notifications.length === 0 ? (
-          <EmptyState title={unreadOnly ? "No unread notifications" : "No notifications yet"} message={unreadOnly ? "Everything in your inbox has been read." : "Membership decisions, programs and administrative updates will appear here."} />
+        <div className="app-panel-header border-t-0 py-2">
+          <div className="app-campus-tabs" role="tablist" aria-label={`${context === "MEMBER" ? "Member" : "Admin"} notification filter`}>
+            {([
+              ["all", `All (${inbox.total})`],
+              ["unread", `Unread (${inbox.unread})`],
+              ["read", `Read (${readCount})`],
+            ] as const).map(([value, label]) => (
+              <Link
+                key={value}
+                href={filterHref(value)}
+                role="tab"
+                aria-selected={filter === value}
+                className={`app-campus-tab ${filter === value ? "app-campus-tab--active" : ""}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {inbox.notifications.length === 0 ? (
+          <EmptyState
+            title={filter === "unread" ? "No unread notifications" : filter === "read" ? "No read notifications" : "No notifications yet"}
+            message={
+              context === "MEMBER"
+                ? "Membership decisions, programs and member updates will appear here."
+                : "Administrative reviews, assignments and operational updates will appear here."
+            }
+          />
         ) : (
           <NotificationInbox
-            notifications={notifications.map((notification) => ({
+            notifications={inbox.notifications.map((notification) => ({
               id: notification.id,
               title: notification.title,
               body: notification.body,
@@ -93,9 +143,21 @@ export async function NotificationInboxPage({
               readAt: notification.readAt?.toISOString() ?? null,
               timeLabel: timeAgo(notification.createdAt),
             }))}
+            context={context}
             markReadAction={markReadAction}
+            markUnreadAction={markUnreadAction}
           />
         )}
+
+        {inbox.pageCount > 1 ? (
+          <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border)] px-3 py-2.5" aria-label="Notification pages">
+            <p className="text-[11px] text-[var(--app-text-muted)]">Page {inbox.page} of {inbox.pageCount}</p>
+            <div className="flex items-center gap-1.5">
+              {inbox.page > 1 ? <Link href={pageHref(inbox.page - 1)} className="btn-secondary px-2.5 py-1 text-[11px]">Previous</Link> : null}
+              {inbox.page < inbox.pageCount ? <Link href={pageHref(inbox.page + 1)} className="btn-secondary px-2.5 py-1 text-[11px]">Next</Link> : null}
+            </div>
+          </nav>
+        ) : null}
       </section>
     </div>
   );

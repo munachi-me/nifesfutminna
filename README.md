@@ -77,7 +77,9 @@ The seed is idempotent and never creates fake members. Each database contains on
 - The FYB Cord is the 500L Forum Head, represented as a dual designation on one person. It is never a separate appointment.
 - The Sisters and Welfare Cord is one person with two designations.
 - No central, sub-zonal or zonal structures exist.
-- Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database. The attendance follow-up page ranks non-attendees by consecutive absences.
+- Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database, and only one session may be open per program. Sessions cannot be opened for draft, cancelled or postponed programs. The attendance follow-up page ranks non-attendees by consecutive absences.
+- Member notifications and administrative notifications share one inbox but are separated into **Member** and **Admin** categories. Admin notifications are additionally scoped to the recipient's live campus, unit, family or DCG assignment, so a Unit Head never sees another unit's administrative notices.
+- Super Administrator forums and units use an **All campuses** tab. Campus-scoped tabs query only the owning campus database, and the same forum name in GK and Bosso is counted as two records rather than merged.
 - Program reminders are idempotent and run from the maintenance cron at the 24-hour and 2-hour windows. Members can download `.ics` calendar entries.
 - Forum promotion is preview-first, requires `PROMOTE FORUM`, and advances the forum record itself with its members. The forum keeps its identity, head and membership history. Each campus advances independently, and a new 100L Freshers forum is created when a campus has no 100L forum left.
 - Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.

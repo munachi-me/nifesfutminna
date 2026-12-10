@@ -1184,18 +1184,29 @@ model StorageUsageSnapshot {
 // Notifications and email delivery
 // ---------------------------------------------------------------------------
 
+enum NotificationRecipientContext {
+  MEMBER
+  ADMIN
+}
+
 model Notification {
-  id        String    @id @default(cuid())
-  userId    String
-  title     String
-  body      String
-  category  String // MEMBERSHIP | PROGRAM | ANNOUNCEMENT | SERVICE | SECURITY | SYSTEM
-  link      String?
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String                      @id @default(cuid())
+  userId              String
+  title               String
+  body                String
+  category            String // MEMBERSHIP | PROGRAM | ANNOUNCEMENT | SERVICE | SECURITY | SYSTEM
+  recipientContext    NotificationRecipientContext @default(MEMBER)
+  recipientScopeType  String? // CAMPUS | UNIT | FAMILY | DCG | SYSTEM
+  recipientScopeId    String?
+  scopeCampusId       String?
+  link                String?
+  readAt              DateTime?
+  createdAt           DateTime                    @default(now())
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
+  @@index([userId, recipientContext, readAt])
+  @@index([recipientContext, scopeCampusId])
 }
 
 model NotificationPreference {

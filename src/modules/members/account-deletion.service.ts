@@ -82,6 +82,8 @@ export async function requestAccountDeletion(actor: Actor, reason?: string) {
         title: "Account deletion request",
         body: `${user.name} has requested deletion of their account. Review the request in account administration.`,
         category: "SYSTEM",
+        context: "ADMIN",
+        scope: { type: "CAMPUS", campusId: user.campusId },
         link: "/admin/account-deletion-requests",
         email: true,
       }),

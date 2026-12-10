@@ -19,6 +19,7 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 - Units: `/units`. You may belong to multiple units. Apply to a unit and wait for the Unit Head's decision. You can withdraw a pending application or leave a unit.
 - Family: `/families`. Your family follows your forum. Family membership requires the Forum Head's approval. Family reassignment is handled by an authorized administrator, not self-service.
 - Attendance: scan the event's static QR code during the active window, or ask an authorized officer to mark you. Duplicate check-ins are rejected. Your attendance is private.
+- Notifications: `/notifications` separates **Member** notices from **Admin** notices when you hold an active administrative position. Use the All/Unread/Read filters, mark one record read or unread, or mark the selected category read. Administrative notices are limited to the campus, unit, family or DCG you are authorized to manage.
 - Program reminders: you receive an in-app and email reminder within 24 hours and again within 2 hours of a program. Disable program notifications under Settings if you do not want them.
 - Calendar: use **Add to calendar** on a member program to download an `.ics` file for Google Calendar, Apple Calendar or another calendar app.
 - Certificates: training completions issued by leadership appear under **My certificates**. Download the PDF or share the verification link.

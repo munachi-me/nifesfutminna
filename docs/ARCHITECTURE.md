@@ -53,6 +53,12 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 `src/modules/notifications` owns in-app notifications and email delivery. The Gmail SMTP provider is replaceable. Notification creation does not depend on email success. Email failures are recorded and retried without blocking the business action.
 
+`Notification` stores a `recipientContext` (`MEMBER` or `ADMIN`) plus an optional `recipientScopeType`, `recipientScopeId` and `scopeCampusId`. Member inbox queries use only `MEMBER` records. Admin inbox queries use `ADMIN` records and intersect them with the actor's live assignments: campus assignments see all admin notifications in that campus, while unit, family and DCG assignments see only their exact resource. Historical admin notifications whose scope cannot be proven are `SYSTEM`-scoped and visible only to the Super Administrator. The shared inbox page renders Member/Admin tabs, All/Unread/Read filters, per-record read toggles and a category-scoped mark-all action.
+
+## Campus-wide directories
+
+Super Administrator forums and units use `campusOwners()` to resolve each campus from the database that owns it. The global view queries each owner with its own `campusId`, so legacy copies of a campus row in the other database are never counted or listed. Same-name records in GK and Bosso remain distinct. Campus tabs query one owner and preserve the selected campus in the URL.
+
 ## Authenticated UI
 
 `src/components/dashboard/DashboardShell.tsx` is the single shell for member and admin pages. It owns the sidebar, top bar, mobile drawer, collapse state and profile menu. `ThemeToggle` writes `data-theme` on `<html>` and stores the choice in `localStorage`; an inline script applies it before paint. Theme tokens live in `globals.css` under `.app-theme`, so public and auth pages are unaffected. See `docs/UI_AND_THEMING.md`.

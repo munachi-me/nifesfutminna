@@ -104,3 +104,7 @@ Bulk cleanup at `/super-admin/system/data-cleanup` uses the same `canPurge` gate
 Account deletion is a request workflow, never an immediate self-service delete. Members can request deletion and withdraw a pending request from `/settings`. A reviewer must hold `accounts:deletion.review` in the member's campus, or `system:manage`; self-review is rejected. Approval anonymises the account, ends live assignments and memberships, removes sessions and credentials, and preserves the audit trail.
 
 Tests: `tests/unit/rbac.test.ts`, `tests/integration/account-deletion.test.ts`, `tests/unit/file-access.test.ts`, `tests/unit/announcements.test.ts`.
+
+## Notification visibility
+
+The notification inbox separates member and administrative records. Administrative notifications carry a campus/unit/family/DCG scope and are visible only to a recipient whose live assignment covers that scope. A campus administrator sees every administrative notification in their campus; a Unit Head sees only their unit; a Forum Head only their family; a DCG facilitator only their DCG. A member without a live administrative assignment sees no Admin tab. Marking read, marking unread and mark-all are server-checked against the same scope. The Super Administrator may inspect all member and admin records through `/super-admin/system/notifications` without changing another user's read state.

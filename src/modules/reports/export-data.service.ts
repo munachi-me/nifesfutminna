@@ -189,10 +189,14 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
     case "attendance": {
       if (!hasPermissionAssignment(actor, ["attendance:manage", "attendance:mark", "attendance:correct"])) forbidden();
       const sessions = await listSessionsForActor(actor);
-      const selected = filters.sessionId
-        ? sessions.filter((session) => session.id === filters.sessionId)
-        : sessions;
-      if (filters.sessionId && selected.length === 0) forbidden();
+      const selected = sessions.filter((session) => {
+        if (filters.sessionId && session.id !== filters.sessionId) return false;
+        if (filters.programId && session.programId !== filters.programId) return false;
+        if (filters.from && session.windowStart < filters.from) return false;
+        if (filters.to && session.windowStart > filters.to) return false;
+        return true;
+      });
+      if ((filters.sessionId || filters.programId) && selected.length === 0) forbidden();
       const records = await prisma.attendanceRecord.findMany({
         where: {
           sessionId: { in: selected.length ? selected.map((session) => session.id) : ["none"] },

@@ -24,6 +24,19 @@ test("super administrator content editors open without document replacement erro
   await expect(page.getByText("campus forum records in your scope.", { exact: false })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(1);
 
+  await page.goto("/super-admin/families");
+  await expect(page.getByRole("tab", { name: "All campuses", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("cell", { name: "Parah", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("columnheader", { name: "Campus", exact: true })).toBeVisible();
+
+  await page.goto("/super-admin/units");
+  await expect(page.getByRole("tab", { name: "All campuses", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("cell", { name: "Prayer", exact: true })).toHaveCount(2);
+
+  await page.goto("/super-admin/campuses/gk/units");
+  const activeNav = page.locator('nav a[aria-current="page"]').first();
+  await expect(activeNav).toContainText(/Gidan Kwano|GK/i);
+
   await page.goto("/super-admin/system/data-cleanup");
   await expect(page.getByRole("heading", { level: 1, name: "Bulk cleanup" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Select every data set/ })).toBeVisible();
@@ -68,6 +81,12 @@ test("super administrator content editors open without document replacement erro
   expect(tabStyles!.activeBackground).not.toBe(tabStyles!.inactiveBackground);
   expect(tabStyles!.activeImage).toBe("none");
   expect(tabStyles!.activeColor).not.toBe(tabStyles!.inactiveColor);
+
+  await page.goto("/super-admin/system/notifications");
+  await expect(page.getByRole("tab", { name: "Admin", exact: false })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Member", exact: false }).click();
+  await expect(page).toHaveURL(/context=member/);
+  await expect(page.getByRole("tab", { name: "Member", exact: false })).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/super-admin/system/roles");
   await expect(page.getByRole("tab", { name: "GK Campus", exact: true })).toHaveAttribute(

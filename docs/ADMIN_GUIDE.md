@@ -82,6 +82,10 @@ Each record receives a unique certificate code. The member can download a PDF fr
 
 The scheduled maintenance cron sends in-app and email reminders for programs starting within 24 hours and again within 2 hours. Members can disable program notifications in Settings. Reminder dispatches are idempotent: the same member receives each reminder kind once per program.
 
+### Notification inbox
+
+`/admin/notifications` and `/notifications` use the same inbox with two primary categories: **Member** and **Admin**. Admin is shown only when the signed-in member has a live administrative assignment. Admin notices are scoped on the server: a campus administrator sees campus-wide notices for their campus, a Unit Head sees only their unit, a Forum Head only their family and a DCG facilitator only their DCG. The All/Unread/Read filters and the mark-all action apply only to the selected category and authorized scope. Opening a record marks it read; the row action toggles read/unread. The Super Administrator history page at `/super-admin/system/notifications` exposes the same Member/Admin split for inspection, without changing another user's read state.
+
 Members can add a program to Google Calendar, Apple Calendar or another calendar app from the member programs page. The download is an `.ics` file and requires an authenticated member who is eligible for that program.
 
 ## Services
