@@ -69,7 +69,7 @@ export default async function ReportsPage() {
       <PageHeader
         eyebrow="Reports & exports"
         title="Reporting centre"
-        description="Every export is generated server-side, obeys the same scope checks as the page it comes from, and records an audit event. CSV, Excel and PDF are real generated files."
+        description="Server-generated exports with scope checks and audit records."
       />
       {reports.length === 0 ? <Notice tone="info">You do not currently hold a permission that includes exportable reporting data.</Notice> : null}
 

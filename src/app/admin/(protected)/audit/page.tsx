@@ -36,7 +36,7 @@ export default async function AuditPage({
       <PageHeader
         eyebrow="Governance"
         title="Audit log"
-        description="Sensitive administrative actions are recorded with actor, scope and before/after data."
+        description="Actor, scope and before/after data for sensitive actions."
         actions={<ExportLinks type="audit" />}
       />
       {query.cleared ? (
@@ -92,23 +92,23 @@ export default async function AuditPage({
 
       {logs.length === 0 ? <EmptyState message="No audit entries in your scope." /> : (
         <Card title={`Recent entries (${logs.length})`}>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[900px]">
+              <thead>
                 <tr>
                   {canPurge(actor) ? (
                     <th className="p-2">
                       <SelectAllCheckbox name="auditId" label="Select all audit entries on this page" />
                     </th>
                   ) : null}
-                  <th className="p-2">When</th>
-                  <th className="p-2">Actor</th>
-                  <th className="p-2">Action</th>
-                  <th className="p-2">Entity</th>
-                  <th className="p-2">Reason</th>
+                  <th>When</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {logs.map((log) => (
                   <tr key={log.id}>
                     {canPurge(actor) ? (
@@ -116,11 +116,11 @@ export default async function AuditPage({
                         <input type="checkbox" name="auditId" value={log.id} form="audit-cleanup-form" aria-label={`Select audit entry ${log.action}`} className="h-4 w-4" />
                       </td>
                     ) : null}
-                    <td className="p-2 text-xs">{log.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
-                    <td className="p-2 text-xs">{log.actor?.name ?? log.actorLabel ?? log.actorType}</td>
-                    <td className="p-2 font-mono text-xs">{log.action}</td>
-                    <td className="p-2 text-xs">{log.entityType}{log.entityId ? `:${log.entityId.slice(0, 8)}` : ""}</td>
-                    <td className="p-2 text-xs">{log.reason ?? "—"}</td>
+                    <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{log.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
+                    <td className="text-[11px]">{log.actor?.name ?? log.actorLabel ?? log.actorType}</td>
+                    <td className="font-mono text-[11px]">{log.action}</td>
+                    <td className="text-[11px]">{log.entityType}{log.entityId ? `:${log.entityId.slice(0, 8)}` : ""}</td>
+                    <td className="max-w-[18rem] truncate text-[11px] text-[var(--app-text-muted)]" title={log.reason ?? undefined}>{log.reason ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>

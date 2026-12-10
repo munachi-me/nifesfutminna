@@ -10,6 +10,7 @@ import { campusOwners } from "@/lib/db/campus-owner";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { campusKeyFromWorkspaceBase } from "@/lib/routes";
+import { groupCampusRecordValues } from "@/lib/bulk-selection";
 import {
   addFamilyMember,
   addUnitMember,
@@ -178,6 +179,160 @@ async function inTargetCampus<T>(
 ): Promise<T> {
   const key = await targetCampusKey(actor, form);
   return runWithCampus(key, work);
+}
+
+function selectedCampusRecords(form: FormData, name: string): Map<CampusKey, string[]> {
+  return groupCampusRecordValues(form.getAll(name).map(String));
+}
+
+function bulkRedirect(
+  actor: NonNullable<Awaited<ReturnType<typeof getWorkspaceActor>>>,
+  form: FormData,
+  fallback: string,
+  succeeded: number,
+  failed: number,
+) {
+  const target = returnTo(form, fallback);
+  const separator = target.includes("?") ? "&" : "?";
+  workspaceRedirect(actor, `${target}${separator}bulk=${succeeded}&bulkFailed=${failed}`);
+}
+
+export async function bulkMemberStatusAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const status = value(form, "bulkAction");
+  if (!["ACTIVE", "SUSPENDED", "DEACTIVATED"].includes(status)) {
+    workspaceRedirect(actor, "/admin/members?error=INVALID_STATUS");
+  }
+  const reason = optional(form, "reason") ?? `Bulk ${status.toLowerCase()} update`;
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "memberId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const id of ids) {
+        const result = await setAccountStatus(actor, id, status as "ACTIVE" | "SUSPENDED" | "DEACTIVATED", reason);
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/members");
+  bulkRedirect(actor, form, "/admin/members", succeeded, failed);
+}
+
+export async function bulkAnnouncementAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const action = value(form, "bulkAction");
+  if (!["publish", "archive", "delete"].includes(action)) {
+    workspaceRedirect(actor, "/admin/announcements?error=INVALID_ACTION");
+  }
+  const reason = optional(form, "reason") ?? "Bulk announcement update";
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "announcementId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const id of ids) {
+        const result = action === "publish"
+          ? await publishAnnouncement(actor, id)
+          : action === "archive"
+            ? await archiveAnnouncement(actor, id)
+            : await deleteAnnouncement(actor, id, reason);
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/announcements");
+  revalidatePath("/announcements");
+  revalidatePath("/dashboard/announcements");
+  bulkRedirect(actor, form, "/admin/announcements", succeeded, failed);
+}
+
+export async function bulkProgramAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const action = value(form, "bulkAction");
+  if (!["approve", "cancel"].includes(action)) {
+    workspaceRedirect(actor, "/admin/programs?error=INVALID_ACTION");
+  }
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "programId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const id of ids) {
+        const result = action === "approve"
+          ? await approveProgram(actor, id, true)
+          : await cancelOrPostpone(actor, id, "CANCELLED");
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/programs");
+  revalidatePath("/programs");
+  revalidatePath("/dashboard/programs");
+  bulkRedirect(actor, form, "/admin/programs", succeeded, failed);
+}
+
+export async function bulkUnitApplicationAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "REJECTED";
+  const reason = optional(form, "reason") ?? `Bulk application ${decision.toLowerCase()}`;
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "unitApplicationId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const applicationId of ids) {
+        const result = await decideUnitApplication({ actor, applicationId, decision, reason });
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/applications");
+  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+}
+
+export async function bulkFamilyApplicationAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "REJECTED";
+  const reason = optional(form, "reason") ?? `Bulk application ${decision.toLowerCase()}`;
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "familyApplicationId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const applicationId of ids) {
+        const result = await decideFamilyApplication({ actor, applicationId, decision, reason });
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/applications");
+  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+}
+
+export async function bulkMembershipExitAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "DECLINED";
+  const reason = optional(form, "reason") ?? `Bulk exit ${decision.toLowerCase()}`;
+  let succeeded = 0;
+  let failed = 0;
+  for (const [campusKey, ids] of selectedCampusRecords(form, "exitRequestId")) {
+    await runWithCampus(campusKey, async () => {
+      for (const requestId of ids) {
+        const result = await decideMembershipExit({ actor, requestId, decision, reason });
+        if (result.ok) succeeded += 1;
+        else failed += 1;
+      }
+    });
+  }
+  revalidatePath("/admin/applications");
+  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
 }
 
 export async function decideUnitApplicationAction(form: FormData) {
@@ -703,6 +858,24 @@ export async function markAttendanceAction(form: FormData) {
   }));
   revalidatePath(`/admin/attendance/${value(form, "sessionId")}`);
   workspaceRedirect(actor, `/admin/attendance/${value(form, "sessionId")}?${result.ok ? "marked=1" : `error=${result.reason}`}`);
+}
+
+export async function bulkMarkAttendanceAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const sessionId = value(form, "sessionId");
+  const memberIds = [...new Set(form.getAll("memberId").map((item) => String(item)).filter(Boolean))];
+  let succeeded = 0;
+  let failed = 0;
+  await inTargetCampus(actor, form, async () => {
+    for (const userId of memberIds) {
+      const result = await markManually({ actor, sessionId, userId });
+      if (result.ok) succeeded += 1;
+      else failed += 1;
+    }
+  });
+  revalidatePath(`/admin/attendance/${sessionId}`);
+  bulkRedirect(actor, form, `/admin/attendance/${sessionId}`, succeeded, failed);
 }
 
 export async function correctAttendanceAction(form: FormData) {

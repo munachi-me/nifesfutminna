@@ -9,7 +9,7 @@ import { Card, EmptyState, Notice, Stat, StatusBadge } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
 import { checkInUrl } from "@/modules/attendance/attendance.service";
 import { attendanceErrorMessage } from "@/modules/attendance/attendance.rules";
-import { closeSessionAction, correctAttendanceAction, markAttendanceAction, reopenSessionAction } from "@/app/admin/actions";
+import { bulkMarkAttendanceAction, closeSessionAction, correctAttendanceAction, markAttendanceAction, reopenSessionAction } from "@/app/admin/actions";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
@@ -20,6 +20,8 @@ import { programImageId } from "@/components/programs/ProgramCard";
 import { Icon } from "@/components/dashboard/Icon";
 import { listProgramAudience } from "@/modules/programs/program-audience.service";
 import { countAttendanceStatuses, summarizeAttendance } from "@/modules/attendance/attendance-summary";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 
 const STATUS_FILTERS = new Set(["present", "absent", "excused", "unmarked"]);
 
@@ -28,14 +30,14 @@ export default async function SessionDetail({
   searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ closed?: string; reopened?: string; marked?: string; corrected?: string; error?: string; q?: string; status?: string }>;
+  searchParams: Promise<{ closed?: string; reopened?: string; marked?: string; corrected?: string; error?: string; q?: string; status?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const { sessionId } = await params;
   const query = await searchParams;
-  const { closed, reopened, marked, corrected, error } = query;
+  const { closed, reopened, marked, corrected, error, bulk, bulkFailed } = query;
   const search = query.q?.trim() ?? "";
   const statusFilter = STATUS_FILTERS.has(query.status ?? "") ? query.status : "";
 
@@ -153,6 +155,11 @@ export default async function SessionDetail({
       {marked ? <Notice tone="success">Attendance marked.</Notice> : null}
       {corrected ? <Notice tone="success">Correction recorded.</Notice> : null}
       {error ? <Notice tone="error">{attendanceErrorMessage(error)}</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} attendance record{bulk === "1" ? "" : "s"} marked{Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed.` : "."}
+        </Notice>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <Stat label="Eligible" value={summary.eligible} hint="Program audience" />
@@ -194,15 +201,30 @@ export default async function SessionDetail({
             {search || statusFilter ? <Link href={`${base}/attendance/${session.id}`} className="btn-ghost text-xs">Clear</Link> : null}
           </form>
 
+          <BulkActionBar
+            formId="attendance-bulk-form"
+            selectedName="memberId"
+            action={bulkMarkAttendanceAction}
+            noun="members"
+            returnTo={`${base}/attendance/${session.id}`}
+            fields={{ sessionId: session.id }}
+            actions={[{ label: "Mark present", value: "PRESENT", icon: "check" }]}
+          />
+
           {rows.length === 0 ? <EmptyState message="No eligible members match these filters." /> : (
             <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
                 <thead>
-                  <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th></tr>
+                  <tr><th className="w-8"><SelectAllCheckbox name="memberId" label="Select all unmarked members" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th></tr>
                 </thead>
                 <tbody>
                   {rows.map(({ member, record }) => (
                     <ClickableTableRow key={member.id} href={`${base}/members/${member.id}`}>
+                      <td className="w-8">
+                        {!record ? (
+                          <input type="checkbox" form="attendance-bulk-form" name="memberId" value={member.id} aria-label={`Select ${member.name}`} className="h-4 w-4" />
+                        ) : null}
+                      </td>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Attendance actions for ${member.name}`}>
                           {record ? (

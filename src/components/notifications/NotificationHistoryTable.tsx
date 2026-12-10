@@ -23,7 +23,7 @@ export function NotificationHistoryTable({ notifications }: { notifications: Not
         aria-label="Notification history. Scroll horizontally to see more columns."
         className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [contain:layout] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
       >
-        <table className="w-full min-w-[900px] table-fixed text-sm">
+        <table className="app-table min-w-[900px] table-fixed">
           <colgroup>
             <col className="w-[18%]" />
             <col className="w-[42%]" />
@@ -31,10 +31,10 @@ export function NotificationHistoryTable({ notifications }: { notifications: Not
             <col className="w-[15%]" />
             <col className="w-[15%]" />
           </colgroup>
-          <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
+          <thead>
             <tr><th className="px-3 py-2.5">Member</th><th className="px-3 py-2.5">Notification</th><th className="px-3 py-2.5">Category</th><th className="px-3 py-2.5">Created</th><th className="px-3 py-2.5">Read</th></tr>
           </thead>
-          <tbody className="divide-y divide-[var(--app-border)]">
+          <tbody>
             {notifications.map((notification) => (
               <tr
                 key={notification.id}

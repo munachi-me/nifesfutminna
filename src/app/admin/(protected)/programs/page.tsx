@@ -16,13 +16,17 @@ import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionNote, RowAc
 import { Icon } from "@/components/dashboard/Icon";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { bulkProgramAction } from "@/app/admin/actions";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
 const PROGRAM_STATUSES = ["SCHEDULED", "ONGOING", "COMPLETED", "CANCELLED"] as const;
 
 export default async function AdminPrograms({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; deleted?: string; q?: string; status?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; deleted?: string; q?: string; status?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -30,7 +34,7 @@ export default async function AdminPrograms({
   if (!hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])) {
     return <Notice tone="error">You do not have program management access.</Notice>;
   }
-  const { campus: campusKey, error, deleted, q, status: rawStatus } = await searchParams;
+  const { campus: campusKey, error, deleted, q, status: rawStatus, bulk, bulkFailed } = await searchParams;
   const search = q?.trim() ?? "";
   const status = (PROGRAM_STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as (typeof PROGRAM_STATUSES)[number]) : "";
 
@@ -40,6 +44,7 @@ export default async function AdminPrograms({
   const unitIds = unitIdsFor(actor, ["programs:manage"]);
   const familyIds = familyIdsFor(actor, ["programs:manage"]);
   const canCreate = hasPermissionAssignment(actor, ["programs:manage"]);
+  const canApprove = hasPermissionAssignment(actor, ["programs:approve"]);
   const campusContext = await resolveCampusContext(actor, ["programs:manage", "programs:approve"], campusKey);
   const selectedCampus = campusContext.selected;
   const scopeFilter = system
@@ -108,7 +113,7 @@ export default async function AdminPrograms({
       <PageHeader
         eyebrow="Operations"
         title="Programs"
-        description="Titles are free text. The Cardinal Programs list is reference material, not a required dropdown. Every create and update is scope-checked on the server."
+        description="Cardinal Programs are reference names, not a required list."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ExportLinks type="programs" />
@@ -141,6 +146,23 @@ export default async function AdminPrograms({
         </Notice>
       ) : null}
       {deleted ? <Notice tone="success">Program deleted with its dependent registrations. Attachment cleanup runs in the background.</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} program{bulk === "1" ? "" : "s"} updated{Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
+
+      <BulkActionBar
+        formId="programs-bulk-form"
+        selectedName="programId"
+        action={bulkProgramAction}
+        noun="programs"
+        returnTo={`${base}/programs${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`}
+        actions={[
+          ...(canApprove ? [{ label: "Approve", value: "approve", icon: "check" as const }] : []),
+          ...(hasPermissionAssignment(actor, ["programs:manage"]) ? [{ label: "Cancel", value: "cancel", confirmTitle: "Cancel selected programs?", confirmDescription: "Selected programs will be marked cancelled. Registrations and attendance history are retained." }] : []),
+        ]}
+      />
 
       {canCreate ? (
         <ProgramComposer
@@ -153,7 +175,7 @@ export default async function AdminPrograms({
         />
       ) : null}
 
-      <Card title="Programs in this campus context" description="One compact row per program. Open the row actions for approval, editing, attendance and deletion.">
+      <Card title="Programs in this campus context">
         <form action={`${base}/programs`} className="app-toolbar" role="search">
           <label className="field-label text-xs">
             Search
@@ -176,15 +198,28 @@ export default async function AdminPrograms({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th></tr>
+                <tr><th className="w-8"><SelectAllCheckbox name="programId" label="Select all programs on this page" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th></tr>
               </thead>
               <tbody>
                 {programs.map((program) => {
                   const campusKey = program.campus?.key ?? program.unit?.campus.key ?? program.family?.campus.key ?? program.dcgGroup?.campus.key ?? "Both";
+                  const selectionKey = normalizeCampusKey(campusKey);
                   const target = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus-wide";
                   const imageId = programImageId(program.files);
                   return (
                     <ClickableTableRow key={program.id} href={`${base}/programs/${program.id}`}>
+                      <td className="w-8">
+                        {selectionKey ? (
+                          <input
+                            type="checkbox"
+                            form="programs-bulk-form"
+                            name="programId"
+                            value={`${selectionKey}:${program.id}`}
+                            aria-label={`Select ${program.title}`}
+                            className="h-4 w-4"
+                          />
+                        ) : null}
+                      </td>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${program.title}`}>
                           <RowActionGroupLabel>View</RowActionGroupLabel>

@@ -89,7 +89,7 @@ export default async function AdminAttendance({
       <PageHeader
         eyebrow="Operations"
         title="Attendance"
-        description="Each session has one static QR token for the whole event. Check-ins are event-bound, duplicate-safe, timestamped and audited."
+        description="Static event QR, manual marking and audited corrections."
         actions={
           <div className="flex flex-wrap items-center gap-4">
             <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/follow-up`}>Follow-up</Link>

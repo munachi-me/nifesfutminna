@@ -147,7 +147,7 @@ export default async function LeadershipPage({
       <PageHeader
         eyebrow="Governance"
         title={globalDirectory ? "Global Main House councils" : "Main House Executive Council"}
-        description="Campus context controls the council records and every assignment candidate. Designations are identification; only approved role permissions grant access."
+        description="Campus councils and designations."
         actions={selectedCampus ? <ExportLinks type="leadership" params={{ campus: selectedCampus.id }} /> : null}
       />
       {query.error ? <Notice tone="error">Action failed ({query.error}).</Notice> : null}
