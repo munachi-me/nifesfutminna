@@ -20,9 +20,9 @@ export interface PersonRowData {
 
 function Avatar({ member }: { member: PersonRowData }) {
   if (member.photoUrl) {
-    return <Image src={member.photoUrl} alt={`${member.name} portrait`} width={64} height={64} unoptimized className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--app-border)]" />;
+    return <Image src={member.photoUrl} alt={`${member.name} portrait`} width={64} height={64} unoptimized className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[var(--app-border)]" />;
   }
-  return <AvatarInitials name={member.name} className="h-9 w-9 shrink-0 rounded-full" />;
+  return <AvatarInitials name={member.name} className="h-8 w-8 shrink-0 rounded-full" />;
 }
 
 export function PersonRow({
@@ -56,13 +56,13 @@ export function PersonRow({
     </>
   );
   return (
-    <article className={`flex items-center gap-3 border-b border-[var(--app-border)] px-3 last:border-b-0 ${variant === "leadership" ? "py-3" : "py-2.5"}`} data-person-row={variant}>
+    <article className={`flex items-center gap-2.5 border-b border-[var(--app-border)] px-3 last:border-b-0 ${variant === "leadership" ? "py-2.5" : "py-2"}`} data-person-row={variant}>
       {href ? (
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm hover:text-[var(--app-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]">
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm hover:text-[var(--app-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]">
           {body}
         </Link>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3">{body}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">{body}</div>
       )}
       <div className="flex shrink-0 items-center gap-0.5">
         {member.phone ? (

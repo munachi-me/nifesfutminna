@@ -18,11 +18,11 @@ export function PublicAnnouncementCard({ announcement }: { announcement: PublicA
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#111016]/12 bg-[#faf7f0] transition hover:border-[#c2186f]/35">
       {announcement.files.length ? (
-        <div className="relative z-10 border-b border-[#111016]/10 p-2.5">
+        <div className="relative z-10 border-b border-[#111016]/10 p-2">
           <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="card" tone="public" />
         </div>
       ) : null}
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{announcement.campus?.name ?? "NIFES FUTMinna"}</span>
           <span className="text-[10px] text-[#8b8490]">·</span>
@@ -33,9 +33,9 @@ export function PublicAnnouncementCard({ announcement }: { announcement: PublicA
             <span className="rounded-full bg-[#f7dce9] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#a3145c]">Pinned</span>
           ) : null}
         </div>
-        <h2 className="mt-2 font-display text-xl font-extrabold leading-tight tracking-[-0.03em] text-[#111016]">{announcement.title}</h2>
-        <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 220)}</p>
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#111016]/10 pt-4">
+        <h2 className="mt-1.5 font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-[#111016]">{announcement.title}</h2>
+        <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#5c5661]">{richTextToPlainText(announcement.body, 220)}</p>
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#111016]/10 pt-3">
           <span className="text-[10px] font-semibold text-[#8b8490]">
             {documentCount ? `${documentCount} document${documentCount === 1 ? "" : "s"}` : "Update"}
           </span>

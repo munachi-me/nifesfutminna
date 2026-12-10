@@ -49,12 +49,12 @@ export function UpdatesSection({
   if (announcements.length === 0 && programs.length === 0) return null;
 
   return (
-    <section className="py-16 sm:py-24">
+    <section className="py-12 sm:py-16">
       <Container>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">What&apos;s happening</p>
-            <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Latest from the fellowship.</h2>
+            <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Latest from the fellowship.</h2>
           </div>
           <div className="flex gap-5 text-sm font-bold">
             <Link href="/announcements" className="text-[#c2186f] hover:text-[#111016]">Announcements →</Link>
@@ -62,21 +62,21 @@ export function UpdatesSection({
           </div>
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12">
           {announcements.length > 0 ? (
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#6c6570]">Announcements</p>
               <div className="mt-4 border-t border-[#111016]/15">
                 {announcements.slice(0, 3).map((announcement) => (
-                  <article key={announcement.id} className="border-b border-[#111016]/15 py-5">
+                  <article key={announcement.id} className="border-b border-[#111016]/15 py-4">
                     <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6c6570]">
                       {announcement.isPinned ? <span className="text-[#c2186f]">Pinned</span> : null}
                       <span>{announcement.campus?.name ?? "NIFES FUTMinna"}</span>
                       <span aria-hidden>·</span>
                       <time dateTime={announcement.createdAt.toISOString()}>{formatDate(announcement.createdAt)}</time>
                     </div>
-                    <h3 className="mt-2 font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
+                    <h3 className="mt-1.5 font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
                   </article>
                 ))}
               </div>
@@ -88,11 +88,11 @@ export function UpdatesSection({
               <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#6c6570]">Upcoming</p>
               <div className="mt-4 border-t border-[#111016]/15">
                 {programs.slice(0, 3).map((program) => (
-                  <article key={program.id} className="grid gap-2 border-b border-[#111016]/15 py-5 sm:grid-cols-[6rem_1fr] sm:gap-5">
+                  <article key={program.id} className="grid gap-1.5 border-b border-[#111016]/15 py-4 sm:grid-cols-[5.5rem_1fr] sm:gap-4">
                     <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">{formatDateTime(program.startsAt)}</p>
                     <div>
-                      <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
-                      <p className="mt-1 text-sm text-[#5c5661]">{program.venue ?? "Venue to be announced"}</p>
+                      <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</h3>
+                      <p className="mt-0.5 text-xs text-[#5c5661]">{program.venue ?? "Venue to be announced"}</p>
                     </div>
                   </article>
                 ))}

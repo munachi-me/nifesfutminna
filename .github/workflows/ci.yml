@@ -22,7 +22,7 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/nifes_test
       DATABASE_URL_POOLED_A: postgres://postgres:postgres@localhost:5432/nifes_test
-      DATABASE_URL_POOLED_B: postgres://postgres:postgres@localhost:5432/nifes_test
+      DATABASE_URL_POOLED_B: postgres://postgres:postgres@localhost:5432/nifes_test_bosso
       DIRECT_URL: postgres://postgres:postgres@localhost:5432/nifes_test
       BETTER_AUTH_SECRET: ci-only-secret-not-for-production
       AUTH_RATE_LIMIT_DISABLED: "1"
@@ -34,8 +34,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - name: Create the Bosso campus test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE nifes_test_bosso;'
       - run: npx prisma migrate deploy
+      - run: DATABASE_URL=$DATABASE_URL_POOLED_B npx prisma migrate deploy
       - run: npm run db:seed
+      - run: DATABASE_URL=$DATABASE_URL_POOLED_B npm run db:seed
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

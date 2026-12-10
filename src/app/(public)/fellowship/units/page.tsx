@@ -30,24 +30,24 @@ export default function UnitsPage() {
         imagePosition="center 32%"
       />
 
-      <Section className="py-16 sm:py-24" eyebrow="The nine units" title="A place for your gift, discipline and calling.">
+      <Section className="py-12 sm:py-16" eyebrow="The nine units" title="A place for your gift, discipline and calling.">
         <div className="grid gap-0 border-t border-[#dcd2c2]">
           {UNITS.map((unit, index) => {
             const photo = UNIT_PHOTOS[unit.name];
             return (
-              <article key={unit.name} className="grid gap-4 border-b border-[#dcd2c2] py-6 sm:grid-cols-[7rem_1fr_10rem] sm:items-center sm:gap-6">
+              <article key={unit.name} className="grid gap-4 border-b border-[#dcd2c2] py-4 sm:grid-cols-[7rem_1fr_10rem] sm:items-center sm:gap-5">
                 {photo ? (
-                  <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-[#ece4d6] sm:aspect-[4/3]">
-                    <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 112px, 100vw" className="object-cover" />
+                  <div className="relative aspect-[16/7] overflow-hidden rounded-lg bg-[#ece4d6] sm:aspect-[4/3]">
+                    <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 112px, 100vw" className="h-full w-full object-cover" />
                   </div>
                 ) : (
                   <span className="font-display text-xl text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
                 )}
                 <div>
-                  <h3 className="font-display text-2xl text-[#17162e]">{unit.name}</h3>
-                  <p className="mt-1 text-sm leading-7 text-[#625b6d]">{richTextToPlainText(unit.body, 360)}</p>
+                  <h3 className="font-display text-xl text-[#17162e]">{unit.name}</h3>
+                  <p className="mt-1 text-xs leading-6 text-[#625b6d]">{richTextToPlainText(unit.body, 360)}</p>
                 </div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8175] sm:text-right">{unit.designation}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8a8175] sm:text-right">{unit.designation}</p>
               </article>
             );
           })}
@@ -61,16 +61,16 @@ export default function UnitsPage() {
         </p>
       </Section>
 
-      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
+      <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-12 sm:py-16">
         <div className="mx-auto max-w-4xl px-5 sm:px-6">
           <p className="eyebrow">How to join</p>
-          <h2 className="mt-3 font-display text-3xl text-[#17162e] sm:text-4xl">Apply from your member dashboard.</h2>
-          <p className="mt-4 text-base leading-8 text-[#625b6d]">
+          <h2 className="mt-2 font-display text-2xl text-[#17162e] sm:text-3xl">Apply from your member dashboard.</h2>
+          <p className="mt-3 text-sm leading-7 text-[#625b6d]">
             General membership activates immediately when you create an account. Unit membership is a separate step:
             apply to the unit, and the Unit Head reviews your application. You can withdraw a pending application or
             leave a unit later without losing your general membership.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/register" className="rounded-full bg-[#17162e] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#c2186f]">Create an account</Link>
             <Link href="/login" className="rounded-full border border-[#c9bda9] px-6 py-3 text-sm font-bold text-[#17162e]">Member login</Link>
           </div>

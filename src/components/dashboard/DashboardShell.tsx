@@ -497,7 +497,7 @@ export function DashboardShell({
           )}
         </header>
 
-        <main id="app-main" className={`app-content mx-auto w-full min-w-0 flex-1 px-4 py-6 sm:px-5 lg:px-7 lg:py-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
+        <main id="app-main" className={`app-content mx-auto w-full min-w-0 flex-1 px-4 py-4 sm:px-5 lg:px-6 lg:py-5 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
           {children}
         </main>
 

@@ -40,18 +40,18 @@ export default async function LeadershipPage({
         imagePosition="center 30%"
       />
 
-      <div className="py-12 sm:py-16">
+      <div className="py-8 sm:py-12">
         <Container className="max-w-6xl">
           <CampusLeadershipTabs councils={councils} defaultCampus={defaultCampus} />
         </Container>
       </div>
 
-      <section className="border-t border-[#111016]/15 bg-[#ece4d6] py-14 sm:py-20">
+      <section className="border-t border-[#111016]/15 bg-[#ece4d6] py-10 sm:py-14">
         <Container className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="eyebrow">Need to reach a leader?</p>
-            <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Use the official channels.</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-[#5c5661]">
+            <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">Use the official channels.</h2>
+            <p className="mt-2 max-w-xl text-xs leading-5 text-[#5c5661]">
               Contact details on this page are published for official fellowship enquiries. For general questions, use the contact page.
             </p>
           </div>

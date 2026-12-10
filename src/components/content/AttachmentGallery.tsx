@@ -66,13 +66,13 @@ export function AttachmentGallery({
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {images.slice(0, 3).map((file) => (
-          <a key={file.id} href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" aria-label={`Open image ${file.originalName}`} title={file.originalName} className={`relative h-9 w-9 overflow-hidden rounded-md border ${styles.card}`}>
+          <a key={file.id} href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" aria-label={`Open image ${file.originalName}`} title={file.originalName} className={`relative h-8 w-8 overflow-hidden rounded-md border ${styles.card}`}>
             <Image src={`/api/files/${file.id}`} alt="" width={72} height={72} unoptimized className={`h-full w-full ${imageFitClass(fit)}`} onError={() => setFailed((current) => new Set(current).add(file.id))} />
           </a>
         ))}
-        {images.length > 3 ? <span className={`grid h-9 min-w-9 place-items-center rounded-md px-1.5 text-[10px] font-bold ${styles.badge}`}>+{images.length - 3}</span> : null}
+        {images.length > 3 ? <span className={`grid h-8 min-w-8 place-items-center rounded-md px-1 text-[9px] font-bold ${styles.badge}`}>+{images.length - 3}</span> : null}
         {documents.slice(0, 2).map((file) => (
-          <a key={file.id} href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" aria-label={`Open document ${file.originalName}`} title={file.originalName} className={`grid h-9 w-9 place-items-center rounded-md border ${styles.card} ${styles.link}`}>
+          <a key={file.id} href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" aria-label={`Open document ${file.originalName}`} title={file.originalName} className={`grid h-8 w-8 place-items-center rounded-md border ${styles.card} ${styles.link}`}>
             <Icon name="file" className="h-4 w-4" />
           </a>
         ))}
@@ -87,14 +87,14 @@ export function AttachmentGallery({
   return (
     <div className="space-y-2">
       {hero ? (
-        <a href={`/api/files/${hero.id}`} target="_blank" rel="noreferrer" className={`group relative block aspect-[16/9] overflow-hidden rounded-lg border ${styles.card}`} aria-label={`Open image ${hero.originalName}`}>
+        <a href={`/api/files/${hero.id}`} target="_blank" rel="noreferrer" className={`group relative block aspect-[16/10] overflow-hidden rounded-lg border ${styles.card}`} aria-label={`Open image ${hero.originalName}`}>
           <Image src={`/api/files/${hero.id}`} alt={hero.originalName} width={960} height={540} unoptimized className={`h-full w-full ${imageFitClass(fit)} transition duration-300 group-hover:scale-[1.015]`} onError={() => setFailed((current) => new Set(current).add(hero.id))} />
           {images.length > 1 ? <span className={`absolute bottom-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${styles.badge}`}>{images.length} images</span> : null}
         </a>
       ) : null}
 
       {galleryImages.length ? (
-        <div className={`grid gap-2 ${variant === "card" ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
+        <div className={`grid gap-1.5 ${variant === "card" ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
           {galleryImages.map((file) => (
             <a key={file.id} href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className={`group relative overflow-hidden rounded-md border ${styles.card} ${variant === "card" ? "aspect-square" : "aspect-[4/3]"}`} aria-label={`Open image ${file.originalName}`}>
               <Image src={`/api/files/${file.id}`} alt={file.originalName} width={640} height={480} unoptimized className={`h-full w-full ${imageFitClass(fit)} transition duration-300 group-hover:scale-[1.02]`} onError={() => setFailed((current) => new Set(current).add(file.id))} />
@@ -107,8 +107,8 @@ export function AttachmentGallery({
         <ul className="space-y-1.5">
           {documents.map((file) => (
             <li key={file.id}>
-              <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className={`flex items-center gap-2.5 rounded-md border px-2.5 py-2 transition ${styles.doc}`}>
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${styles.card}`}><Icon name="file" className="h-4 w-4" /></span>
+              <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className={`flex items-center gap-2 rounded-md border px-2 py-1.5 transition ${styles.doc}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded ${styles.card}`}><Icon name="file" className="h-4 w-4" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold">{file.originalName}</span>
                   <span className={`block text-[10px] ${styles.muted}`}>{file.mimeType === "application/pdf" ? "PDF" : "Document"} · {formatBytes(file.sizeBytes)}</span>

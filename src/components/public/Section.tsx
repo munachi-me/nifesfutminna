@@ -23,12 +23,12 @@ export function Section({
           <div className={`max-w-4xl ${align === "center" ? "mx-auto text-center" : ""}`}>
             {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
             {title ? (
-              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl lg:text-[3.6rem]">{title}</h2>
+              <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl lg:text-[3.1rem]">{title}</h2>
             ) : null}
-            {intro ? <p className="mt-5 max-w-2xl text-base leading-7 text-[#4d4852] sm:text-lg">{intro}</p> : null}
+            {intro ? <p className="mt-4 max-w-2xl text-sm leading-6 text-[#4d4852] sm:text-base sm:leading-7">{intro}</p> : null}
           </div>
         ) : null}
-        <div className={eyebrow || title || intro ? "mt-10 sm:mt-14" : ""}>{children}</div>
+        <div className={eyebrow || title || intro ? "mt-8 sm:mt-10" : ""}>{children}</div>
       </Container>
     </section>
   );

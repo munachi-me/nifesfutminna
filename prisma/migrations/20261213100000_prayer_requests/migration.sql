@@ -8,6 +8,7 @@ CREATE TABLE "PrayerRequest" (
     "id" TEXT NOT NULL,
     "name" TEXT,
     "email" TEXT,
+    "phone" TEXT,
     "body" TEXT NOT NULL,
     "category" "PrayerRequestCategory" NOT NULL DEFAULT 'OTHER',
     "contactConsent" BOOLEAN NOT NULL DEFAULT false,

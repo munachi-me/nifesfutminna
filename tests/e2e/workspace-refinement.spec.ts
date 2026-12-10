@@ -383,7 +383,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
   test.setTimeout(90_000);
   await loginAsMember(page);
 
-  for (const [width, columns] of [[390, 2], [480, 3], [1280, 4]] as const) {
+  for (const [width, columns] of [[390, 2], [480, 3], [1280, 5]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/directory");
     const grid = page.locator('[data-inventory-grid="grid"]');
@@ -742,7 +742,9 @@ test("Main House executive phones stay action-only on leadership and visible in 
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
 
   await page.goto("/campuses/gk");
-  await expect(page.getByText("+2348111111111").first()).toBeVisible();
+  const campusCouncilCard = page.locator('[data-person-row]').filter({ hasText: "E2E Council Leader" }).first();
+  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toBeVisible();
+  await expect(campusCouncilCard.getByText("+2348111111111")).toHaveCount(0);
 
   await loginAsMember(page);
   await page.goto(`/directory/${councilUserId}`);

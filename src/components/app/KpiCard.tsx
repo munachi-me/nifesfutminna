@@ -27,19 +27,19 @@ export function KpiCard({
   const body = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] opacity-70">{label}</p>
+        <p className="text-[9px] font-bold uppercase tracking-[0.1em] opacity-70">{label}</p>
         {icon ? <Icon name={icon} className="h-4 w-4 shrink-0 opacity-60" /> : null}
       </div>
-      <p className="mt-2 text-2xl font-bold leading-none tracking-tight">{value}</p>
-      {detail ? <p className="mt-1.5 text-[11px] leading-4 opacity-70">{detail}</p> : null}
+      <p className="mt-1.5 text-xl font-bold leading-none tracking-tight">{value}</p>
+      {detail ? <p className="mt-1 text-[10px] leading-3.5 opacity-70">{detail}</p> : null}
     </>
   );
 
-  const className = `block min-w-0 rounded-xl border p-3.5 transition ${TONES[tone]} ${href ? "hover:-translate-y-0.5 hover:shadow-sm" : ""}`;
+  const className = `block min-w-0 rounded-xl border p-3 transition ${TONES[tone]} ${href ? "hover:-translate-y-0.5 hover:shadow-sm" : ""}`;
 
   return href ? <Link href={href} className={className}>{body}</Link> : <div className={className}>{body}</div>;
 }
 
 export function KpiGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">{children}</div>;
 }

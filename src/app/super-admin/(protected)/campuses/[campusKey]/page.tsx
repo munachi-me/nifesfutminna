@@ -221,7 +221,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
         <KpiCard label="Upcoming programs" value={upcomingProgramCount} detail={`${announcementCount} published announcements`} href={`${base}/programs`} icon="programs" />
       </KpiGrid>
 
-      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <Card title="Main House Executive Council" description="Current active assignments. Vacant positions are managed from the leadership page.">
           {mainHouseRows.length === 0 ? (
             <EmptyState message="No active leadership assignments." />
@@ -268,7 +268,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
         </Card>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title="Forums" description="Cohort forums, academic levels, members and heads.">
           {families.length === 0 ? (
             <EmptyState message="No active forums." />
@@ -336,7 +336,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
         </Card>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title="Upcoming programs" description="Campus, forum, unit and DCG programs.">
           {upcomingPrograms.length === 0 ? (
             <EmptyState message="No upcoming programs." />

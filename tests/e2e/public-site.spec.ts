@@ -33,7 +33,7 @@ for (const [path, heading] of PUBLIC_PAGES) {
 
 test("nested public pages provide an unobtrusive back control", async ({ page }) => {
   await page.goto("/campuses/gk");
-  const back = page.getByRole("button", { name: /All campuses/i });
+  const back = page.getByRole("link", { name: /All campuses/i });
   await expect(back).toBeVisible();
   await back.click();
   await expect(page).toHaveURL(/\/campuses$/);
