@@ -28,8 +28,11 @@ export function PublicBackLink({
       referrer !== null &&
       referrer.origin === window.location.origin &&
       referrer.href !== window.location.href;
+    // Next.js tracks in-app history with history.state.idx. Direct loads start
+    // at 0, where router.back() has nowhere reliable to return to.
+    const canGoBack = typeof window.history.state?.idx === "number" && window.history.state.idx > 0;
 
-    if (sameOriginPrevious && window.history.length > 1) {
+    if (sameOriginPrevious && canGoBack) {
       event.preventDefault();
       router.back();
     }
