@@ -78,14 +78,14 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
           role="tabpanel"
           id={`leadership-panel-${active.campus.key.toLowerCase()}`}
           aria-labelledby={`leadership-tab-${active.campus.key.toLowerCase()}`}
-          className="mt-8"
+          className="mt-6"
         >
           {active.members.length === 0 ? (
-            <div className="rounded-xl border border-[#111016]/15 bg-[#faf7f0] p-6 text-sm text-[#5c5661]">
+            <div className="rounded-xl border border-[#111016]/15 bg-[#faf7f0] p-5 text-sm text-[#5c5661]">
               Current leadership records for this campus are being updated.
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
               {active.members.map((member) => (
                 <ProfileCard
                   key={member.userId}
@@ -111,7 +111,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
               ))}
             </div>
           )}
-          <div className="mt-5 flex flex-wrap gap-4">
+          <div className="mt-4 flex flex-wrap gap-4">
             <Link href={`/campuses/${active.campus.key.toLowerCase()}`} className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">
               Explore {active.campus.key} campus →
             </Link>

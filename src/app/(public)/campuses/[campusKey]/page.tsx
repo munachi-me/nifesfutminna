@@ -144,14 +144,14 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      <section className="py-16 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+      <section className="py-12 sm:py-16">
+        <Container className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14">
           <div>
             <p className="eyebrow">Life here</p>
-            <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">A campus you can belong to.</h2>
+            <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">A campus you can belong to.</h2>
           </div>
           <div>
-            <p className="max-w-2xl text-base leading-7 text-[#4d4852]">
+            <p className="max-w-2xl text-sm leading-6 text-[#4d4852]">
               {campus.name} is a student-led community with its own leadership, forum families and units. The
               fellowship is campus-specific, but the welcome is the same: come as you are.
             </p>
@@ -159,12 +159,12 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      <section className="border-t border-[#111016]/15 py-16 sm:py-20">
-        <Container className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+      <section className="border-t border-[#111016]/15 py-12 sm:py-16">
+        <Container className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14">
           <div>
             <p className="eyebrow">Weekly rhythm</p>
-            <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">When we gather.</h2>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-[#5c5661]">
+            <h2 className="display-tight mt-3 text-2xl text-[#111016] sm:text-3xl">When we gather.</h2>
+            <p className="mt-3 max-w-sm text-xs leading-5 text-[#5c5661]">
               Sunday, Tuesday and Thursday are our regular times together at {campus.key}.
             </p>
           </div>
@@ -172,14 +172,14 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-20">
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-12 sm:py-16">
         <Container>
           <p className="eyebrow">Serving together</p>
-          <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Units at {campus.key}.</h2>
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Units at {campus.key}.</h2>
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {campus.units.map((unit) => (
-              <div key={unit.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] px-5 py-4 last:col-span-2 sm:last:col-span-1">
-                <p className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{unit.name}</p>
+              <div key={unit.id} className="rounded-xl border border-[#111016]/15 bg-[#faf7f0] px-4 py-3 last:col-span-2 sm:last:col-span-1">
+                <p className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{unit.name}</p>
                 <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{unit.headDesignation}</p>
                 {unit.memberships.map((membership) => (
                   <p key={membership.user.id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-semibold text-[#111016]">
@@ -197,12 +197,12 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      <section className="py-16 sm:py-20">
+      <section className="py-12 sm:py-16">
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">Campus council</p>
-              <h2 className="display-tight mt-4 text-3xl text-[#111016] sm:text-4xl">The people serving.</h2>
+              <h2 className="display-tight mt-3 text-2xl text-[#111016] sm:text-3xl">The people serving.</h2>
             </div>
             <p className="max-w-sm text-sm leading-6 text-[#5c5661]">
               The Main House Executive Council for {campus.name}.
@@ -216,7 +216,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
             />
           ) : (
             <>
-              <div className="mt-8 grid grid-cols-2 gap-3 border-t border-[#111016]/15 pt-6 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-[#111016]/15 pt-5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
                 {council.members.map((member) => (
                   <ProfileCard
                     key={member.userId}
@@ -254,12 +254,12 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </Container>
       </section>
 
-      <section className="border-t border-[#111016]/15 py-14 sm:py-20">
+      <section className="border-t border-[#111016]/15 py-10 sm:py-14">
         <Container>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">Upcoming programs</p>
-              <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">What&apos;s next at {campus.key}.</h2>
+              <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">What&apos;s next at {campus.key}.</h2>
             </div>
             <Link href="/programs" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">See all programs →</Link>
           </div>
@@ -272,7 +272,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
               />
             </div>
           ) : (
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {programs.map((program) => (
                 <PublicProgramCard key={program.id} program={program} />
               ))}
@@ -282,20 +282,20 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
       </section>
 
       {announcements.length > 0 ? (
-        <section className="border-t border-[#111016]/15 py-14 sm:py-20">
+        <section className="border-t border-[#111016]/15 py-10 sm:py-14">
           <Container>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">Announcements</p>
-                <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Campus updates.</h2>
+                <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">Campus updates.</h2>
               </div>
               <Link href="/announcements" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">All announcements →</Link>
             </div>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {announcements.map((announcement) => (
-                <article key={announcement.id} className="rounded-2xl border border-[#111016]/15 bg-[#faf7f0] p-5">
-                  <h3 className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
+                <article key={announcement.id} className="rounded-xl border border-[#111016]/15 bg-[#faf7f0] p-4">
+                  <h3 className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
                 </article>
               ))}
             </div>
@@ -303,11 +303,11 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
         </section>
       ) : null}
 
-      <section className="pb-16 sm:pb-24">
-        <Container className="flex flex-col gap-5 rounded-[1.5rem] bg-[#111016] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+      <section className="pb-12 sm:pb-16">
+        <Container className="flex flex-col gap-4 rounded-[1.3rem] bg-[#111016] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">New here?</p>
-            <h2 className="display-tight mt-2 text-3xl sm:text-4xl">Start with a Sunday.</h2>
+            <h2 className="display-tight mt-2 text-2xl sm:text-3xl">Start with a Sunday.</h2>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/register" className="public-btn public-btn-light">Join the fellowship</Link>

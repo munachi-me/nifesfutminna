@@ -53,7 +53,7 @@ export function ProgramCard({
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-2xl bg-[#ece4d6]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-t-xl bg-[#ece4d6]">
         {image && publicTone ? (
           <a href={image} target="_blank" rel="noreferrer" aria-label={`Open image ${program.imageName ?? program.title}`} className="absolute inset-0 z-10 block">
             <ProgramImage title={program.title} src={image} priority={priority} fit={imageFit} className="transition duration-300 group-hover:scale-[1.015]" />
@@ -69,12 +69,12 @@ export function ProgramCard({
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-2.5 p-3.5">
         <div className="flex items-start gap-3">
-          <div className={`grid w-11 shrink-0 place-items-center rounded-lg border py-1.5 text-center leading-none ${
+          <div className={`grid w-10 shrink-0 place-items-center rounded-lg border py-1.5 text-center leading-none ${
             publicTone ? "border-[#111016]/15 bg-[#f1ece2]" : "border-[var(--app-border)] bg-[var(--app-surface-muted)]"
           }`}>
-            <span className={`text-base font-extrabold tracking-[-0.03em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{date.day}</span>
+            <span className={`text-sm font-extrabold tracking-[-0.03em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>{date.day}</span>
             <span className={`mt-1 text-[8px] font-extrabold tracking-[0.12em] ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>{date.month}</span>
           </div>
           <div className="min-w-0 flex-1">
@@ -83,7 +83,7 @@ export function ProgramCard({
           </div>
         </div>
         <div>
-          <h3 className={`font-display text-lg font-extrabold leading-tight tracking-[-0.025em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>
+          <h3 className={`font-display text-base font-extrabold leading-tight tracking-[-0.025em] ${publicTone ? "text-[#111016]" : "text-[var(--app-text)]"}`}>
             <Link href={href} className={`hover:underline ${publicTone ? "after:absolute after:inset-0 after:content-['']" : ""}`}>{program.title}</Link>
           </h3>
           <div className={`mt-2 space-y-1 text-[11px] ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-secondary)]"}`}>
@@ -94,13 +94,13 @@ export function ProgramCard({
             {program.scope ? <p className="flex items-center gap-1.5 uppercase tracking-[0.08em]"><svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5 shrink-0"><path d="M4 20h16M6 20V8l6-4 6 4v12M10 20v-5h4v5" /></svg>{program.scope.toLowerCase()}</p> : null}
           </div>
           {program.description ? (
-            <p className={`mt-2 line-clamp-2 text-xs leading-5 ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-muted)]"}`}>{program.description}</p>
+            <p className={`mt-1.5 line-clamp-2 text-[11px] leading-4 ${publicTone ? "text-[#5c5661]" : "text-[var(--app-text-muted)]"}`}>{program.description}</p>
           ) : null}
         </div>
         {footer}
-        <div className={`mt-auto flex items-center justify-between gap-3 border-t pt-3 ${publicTone ? "border-[#111016]/10" : "border-[var(--app-border)]"}`}>
+        <div className={`mt-auto flex items-center justify-between gap-3 border-t pt-2.5 ${publicTone ? "border-[#111016]/10" : "border-[var(--app-border)]"}`}>
           <span className={`text-[10px] font-bold uppercase tracking-[0.1em] ${publicTone ? "text-[#8b8490]" : "text-[var(--app-text-subtle)]"}`}>{date.year}</span>
-          <Link href={href} className={`inline-flex items-center gap-1.5 text-xs font-bold ${publicTone ? "relative z-10 text-[#c2186f] hover:text-[#111016]" : "text-[var(--app-link)] hover:underline"}`}>
+          <Link href={href} className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${publicTone ? "relative z-10 text-[#c2186f] hover:text-[#111016]" : "text-[var(--app-link)] hover:underline"}`}>
             {actionLabel} <span aria-hidden>→</span>
           </Link>
         </div>

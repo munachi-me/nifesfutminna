@@ -47,12 +47,12 @@ export default async function PublicPrograms() {
         imagePosition="center 30%"
       />
 
-      <section className={programs.length === 0 ? "py-12 sm:py-16" : "py-16 sm:py-24"}>
+      <section className={programs.length === 0 ? "py-8 sm:py-12" : "py-12 sm:py-16"}>
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">Upcoming</p>
-              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">Public fellowship events.</h2>
+              <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">Public fellowship events.</h2>
             </div>
             <Link href="/announcements" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">Announcements →</Link>
           </div>
@@ -64,7 +64,7 @@ export default async function PublicPrograms() {
               action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
             />
           ) : (
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {programs.map((program) => (
                 <PublicProgramCard key={program.id} program={program} />
               ))}
@@ -73,24 +73,24 @@ export default async function PublicPrograms() {
         </Container>
       </section>
 
-      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-16 sm:py-24">
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-12 sm:py-16">
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">Cardinal Programs</p>
-              <h2 className="display-tight mt-4 text-4xl text-[#111016] sm:text-5xl">The chapter&apos;s reference list.</h2>
+              <h2 className="display-tight mt-3 text-3xl text-[#111016] sm:text-4xl">The chapter&apos;s reference list.</h2>
             </div>
             <p className="max-w-sm text-sm leading-6 text-[#5c5661]">
               These are reference names, not a restrictive dropdown. Event creators can enter their own titles.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-x-10 sm:grid-cols-2">
+          <div className="mt-8 grid gap-x-8 sm:grid-cols-2">
             {CARDINAL_PROGRAMS.map((program, index) => (
-              <details key={program.title} className="group border-t border-[#111016]/20 py-4">
+              <details key={program.title} className="group border-t border-[#111016]/20 py-3.5">
                 <summary className="flex cursor-pointer list-none items-baseline gap-4 [&::-webkit-details-marker]:hidden">
                   <span className="text-[10px] font-extrabold tracking-[0.18em] text-[#c2186f]">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</span>
+                  <span className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{program.title}</span>
                   <span className="ml-auto text-[#c2186f] transition group-open:rotate-45" aria-hidden>+</span>
                 </summary>
                 <p className="mt-3 pl-8 text-sm leading-6 text-[#5c5661]">{richTextToPlainText(program.body, 600)}</p>
@@ -100,11 +100,11 @@ export default async function PublicPrograms() {
         </Container>
       </section>
 
-      <section className="py-16 sm:py-20">
-        <Container className="flex flex-col gap-5 rounded-[1.5rem] bg-[#111016] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+      <section className="py-12 sm:py-16">
+        <Container className="flex flex-col gap-4 rounded-[1.3rem] bg-[#111016] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">Stay current</p>
-            <h2 className="display-tight mt-2 text-3xl sm:text-4xl">Announcements and the member calendar.</h2>
+            <h2 className="display-tight mt-2 text-2xl sm:text-3xl">Announcements and the member calendar.</h2>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/announcements" className="public-btn public-btn-light">Public announcements</Link>

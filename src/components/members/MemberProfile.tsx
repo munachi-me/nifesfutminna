@@ -29,9 +29,9 @@ function photoSrc(member: MemberProfileData): string | null {
 
 function ProfileStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 px-3 py-3 sm:px-5">
-      <p className="truncate text-sm font-extrabold tracking-[-0.02em] text-[var(--app-text)] sm:text-base" title={value}>{value}</p>
-      <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{label}</p>
+    <div className="min-w-0 px-2.5 py-2 sm:px-4">
+      <p className="truncate text-xs font-extrabold tracking-[-0.02em] text-[var(--app-text)] sm:text-sm" title={value}>{value}</p>
+      <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">{label}</p>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function MemberProfileHero({
 
   return (
     <section className="app-panel overflow-hidden" aria-labelledby="member-profile-name" data-profile-hero>
-      <div data-profile-cover className="relative h-28 overflow-hidden bg-[var(--app-brand-solid)] sm:h-36">
+      <div data-profile-cover className="relative h-24 overflow-hidden bg-[var(--app-brand-solid)] sm:h-32">
         <div className="absolute inset-0" aria-hidden>
           <div className="absolute -right-12 -top-20 h-56 w-56 rounded-full border-[28px] border-white/10" />
           <div className="absolute -bottom-28 left-1/4 h-56 w-56 rounded-full border-[24px] border-white/10" />
@@ -79,23 +79,23 @@ export function MemberProfileHero({
         </div>
       </div>
 
-      <div className="relative px-4 pb-5 pt-12 sm:px-6 sm:pt-14">
-        <div data-profile-avatar className="absolute left-4 top-0 h-24 w-24 -translate-y-1/2 overflow-hidden rounded-full border-4 border-[var(--app-surface)] bg-[var(--app-surface-muted)] shadow-lg sm:left-6 sm:h-28 sm:w-28">
+      <div className="relative px-4 pb-4 pt-10 sm:px-6 sm:pt-12">
+        <div data-profile-avatar className="absolute left-4 top-0 h-20 w-20 -translate-y-1/2 overflow-hidden rounded-full border-4 border-[var(--app-surface)] bg-[var(--app-surface-muted)] shadow-lg sm:left-6 sm:h-24 sm:w-24">
           <ProfileImage name={member.name} src={photoSrc(member)} priority sizes="112px" />
         </div>
 
         <div className="min-w-0">
-          <h1 id="member-profile-name" className="break-words font-display text-2xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-3xl">{member.name}</h1>
-          <p className="mt-1 break-words text-sm text-[var(--app-text-muted)]">{meta.join(" · ") || "Profile details not set"}</p>
+          <h1 id="member-profile-name" className="break-words font-display text-xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-2xl">{member.name}</h1>
+          <p className="mt-0.5 break-words text-xs text-[var(--app-text-muted)]">{meta.join(" · ") || "Profile details not set"}</p>
         </div>
 
         {member.tags.length > 0 || member.positions.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1">
             {member.tags.map((tag) => (
-              <span key={`tag-${tag}`} className="rounded-full bg-[var(--app-brand-solid)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">{tag}</span>
+              <span key={`tag-${tag}`} className="rounded-full bg-[var(--app-brand-solid)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">{tag}</span>
             ))}
             {member.positions.filter((position) => !member.tags.includes(position)).slice(0, 6).map((position) => (
-              <span key={`position-${position}`} className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--app-text-secondary)]">{position}</span>
+              <span key={`position-${position}`} className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 text-[9px] font-semibold text-[var(--app-text-secondary)]">{position}</span>
             ))}
           </div>
         ) : null}
@@ -106,7 +106,7 @@ export function MemberProfileHero({
       </div>
 
       {showPrivateContact || showPublicPhone ? (
-        <div className="flex flex-wrap gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--app-text-muted)] sm:px-6">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 py-2.5 text-[11px] text-[var(--app-text-muted)] sm:px-6">
           {showPrivateContact ? (
             emailHref ? <a href={emailHref} className="font-medium text-[var(--app-link)] hover:underline">{member.email}</a> : <span>Email not provided</span>
           ) : null}

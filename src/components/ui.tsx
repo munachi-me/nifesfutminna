@@ -21,7 +21,7 @@ export function Card({
   return (
     <section id={id} className={`surface-card min-w-0 max-w-full rounded-xl ${className}`}>
       {title || action ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--app-border)] px-3.5 py-2.5">
           <div className="min-w-0">
             {title ? <h2 className="break-words text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
             {description ? <p className="mt-0.5 max-w-2xl break-words text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
@@ -29,7 +29,7 @@ export function Card({
           {action ? <div className="min-w-0 max-w-full shrink-0">{action}</div> : null}
         </div>
       ) : null}
-      <div className={title || action ? "p-4" : "p-4"}>{children}</div>
+      <div className="p-3.5">{children}</div>
     </section>
   );
 }
@@ -53,13 +53,13 @@ export function CardInteractive({
   href?: string;
   onClick?: () => void;
 }) {
-  const baseClass = `surface-card card-interactive min-w-0 max-w-full rounded-xl p-4 ${className}`;
+  const baseClass = `surface-card card-interactive min-w-0 max-w-full rounded-xl p-3.5 ${className}`;
 
   if (href) {
     return (
       <a id={id} href={href} className={baseClass}>
         {title || action ? (
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-2.5 flex flex-wrap items-start justify-between gap-2.5">
             <div className="min-w-0">
               {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
               {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
@@ -76,7 +76,7 @@ export function CardInteractive({
     return (
       <button id={id} type="button" onClick={onClick} className={baseClass}>
         {title || action ? (
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-2.5 flex flex-wrap items-start justify-between gap-2.5">
             <div className="min-w-0">
               {title ? <h2 className="text-[13px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
               {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
@@ -92,10 +92,10 @@ export function CardInteractive({
   return (
     <div id={id} className={baseClass}>
       {title || action ? (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2.5">
           <div className="min-w-0">
             {title ? <h2 className="text-[15px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h2> : null}
-            {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--app-text-muted)]">{description}</p> : null}
+            {description ? <p className="mt-0.5 max-w-2xl text-xs leading-5 text-[var(--app-text-muted)]">{description}</p> : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
@@ -117,14 +117,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="app-page-header flex flex-wrap items-start justify-between gap-3">
+    <div className="app-page-header flex flex-wrap items-start justify-between gap-2.5">
       <div className="min-w-0">
         {eyebrow ? (
           <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-0.5 break-words text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">{title}</h1>
+        <h1 className="mt-0.5 break-words text-lg font-semibold tracking-tight text-[var(--app-text)] sm:text-xl">{title}</h1>
         {description ? (
-          <p className="mt-1 max-w-3xl break-words text-xs leading-5 text-[var(--app-text-muted)]">{description}</p>
+          <p className="mt-0.5 max-w-3xl break-words text-[11px] leading-5 text-[var(--app-text-muted)]">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
@@ -237,7 +237,7 @@ export function LoadingSkeleton({ className = "", variant = "text" }: { classNam
 
 export function LoadingCard({ className = "", lines = 3 }: { className?: string; lines?: number }) {
   return (
-    <div className={`surface-card rounded-xl p-4 ${className}`} aria-busy="true">
+    <div className={`surface-card rounded-xl p-3.5 ${className}`} aria-busy="true">
       <div className="space-y-3">
         <LoadingSkeleton variant="text" className="w-1/3" />
         {Array.from({ length: lines }, (_, i) => (

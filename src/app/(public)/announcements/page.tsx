@@ -46,7 +46,7 @@ export default async function PublicAnnouncements() {
         imagePosition="center 45%"
       />
 
-      <section className="py-16 sm:py-24">
+      <section className="py-12 sm:py-16">
         <Container>
           {announcements.length === 0 ? (
             <EmptyState
@@ -55,7 +55,7 @@ export default async function PublicAnnouncements() {
               action={<Link href="/login" className="public-link inline-flex text-sm">Member login →</Link>}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {announcements.map((announcement) => (
                 <PublicAnnouncementCard key={announcement.id} announcement={announcement} />
               ))}
@@ -64,11 +64,11 @@ export default async function PublicAnnouncements() {
         </Container>
       </section>
 
-      <section className="border-t border-[#111016]/15 bg-[#ece4d6] py-14">
+      <section className="border-t border-[#111016]/15 bg-[#ece4d6] py-10 sm:py-14">
         <Container className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <p className="eyebrow">Member updates</p>
-            <h2 className="display-tight mt-2 text-3xl text-[#111016]">Campus, forum and unit notices.</h2>
+            <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">Campus, forum and unit notices.</h2>
           </div>
           <Link href="/login" className="public-btn public-btn-dark">Member login</Link>
         </Container>

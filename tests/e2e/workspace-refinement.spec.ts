@@ -383,7 +383,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
   test.setTimeout(90_000);
   await loginAsMember(page);
 
-  for (const [width, columns] of [[390, 2], [480, 3], [1280, 4]] as const) {
+  for (const [width, columns] of [[390, 2], [480, 3], [1280, 5]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/directory");
     const grid = page.locator('[data-inventory-grid="grid"]');

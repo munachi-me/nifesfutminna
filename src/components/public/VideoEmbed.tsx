@@ -17,7 +17,7 @@ export function VideoEmbed({
   const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="overflow-hidden rounded-[1.4rem] bg-black">
+    <div className="overflow-hidden rounded-xl bg-black">
       <div className="relative aspect-video">
         {playing ? (
           <iframe
@@ -39,8 +39,8 @@ export function VideoEmbed({
           </button>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4 px-5 py-4">
-        <p className="text-sm font-bold text-white">{title}</p>
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <p className="text-xs font-bold text-white sm:text-sm">{title}</p>
         <a
           href={href}
           target="_blank"

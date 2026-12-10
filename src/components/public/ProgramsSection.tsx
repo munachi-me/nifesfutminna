@@ -5,15 +5,15 @@ import { CARDINAL_PROGRAMS } from "@/content/site";
 
 export function ProgramsSection() {
   return (
-    <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-16 sm:py-24">
+    <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-12 sm:py-16">
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="eyebrow">Local formation</p>
-            <h2 className="mt-3 font-display text-3xl leading-tight tracking-[-0.02em] text-[#17162e] sm:text-4xl">
+            <h2 className="mt-2 font-display text-2xl leading-tight tracking-[-0.02em] text-[#17162e] sm:text-3xl">
               NIFES FUTMinna Cardinal Programs.
             </h2>
-            <p className="mt-4 text-base leading-8 text-[#625b6d]">
+            <p className="mt-3 text-sm leading-6 text-[#625b6d]">
               These are the chapter&apos;s reference programmes for discipleship, leadership, mission and campus witness.
               They are not the same as the four national cardinal strategies, and they are not a restriction on the
               titles event creators may use.
@@ -21,11 +21,11 @@ export function ProgramsSection() {
           </div>
           <Link href="/programs" className="public-link text-sm">All programs →</Link>
         </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {CARDINAL_PROGRAMS.slice(0, 6).map((program) => (
-            <article key={program.title} className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(23,22,46,0.04)]">
-              <h3 className="font-display text-xl text-[#17162e]">{program.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#625b6d]">{richTextToPlainText(program.body, 260)}</p>
+            <article key={program.title} className="rounded-xl bg-white p-5 shadow-[0_1px_2px_rgba(23,22,46,0.04)]">
+              <h3 className="font-display text-lg text-[#17162e]">{program.title}</h3>
+              <p className="mt-1.5 text-xs leading-5 text-[#625b6d]">{richTextToPlainText(program.body, 260)}</p>
             </article>
           ))}
         </div>

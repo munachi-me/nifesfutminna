@@ -38,12 +38,12 @@ export default async function PublicAnnouncementDetail({ params }: { params: Pro
   if (!announcement) notFound();
 
   return (
-    <article className="py-12 sm:py-16">
+    <article className="py-8 sm:py-12">
       <Container className="relative max-w-3xl">
         <div className="absolute right-3 top-3 z-10 sm:right-5 sm:top-5">
           <PublicBackLink fallback="/announcements" label="All announcements" />
         </div>
-        <div className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-8">
+        <div className="rounded-xl border border-[#111016]/12 bg-[#faf7f0] p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#c2186f]">
             <span>{announcement.campus?.name ?? "NIFES FUTMinna"}</span>
             <span className="text-[#8b8490]">·</span>
@@ -52,12 +52,12 @@ export default async function PublicAnnouncementDetail({ params }: { params: Pro
             </time>
             {announcement.isPinned ? <span className="rounded-full bg-[#f7dce9] px-2 py-0.5 text-[9px] text-[#a3145c]">Pinned</span> : null}
           </div>
-          <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.04] tracking-[-0.045em] text-[#111016] sm:text-5xl">{announcement.title}</h1>
-          <div className="rich-text mt-7 border-t border-[#111016]/10 pt-6 text-[#3f3944]">
+          <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.05] tracking-[-0.04em] text-[#111016] sm:text-4xl">{announcement.title}</h1>
+          <div className="rich-text mt-5 border-t border-[#111016]/10 pt-5 text-[#3f3944]">
             <RichText value={announcement.body} className="rich-text text-sm leading-7 sm:text-base sm:leading-8" />
           </div>
           {announcement.files.length ? (
-            <div className="mt-7 border-t border-[#111016]/10 pt-6">
+            <div className="mt-5 border-t border-[#111016]/10 pt-5">
               <h2 className="text-sm font-bold text-[#111016]">Attachments</h2>
               <div className="mt-3"><AttachmentGallery files={attachmentSummaries(announcement.files)} variant="full" tone="public" /></div>
             </div>

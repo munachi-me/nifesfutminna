@@ -43,13 +43,13 @@ export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
 
   return (
     <>
-      <div className="mt-10 grid auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[12rem] sm:gap-4 md:grid-cols-4 lg:auto-rows-[14rem]">
+      <div className="mt-8 grid auto-rows-[8rem] grid-cols-2 gap-2.5 sm:auto-rows-[10rem] sm:gap-3 md:grid-cols-4 lg:auto-rows-[12rem]">
         {photos.map((photo, index) => {
           const isFailed = failed.has(photo.key);
           return (
             <figure
               key={photo.key}
-              className={`group relative min-w-0 overflow-hidden rounded-[1.1rem] bg-[#111016] sm:rounded-[1.4rem] ${SPANS[index % SPANS.length]}`}
+              className={`group relative min-w-0 overflow-hidden rounded-xl bg-[#111016] sm:rounded-2xl ${SPANS[index % SPANS.length]}`}
             >
               <button
                 type="button"
@@ -68,14 +68,14 @@ export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
                     fill
                     priority={index < 3}
                     sizes="(min-width: 768px) 50vw, 100vw"
-                    className="object-cover object-center transition duration-700 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]"
                     onError={() => markFailed(photo.key)}
                   />
                 )}
                 <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                  <span className="block text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#ff9bce] sm:text-[10px]">{photo.category}</span>
-                  <span className="mt-1 block max-w-[24rem] text-xs font-bold leading-5 text-white sm:text-sm">{photo.caption}</span>
+                <span className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4">
+                  <span className="block text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#ff9bce] sm:text-[9px]">{photo.category}</span>
+                  <span className="mt-0.5 block max-w-[24rem] text-[11px] font-bold leading-4 text-white sm:text-xs sm:leading-5">{photo.caption}</span>
                 </span>
               </button>
             </figure>
@@ -91,15 +91,22 @@ export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
           aria-labelledby="gallery-lightbox-caption"
           onClick={() => setSelected(null)}
         >
-          <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#111016] text-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="relative h-[min(68dvh,44rem)] w-full bg-black">
-              <Image src={active.src} alt={active.alt} fill sizes="100vw" className="object-contain" />
+          <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#111016] text-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex max-h-[62dvh] w-full items-center justify-center bg-black p-2">
+              <Image
+                src={active.src}
+                alt={active.alt}
+                width={active.width}
+                height={active.height}
+                sizes="100vw"
+                className="h-auto max-h-[60dvh] w-auto max-w-full object-contain"
+              />
             </div>
-            <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
+            <div className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-4">
               <div className="min-w-0">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ff9bce]">{active.category}</p>
-                <p id="gallery-lightbox-caption" className="mt-1 break-words font-display text-lg font-extrabold leading-tight">{active.caption}</p>
-                <a href={active.sourceUrl} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/60 hover:text-white">
+                <p id="gallery-lightbox-caption" className="mt-0.5 break-words font-display text-base font-extrabold leading-tight sm:text-lg">{active.caption}</p>
+                <a href={active.sourceUrl} target="_blank" rel="noreferrer noopener" className="mt-1.5 inline-block text-[9px] font-semibold uppercase tracking-[0.1em] text-white/60 hover:text-white sm:text-[10px]">
                   {active.credit} · {active.platform} · {photoDateLabel(active.publishedAt)} ↗
                 </a>
               </div>

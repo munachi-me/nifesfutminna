@@ -36,29 +36,29 @@ export default async function Campuses() {
         imagePosition="center 35%"
       />
 
-      <section className="py-16 sm:py-24">
-        <Container className="space-y-14 sm:space-y-20">
+      <section className="py-12 sm:py-16">
+        <Container className="space-y-10 sm:space-y-14">
           {campuses.map((campus, index) => {
             const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
             const map = MAPS[campus.key as keyof typeof MAPS];
             return (
-              <article key={campus.id} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-                <div className={`relative aspect-[4/3] overflow-hidden rounded-[1.6rem] bg-[#111016] ${index % 2 === 1 ? "lg:order-2" : ""}`}>
-                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              <article key={campus.id} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
+                <div className={`relative aspect-[4/3] overflow-hidden rounded-[1.4rem] bg-[#111016] ${index % 2 === 1 ? "lg:order-2" : ""}`}>
+                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" className="h-full w-full object-cover" />
                 </div>
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#c2186f]">{campus.key} campus</p>
-                  <h2 className="display-tight mt-3 text-4xl text-[#111016] sm:text-5xl lg:text-[4rem]">{campus.name}</h2>
-                  <p className="mt-5 max-w-lg text-base leading-7 text-[#4d4852]">
+                  <h2 className="display-tight mt-2 text-3xl text-[#111016] sm:text-4xl lg:text-[3.2rem]">{campus.name}</h2>
+                  <p className="mt-4 max-w-lg text-sm leading-6 text-[#4d4852]">
                     {campus.key === "GK"
                       ? "Worship, Bible study, discipleship groups and campus leadership gather here."
                       : "A full campus expression of NIFES FUTMinna, with its own house, leadership, units and families."}
                   </p>
-                  <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#111016]/15 pt-5 text-sm font-bold text-[#111016]">
+                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#111016]/15 pt-4 text-xs font-bold text-[#111016]">
                     <span>Chapel of Grace, FUT Minna</span>
                     {campus.key === "GK" ? <span className="text-[#c2186f]">DCG campus</span> : null}
                   </div>
-                  <div className="mt-7 flex flex-wrap gap-3">
+                  <div className="mt-5 flex flex-wrap gap-3">
                     <Link href={`/campuses/${campus.key.toLowerCase()}`} className="public-btn public-btn-dark">
                       Explore {campus.key}
                     </Link>
@@ -73,19 +73,19 @@ export default async function Campuses() {
         </Container>
       </section>
 
-      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-14 sm:py-20">
+      <section className="border-y border-[#111016]/15 bg-[#ece4d6] py-10 sm:py-14">
         <Container className="grid gap-8 sm:grid-cols-3">
           <div>
             <p className="eyebrow">One vision</p>
-            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">Students reaching students.</h3>
+            <h3 className="mt-1.5 font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">Students reaching students.</h3>
           </div>
           <div>
             <p className="eyebrow">Local leadership</p>
-            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">A Main House Council on each campus.</h3>
+            <h3 className="mt-1.5 font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">A Main House Council on each campus.</h3>
           </div>
           <div>
             <p className="eyebrow">Shared life</p>
-            <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#111016]">Public programs can reach both campuses.</h3>
+            <h3 className="mt-1.5 font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">Public programs can reach both campuses.</h3>
           </div>
         </Container>
       </section>
