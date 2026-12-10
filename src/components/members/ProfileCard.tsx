@@ -63,7 +63,7 @@ export function ProfileCard({
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
-      <div className={`relative w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "aspect-[4/5] rounded-t-xl" : "aspect-[4/5] rounded-t-2xl"}`}>
+      <div data-profile-image className={`relative aspect-square w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "rounded-t-xl" : "rounded-t-2xl"}`}>
         <ProfileImage
           name={member.name}
           src={member.photoUrl}

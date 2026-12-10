@@ -151,6 +151,7 @@ export default async function MemberDirectoryPage({
                 member={{
                   id: member.id,
                   name: member.name,
+                  photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
                   forum: families.join(", ") || null,
                   unit: units.join(", ") || null,
                   excoTag: executive ? positions[0] ?? "Exco" : null,

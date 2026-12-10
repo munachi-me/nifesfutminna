@@ -26,10 +26,13 @@ export function ProgramImage({
   if (!src || failed) {
     return (
       <div className={`grid h-full w-full place-items-center bg-[#ece4d6] text-[#6c6570] ${className}`} role="img" aria-label={`${title} image placeholder`}>
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-9 w-9">
-          <rect x="3" y="5" width="18" height="16" rx="2" />
-          <path d="M16 3v4M8 3v4M3 11h18" />
-        </svg>
+        <div className="text-center">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mx-auto h-8 w-8">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 11h18" />
+          </svg>
+          <p className="mt-2 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#8b8490]">NIFES FUTMinna</p>
+        </div>
       </div>
     );
   }

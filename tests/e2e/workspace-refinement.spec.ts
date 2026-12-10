@@ -407,6 +407,13 @@ test("membership inventory uses a compact responsive grid and profile card layou
   await expect(selfCard).toContainText("Prayer Cord");
   await expect(selfCard.locator('a[aria-label^="Call "]')).toBeVisible();
   await expect(selfCard.locator('a[aria-label*="WhatsApp"]')).toBeVisible();
+  const cardImageFrame = selfCard.locator("[data-profile-image]").first();
+  await expect(cardImageFrame).toBeVisible();
+  await expect(cardImageFrame.locator("img")).toBeVisible();
+  await expect(cardImageFrame.locator("img")).toHaveCSS("object-fit", "cover");
+  const cardImageBox = await cardImageFrame.boundingBox();
+  expect(cardImageBox).not.toBeNull();
+  expect(Math.abs(cardImageBox!.width - cardImageBox!.height)).toBeLessThanOrEqual(1);
   expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
   await selfCard.click({ position: { x: 6, y: 6 } });
   await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 20_000 });
@@ -419,6 +426,11 @@ test("membership inventory uses a compact responsive grid and profile card layou
   await expect(page.locator("[data-attendance-percentage]")).toHaveCount(1);
   await expect(page.locator("[data-attendance-percentage]")).toContainText(/\d+%|N\/A/);
   expect(await page.locator("[data-attendance-percentage]").innerText()).not.toMatch(/attended|eligible|absence|excus/i);
+  const profileImageFrame = page.locator("[data-profile-image]").first();
+  await expect(profileImageFrame.locator("img")).toBeVisible();
+  const profileImageBox = await profileImageFrame.boundingBox();
+  expect(profileImageBox).not.toBeNull();
+  expect(Math.abs(profileImageBox!.width - profileImageBox!.height)).toBeLessThanOrEqual(1);
 });
 
 test("member tables use the requested column order and percentage-only attendance", async ({ page }) => {

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
+import { ProfileImage } from "@/components/media/ProfileImage";
 import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface DirectoryMemberCardData {
   id: string;
   name: string;
+  photoUrl: string | null;
   forum: string | null;
   unit: string | null;
   excoTag: string | null;
@@ -20,14 +22,24 @@ export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberC
     <article
       data-person-row="directory"
       data-compact="true"
-      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)]"
+      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2.5 shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)]"
     >
       <Link
         href={href}
         aria-label={`View member ${member.name}`}
         className="absolute inset-0 z-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
       />
-      <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-1.5">
+      <div data-profile-image className="relative aspect-square w-full overflow-hidden rounded-lg bg-[var(--app-surface-muted)]">
+        <ProfileImage
+          name={member.name}
+          src={member.photoUrl}
+          fit="cover"
+          position="center 24%"
+          sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 480px) 33vw, 50vw"
+          className="transition duration-300 group-hover:scale-[1.015]"
+        />
+      </div>
+      <div className="pointer-events-none relative z-10 mt-2 flex flex-1 flex-col gap-1">
         <h3 className="break-words font-display text-[13px] font-bold leading-4 tracking-[-0.02em] text-[var(--app-text)]">
           {member.name}
         </h3>
