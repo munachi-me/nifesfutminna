@@ -5,7 +5,7 @@ import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from 
 import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getDirectoryMember } from "@/modules/members/member-directory.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
-import { AttendanceKpi } from "@/components/members/AttendanceKpi";
+import { AttendancePercentage } from "@/components/members/AttendancePercentage";
 
 export default async function DirectoryMemberPage({ params }: { params: Promise<{ userId: string }> }) {
   const actor = await getCurrentActor();
@@ -38,7 +38,7 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
     <div className="space-y-4">
       <Link href="/directory" className="text-xs font-semibold text-[var(--app-link)] hover:underline">← Back to member directory</Link>
       <MemberProfileHero member={profile} showPublicPhone={executive} />
-      {attendance ? <AttendanceKpi kpi={attendance} label="Your attendance rate" /> : null}
+      {attendance ? <AttendancePercentage kpi={attendance} /> : null}
       <MemberProfileDetails member={profile} showPublicPhone={executive} />
       <p className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3 text-xs leading-5 text-[var(--app-text-muted)]">
         {executive

@@ -343,7 +343,9 @@ test("member portal separates its identity, shows compact updates and profile ca
 
   await expect(page.locator('[data-workspace="member"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".app-theme--member")).toBeVisible();
-  await expect(page.getByText("Attendance rate").first()).toBeVisible();
+  await expect(page.getByText("Attendance rate", { exact: true })).toHaveCount(1);
+  await expect(page.getByText(/eligible session/i)).toHaveCount(0);
+  await expect(page.locator("[data-attendance-percentage]")).toHaveCount(0);
 
   await page.goto("/dashboard/announcements");
   const update = page.getByRole("link", { name: "Open announcement: E2E member announcement" }).first();
@@ -397,13 +399,26 @@ test("membership inventory uses a compact responsive grid and profile card layou
   const firstCard = page.locator('[data-person-row="directory"]').first();
   const profileHref = await firstCard.getByRole("link", { name: /View member/i }).getAttribute("href");
   expect(profileHref).toMatch(/\/directory\/[^/]+$/);
-  await page.goto(profileHref!);
-  await expect(page).toHaveURL(/\/directory\/[^/]+$/, { timeout: 20_000 });
+
+  await page.goto(`/directory?q=${encodeURIComponent("E2E Refinement Member")}`);
+  const selfCard = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
+  await expect(selfCard).toContainText("Forum:");
+  await expect(selfCard).toContainText(/Unit:\s*E2E Prayer/);
+  await expect(selfCard).toContainText("Prayer Cord");
+  await expect(selfCard.locator('a[aria-label^="Call "]')).toBeVisible();
+  await expect(selfCard.locator('a[aria-label*="WhatsApp"]')).toBeVisible();
+  expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
+  await selfCard.click({ position: { x: 6, y: 6 } });
+  await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 20_000 });
+
   await expect(page.locator("[data-profile-hero]")).toBeVisible();
   await expect(page.locator("[data-profile-cover]")).toBeVisible();
   await expect(page.locator("[data-profile-avatar]")).toBeVisible();
   await expect(page.locator("[data-profile-stats]")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[data-attendance-percentage]")).toHaveCount(1);
+  await expect(page.locator("[data-attendance-percentage]")).toContainText(/\d+%|N\/A/);
+  expect(await page.locator("[data-attendance-percentage]").innerText()).not.toMatch(/attended|eligible|absence|excus/i);
 });
 
 test("member tables use the requested column order and percentage-only attendance", async ({ page }) => {
