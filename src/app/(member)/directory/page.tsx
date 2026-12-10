@@ -64,7 +64,7 @@ export default async function MemberDirectoryPage({
       <PageHeader
         eyebrow="Community"
         title="Membership inventory"
-        description="Discover active NIFES FUTMinna members across GK and Bosso. Main House executive phone numbers are public; other contact details, attendance and administrative records remain private."
+        description="Active members across GK and Bosso."
         actions={<span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{total} members</span>}
       />
 

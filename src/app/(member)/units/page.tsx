@@ -96,7 +96,7 @@ export default async function UnitsPage({
       <PageHeader
         eyebrow="Community"
         title={activeMemberships.length > 1 ? "My units" : "My unit"}
-        description="See every member of your unit. If you belong to more than one unit, switch between them below. Unit membership requires Unit Head approval; a pending application never affects your general membership."
+        description="Your units and membership requests."
       />
       {applied === "1" ? <Notice tone="success">Your application was sent to the Unit Head for review.</Notice> : null}
       {left === "1" ? <Notice tone="success">You left the unit.</Notice> : null}

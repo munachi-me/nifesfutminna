@@ -66,7 +66,7 @@ export default async function ForumsPage({
       <PageHeader
         eyebrow="Membership"
         title="Forum promotion"
-        description="Advance a forum and its members to the next academic level. The forum keeps its identity, ID, head and membership history."
+        description="Advance a forum and its members without changing identity."
       />
 
       {params.promoted ? (

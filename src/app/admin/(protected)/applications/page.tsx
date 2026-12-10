@@ -3,7 +3,7 @@ import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getCampusPrisma } from "@/lib/db/client";
 import { campusOwners } from "@/lib/db/campus-owner";
-import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
+import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { decideFamilyApplicationAction, decideMembershipExitAction, decideUnitApplicationAction } from "@/app/admin/actions";
 import { exitGroupLabel, listExitRequestsForAdmin } from "@/modules/membership-exit/exit.service";
@@ -15,6 +15,9 @@ import { FilterResultCount } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { filterHref } from "@/lib/filters";
 import { adminCampusSectionPath } from "@/lib/routes";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { bulkFamilyApplicationAction, bulkMembershipExitAction, bulkUnitApplicationAction } from "@/app/admin/actions";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
 
@@ -78,12 +81,12 @@ function ExitDecisionMenu({ requestId, returnTo }: { requestId: string; returnTo
 export default async function AdminApplications({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; campus?: string; error?: string; decided?: string }>;
+  searchParams: Promise<{ status?: string; campus?: string; error?: string; decided?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
-  const { status: rawStatus, campus: campusKey, error, decided } = await searchParams;
+  const { status: rawStatus, campus: campusKey, error, decided, bulk, bulkFailed } = await searchParams;
   const status = (STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as (typeof STATUSES)[number]) : "PENDING";
 
   const canUnits = hasPermissionAssignment(actor, ["units:membership.decide"]);
@@ -145,11 +148,16 @@ export default async function AdminApplications({
       <PageHeader
         eyebrow="People"
         title="Membership applications"
-        description="Campus context controls which forum, unit and DCG membership requests are shown. Decisions are re-authorized on the server."
+        description="Campus-scoped review queues."
         actions={<FilterResultCount count={unitApplications.length + familyApplications.length + exitRequests.length} noun="requests" />}
       />
-      {decided ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Application decided.</p> : null}
-      {error ? <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">That decision could not be saved.</p> : null}
+      {decided ? <Notice tone="success">Application decided.</Notice> : null}
+      {error ? <Notice tone="error">That decision could not be saved.</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} request{bulk === "1" ? "" : "s"} decided{Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed.` : "."}
+        </Notice>
+      ) : null}
 
       <CampusTabs
         campuses={campusContext.campuses}
@@ -179,17 +187,35 @@ export default async function AdminApplications({
       {canFamilies ? (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Forum applications ({familyApplications.length})</h2>
+          {status === "PENDING" ? (
+            <BulkActionBar
+              formId="forum-applications-bulk"
+              selectedName="familyApplicationId"
+              action={bulkFamilyApplicationAction}
+              noun="forum applications"
+              returnTo={returnTo}
+              actions={[
+                { label: "Approve", value: "APPROVED", icon: "check" },
+                { label: "Reject", value: "REJECTED", tone: "danger", confirmTitle: "Reject selected forum applications?", confirmDescription: "Applicants will be notified. General membership is unaffected." },
+              ]}
+            />
+          ) : null}
           {familyApplications.length === 0 ? <EmptyState message={`No ${status.toLowerCase()} forum applications in this campus context.`} /> : (
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
+                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="familyApplicationId" label="Select all forum applications" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {familyApplications.map((application) => {
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
                       const familyHref = adminCampusSectionPath(actor, application.campusKey, `/families/${application.familyId}`);
                       return (
                       <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                        {status === "PENDING" ? (
+                          <td className="w-8">
+                            <input type="checkbox" form="forum-applications-bulk" name="familyApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
+                          </td>
+                        ) : null}
                         <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                         <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                         <td><Link href={familyHref} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
@@ -211,17 +237,35 @@ export default async function AdminApplications({
       {canUnits ? (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Unit applications ({unitApplications.length})</h2>
+          {status === "PENDING" ? (
+            <BulkActionBar
+              formId="unit-applications-bulk"
+              selectedName="unitApplicationId"
+              action={bulkUnitApplicationAction}
+              noun="unit applications"
+              returnTo={returnTo}
+              actions={[
+                { label: "Approve", value: "APPROVED", icon: "check" },
+                { label: "Reject", value: "REJECTED", tone: "danger", confirmTitle: "Reject selected unit applications?", confirmDescription: "Applicants will be notified. General membership is unaffected." },
+              ]}
+            />
+          ) : null}
           {unitApplications.length === 0 ? <EmptyState message={`No ${status.toLowerCase()} unit applications in this campus context.`} /> : (
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
+                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="unitApplicationId" label="Select all unit applications" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
                   <tbody>
                     {unitApplications.map((application) => {
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
                       const unitHref = adminCampusSectionPath(actor, application.campusKey, `/units/${application.unitId}`);
                       return (
                       <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                        {status === "PENDING" ? (
+                          <td className="w-8">
+                            <input type="checkbox" form="unit-applications-bulk" name="unitApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
+                          </td>
+                        ) : null}
                         <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                         <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                         <td><Link href={unitHref} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
@@ -242,18 +286,28 @@ export default async function AdminApplications({
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--app-text)]">Membership exit requests ({exitRequests.length})</h2>
-            <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">A pending request never removes the member. Approval ends the exact membership record and keeps its history.</p>
-          </div>
+          <h2 className="text-sm font-semibold text-[var(--app-text)]">Membership exit requests ({exitRequests.length})</h2>
         </div>
+        {status === "PENDING" ? (
+          <BulkActionBar
+            formId="exit-requests-bulk"
+            selectedName="exitRequestId"
+            action={bulkMembershipExitAction}
+            noun="exit requests"
+            returnTo={returnTo}
+            actions={[
+              { label: "Approve exit", value: "APPROVED", icon: "check" },
+              { label: "Decline", value: "DECLINED", tone: "danger", confirmTitle: "Decline selected exit requests?", confirmDescription: "Members stay in their groups. The decision is recorded." },
+            ]}
+          />
+        ) : null}
         {exitRequests.length === 0 ? (
           <EmptyState message={`No ${status.toLowerCase()} exit requests in your scope.`} />
         ) : (
           <div className="app-panel overflow-hidden">
             <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
-                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Type</th><th>Group</th><th>Campus</th><th>Submitted</th><th>Reason</th><th>Status</th></tr></thead>
+                <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="exitRequestId" label="Select all exit requests" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Type</th><th>Group</th><th>Campus</th><th>Submitted</th><th>Reason</th><th>Status</th></tr></thead>
                 <tbody>
                   {exitRequests.map(({ request }) => {
                     const groupHref = request.membershipType === "UNIT"
@@ -263,6 +317,11 @@ export default async function AdminApplications({
                         : adminCampusSectionPath(actor, request.campus.key, `/dcg/${request.dcgGroupId}`);
                     return (
                       <ClickableTableRow key={`${request.campus.key}:${request.id}`} href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)}>
+                        {status === "PENDING" ? (
+                          <td className="w-8">
+                            <input type="checkbox" form="exit-requests-bulk" name="exitRequestId" value={`${request.campus.key}:${request.id}`} aria-label={`Select ${request.user.name}`} className="h-4 w-4" />
+                          </td>
+                        ) : null}
                         <td className="app-action-cell">
                           {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                         </td>

@@ -19,6 +19,9 @@ import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { memberPositions } from "@/modules/members/member-positions";
 import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { bulkMemberStatusAction } from "@/app/admin/actions";
 
 const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"] as const;
 
@@ -68,6 +71,8 @@ export default async function MembersPage({
     deleted?: string;
     cleanup?: string;
     error?: string;
+    bulk?: string;
+    bulkFailed?: string;
   }>;
 }) {
   const actor = await getWorkspaceActor();
@@ -76,8 +81,9 @@ export default async function MembersPage({
   if (!hasPermissionAssignment(actor, [...MEMBER_PERMISSIONS])) {
     return <Notice tone="error">You do not have member directory access.</Notice>;
   }
-  const { q, campus, level, unit, family, position, status, department, sort, dir, page: pageParam, deleted, cleanup, error } = await searchParams;
+  const { q, campus, level, unit, family, position, status, department, sort, dir, page: pageParam, deleted, cleanup, error, bulk, bulkFailed } = await searchParams;
   const canDelete = can(actor, "system:manage", {});
+  const canBulkManage = hasPermissionAssignment(actor, ["members:manage", "members:manage.brothers", "members:manage.sisters"]);
   const campusContext = await resolveCampusContext(actor, [...MEMBER_PERMISSIONS], campus);
   const globalDirectory = Boolean(actor.isSuperAdmin && !campus && !actor.workspaceBase?.includes("/campus"));
   const selectedCampus = globalDirectory ? null : campusContext.selected;
@@ -173,11 +179,7 @@ export default async function MembersPage({
       <PageHeader
         eyebrow="People"
         title={globalDirectory ? "Global member directory" : "Members"}
-        description={
-          globalDirectory
-            ? "Every member across GK and Bosso, with campus-safe filtering, sorting and attendance. Contact details still require the separate contact permission."
-            : "Campus context controls the records and assignment candidates. Contact details require a separate permission."
-        }
+        description="Contact details require a separate permission."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportLinks type="members" params={{ q, campus: selectedCampus?.id, unit, family, level }} />
@@ -188,6 +190,11 @@ export default async function MembersPage({
         }
       />
       {error ? <Notice tone="error">Action failed ({error}).</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} member{bulk === "1" ? "" : "s"} updated{Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
       {cleanup ? (
         <Notice tone="warning">Member account deleted, but Cloudinary cleanup is still pending. A durable retry job is queued; Super Administrators can retry it in Cleanup &amp; health.</Notice>
       ) : deleted ? (
@@ -284,6 +291,21 @@ export default async function MembersPage({
 
       <FilterChips items={activeFilters} clearHref={filterHref(`${base}/members`, { campus: selectedCampus?.key.toLowerCase() })} />
 
+      {canBulkManage ? (
+        <BulkActionBar
+          formId="members-bulk-form"
+          selectedName="memberId"
+          action={bulkMemberStatusAction}
+          noun="members"
+          returnTo={filterHref(`${base}/members`, query)}
+          actions={[
+            { label: "Activate", value: "ACTIVE", icon: "check" },
+            { label: "Suspend", value: "SUSPENDED", confirmTitle: "Suspend selected members?", confirmDescription: "Selected members will lose access until an administrator reactivates them." },
+            { label: "Deactivate", value: "DEACTIVATED", tone: "danger", confirmTitle: "Deactivate selected members?", confirmDescription: "Selected members will be removed from active directories. Historical records are kept." },
+          ]}
+        />
+      ) : null}
+
       {!selectedCampus && !globalDirectory ? (
         <EmptyState message="No campus is available in your administrative scope." />
       ) : members.length === 0 ? (
@@ -294,6 +316,7 @@ export default async function MembersPage({
             <table className="app-table min-w-[1180px]">
               <thead>
                 <tr>
+                  {canBulkManage ? <th className="w-8"><SelectAllCheckbox name="memberId" label="Select all members on this page" /></th> : null}
                   <th className="app-action-col"><span className="sr-only">Actions</span></th>
                   <SortHeader label="Member" field="name" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Position" field="position" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
@@ -316,6 +339,18 @@ export default async function MembersPage({
                   const memberHref = adminCampusSectionPath(actor, member.campusKey, `/members/${member.id}`);
                   return (
                     <ClickableTableRow key={`${member.campusKey}:${member.id}`} href={memberHref}>
+                      {canBulkManage ? (
+                        <td className="w-8">
+                          <input
+                            type="checkbox"
+                            form="members-bulk-form"
+                            name="memberId"
+                            value={`${member.campusKey}:${member.id}`}
+                            aria-label={`Select ${member.name}`}
+                            className="h-4 w-4"
+                          />
+                        </td>
+                      ) : null}
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <RowActionLink href={memberHref} icon="eye">

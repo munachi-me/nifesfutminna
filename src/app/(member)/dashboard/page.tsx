@@ -139,10 +139,7 @@ export default async function Dashboard({
         <div className="space-y-4">
           <section className="app-panel" aria-labelledby="upcoming-heading">
             <div className="app-panel-header">
-              <div>
-                <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
-                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Campus, forum, unit and DCG events in your feed.</p>
-              </div>
+              <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
               <Link href="/dashboard/programs" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
             {programs.length === 0 ? (
@@ -175,10 +172,7 @@ export default async function Dashboard({
 
           <section className="app-panel" aria-labelledby="announcements-heading">
             <div className="app-panel-header">
-              <div>
-                <h2 id="announcements-heading" className="app-panel-title">Recent announcements</h2>
-                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Updates shared with your audience.</p>
-              </div>
+              <h2 id="announcements-heading" className="app-panel-title">Recent announcements</h2>
               <Link href="/dashboard/announcements" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
             {announcements.length === 0 ? (
@@ -242,47 +236,6 @@ export default async function Dashboard({
             </div>
           </section>
 
-          <section className="app-panel" aria-labelledby="community-heading">
-            <div className="app-panel-header">
-              <h2 id="community-heading" className="app-panel-title">Your communities</h2>
-              <Link href="/dashboard/memberships" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Details</Link>
-            </div>
-            <dl className="divide-y divide-[var(--app-border)] text-xs">
-              <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                <dt className="text-[var(--app-text-muted)]">Campus</dt>
-                <dd className="text-right font-medium text-[var(--app-text)]">{user.campus?.name ?? "Not selected"}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                <dt className="text-[var(--app-text-muted)]">Forum</dt>
-                <dd className="text-right font-medium text-[var(--app-text)]">{family ? `${family.identity.name} · ${family.academicLevel}L` : "Not assigned"}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                <dt className="text-[var(--app-text-muted)]">Units</dt>
-                <dd className="max-w-[60%] text-right font-medium text-[var(--app-text)]">
-                  {user.unitMemberships.length ? user.unitMemberships.map((membership) => membership.unit.name).join(", ") : "None"}
-                </dd>
-              </div>
-              {dcg ? (
-                <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                  <dt className="text-[var(--app-text-muted)]">DCG</dt>
-                  <dd className="text-right font-medium text-[var(--app-text)]">{dcg.name}</dd>
-                </div>
-              ) : null}
-              {user.tags.length ? (
-                <div className="px-4 py-2.5">
-                  <dt className="text-[var(--app-text-muted)]">Designations</dt>
-                  <dd className="mt-1.5 flex flex-wrap gap-1">
-                    {user.tags.map((tag) => (
-                      <span key={tag.id} className="rounded border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-secondary)]">
-                        {displayUserTag(tag)}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          </section>
-
           <section className="app-panel">
             <div className="app-panel-body space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -292,6 +245,15 @@ export default async function Dashboard({
               <div className="h-1.5 overflow-hidden rounded-full bg-[var(--app-surface-strong)]">
                 <div className="h-full rounded-full bg-[var(--app-brand-solid)]" style={{ width: `${profileComplete}%` }} />
               </div>
+              {user.tags.length ? (
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {user.tags.map((tag) => (
+                    <span key={tag.id} className="rounded border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-secondary)]">
+                      {displayUserTag(tag)}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               {unreadCount > 0 ? (
                 <Link href="/notifications" className="block pt-1 text-[11px] font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
                   {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}

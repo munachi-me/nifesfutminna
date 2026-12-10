@@ -1,8 +1,14 @@
 import Link from "next/link";
-import { Card, PageHeader, Stat } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
+import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { allCampusPrismas } from "@/lib/db/client";
 import { countDistinctAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { sumOwnerCounts } from "@/lib/db/campus-owner";
+
+function formatWhen(date: Date): string {
+  return date.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
+}
 
 export default async function SuperAdminOverview() {
   await requireSuperAdmin();
@@ -12,7 +18,6 @@ export default async function SuperAdminOverview() {
     campuses,
     units,
     forums,
-    dcgGroups,
     unitPending,
     familyPending,
     exitPending,
@@ -21,6 +26,7 @@ export default async function SuperAdminOverview() {
     alerts,
     failedEmail,
     failedCleanup,
+    auditRows,
   ] = await Promise.all([
     sumOwnerCounts(({ db, campusId }) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
@@ -31,7 +37,6 @@ export default async function SuperAdminOverview() {
     ),
     sumOwnerCounts(({ db, campusId }) => db.unit.count({ where: { campusId, isActive: true } })),
     sumOwnerCounts(({ db, campusId }) => db.campusFamily.count({ where: { campusId, isActive: true } })),
-    sumOwnerCounts(({ db, campusId }) => db.dcgGroup.count({ where: { campusId, isActive: true } })),
     sumOwnerCounts(({ db, campusId }) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
     sumOwnerCounts(({ db, campusId }) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
     sumOwnerCounts(({ db, campusId }) => db.membershipExitRequest.count({ where: { status: "PENDING", campusId } })),
@@ -48,88 +53,121 @@ export default async function SuperAdminOverview() {
     countDistinctAcross((db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, select: { id: true } })),
     countDistinctAcross((db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, select: { id: true } })),
     countDistinctAcross((db) => db.assetDeletionJob.findMany({ where: { status: "FAILED" }, select: { id: true } })),
+    Promise.all(allCampusPrismas().map(async ({ key, db }) => {
+      const rows = await db.auditLog.findMany({
+        include: { actor: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+      });
+      return rows.map((row) => ({ ...row, campusKey: key }));
+    })).then((rows) => rows.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 8)),
   ]);
-  const pendingApplications = unitPending + familyPending + exitPending;
 
-  const tools = [
-    ["Global member directory", "/super-admin/members", "Search, filter and sort every member"],
-    ["GK campus dashboard", "/super-admin/campuses/gk", "Campus operations at a glance"],
-    ["Bosso campus dashboard", "/super-admin/campuses/bosso", "Campus operations at a glance"],
-    ["System overview", "/super-admin/system", "Health and operations"],
-    ["Role assignments", "/super-admin/system/roles", "Grant and revoke roles"],
-    ["Access review", "/super-admin/system/access", "Inspect active access"],
-    ["Storage", "/super-admin/system/storage", "Files and usage"],
-    ["Email delivery", "/super-admin/system/email", "SMTP and delivery records"],
-    ["Cleanup & health", "/super-admin/system/cleanup", "Failed jobs and reconciliation"],
-    ["Bulk cleanup", "/super-admin/system/data-cleanup", "Destructive data cleanup"],
-    ["System settings", "/super-admin/system/settings", "Configuration status"],
+  const pendingApplications = unitPending + familyPending + exitPending;
+  const securitySignals = alerts + failedEmail + failedCleanup;
+
+  const queue = [
+    { label: "Membership applications", value: pendingApplications, href: "/super-admin/applications", detail: `${unitPending} unit · ${familyPending} forum · ${exitPending} exits` },
+    { label: "Account deletions", value: pendingDeletions, href: "/super-admin/account-deletion-requests", detail: "Awaiting review" },
+    { label: "Security signals", value: securitySignals, href: "/super-admin/system/alerts", detail: `${alerts} alerts · ${failedEmail} email · ${failedCleanup} cleanup` },
+  ];
+
+  const shortcuts = [
+    ["Members", "/super-admin/members"],
+    ["Applications", "/super-admin/applications"],
+    ["Leadership", "/super-admin/leadership"],
+    ["Units", "/super-admin/units"],
+    ["Forums", "/super-admin/families"],
+    ["Programs", "/super-admin/programs"],
+    ["Announcements", "/super-admin/announcements"],
+    ["Attendance", "/super-admin/attendance"],
   ] as const;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         eyebrow="Super Administrator"
         title="Control centre"
-        description="System-wide oversight for the NIFES FUTMinna ecosystem. This workspace is authenticated by the deployment environment and is separate from member administration."
-        actions={
-          <Link href="/super-admin/system" className="btn-primary">
-            Open system overview
-          </Link>
-        }
+        description="Cross-campus oversight and system operations."
+        actions={<Link href="/super-admin/system" className="btn-secondary">System overview</Link>}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active members" value={members} hint="Across both campuses" />
-        <Stat label="Campus forums" value={forums} hint="Cohort families across both campuses" />
-        <Stat label="Pending requests" value={pendingApplications} hint={`${exitPending} membership exit${exitPending === 1 ? "" : "s"}`} />
-        <Stat label="Upcoming programs" value={upcomingPrograms} hint="Scheduled or ongoing" />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active units" value={units} hint={`${forums} campus forums · ${dcgGroups} DCG cells`} />
-        <Stat label="DCG cells" value={dcgGroups} hint="Active cells (GK only)" />
-        <Stat label="Pending deletions" value={pendingDeletions} hint="Awaiting Super Administrator review" />
-        <Stat label="Security signals" value={alerts + failedEmail + failedCleanup} hint="Alerts and failed operations" />
-      </div>
+      <KpiGrid>
+        <KpiCard label="Active members" value={members} detail={`${campuses.length} campuses`} href="/super-admin/members" icon="members" tone="brand" />
+        <KpiCard label="Pending requests" value={pendingApplications} detail={`${exitPending} exit requests`} href="/super-admin/applications" icon="list" tone={pendingApplications > 0 ? "warning" : "neutral"} />
+        <KpiCard label="Upcoming programs" value={upcomingPrograms} detail={`${units} active units · ${forums} forums`} href="/super-admin/programs" icon="programs" />
+        <KpiCard label="Security signals" value={securitySignals} detail={`${pendingDeletions} deletion reviews`} href="/super-admin/system/alerts" icon="shield" tone={securitySignals > 0 ? "warning" : "positive"} />
+      </KpiGrid>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Campuses" description="Members, forums and units in each campus.">
-          <ul className="divide-y divide-[var(--app-border)]">
-            {campuses.map((campus) => (
-              <li key={campus.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--app-text)]">{campus.name}</p>
-                  <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-                    {campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units
-                    {campus.key === "GK" ? ` · ${campus._count.dcgGroups} DCG cells` : ""}
-                  </p>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <Card title="Campus comparison">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[560px]">
+              <thead><tr><th>Campus</th><th>Members</th><th>Forums</th><th>Units</th><th>DCG</th><th className="text-right">Manage</th></tr></thead>
+              <tbody>
+                {campuses.map((campus) => (
+                  <tr key={campus.id}>
+                    <td className="font-semibold text-[var(--app-text)]">{campus.name}</td>
+                    <td>{campus._count.members}</td>
+                    <td>{campus._count.campusFamilies}</td>
+                    <td>{campus._count.units}</td>
+                    <td>{campus.key === "GK" ? campus._count.dcgGroups : "—"}</td>
+                    <td className="text-right">
+                      <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card title="Needs attention">
+          <ul>
+            {queue.map((item) => (
+              <li key={item.label} className="app-list-row">
+                <div className="min-w-0 flex-1">
+                  <Link href={item.href} className="text-[13px] font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{item.label}</Link>
+                  <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">{item.detail}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-link)] hover:underline">
-                    Dashboard
-                  </Link>
-                  <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-sm font-semibold text-[var(--app-text-muted)] hover:underline">
-                    Manage
-                  </Link>
-                </div>
+                <span className={`text-sm font-semibold ${item.value > 0 ? "text-[var(--app-text)]" : "text-[var(--app-text-subtle)]"}`}>{item.value}</span>
               </li>
             ))}
           </ul>
         </Card>
+      </div>
 
-        <Card title="System tools" description="Privileged operations that are unavailable to ordinary administrators.">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {tools.map(([label, href, hint]) => (
-              <Link key={href} href={href} className="rounded-xl border border-[var(--app-border)] px-3 py-2.5 transition hover:bg-[var(--app-surface-muted)]">
-                <span className="block text-sm font-semibold text-[var(--app-text-secondary)]">{label}</span>
-                <span className="mt-0.5 block text-[11px] text-[var(--app-text-muted)]">{hint}</span>
-              </Link>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <Card title="Recent activity">
+          {auditRows.length === 0 ? <p className="text-xs text-[var(--app-text-muted)]">No recorded activity yet.</p> : (
+            <ul>
+              {auditRows.map((entry) => (
+                <li key={`${entry.campusKey}:${entry.id}`} className="app-list-row">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] text-[var(--app-text-secondary)]">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-subtle)]">{entry.campusKey} · {entry.actor?.name ?? "System"}</p>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-[var(--app-text-subtle)]">{formatWhen(entry.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="System shortcuts">
+          <div className="grid grid-cols-2 gap-1">
+            {shortcuts.map(([label, href]) => (
+              <Link key={href} href={href} className="app-menu-item">{label}</Link>
             ))}
           </div>
-          {pendingDeletions > 0 ? (
-            <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-              {pendingDeletions} account deletion request{pendingDeletions === 1 ? "" : "s"} awaiting review.
-            </p>
-          ) : null}
+          <div className="mt-2 grid grid-cols-2 gap-1 border-t border-[var(--app-border)] pt-2">
+            <Link href="/super-admin/system/roles" className="app-menu-item">Roles</Link>
+            <Link href="/super-admin/system/access" className="app-menu-item">Access review</Link>
+            <Link href="/super-admin/system/storage" className="app-menu-item">Storage</Link>
+            <Link href="/super-admin/system/email" className="app-menu-item">Email</Link>
+            <Link href="/super-admin/system/cleanup" className="app-menu-item">Cleanup</Link>
+            <Link href="/super-admin/system/settings" className="app-menu-item">Settings</Link>
+          </div>
         </Card>
       </div>
     </div>

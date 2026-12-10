@@ -96,7 +96,7 @@ export default async function FamiliesPage({
       <PageHeader
         eyebrow="Community"
         title="My forum"
-        description="See every member of your forum. Forum membership follows your academic level and requires Forum Head approval. Forum reassignment is handled by authorized leadership."
+        description="Your forum and membership requests."
       />
       {applied === "1" ? <Notice tone="success">Your forum application was sent to the Forum Head for review.</Notice> : null}
       {exitRequested === "1" ? <Notice tone="success">Your request to leave the forum was sent to the Forum Head for approval. You remain a member until it is approved.</Notice> : null}

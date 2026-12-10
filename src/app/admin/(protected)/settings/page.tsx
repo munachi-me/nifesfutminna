@@ -41,7 +41,7 @@ export default async function AdminSettingsPage() {
       <PageHeader
         eyebrow="Administration"
         title="Settings"
-        description="Configuration and access information for the areas you manage."
+        description="Configuration and access for your scope."
       />
       <SettingsTabs tabs={tabs} />
 

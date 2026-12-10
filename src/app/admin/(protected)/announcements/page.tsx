@@ -20,6 +20,10 @@ import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { bulkAnnouncementAction } from "@/app/admin/actions";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
 function inputDate(date: Date | null): string {
   return formatDateTimeInput(date);
@@ -28,7 +32,7 @@ function inputDate(date: Date | null): string {
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; edit?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; edit?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -36,7 +40,7 @@ export default async function AdminAnnouncements({
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, edit } = await searchParams;
+  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, edit, bulk, bulkFailed } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -105,7 +109,7 @@ export default async function AdminAnnouncements({
       <PageHeader
         eyebrow="Operations"
         title="Announcements"
-        description="Titles and content are free text. Audience restrictions are enforced on the server, including campus, forum, unit and DCG scope."
+        description="Audience restrictions are enforced on the server."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ExportLinks type="announcements" />
@@ -124,6 +128,24 @@ export default async function AdminAnnouncements({
       {attachmentFailures ? <Notice tone="info">{attachmentFailures} attachment(s) could not be uploaded. The announcement was saved; retry the attachment upload from the post.</Notice> : null}
       {updated ? <Notice tone="success">Announcement updated.</Notice> : null}
       {deleted ? <Notice tone="success">Announcement deleted. Attachment cleanup runs in the background.</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} announcement{bulk === "1" ? "" : "s"} updated{Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
+
+      <BulkActionBar
+        formId="announcements-bulk-form"
+        selectedName="announcementId"
+        action={bulkAnnouncementAction}
+        noun="announcements"
+        returnTo={`${base}/announcements${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`}
+        actions={[
+          { label: "Publish", value: "publish", icon: "check" },
+          { label: "Archive", value: "archive", confirmTitle: "Archive selected announcements?", confirmDescription: "Selected announcements will stop appearing to their audiences. Records are retained." },
+          ...(canDelete ? [{ label: "Delete", value: "delete", tone: "danger" as const, confirmTitle: "Delete selected announcements?", confirmDescription: "Selected announcements and their attachments will be queued for permanent removal." }] : []),
+        ]}
+      />
 
       <AnnouncementComposer
         action={createAnnouncementAction}
@@ -153,16 +175,17 @@ export default async function AdminAnnouncements({
         </Card>
       ) : null}
 
-      <Card title="Announcements in this campus context" description="One compact row per announcement. Open the row actions to edit, publish, archive or delete.">
+      <Card title="Announcements in this campus context">
         {announcements.length === 0 ? <EmptyState message="No announcements in this campus context." /> : (
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th></tr>
+                <tr><th className="w-8"><SelectAllCheckbox name="announcementId" label="Select all announcements on this page" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th></tr>
               </thead>
               <tbody>
                 {announcements.map((announcement) => {
                   const campusKey = announcement.campus?.key ?? announcement.unit?.campus.key ?? announcement.family?.campus.key ?? announcement.dcgGroup?.campus.key ?? "Both";
+                  const selectionKey = normalizeCampusKey(campusKey);
                   const target = announcement.family?.identity.name ?? announcement.unit?.name ?? announcement.dcgGroup?.name ?? "Campus-wide";
                   const deletable = canDelete || canDeleteAnnouncement(actor, {
                     audience: announcement.audience as import("@/modules/announcements/announcement.rules").AnnouncementAudience,
@@ -175,6 +198,18 @@ export default async function AdminAnnouncements({
                   });
                   return (
                     <ClickableTableRow key={announcement.id} href={`${base}/announcements?edit=${announcement.id}#edit-announcement`}>
+                      <td className="w-8">
+                        {selectionKey ? (
+                          <input
+                            type="checkbox"
+                            form="announcements-bulk-form"
+                            name="announcementId"
+                            value={`${selectionKey}:${announcement.id}`}
+                            aria-label={`Select ${announcement.title}`}
+                            className="h-4 w-4"
+                          />
+                        ) : null}
+                      </td>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${announcement.title}`}>
                           <RowActionGroupLabel>Manage</RowActionGroupLabel>

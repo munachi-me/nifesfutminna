@@ -34,7 +34,7 @@ export default async function AdminServices({
       <PageHeader
         eyebrow="Operations"
         title="Service requests"
-        description="External requesters do not need accounts. Requests are reviewed by the relevant unit and authorized leadership."
+        description="External service requests reviewed by the relevant unit."
         actions={<ExportLinks type="services" />}
       />
       {updated ? <Notice tone="success">Service request updated.</Notice> : null}

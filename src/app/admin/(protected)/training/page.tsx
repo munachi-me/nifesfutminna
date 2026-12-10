@@ -47,7 +47,7 @@ export default async function TrainingRecordsPage({
       <PageHeader
         eyebrow="Programs"
         title="Training records and certificates"
-        description="Record completion for Discipleship, Leadership, Bible and other training. Each record gets a verifiable certificate code."
+        description="Completion records and verifiable certificates."
       />
 
       {issued ? (

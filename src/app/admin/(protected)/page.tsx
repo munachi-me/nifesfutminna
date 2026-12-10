@@ -8,6 +8,7 @@ import {
   hasPermissionAssignment,
   unitIdsFor,
 } from "@/lib/rbac/authorize";
+import { canAccessPrayerRequests, listPrayerRequests } from "@/modules/prayer/prayer.service";
 
 const CAMPUS_ADMIN_PERMISSIONS = [
   "members:read",
@@ -67,6 +68,9 @@ export default async function AdminOverview() {
   const canDeletion = hasPermissionAssignment(actor, ["accounts:deletion.review"]) || system;
   const canAudit = hasPermissionAssignment(actor, ["audit:read"]);
   const canReviewApplications = hasPermissionAssignment(actor, ["units:membership.decide", "families:membership.decide"]);
+  const canPrayer = await canAccessPrayerRequests(actor);
+  const prayerResult = canPrayer ? await listPrayerRequests(actor, { status: "NEW" }) : null;
+  const prayerPending = prayerResult?.ok ? prayerResult.items.length : 0;
 
   const [campuses, unitApplications, familyApplications, serviceRequests, deletionRequests, recentAudit, nextPrograms, upcomingProgramCount] = await Promise.all([
     prisma.campus.findMany({
@@ -171,6 +175,7 @@ export default async function AdminOverview() {
     ...(hasPermissionAssignment(actor, ["programs:manage", "programs:approve"])
       ? [{ label: "Upcoming programs", value: upcomingProgramCount, href: "/admin/programs", detail: "Published in your scope" }]
       : []),
+    ...(canPrayer ? [{ label: "Prayer requests", value: prayerPending, href: "/admin/prayer-requests", detail: "New and awaiting response" }] : []),
   ];
 
   const scopeSummary = [
@@ -289,7 +294,7 @@ export default async function AdminOverview() {
                 <p className="text-xs text-[var(--app-text-muted)]">System-wide scope.</p>
               )}
               <p className="border-t border-[var(--app-border)] pt-3 text-[10px] leading-4 text-[var(--app-text-subtle)]">
-                Access is checked on the server for every action. A title identifies a role; it does not grant access.
+                Server-checked access. Titles identify roles; they do not grant permissions.
               </p>
             </div>
           </section>

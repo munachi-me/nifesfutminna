@@ -93,7 +93,7 @@ export default async function AdminDcg({
       <PageHeader
         eyebrow="Organization"
         title="DCG administration"
-        description="DCG is campus-based and currently operates at GK campus only. Manage cells, facilitators, membership, meetings, attendance, announcements and resources without losing history."
+        description="GK campus cells, facilitators and meetings."
       />
       <CampusTabs
         campuses={campusContext.campuses}
