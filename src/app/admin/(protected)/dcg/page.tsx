@@ -15,6 +15,9 @@ import {
   updateDcgGroupAction,
 } from "@/app/admin/actions";
 import { CampusTabs } from "@/components/app/CampusTabs";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { adminCampusSectionPath } from "@/lib/routes";
 
@@ -94,6 +97,48 @@ export default async function AdminDcg({
         eyebrow="Organization"
         title="DCG administration"
         description="GK campus cells, facilitators and meetings."
+        actions={
+          campusManager && (selectedCampus === null || selectedCampus.key === "GK") ? (
+            <EntityFormDialog
+              triggerLabel="Create DCG cell"
+              triggerIcon="plus"
+              title="Create DCG cell"
+              description="Create a GK campus cell with its location, type and meeting rhythm."
+              action={createDcgGroupAction}
+              submitLabel="Create cell"
+              pendingLabel="Creating…"
+              size="lg"
+            >
+              <input type="hidden" name="campusId" value={gk.id} />
+              <input type="hidden" name="campusKey" value="GK" />
+              <FormGrid>
+                <FormField label="Cell name" required>
+                  <input name="name" required className="field" />
+                </FormField>
+                <FormField label="Location">
+                  <input name="location" placeholder="e.g. ETF Hall, Room 4" className="field" />
+                </FormField>
+                <FormField label="Cell type">
+                  <select name="cellType" className="field" defaultValue="ON_CAMPUS">
+                    {CELL_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>{type.label}</option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Composition">
+                  <select name="genderComposition" className="field" defaultValue="MIXED">
+                    {COMPOSITIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Meeting schedule" className="sm:col-span-2">
+                  <input name="meetingSchedule" placeholder="e.g. Thursdays, 5:00 PM" className="field" />
+                </FormField>
+              </FormGrid>
+            </EntityFormDialog>
+          ) : null
+        }
       />
       <CampusTabs
         campuses={campusContext.campuses}
@@ -119,46 +164,6 @@ export default async function AdminDcg({
       {deleted ? <Notice tone="success">DCG cell deleted.</Notice> : null}
       {updated ? <Notice tone="success">DCG change saved.</Notice> : null}
       {created ? <Notice tone="success">DCG cell created.</Notice> : null}
-
-      {(selectedCampus === null || selectedCampus.key === "GK") && campusManager ? (
-        <Card title="Create a DCG cell" description="Use a clear cell name and location. Existing names are updated rather than duplicated.">
-          <form action={createDcgGroupAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <input type="hidden" name="campusId" value={gk.id} />
-            <input type="hidden" name="campusKey" value="GK" />
-            <label className="field-label">
-              Name
-              <input name="name" required className="field" />
-            </label>
-            <label className="field-label">
-              Location
-              <input name="location" className="field" />
-            </label>
-            <label className="field-label">
-              Cell type
-              <select name="cellType" className="field" defaultValue="ON_CAMPUS">
-                {CELL_TYPES.map((type) => (
-                  <option key={type.value} value={type.value}>{type.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field-label">
-              Composition
-              <select name="genderComposition" className="field" defaultValue="MIXED">
-                {COMPOSITIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field-label">
-              Meeting schedule
-              <input name="meetingSchedule" placeholder="e.g. Thursdays, 5:00 PM" className="field" />
-            </label>
-            <div className="flex items-end sm:col-span-2 xl:col-span-3">
-              <PendingButton label="Save cell" pendingLabel="Saving…" className="btn-primary" />
-            </div>
-          </form>
-        </Card>
-      ) : null}
 
       {selectedCampus === null || selectedCampus.key === "GK" ? (
         <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
@@ -215,31 +220,54 @@ export default async function AdminDcg({
                           <RowActionMenu label={`Actions for ${group.name}`}>
                             <RowActionGroupLabel>Manage</RowActionGroupLabel>
                             <RowActionLink href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} icon="eye">Open cell workspace</RowActionLink>
-                            {campusManager ? <details>
-                              <summary className="app-menu-item cursor-pointer list-none">
-                                <Icon name="dcg" className="h-4 w-4 shrink-0" /> Edit cell
-                              </summary>
-                              <form action={updateDcgGroupAction} className="space-y-2 border-t border-[var(--app-border)] p-2 pt-3">
-                                <input type="hidden" name="groupId" value={group.id} />
-                                <input type="hidden" name="campusKey" value="GK" />
-                                <input name="name" required defaultValue={group.name} className="field text-xs" />
-                                <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field text-xs" />
-                                <select name="cellType" defaultValue={group.cellType} className="field text-xs">
-                                  {CELL_TYPES.map((type) => (
-                                    <option key={type.value} value={type.value}>{type.label}</option>
-                                  ))}
-                                </select>
-                                <select name="genderComposition" defaultValue={group.genderComposition} className="field text-xs">
-                                  {COMPOSITIONS.map((option) => (
-                                    <option key={option.value} value={option.value}>{option.label}</option>
-                                  ))}
-                                </select>
-                                <input name="meetingSchedule" defaultValue={group.meetingSchedule ?? ""} placeholder="Meeting schedule" className="field text-xs" />
-                                <PendingButton label="Save changes" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                                  <Icon name="check" className="h-4 w-4" /> Save changes
-                                </PendingButton>
-                              </form>
-                            </details> : null}
+                            {campusManager ? (
+                              <CrudDialogTrigger
+                                className="app-menu-item w-full justify-start"
+                                icon="pencil"
+                                dialog={{
+                                  kind: "form",
+                                  title: `Edit ${group.name}`,
+                                  description: "Update the cell name, location, type, composition and meeting rhythm.",
+                                  action: updateDcgGroupAction,
+                                  submitLabel: "Save changes",
+                                  pendingLabel: "Saving…",
+                                  size: "lg",
+                                  content: (
+                                    <>
+                                      <input type="hidden" name="groupId" value={group.id} />
+                                      <input type="hidden" name="campusKey" value="GK" />
+                                      <FormGrid>
+                                        <FormField label="Cell name" required>
+                                          <input name="name" required defaultValue={group.name} className="field" />
+                                        </FormField>
+                                        <FormField label="Location">
+                                          <input name="location" defaultValue={group.location ?? ""} placeholder="Location" className="field" />
+                                        </FormField>
+                                        <FormField label="Cell type">
+                                          <select name="cellType" defaultValue={group.cellType} className="field">
+                                            {CELL_TYPES.map((type) => (
+                                              <option key={type.value} value={type.value}>{type.label}</option>
+                                            ))}
+                                          </select>
+                                        </FormField>
+                                        <FormField label="Composition">
+                                          <select name="genderComposition" defaultValue={group.genderComposition} className="field">
+                                            {COMPOSITIONS.map((option) => (
+                                              <option key={option.value} value={option.value}>{option.label}</option>
+                                            ))}
+                                          </select>
+                                        </FormField>
+                                        <FormField label="Meeting schedule" className="sm:col-span-2">
+                                          <input name="meetingSchedule" defaultValue={group.meetingSchedule ?? ""} placeholder="Meeting schedule" className="field" />
+                                        </FormField>
+                                      </FormGrid>
+                                    </>
+                                  ),
+                                }}
+                              >
+                                Edit cell
+                              </CrudDialogTrigger>
+                            ) : null}
                             {campusManager ? <form action={setDcgGroupActiveAction}>
                               <input type="hidden" name="groupId" value={group.id} />
                               <input type="hidden" name="campusKey" value="GK" />

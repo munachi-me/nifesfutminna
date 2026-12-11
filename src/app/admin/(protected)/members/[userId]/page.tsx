@@ -15,7 +15,8 @@ import { memberClassifications, memberPositions } from "@/modules/members/member
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { PendingButton } from "@/components/PendingButton";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import {
   listAssignablePositions,
@@ -204,52 +205,78 @@ export default async function MemberAdministrationPage({
       ) : null}
 
       {canManageAssignments && !isSelf ? (
-        <Card title="Assign an administrative position">
-          <p className="mt-1 text-sm text-slate-500">
-            This adds the position, its tag and its scoped permissions to the existing member account. It does not create a separate account.
-          </p>
-          <form action={assignAdministrativePositionAction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <input type="hidden" name="userId" value={member.id} />
-            <select name="positionKey" required className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Select a position</option>
-              {assignable.map((position) => (
-                <option key={position.key} value={position.key}>
-                  {position.label}
-                </option>
-              ))}
-            </select>
-            <input
-              name="reason"
-              placeholder="Reason or appointment note"
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
-            <PendingButton label="Assign position" pendingLabel="Assigning…" className="px-4 py-2 text-sm" />
-          </form>
+        <Card
+          title="Administrative positions"
+          description="This adds the position, its tag and its scoped permissions to the existing member account. It does not create a separate account."
+          action={
+            <EntityFormDialog
+              triggerLabel="Assign position"
+              triggerIcon="plus"
+              title={`Assign a position to ${member.name}`}
+              description="Only the positions listed here grant administrative access."
+              action={assignAdministrativePositionAction}
+              submitLabel="Assign position"
+              pendingLabel="Assigning…"
+              size="lg"
+            >
+              <input type="hidden" name="userId" value={member.id} />
+              <FormGrid cols={1}>
+                <FormField label="Position" required>
+                  <select name="positionKey" required className="field">
+                    <option value="">Select a position</option>
+                    {assignable.map((position) => (
+                      <option key={position.key} value={position.key}>
+                        {position.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Reason or appointment note" hint="Recorded in the assignment history and audit trail.">
+                  <input name="reason" placeholder="Reason or appointment note" className="field" />
+                </FormField>
+              </FormGrid>
+            </EntityFormDialog>
+          }
+        >
+          <p className="text-xs leading-5 text-[var(--app-text-muted)]">Use the row menu beside an existing position to end that appointment. The member account and historical records are preserved.</p>
         </Card>
       ) : null}
 
       {canManage ? (
-      <Card id="account-status" title="Account status">
-        <p className="mt-1 text-sm text-slate-500">
-          Changing status does not delete the member. Graduated accounts keep their historical records.
-        </p>
-        <form action={setAccountStatusAction} className="mt-4 flex flex-wrap items-end gap-3">
-          <input type="hidden" name="userId" value={member.id} />
-          <label className="text-sm">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Status</span>
-            <select name="status" defaultValue={member.status} className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-              <option value="ACTIVE">Active</option>
-              <option value="SUSPENDED">Suspended</option>
-              <option value="GRADUATED">Graduated</option>
-              <option value="DEACTIVATED">Deactivated</option>
-            </select>
-          </label>
-          <label className="min-w-64 flex-1 text-sm">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Reason</span>
-            <input name="reason" required className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </label>
-          <PendingButton label="Update status" pendingLabel="Updating…" variant="secondary" className="px-4 py-2 text-sm" />
-        </form>
+      <Card
+        id="account-status"
+        title="Account status"
+        description="Changing status does not delete the member. Graduated accounts keep their historical records."
+        action={
+          <EntityFormDialog
+            triggerLabel="Update status"
+            triggerIcon="pencil"
+            triggerVariant="secondary"
+            title={`Update ${member.name}'s account status`}
+            description="The reason is recorded in the member audit trail."
+            action={setAccountStatusAction}
+            submitLabel="Update status"
+            pendingLabel="Updating…"
+            size="md"
+          >
+            <input type="hidden" name="userId" value={member.id} />
+            <FormGrid cols={1}>
+              <FormField label="Status" required>
+                <select name="status" defaultValue={member.status} className="field">
+                  <option value="ACTIVE">Active</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="GRADUATED">Graduated</option>
+                  <option value="DEACTIVATED">Deactivated</option>
+                </select>
+              </FormField>
+              <FormField label="Reason" required>
+                <input name="reason" required placeholder="Why is the status changing?" className="field" />
+              </FormField>
+            </FormGrid>
+          </EntityFormDialog>
+        }
+      >
+        <p className="text-xs leading-5 text-[var(--app-text-muted)]">Current status: <StatusBadge status={member.status} /></p>
       </Card>
       ) : null}
 

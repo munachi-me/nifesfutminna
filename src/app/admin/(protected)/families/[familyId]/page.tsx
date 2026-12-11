@@ -11,6 +11,9 @@ import { MemberReference } from "@/components/members/MemberReference";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { FormField, FormGrid } from "@/components/crud/FormField";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
@@ -159,20 +162,39 @@ export default async function FamilyAdmin({
       {excoRemoved ? <Notice tone="success">Announcement executive access removed.</Notice> : null}
       <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Forum attendance consistency" />
       {canManage ? (
-        <Card title="Family configuration" description="Family identity follows its student forum. Update the description or active state; do not create a second identity.">
-          <form action={updateFamilyAction} className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <input type="hidden" name="familyId" value={family.id} />
-            <label className="field-label">
-              Description
-              <input name="description" defaultValue={family.description ?? ""} className="field" />
-            </label>
-            <div className="flex items-end gap-3">
-              <label className="flex items-center gap-2 pb-2 text-sm text-[var(--app-text-secondary)]">
-                <input name="isActive" type="checkbox" defaultChecked={family.isActive} /> Active
-              </label>
-              <PendingButton label="Save family" pendingLabel="Saving…" className="btn-primary" />
-            </div>
-          </form>
+        <Card
+          title="Family configuration"
+          description="Family identity follows its student forum. Update the description or active state; do not create a second identity."
+          action={
+            <EntityFormDialog
+              triggerLabel="Edit forum"
+              triggerIcon="pencil"
+              triggerVariant="secondary"
+              title={`Edit ${family.identity.name}`}
+              description="Update the forum description or archive/restore it without creating a second family identity."
+              action={updateFamilyAction}
+              submitLabel="Save forum"
+              pendingLabel="Saving…"
+              size="lg"
+            >
+              <input type="hidden" name="familyId" value={family.id} />
+              <FormGrid cols={1}>
+                <FormField label="Description">
+                  <input name="description" defaultValue={family.description ?? ""} className="field" />
+                </FormField>
+                <label className="flex items-center gap-2 text-sm text-[var(--app-text-secondary)]">
+                  <input name="isActive" type="checkbox" defaultChecked={family.isActive} /> Active
+                </label>
+              </FormGrid>
+            </EntityFormDialog>
+          }
+        >
+          <dl className="grid gap-3 text-xs sm:grid-cols-2">
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt><dd className="mt-0.5 font-medium text-[var(--app-text)]">{family.identity.name} · {family.academicLevel}L</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{family.campus.name}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Description</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{family.description || "—"}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Status</dt><dd className="mt-1"><StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} /></dd></div>
+          </dl>
         </Card>
       ) : null}
 
@@ -198,15 +220,33 @@ export default async function FamilyAdmin({
                 {canManage ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Manage ${family.identity.name} Forum Head`}>
-                      <form action={assignFamilyHeadAction} className="space-y-2 p-1.5">
-                        <input type="hidden" name="familyId" value={family.id} />
-                        <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-                        {head ? <input type="hidden" name="replace" value="1" /> : null}
-                        <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Forum Head" : "Forum Head"} placeholder="Search member in this level" required />
-                        <PendingButton label={head ? "Replace Forum Head" : "Set Forum Head"} pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                          <Icon name="check" className="h-4 w-4" /> {head ? "Replace Forum Head" : "Set Forum Head"}
-                        </PendingButton>
-                      </form>
+                      <CrudDialogTrigger
+                        className="app-menu-item app-menu-positive w-full justify-start"
+                        icon="check"
+                        dialog={{
+                          kind: "form",
+                          title: head ? "Replace Forum Head" : "Set Forum Head",
+                          description: `Assign the Forum Head for ${family.identity.name}. The Forum Head receives scoped administrative access to this family only.`,
+                          action: assignFamilyHeadAction,
+                          submitLabel: head ? "Replace Forum Head" : "Set Forum Head",
+                          pendingLabel: "Assigning…",
+                          size: "lg",
+                          content: (
+                            <>
+                              <input type="hidden" name="familyId" value={family.id} />
+                              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                              {head ? <input type="hidden" name="replace" value="1" /> : null}
+                              <FormGrid cols={1}>
+                                <div>
+                                  <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Forum Head" : "Forum Head"} placeholder="Search member in this level" required />
+                                </div>
+                              </FormGrid>
+                            </>
+                          ),
+                        }}
+                      >
+                        {head ? "Replace Forum Head" : "Set Forum Head"}
+                      </CrudDialogTrigger>
                       {head ? (
                         <>
                           <RowActionSeparator />
@@ -238,25 +278,35 @@ export default async function FamilyAdmin({
         title="Family executives"
         description="Official positions within this family. Family executives are classified as Family Excos, keep their actual position title, and receive no administrative access. Level Cord positions are derived from the family level."
         action={canManage && activeMemberships.some((membership) => membership.role !== "HEAD") ? (
-          <RowActionMenu label="Assign family executive">
-            <form action={assignFamilyExecutiveAction} className="space-y-2 p-1.5">
-              <input type="hidden" name="familyId" value={family.id} />
-              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-              <MemberCombobox
-                members={memberPickerMembers}
-                label="Active family member"
-                placeholder="Search active family member"
-                required
-              />
-              <label className="field-label text-xs">
-                Official position
-                <input name="positionTitle" required placeholder="e.g. Family Prayer Coordinator" className="field mt-1" />
-              </label>
-              <PendingButton label="Assign executive" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                <Icon name="check" className="h-4 w-4" /> Assign executive
-              </PendingButton>
-            </form>
-          </RowActionMenu>
+          <CrudDialogTrigger
+            className="btn-secondary text-xs"
+            icon="plus"
+            dialog={{
+              kind: "form",
+              title: "Assign family executive",
+              description: "Add a family executive designation. Family executives receive no administrative access.",
+              action: assignFamilyExecutiveAction,
+              submitLabel: "Assign executive",
+              pendingLabel: "Assigning…",
+              size: "lg",
+              content: (
+                <>
+                  <input type="hidden" name="familyId" value={family.id} />
+                  <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                  <FormGrid cols={1}>
+                    <div>
+                      <MemberCombobox members={memberPickerMembers} label="Active family member" placeholder="Search active family member" required />
+                    </div>
+                    <FormField label="Official position" required>
+                      <input name="positionTitle" required placeholder="e.g. Family Prayer Coordinator" className="field" />
+                    </FormField>
+                  </FormGrid>
+                </>
+              ),
+            }}
+          >
+            Assign executive
+          </CrudDialogTrigger>
         ) : null}
       >
         {activeMemberships.filter((membership) => membership.role === "EXECUTIVE").length === 0 ? (
@@ -517,22 +567,42 @@ export default async function FamilyAdmin({
       ) : null}
 
       {canReassign ? (
-        <Card title="Reassign a member to another family">
-          <p className="text-xs text-[var(--app-text-muted)]">Family reassignment is an authorized administrative process. Forum match and campus scope are enforced.</p>
-          <form action={reassignFamilyAction} className="mt-2 flex flex-wrap items-end gap-2">
-            <select name="userId" required className="field mt-0 w-full sm:w-56">
-              <option value="">Select member</option>
-              {family.memberships.map((membership) => <option key={membership.user.id} value={membership.user.id}>{membership.user.name}</option>)}
-            </select>
-            <select name="familyId" required className="field mt-0 w-full sm:w-56">
-              <option value="">Target family</option>
-              {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.academicLevel}L)</option>)}
-            </select>
-            <input name="reason" required placeholder="Reason" className="field mt-0 w-full sm:w-48" />
-            <PendingButton label="Reassign" pendingLabel="Reassigning…" className="px-3 py-1.5 text-sm">
-                <Icon name="check" className="h-4 w-4" /> Reassign
-              </PendingButton>
-          </form>
+        <Card
+          title="Reassign a member to another family"
+          description="Family reassignment is an authorized administrative process. Forum match and campus scope are enforced."
+          action={
+            <EntityFormDialog
+              triggerLabel="Reassign member"
+              triggerIcon="arrowRight"
+              triggerVariant="secondary"
+              title="Reassign a member"
+              description="Move a member to another forum within the same academic level and campus scope."
+              action={reassignFamilyAction}
+              submitLabel="Reassign"
+              pendingLabel="Reassigning…"
+              size="lg"
+            >
+              <FormGrid cols={1}>
+                <FormField label="Member" required>
+                  <select name="userId" required className="field">
+                    <option value="">Select member</option>
+                    {family.memberships.map((membership) => <option key={membership.user.id} value={membership.user.id}>{membership.user.name}</option>)}
+                  </select>
+                </FormField>
+                <FormField label="Target family" required>
+                  <select name="familyId" required className="field">
+                    <option value="">Target family</option>
+                    {otherFamilies.map((target) => <option key={target.id} value={target.id}>{target.identity.name} ({target.academicLevel}L)</option>)}
+                  </select>
+                </FormField>
+                <FormField label="Reason" required>
+                  <input name="reason" required placeholder="Why is this reassignment needed?" className="field" />
+                </FormField>
+              </FormGrid>
+            </EntityFormDialog>
+          }
+        >
+          <p className="text-xs leading-5 text-[var(--app-text-muted)]">Reassignment changes the member&apos;s current forum while preserving their historical membership and audit trail.</p>
         </Card>
       ) : null}
     </div>

@@ -4,6 +4,8 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { can } from "@/lib/rbac/authorize";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import {
@@ -99,22 +101,42 @@ export default async function AdminDcgContentPage({
                   </div>
                   <Link href={`/api/files/${file.id}`} className="btn-secondary text-xs">Open</Link>
                 </div>
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-[11px] text-[var(--app-link)]">Edit details</summary>
-                  <form action={updateDcgResourceAction} className="mt-2 space-y-2">
-                    <input type="hidden" name="fileId" value={file.id} />
-                    <input name="title" defaultValue={file.description ?? ""} className="field text-xs" />
-                    <textarea name="description" defaultValue={file.description ?? ""} rows={2} className="field text-xs" />
-                    <select name="category" defaultValue={file.category} className="field text-xs">
-                      <option value="GUIDE">Guide</option>
-                      <option value="CURRICULUM">Curriculum</option>
-                      <option value="MANUAL">Manual</option>
-                      <option value="TEMPLATE">Template</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-                    <PendingButton label="Save details" pendingLabel="Saving…" className="text-xs" />
-                  </form>
-                </details>
+                <CrudDialogTrigger
+                  className="mt-2 text-[11px] text-[var(--app-link)] hover:underline"
+                  dialog={{
+                    kind: "form",
+                    title: "Edit resource details",
+                    description: "Update how this DCG-wide resource appears.",
+                    action: updateDcgResourceAction,
+                    submitLabel: "Save details",
+                    pendingLabel: "Saving…",
+                    size: "md",
+                    content: (
+                      <>
+                        <input type="hidden" name="fileId" value={file.id} />
+                        <FormGrid cols={1}>
+                          <FormField label="Title">
+                            <input name="title" defaultValue={file.description ?? ""} className="field" />
+                          </FormField>
+                          <FormField label="Description">
+                            <textarea name="description" defaultValue={file.description ?? ""} rows={3} className="field" />
+                          </FormField>
+                          <FormField label="Category">
+                            <select name="category" defaultValue={file.category} className="field">
+                              <option value="GUIDE">Guide</option>
+                              <option value="CURRICULUM">Curriculum</option>
+                              <option value="MANUAL">Manual</option>
+                              <option value="TEMPLATE">Template</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </FormField>
+                        </FormGrid>
+                      </>
+                    ),
+                  }}
+                >
+                  Edit details
+                </CrudDialogTrigger>
                 <form action={deleteDcgResourceAction} className="mt-2">
                   <input type="hidden" name="fileId" value={file.id} />
                   <PendingButton label="Remove resource" pendingLabel="Removing…" variant="secondary" className="text-xs" />

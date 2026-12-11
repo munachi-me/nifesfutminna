@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { formatDateTimeInput } from "@/lib/datetime";
-import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -13,26 +10,25 @@ import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } 
 import { canDeleteAnnouncement } from "@/modules/announcements/announcement.rules";
 import { AnnouncementComposer } from "@/components/content/AnnouncementComposer";
 import { RichTextEditor } from "@/components/content/RichTextEditor";
+import { formatDateTimeInput } from "@/lib/datetime";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
-import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { bulkAnnouncementAction } from "@/app/admin/actions";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
-function inputDate(date: Date | null): string {
-  return formatDateTimeInput(date);
-}
-
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; edit?: string; bulk?: string; bulkFailed?: string }>;
+  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -40,7 +36,7 @@ export default async function AdminAnnouncements({
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, edit, bulk, bulkFailed } = await searchParams;
+  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, bulk, bulkFailed } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -102,7 +98,6 @@ export default async function AdminAnnouncements({
     }),
   ]);
 
-  const editing = edit ? announcements.find((announcement) => announcement.id === edit) ?? null : null;
 
   return (
     <div className="space-y-6">
@@ -159,22 +154,6 @@ export default async function AdminAnnouncements({
         defaultCampusId={selectedCampus?.id}
       />
 
-      {editing ? (
-        <Card id="edit-announcement" title="Edit announcement" description="Audience and scope stay unchanged here; publishing and deletion remain separately authorized.">
-          <form action={updateAnnouncementAction} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="announcementId" value={editing.id} />
-            <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={editing.title} className="field" /></label>
-            <div className="sm:col-span-2"><RichTextEditor name="body" initialValue={editing.body} label="Content" /></div>
-            <label className="field-label">Expires at<input name="expiresAt" type="datetime-local" defaultValue={inputDate(editing.expiresAt)} className="field" /></label>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" defaultChecked={editing.isPinned} /> Pin announcement</label>
-            <div className="flex flex-wrap gap-2 border-t border-[var(--app-border)] pt-3 sm:col-span-2">
-              <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
-              <a href={`${base}/announcements`} className="btn-secondary">Cancel</a>
-            </div>
-          </form>
-        </Card>
-      ) : null}
-
       <Card title="Announcements in this campus context">
         {announcements.length === 0 ? <EmptyState message="No announcements in this campus context." /> : (
           <div className="app-table-wrap">
@@ -197,8 +176,36 @@ export default async function AdminAnnouncements({
                     status: announcement.status as "DRAFT" | "PUBLISHED" | "ARCHIVED",
                     expiresAt: announcement.expiresAt,
                   });
+                  const editDialog = {
+                    kind: "form" as const,
+                    title: "Edit announcement",
+                    description: "Audience and scope stay unchanged here; publishing and deletion remain separately authorized.",
+                    action: updateAnnouncementAction,
+                    submitLabel: "Save changes",
+                    pendingLabel: "Saving…",
+                    size: "xl" as const,
+                    content: (
+                      <>
+                        <input type="hidden" name="announcementId" value={announcement.id} />
+                        <FormGrid>
+                          <FormField label="Title" required className="sm:col-span-2">
+                            <input name="title" required defaultValue={announcement.title} className="field" />
+                          </FormField>
+                          <div className="sm:col-span-2">
+                            <RichTextEditor name="body" initialValue={announcement.body} label="Content" />
+                          </div>
+                          <FormField label="Expires at">
+                            <input name="expiresAt" type="datetime-local" defaultValue={announcement.expiresAt ? formatDateTimeInput(announcement.expiresAt) : ""} className="field" />
+                          </FormField>
+                          <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
+                            <input name="isPinned" type="checkbox" defaultChecked={announcement.isPinned} /> Pin announcement
+                          </label>
+                        </FormGrid>
+                      </>
+                    ),
+                  };
                   return (
-                    <ClickableTableRow key={announcement.id} href={`${base}/announcements?edit=${announcement.id}#edit-announcement`}>
+                    <tr key={announcement.id}>
                       <td className="w-8">
                         {selectionKey ? (
                           <input
@@ -214,7 +221,13 @@ export default async function AdminAnnouncements({
 
                       <td className="max-w-[22rem]">
                         <span className="flex min-w-0 items-center gap-2">
-                          <Link href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</Link>
+                          <CrudDialogTrigger
+                            dialog={editDialog}
+                            className="min-w-0 truncate text-left font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]"
+                            title={richTextToPlainText(announcement.body, 220)}
+                          >
+                            {announcement.title}
+                          </CrudDialogTrigger>
                           {announcement.isPinned ? <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
                         </span>
                       </td>
@@ -237,7 +250,9 @@ export default async function AdminAnnouncements({
                     <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${announcement.title}`}>
                           <RowActionGroupLabel>Manage</RowActionGroupLabel>
-                          <RowActionLink href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} icon="pencil">Edit announcement</RowActionLink>
+                          <CrudDialogTrigger dialog={editDialog} className="app-menu-item w-full justify-start" icon="pencil">
+                            Edit announcement
+                          </CrudDialogTrigger>
                           {announcement.status !== "PUBLISHED" ? (
                             <form action={announcementStatusAction} data-row-menu-keep-open>
                               <input type="hidden" name="announcementId" value={announcement.id} />
@@ -281,7 +296,7 @@ export default async function AdminAnnouncements({
                           ) : null}
                         </RowActionMenu>
                       </td>
-                    </ClickableTableRow>
+                    </tr>
                   );
                 })}
               </tbody>

@@ -255,7 +255,7 @@ export default async function AdminPrograms({
                             </form>
                           ) : null}
                           {hasPermissionAssignment(actor, ["programs:manage"]) ? (
-                            <RowActionLink href={`${base}/programs/${program.id}?edit=1#edit-program`} icon="pencil">Edit program details</RowActionLink>
+                            <RowActionLink href={`${base}/programs/${program.id}`} icon="eye">Open program</RowActionLink>
                           ) : null}
                           {program.status !== "CANCELLED" ? (
                             <form action={cancelProgramAction} data-row-menu-keep-open>

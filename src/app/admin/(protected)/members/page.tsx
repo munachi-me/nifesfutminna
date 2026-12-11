@@ -22,6 +22,7 @@ import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.
 import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { bulkMemberStatusAction } from "@/app/admin/actions";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
 
 const MEMBER_PERMISSIONS = ["members:read", "members:read.contact", "members:read.brothers", "members:read.sisters"] as const;
 
@@ -378,6 +379,48 @@ export default async function MembersPage({
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                     <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
+                          <CrudDialogTrigger
+                            className="app-menu-item w-full justify-start"
+                            icon="eye"
+                            dialog={{
+                              kind: "details",
+                              title: member.name,
+                              description: `${member.campus?.key ?? "Campus"} campus${member.academicLevel ? ` · ${member.academicLevel}L` : ""}`,
+                              status: member.status,
+                              width: "md",
+                              content: (
+                                <div className="space-y-4 text-xs">
+                                  <dl className="grid gap-3 sm:grid-cols-2">
+                                    <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</dd></div>
+                                    <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Level</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</dd></div>
+                                    <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Department</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.department ?? "—"}</dd></div>
+                                    <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Status</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{member.status.toLowerCase()}</dd></div>
+                                  </dl>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Positions</p>
+                                    <div className="mt-1.5"><PositionBadges positions={memberPositions(member)} /></div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</p>
+                                    <p className="mt-0.5 leading-5 text-[var(--app-text-secondary)]">{families.join(", ") || "No forum membership"}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Units</p>
+                                    <p className="mt-0.5 leading-5 text-[var(--app-text-secondary)]">{units.join(", ") || "No unit membership"}</p>
+                                  </div>
+                                  {contact ? (
+                                    <div>
+                                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Contact</p>
+                                      <p className="mt-0.5 break-all leading-5 text-[var(--app-text-secondary)]">{member.email}{phone ? ` · ${phone}` : ""}</p>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              ),
+                              footer: <Link href={memberHref} className="btn-secondary">Open full profile</Link>,
+                            }}
+                          >
+                            Quick view
+                          </CrudDialogTrigger>
                           <RowActionLink href={memberHref} icon="eye">
                             {canManageAssignments ? "View / manage positions" : "View member"}
                           </RowActionLink>

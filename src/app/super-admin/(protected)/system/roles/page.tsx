@@ -3,7 +3,6 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { allCampusPrismas } from "@/lib/db/client";
 import { findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
-import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_KEYS, ROLE_NAMES } from "@/lib/rbac/permissions";
@@ -11,6 +10,8 @@ import { grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { memberPositions } from "@/modules/members/member-positions";
 import { CampusTabs } from "@/components/app/CampusTabs";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 
 export default async function SystemRolesPage() {
   await requireSuperAdmin();
@@ -108,6 +109,69 @@ export default async function SystemRolesPage() {
         eyebrow="System · access control"
         title="Role assignments"
         description="Grant or revoke scoped administrative roles. Tags identify people; only role permissions grant access. The environment Super Administrator cannot be granted to a member account."
+        actions={
+          <EntityFormDialog
+            triggerLabel="Grant role"
+            triggerIcon="plus"
+            title="Grant a role"
+            description="Choose the member, role and exact scope. Scope is rechecked on every request."
+            action={grantRoleAction}
+            submitLabel="Grant role"
+            pendingLabel="Granting…"
+            size="xl"
+          >
+            <FormGrid>
+              <div className="sm:col-span-2">
+                <MemberCombobox members={pickerMembers} label="Member" placeholder="Search member by name" required />
+              </div>
+              <FormField label="Role" required>
+                <select name="roleKey" required className="field">
+                  {ROLE_KEYS.filter((role) => role !== "SUPER_ADMIN").map((role) => <option key={role} value={role}>{ROLE_NAMES[role]}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Scope" required>
+                <select name="scopeType" required className="field">
+                  <option value="CAMPUS">Campus</option>
+                  <option value="UNIT">Unit</option>
+                  <option value="FAMILY">Family</option>
+                  <option value="DCG">DCG</option>
+                  <option value="SYSTEM">System (member role only)</option>
+                </select>
+              </FormField>
+              <FormField label="Campus">
+                <select name="campusId" className="field" defaultValue={selectedCampus?.id ?? ""}>
+                  <option value="">Not applicable</option>
+                  {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Unit">
+                <select name="unitId" className="field">
+                  <option value="">Not applicable</option>
+                  {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.campus.key})</option>)}
+                </select>
+              </FormField>
+              <FormField label="Family">
+                <select name="familyId" className="field">
+                  <option value="">Not applicable</option>
+                  {families.map((family) => <option key={family.id} value={family.id}>{family.identity.name} ({family.campus.key})</option>)}
+                </select>
+              </FormField>
+              <FormField label="DCG group">
+                <select name="dcgGroupId" className="field">
+                  <option value="">Not applicable</option>
+                  {dcgGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Gender restriction">
+                <select name="genderScope" className="field">
+                  <option value="">None</option>
+                  <option value="MALE">Male records only</option>
+                  <option value="FEMALE">Female records only</option>
+                </select>
+              </FormField>
+            </FormGrid>
+          </EntityFormDialog>
+        }
       />
 
       {pathCampus ? (
@@ -139,69 +203,6 @@ export default async function SystemRolesPage() {
             </li>
           ))}
         </ul>
-      </Card>
-
-      <Card title="Grant a role" description="Choose the member, role and exact scope. Scope is rechecked on every request.">
-        <form action={grantRoleAction} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <MemberCombobox members={pickerMembers} label="Member" placeholder="Search member by name" required />
-          </div>
-          <label className="field-label">
-            Role
-            <select name="roleKey" required className="field">
-              {ROLE_KEYS.filter((role) => role !== "SUPER_ADMIN").map((role) => <option key={role} value={role}>{ROLE_NAMES[role]}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Scope
-            <select name="scopeType" required className="field">
-              <option value="CAMPUS">Campus</option>
-              <option value="UNIT">Unit</option>
-              <option value="FAMILY">Family</option>
-              <option value="DCG">DCG</option>
-              <option value="SYSTEM">System (member role only)</option>
-            </select>
-          </label>
-          <label className="field-label">
-            Campus
-            <select name="campusId" className="field" defaultValue={selectedCampus?.id ?? ""}>
-              <option value="">Not applicable</option>
-              {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Unit
-            <select name="unitId" className="field">
-              <option value="">Not applicable</option>
-              {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Family
-            <select name="familyId" className="field">
-              <option value="">Not applicable</option>
-              {families.map((family) => <option key={family.id} value={family.id}>{family.identity.name} ({family.campus.key})</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            DCG group
-            <select name="dcgGroupId" className="field">
-              <option value="">Not applicable</option>
-              {dcgGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Gender restriction
-            <select name="genderScope" className="field">
-              <option value="">None</option>
-              <option value="MALE">Male records only</option>
-              <option value="FEMALE">Female records only</option>
-            </select>
-          </label>
-          <div className="flex items-end">
-            <PendingButton label="Grant role" pendingLabel="Granting…" className="btn-primary w-full" />
-          </div>
-        </form>
       </Card>
 
       <Card title="Active assignments" description="Every live role assignment across the system.">

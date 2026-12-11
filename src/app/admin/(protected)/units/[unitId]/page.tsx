@@ -11,6 +11,9 @@ import { MemberReference } from "@/components/members/MemberReference";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { FormField, FormGrid } from "@/components/crud/FormField";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
 import { memberPositions } from "@/modules/members/member-positions";
 import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
@@ -152,32 +155,49 @@ export default async function UnitAdmin({
       <AttendanceKpi kpi={aggregateAttendanceKpis(attendance.values())} label="Unit attendance consistency" />
 
       {canManage ? (
-        <Card title="Unit configuration" description="These values are configurable records. Changing them does not create a new unit or duplicate the Unit Head identity.">
-          <form action={updateUnitAction} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="unitId" value={unit.id} />
-            <label className="field-label">
-              Name
-              <input name="name" required defaultValue={unit.name} className="field" />
-            </label>
-            <label className="field-label">
-              Head designation
-              <input name="headDesignation" required defaultValue={unit.headDesignation} className="field" />
-            </label>
-            <label className="field-label">
-              Alias
-              <input name="alias" defaultValue={unit.alias ?? ""} className="field" />
-            </label>
-            <label className="field-label">
-              Description
-              <input name="description" defaultValue={unit.description ?? ""} className="field" />
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--app-text-secondary)]">
-              <input name="isActive" type="checkbox" defaultChecked={unit.isActive} /> Active
-            </label>
-            <div className="flex items-end">
-              <PendingButton label="Save unit" pendingLabel="Saving…" className="btn-primary" />
-            </div>
-          </form>
+        <Card
+          title="Unit configuration"
+          description="These values are configurable records. Changing them does not create a new unit or duplicate the Unit Head identity."
+          action={
+            <EntityFormDialog
+              triggerLabel="Edit unit"
+              triggerIcon="pencil"
+              triggerVariant="secondary"
+              title={`Edit ${unit.name}`}
+              description="Update the unit name, head designation, alias and active state."
+              action={updateUnitAction}
+              submitLabel="Save unit"
+              pendingLabel="Saving…"
+              size="lg"
+            >
+              <input type="hidden" name="unitId" value={unit.id} />
+              <FormGrid>
+                <FormField label="Name" required>
+                  <input name="name" required defaultValue={unit.name} className="field" />
+                </FormField>
+                <FormField label="Head designation" required>
+                  <input name="headDesignation" required defaultValue={unit.headDesignation} className="field" />
+                </FormField>
+                <FormField label="Alias">
+                  <input name="alias" defaultValue={unit.alias ?? ""} className="field" />
+                </FormField>
+                <FormField label="Description">
+                  <input name="description" defaultValue={unit.description ?? ""} className="field" />
+                </FormField>
+                <label className="flex items-center gap-2 text-sm text-[var(--app-text-secondary)] sm:col-span-2">
+                  <input name="isActive" type="checkbox" defaultChecked={unit.isActive} /> Active
+                </label>
+              </FormGrid>
+            </EntityFormDialog>
+          }
+        >
+          <dl className="grid gap-3 text-xs sm:grid-cols-2">
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Name</dt><dd className="mt-0.5 font-medium text-[var(--app-text)]">{unit.name}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Head designation</dt><dd className="mt-0.5 font-medium text-[var(--app-text)]">{unit.headDesignation}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Alias</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{unit.alias || "—"}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Description</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{unit.description || "—"}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Status</dt><dd className="mt-1"><StatusBadge status={unit.isActive ? "ACTIVE" : "ARCHIVED"} /></dd></div>
+          </dl>
         </Card>
       ) : null}
 
@@ -205,15 +225,33 @@ export default async function UnitAdmin({
                 {canManage ? (
                   <div className="app-assignment-actions">
                     <RowActionMenu label={`Manage ${unit.headDesignation}`}>
-                      <form action={assignUnitHeadAction} className="space-y-2 p-1.5">
-                        <input type="hidden" name="unitId" value={unit.id} />
-                        <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-                        {head ? <input type="hidden" name="replace" value="1" /> : null}
-                        <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Unit Head" : "Unit Head"} placeholder="Search member" required />
-                        <PendingButton label={head ? "Replace Unit Head" : "Set Unit Head"} pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                          <Icon name="check" className="h-4 w-4" /> {head ? "Replace Unit Head" : "Set Unit Head"}
-                        </PendingButton>
-                      </form>
+                      <CrudDialogTrigger
+                        className="app-menu-item app-menu-positive w-full justify-start"
+                        icon="check"
+                        dialog={{
+                          kind: "form",
+                          title: head ? "Replace Unit Head" : "Set Unit Head",
+                          description: `Assign the ${unit.headDesignation} for ${unit.name}. The Unit Head receives scoped administrative access to this unit only.`,
+                          action: assignUnitHeadAction,
+                          submitLabel: head ? "Replace Unit Head" : "Set Unit Head",
+                          pendingLabel: "Assigning…",
+                          size: "lg",
+                          content: (
+                            <>
+                              <input type="hidden" name="unitId" value={unit.id} />
+                              <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                              {head ? <input type="hidden" name="replace" value="1" /> : null}
+                              <FormGrid cols={1}>
+                                <div>
+                                  <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Unit Head" : "Unit Head"} placeholder="Search member" required />
+                                </div>
+                              </FormGrid>
+                            </>
+                          ),
+                        }}
+                      >
+                        {head ? "Replace Unit Head" : "Set Unit Head"}
+                      </CrudDialogTrigger>
                       {head ? (
                         <>
                           <RowActionSeparator />
@@ -245,25 +283,35 @@ export default async function UnitAdmin({
         title="Unit executives"
         description="Official positions within this unit. Unit executives are classified as Unit Excos, keep their actual position title, and receive no administrative access. Unit Head positions are derived from the unit configuration."
         action={canManage && activeMemberships.some((membership) => membership.role !== "HEAD") ? (
-          <RowActionMenu label="Assign unit executive">
-            <form action={assignUnitExecutiveAction} className="space-y-2 p-1.5">
-              <input type="hidden" name="unitId" value={unit.id} />
-              <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-              <MemberCombobox
-                members={memberPickerMembers}
-                label="Active unit member"
-                placeholder="Search active unit member"
-                required
-              />
-              <label className="field-label text-xs">
-                Official position
-                <input name="positionTitle" required placeholder="e.g. Assistant Prayer Cord" className="field mt-1" />
-              </label>
-              <PendingButton label="Assign executive" pendingLabel="Assigning…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                <Icon name="check" className="h-4 w-4" /> Assign executive
-              </PendingButton>
-            </form>
-          </RowActionMenu>
+          <CrudDialogTrigger
+            className="btn-secondary text-xs"
+            icon="plus"
+            dialog={{
+              kind: "form",
+              title: "Assign unit executive",
+              description: "Add a unit executive designation. Unit executives receive no administrative access.",
+              action: assignUnitExecutiveAction,
+              submitLabel: "Assign executive",
+              pendingLabel: "Assigning…",
+              size: "lg",
+              content: (
+                <>
+                  <input type="hidden" name="unitId" value={unit.id} />
+                  <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                  <FormGrid cols={1}>
+                    <div>
+                      <MemberCombobox members={memberPickerMembers} label="Active unit member" placeholder="Search active unit member" required />
+                    </div>
+                    <FormField label="Official position" required>
+                      <input name="positionTitle" required placeholder="e.g. Assistant Prayer Cord" className="field" />
+                    </FormField>
+                  </FormGrid>
+                </>
+              ),
+            }}
+          >
+            Assign executive
+          </CrudDialogTrigger>
         ) : null}
       >
         {activeMemberships.filter((membership) => membership.role === "EXECUTIVE").length === 0 ? (

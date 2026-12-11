@@ -11,6 +11,7 @@ import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminCo
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { QueryToasts } from "@/components/ToastProvider";
+import { CrudDialogProvider } from "@/components/crud/CrudDialogProvider";
 import { PendingButton } from "@/components/PendingButton";
 import { canonicalNavPath, getActiveHref } from "@/lib/navigation/active-path";
 import { notificationDestination } from "@/lib/dashboard/notification-destination";
@@ -186,7 +187,8 @@ export function DashboardShell({
   }
 
   return (
-    <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
+    <CrudDialogProvider>
+      <div className={`app-theme app-theme--${variant} min-h-screen bg-[var(--app-bg)] text-[var(--app-text)]`} data-workspace={variant}>
       {sessionUserId ? <SessionGuard userId={sessionUserId} logoutAction={logout} /> : null}
       <a href="#app-main" className="app-skip-link">
         Skip to content
@@ -514,7 +516,8 @@ export function DashboardShell({
           </div>
         </footer>
       </div>
-    </div>
+      </div>
+    </CrudDialogProvider>
   );
 }
 

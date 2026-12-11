@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "@/components/dashboard/Icon";
+import { ConfirmDialog } from "@/components/crud/ConfirmDialog";
 
 export function ConfirmSubmit({
   label,
@@ -19,41 +19,26 @@ export function ConfirmSubmit({
   confirmLabel?: string;
   pendingLabel?: string;
   title?: string;
-  description: string;
+  description: ReactNode;
   variant?: "danger" | "warning" | "neutral";
   className?: string;
   icon?: IconName;
 }) {
   const [open, setOpen] = useState(false);
-  const [themeClass, setThemeClass] = useState("app-theme");
   const { pending } = useFormStatus();
-  const titleId = useId();
-  const descriptionId = useId();
-  const confirmRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-
-  function openDialog() {
-    const theme = triggerRef.current?.closest(".app-theme");
-    setThemeClass(
-      theme
-        ? Array.from(theme.classList).filter((name) => name === "app-theme" || name.startsWith("app-theme--")).join(" ")
-        : "app-theme",
-    );
-    setOpen(true);
-  }
+  const sawPending = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    confirmRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, pending]);
+    if (pending) {
+      sawPending.current = true;
+      return;
+    }
+    if (sawPending.current) {
+      sawPending.current = false;
+      setOpen(false);
+    }
+  }, [pending]);
 
   function confirm() {
     const form = triggerRef.current?.form;
@@ -62,7 +47,6 @@ export function ConfirmSubmit({
       form.reportValidity();
       return;
     }
-    setOpen(false);
     form.requestSubmit();
   }
 
@@ -79,8 +63,9 @@ export function ConfirmSubmit({
         ref={triggerRef}
         type="button"
         className={`inline-flex items-center ${className ?? buttonClass}`}
-        onClick={openDialog}
+        onClick={() => setOpen(true)}
         disabled={pending}
+        data-crud-dialog-trigger
         aria-busy={pending || undefined}
         data-pending={pending ? "true" : undefined}
       >
@@ -99,41 +84,18 @@ export function ConfirmSubmit({
           </>
         )}
       </button>
-      {open && typeof document !== "undefined"
-        ? createPortal(
-            <div className={themeClass}>
-              <div className="fixed inset-0 z-[90] grid place-items-center bg-black/50 p-4" role="presentation">
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={titleId}
-                  aria-describedby={descriptionId}
-                  className="max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-md overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 shadow-2xl"
-                >
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-accent-text)]">Please confirm</p>
-                  <h2 id={titleId} className="mt-1 break-words text-lg font-bold text-[var(--app-text)]">{title}</h2>
-                  <p id={descriptionId} className="mt-2 break-words text-sm leading-6 text-[var(--app-text-muted)]">{description}</p>
-                  <div className="mt-5 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => {
-                        setOpen(false);
-                        triggerRef.current?.focus();
-                      }}
-                    >
-                      Cancel
-                    </button>
-                    <button ref={confirmRef} type="button" className={buttonClass} onClick={confirm}>
-                      {confirmLabel}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      <ConfirmDialog
+        open={open}
+        onClose={() => {
+          if (!pending) setOpen(false);
+        }}
+        onConfirm={confirm}
+        title={title}
+        description={description}
+        confirmLabel={confirmLabel}
+        tone={variant === "danger" ? "danger" : variant === "warning" ? "warning" : "primary"}
+        loading={pending}
+      />
     </>
   );
 }

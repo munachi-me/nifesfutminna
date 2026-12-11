@@ -2686,3 +2686,44 @@ a.app-metric:hover {
 .app-theme .app-content .app-page-header p { font-size: 0.6875rem; line-height: 1.15rem; }
 .app-theme .app-content .surface-card > .border-b:first-child { padding-top: 0.55rem; padding-bottom: 0.55rem; }
 .app-theme .app-content .app-table td { height: 2.35rem; }
+
+/* Shared CRUD dialogs and contextual selection pane. */
+@keyframes app-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes app-drawer-in {
+  from { opacity: 0.6; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes app-selection-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes app-selection-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+
+.app-dialog-panel:focus { outline: none; }
+.app-dialog-panel[data-variant="modal"] { animation: app-dialog-in 180ms ease-out; }
+.app-dialog-panel[data-variant="drawer"] { animation: app-drawer-in 200ms ease-out; }
+.app-dialog-footer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.app-selection-pane--entering { animation: app-selection-in 180ms ease-out; }
+.app-selection-pane--leaving { animation: app-selection-out 160ms ease-in; }
+
+@media (max-width: 639px) {
+  .app-dialog-panel[data-variant="modal"] {
+    max-height: calc(100dvh - env(safe-area-inset-top));
+    border-radius: 1rem 1rem 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog-panel[data-variant="modal"],
+  .app-dialog-panel[data-variant="drawer"],
+  .app-selection-pane--entering,
+  .app-selection-pane--leaving {
+    animation: none;
+  }
+}

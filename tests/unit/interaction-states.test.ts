@@ -50,11 +50,35 @@ describe("interaction primitives", () => {
 
   it("confirms destructive actions before submitting and validates the form", () => {
     const source = read("src/components/ConfirmSubmit.tsx");
-    expect(source).toContain('role="dialog"');
     expect(source).toContain("checkValidity()");
     expect(source).toContain("requestSubmit()");
     expect(source).toContain("aria-busy={pending || undefined}");
     expect(source).toContain("useFormStatus");
+    expect(source).toContain("ConfirmDialog");
+  });
+
+  it("keeps shared dialogs accessible, focus-trapped and viewport-safe", () => {
+    const source = read("src/components/crud/AppDialog.tsx");
+    expect(source).toContain('role="dialog"');
+    expect(source).toContain('aria-modal="true"');
+    expect(source).toContain("event.key === \"Escape\"");
+    expect(source).toContain("event.key !== \"Tab\"");
+    expect(source).toContain("document.body.style.overflow = \"hidden\"");
+    expect(source).toContain("restoreFocusRef.current?.focus");
+    expect(source).toContain("overflow-y-auto");
+    expect(source).toContain("app-dialog-footer");
+  });
+
+  it("provides a floating selection action pane and server-validated bulk submission", () => {
+    const pane = read("src/components/crud/SelectionActionPane.tsx");
+    expect(pane).toContain('role="toolbar"');
+    expect(pane).toContain("createPortal");
+    expect(pane).toContain("Clear selection");
+    expect(pane).toContain("env(safe-area-inset-bottom)");
+    const bulk = read("src/components/app/BulkActionBar.tsx");
+    expect(bulk).toContain("SelectionActionPane");
+    expect(bulk).toContain("ConfirmDialog");
+    expect(bulk).toContain("form.requestSubmit()");
   });
 
   it("defines consistent pointer, focus, danger and pending styles", () => {
@@ -69,6 +93,28 @@ describe("interaction primitives", () => {
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain(".loading-skeleton");
     expect(css).toContain(".app-route-skeleton");
+  });
+
+  it("keeps focus inside dialogs opened from row menus", () => {
+    const trigger = read("src/components/crud/CrudDialogTrigger.tsx");
+    expect(trigger).toContain("data-crud-dialog-trigger");
+    const confirm = read("src/components/ConfirmSubmit.tsx");
+    expect(confirm).toContain("data-crud-dialog-trigger");
+    const menu = read("src/components/RowActionMenu.tsx");
+    expect(menu).toContain('target.closest("[data-crud-dialog-trigger]")');
+    expect(menu).toContain("closeMenu(false)");
+  });
+
+  it("edits announcements and programs through dialogs instead of query-driven inline forms", () => {
+    const announcements = read("src/app/admin/(protected)/announcements/page.tsx");
+    expect(announcements).toContain("CrudDialogTrigger");
+    expect(announcements).toContain("updateAnnouncementAction");
+    expect(announcements).not.toContain("announcements?edit=");
+    expect(announcements).not.toContain("edit-announcement");
+    const program = read("src/app/admin/(protected)/programs/[programId]/page.tsx");
+    expect(program).toContain("CrudDialogTrigger");
+    expect(program).toContain("updateProgramAction");
+    expect(program).not.toContain("?edit=1#edit-program");
   });
 
   it("keeps row-menu submit actions visible while pending", () => {

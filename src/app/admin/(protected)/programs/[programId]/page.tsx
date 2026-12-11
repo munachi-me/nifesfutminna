@@ -22,6 +22,8 @@ import {
 import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { ProgramImage } from "@/components/media/ProgramImage";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { programImageId } from "@/components/programs/ProgramCard";
 import {
   RowActionExternalLink,
@@ -53,7 +55,7 @@ export default async function ProgramDetailPage({
   searchParams,
 }: {
   params: Promise<{ programId: string }>;
-  searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string; edit?: string; updated?: string }>;
+  searchParams: Promise<{ error?: string; session?: string; reopened?: string; closed?: string; deleted?: string; attachmentFailures?: string; updated?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -91,7 +93,6 @@ export default async function ProgramDetailPage({
   const canManage = can(actor, "programs:manage", scope);
   const canApprove = can(actor, "programs:approve", scope) && program.status === "SCHEDULED";
   const canDelete = can(actor, "system:manage", {});
-  const editOpen = query.edit === "1" && canManage;
   const canAnnounce = program.announcement && can(actor, "announcements:manage", scope);
   const canAttendance = can(actor, "attendance:manage", scope) || can(actor, "system:manage", {});
   const [summary, activity] = await Promise.all([
@@ -144,7 +145,58 @@ export default async function ProgramDetailPage({
           <RowActionMenu label={`Actions for ${program.title}`}>
             <RowActionGroupLabel>Program</RowActionGroupLabel>
             <RowActionLink href={`${base}/programs`} icon="arrowLeft">All programs</RowActionLink>
-            {canManage ? <RowActionLink href={`${base}/programs/${program.id}?edit=1#edit-program`} icon="pencil">Edit program details</RowActionLink> : null}
+            {canManage ? (
+              <CrudDialogTrigger
+                className="app-menu-item w-full justify-start"
+                icon="pencil"
+                dialog={{
+                  kind: "form",
+                  title: `Edit ${program.title}`,
+                  description: "Changes are re-authorized against this program's campus, forum or unit scope.",
+                  action: updateProgramAction,
+                  submitLabel: "Save changes",
+                  pendingLabel: "Saving…",
+                  size: "xl",
+                  content: (
+                    <>
+                      <input type="hidden" name="programId" value={program.id} />
+                      {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
+                      <FormGrid>
+                        <FormField label="Title" required className="sm:col-span-2">
+                          <input name="title" required defaultValue={program.title} className="field" />
+                        </FormField>
+                        <FormField label="Visibility">
+                          <select name="visibility" defaultValue={program.visibility} className="field">
+                            <option value="MEMBERS">Members</option>
+                            <option value="PUBLIC">Public</option>
+                          </select>
+                        </FormField>
+                        <FormField label="Venue">
+                          <input name="venue" defaultValue={program.venue ?? ""} className="field" />
+                        </FormField>
+                        <FormField label="Description" className="sm:col-span-2">
+                          <textarea name="description" rows={4} defaultValue={program.description ?? ""} className="field" />
+                        </FormField>
+                        <FormField label="Starts at" required>
+                          <input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" />
+                        </FormField>
+                        <FormField label="Ends at">
+                          <input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field" />
+                        </FormField>
+                        <FormField label="Capacity">
+                          <input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field" />
+                        </FormField>
+                        <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]">
+                          <input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration
+                        </label>
+                      </FormGrid>
+                    </>
+                  ),
+                }}
+              >
+                Edit program details
+              </CrudDialogTrigger>
+            ) : null}
             {canAnnounce ? <RowActionLink href={`${base}/announcements`} icon="announcements">Manage linked announcement</RowActionLink> : null}
             <RowActionSeparator />
             <RowActionGroupLabel>Status</RowActionGroupLabel>
@@ -241,32 +293,6 @@ export default async function ProgramDetailPage({
           </div>
         </div>
       </section>
-
-      {editOpen ? (
-        <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, forum or unit scope.">
-          <form action={updateProgramAction} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="programId" value={program.id} />
-                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
-            <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field" /></label>
-            <label className="field-label">Visibility
-              <select name="visibility" defaultValue={program.visibility} className="field">
-                <option value="MEMBERS">Members</option>
-                <option value="PUBLIC">Public</option>
-              </select>
-            </label>
-            <label className="field-label">Venue<input name="venue" defaultValue={program.venue ?? ""} className="field" /></label>
-            <label className="field-label sm:col-span-2">Description<textarea name="description" rows={4} defaultValue={program.description ?? ""} className="field" /></label>
-            <label className="field-label">Starts at<input name="startsAt" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
-            <label className="field-label">Ends at<input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? inputDate(program.endsAt) : ""} className="field" /></label>
-            <label className="field-label">Capacity<input name="capacity" type="number" min={1} defaultValue={program.capacity ?? ""} className="field" /></label>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[var(--app-text-secondary)]"><input name="requiresRegistration" type="checkbox" defaultChecked={program.requiresRegistration} /> Requires registration</label>
-            <div className="flex flex-wrap gap-2 border-t border-[var(--app-border)] pt-3 sm:col-span-2">
-              <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
-              <Link href={`${base}/programs/${program.id}`} className="btn-secondary">Cancel</Link>
-            </div>
-          </form>
-        </Card>
-      ) : null}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         <Stat label="Eligible" value={kpis.eligibleParticipants} hint="Current audience" />

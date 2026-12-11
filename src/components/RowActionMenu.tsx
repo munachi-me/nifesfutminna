@@ -230,6 +230,10 @@ export function RowActionMenu({
                 onClick={(event) => {
                   const target = event.target as HTMLElement;
                   if (target.closest("[data-row-menu-keep-open]")) return;
+                  if (target.closest("[data-crud-dialog-trigger]")) {
+                    closeMenu(false);
+                    return;
+                  }
                   const submit = target.closest<HTMLButtonElement>('button[type="submit"], button:not([type])');
                   if (submit && !submit.disabled) return;
                   if (target.closest("a,button")) closeMenu(true);

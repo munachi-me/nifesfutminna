@@ -4,6 +4,9 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
+import { FormField, FormGrid } from "@/components/crud/FormField";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { MemberReference } from "@/components/members/MemberReference";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
@@ -319,16 +322,41 @@ export default async function AdminDcgGroupPage({
         )}
       </Card>
 
-      <Card title={`Meetings (${group.programs.length})`} description="Each meeting is a DCG program. Attendance sessions use the same static event QR and manual marking.">
-        <form action={createDcgMeetingAction} className="grid gap-3 border-b border-[var(--app-border)] pb-4 sm:grid-cols-2 xl:grid-cols-4">
-          <input type="hidden" name="groupId" value={group.id} />
-          <label className="field-label">Title<input name="title" required className="field" /></label>
-          <label className="field-label">Starts<input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(defaultMeetingStart)} className="field" /></label>
-          <label className="field-label">Ends<input name="endsAt" type="datetime-local" defaultValue={formatDateTimeInput(defaultMeetingEnd)} className="field" /></label>
-          <label className="field-label">Venue<input name="venue" defaultValue={group.location ?? ""} className="field" /></label>
-          <label className="field-label sm:col-span-2 xl:col-span-3">Description<textarea name="description" rows={2} className="field" /></label>
-          <div className="flex items-end"><PendingButton label="Create meeting" pendingLabel="Saving…" className="btn-primary text-xs" /></div>
-        </form>
+      <Card
+        title={`Meetings (${group.programs.length})`}
+        description="Each meeting is a DCG program. Attendance sessions use the same static event QR and manual marking."
+        action={
+          <EntityFormDialog
+            triggerLabel="Create meeting"
+            triggerIcon="plus"
+            title="Create DCG meeting"
+            description="Schedule a meeting for this cell. Attendance can be marked manually or through the static event QR."
+            action={createDcgMeetingAction}
+            submitLabel="Create meeting"
+            pendingLabel="Saving…"
+            size="lg"
+          >
+            <input type="hidden" name="groupId" value={group.id} />
+            <FormGrid>
+              <FormField label="Title" required className="sm:col-span-2">
+                <input name="title" required className="field" />
+              </FormField>
+              <FormField label="Starts" required>
+                <input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(defaultMeetingStart)} className="field" />
+              </FormField>
+              <FormField label="Ends">
+                <input name="endsAt" type="datetime-local" defaultValue={formatDateTimeInput(defaultMeetingEnd)} className="field" />
+              </FormField>
+              <FormField label="Venue" className="sm:col-span-2">
+                <input name="venue" defaultValue={group.location ?? ""} className="field" />
+              </FormField>
+              <FormField label="Description" className="sm:col-span-2">
+                <textarea name="description" rows={3} className="field" />
+              </FormField>
+            </FormGrid>
+          </EntityFormDialog>
+        }
+      >
         {group.programs.length === 0 ? <EmptyState message="No meetings yet." /> : (
           <div className="mt-4 space-y-3">
             {group.programs.map((program) => (
@@ -341,19 +369,44 @@ export default async function AdminDcgGroupPage({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <details>
-                      <summary className="btn-secondary cursor-pointer list-none text-xs">Edit</summary>
-                      <form action={updateDcgMeetingAction} className="mt-2 space-y-2 rounded-lg border border-[var(--app-border)] p-2">
-                        <input type="hidden" name="groupId" value={group.id} />
-                        <input type="hidden" name="programId" value={program.id} />
-                        <input name="title" required defaultValue={program.title} className="field text-xs" />
-                        <input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(program.startsAt)} className="field text-xs" />
-                        <input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? formatDateTimeInput(program.endsAt) : ""} className="field text-xs" />
-                        <input name="venue" defaultValue={program.venue ?? ""} className="field text-xs" />
-                        <textarea name="description" defaultValue={program.description ?? ""} rows={2} className="field text-xs" />
-                        <PendingButton label="Save meeting" pendingLabel="Saving…" className="text-xs" />
-                      </form>
-                    </details>
+                    <CrudDialogTrigger
+                      className="btn-secondary text-xs"
+                      icon="pencil"
+                      dialog={{
+                        kind: "form",
+                        title: `Edit ${program.title}`,
+                        description: "Update the meeting time, venue and outline.",
+                        action: updateDcgMeetingAction,
+                        submitLabel: "Save meeting",
+                        pendingLabel: "Saving…",
+                        size: "lg",
+                        content: (
+                          <>
+                            <input type="hidden" name="groupId" value={group.id} />
+                            <input type="hidden" name="programId" value={program.id} />
+                            <FormGrid>
+                              <FormField label="Title" required className="sm:col-span-2">
+                                <input name="title" required defaultValue={program.title} className="field" />
+                              </FormField>
+                              <FormField label="Starts at" required>
+                                <input name="startsAt" type="datetime-local" required defaultValue={formatDateTimeInput(program.startsAt)} className="field" />
+                              </FormField>
+                              <FormField label="Ends at">
+                                <input name="endsAt" type="datetime-local" defaultValue={program.endsAt ? formatDateTimeInput(program.endsAt) : ""} className="field" />
+                              </FormField>
+                              <FormField label="Venue" className="sm:col-span-2">
+                                <input name="venue" defaultValue={program.venue ?? ""} className="field" />
+                              </FormField>
+                              <FormField label="Description" className="sm:col-span-2">
+                                <textarea name="description" defaultValue={program.description ?? ""} rows={3} className="field" />
+                              </FormField>
+                            </FormGrid>
+                          </>
+                        ),
+                      }}
+                    >
+                      Edit
+                    </CrudDialogTrigger>
                     <form action={cancelDcgMeetingAction}>
                       <input type="hidden" name="groupId" value={group.id} />
                       <input type="hidden" name="programId" value={program.id} />
@@ -436,23 +489,43 @@ export default async function AdminDcgGroupPage({
                   </div>
                   <Link href={`/api/files/${file.id}`} className="btn-secondary text-xs">Open</Link>
                 </div>
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-[11px] text-[var(--app-link)]">Edit details</summary>
-                  <form action={updateDcgResourceAction} className="mt-2 space-y-2">
-                    <input type="hidden" name="groupId" value={group.id} />
-                    <input type="hidden" name="fileId" value={file.id} />
-                    <input name="title" defaultValue={file.description ?? ""} className="field text-xs" />
-                    <textarea name="description" defaultValue={file.description ?? ""} rows={2} className="field text-xs" />
-                    <select name="category" defaultValue={file.category} className="field text-xs">
-                      <option value="GUIDE">Guide</option>
-                      <option value="CURRICULUM">Curriculum</option>
-                      <option value="MANUAL">Manual</option>
-                      <option value="TEMPLATE">Template</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-                    <PendingButton label="Save details" pendingLabel="Saving…" className="text-xs" />
-                  </form>
-                </details>
+                <CrudDialogTrigger
+                  className="mt-2 text-[11px] text-[var(--app-link)] hover:underline"
+                  dialog={{
+                    kind: "form",
+                    title: "Edit resource details",
+                    description: "Update how this DCG resource appears in the cell workspace.",
+                    action: updateDcgResourceAction,
+                    submitLabel: "Save details",
+                    pendingLabel: "Saving…",
+                    size: "md",
+                    content: (
+                      <>
+                        <input type="hidden" name="groupId" value={group.id} />
+                        <input type="hidden" name="fileId" value={file.id} />
+                        <FormGrid cols={1}>
+                          <FormField label="Title">
+                            <input name="title" defaultValue={file.description ?? ""} className="field" />
+                          </FormField>
+                          <FormField label="Description">
+                            <textarea name="description" defaultValue={file.description ?? ""} rows={3} className="field" />
+                          </FormField>
+                          <FormField label="Category">
+                            <select name="category" defaultValue={file.category} className="field">
+                              <option value="GUIDE">Guide</option>
+                              <option value="CURRICULUM">Curriculum</option>
+                              <option value="MANUAL">Manual</option>
+                              <option value="TEMPLATE">Template</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </FormField>
+                        </FormGrid>
+                      </>
+                    ),
+                  }}
+                >
+                  Edit details
+                </CrudDialogTrigger>
                 <form action={deleteDcgResourceAction} className="mt-2">
                   <input type="hidden" name="groupId" value={group.id} />
                   <input type="hidden" name="fileId" value={file.id} />
