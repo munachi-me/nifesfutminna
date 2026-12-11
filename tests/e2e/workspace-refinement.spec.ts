@@ -361,15 +361,16 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
 
   await page.goto("/directory?q=E2E");
+  // One-line rows are the default; the card grid is an explicit choice.
+  await expect(page.locator("table.app-table").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "List view" })).toHaveAttribute("aria-current", "page");
+  const gridView = page.getByRole("link", { name: "Grid view" });
+  await expect(gridView).toHaveAttribute("href", /q=E2E/);
+  await gridView.click();
+  await expect(page).toHaveURL(/view=grid/);
+  await expect(page).toHaveURL(/q=E2E/);
   await expect(page.locator('[data-person-row="directory"]').first()).toBeVisible();
   await expect(page.locator("table")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
-  const listView = page.getByRole("link", { name: "List view" });
-  await expect(listView).toHaveAttribute("href", /q=E2E/);
-  await listView.click();
-  await expect(page).toHaveURL(/view=list/);
-  await expect(page).toHaveURL(/q=E2E/);
-  await expect(page.locator("table.app-table").first()).toBeVisible();
 
   await page.goto("/dashboard/programs");
   const program = page.locator(`a[href="/dashboard/programs/${programId}"]`).first();
@@ -389,7 +390,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
 
   for (const [width, columns] of [[390, 2], [480, 3], [1280, 5]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/directory");
+    await page.goto("/directory?view=grid");
     const grid = page.locator('[data-inventory-grid="grid"]');
     await expect(grid).toBeVisible();
     expect(await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(columns);

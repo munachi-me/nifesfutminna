@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FilterBar, FilterResultCount, FilterSearch, FilterSubmit } from "@/components/app/FilterBar";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
@@ -22,9 +23,12 @@ export default async function AdminBirthdaysPage({
   const view = await getAdminBirthdayView(actor);
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const hrefFor = (member: { id: string }) => `${base}/members/${member.id}`;
-  const upcoming = view.week.filter((member) => member.occurrenceLabel !== "Today");
   const query = q?.trim().toLowerCase() ?? "";
-  const sharing = query ? view.sharing.filter((member) => member.name.toLowerCase().includes(query)) : view.sharing;
+  const matches = (member: { name: string }) => !query || member.name.toLowerCase().includes(query);
+  const sharing = view.sharing.filter(matches);
+  const today = view.today.filter(matches);
+  const week = view.week.filter(matches);
+  const upcoming = week.filter((member) => member.occurrenceLabel !== "Today");
 
   return (
     <div className="space-y-5">
@@ -38,6 +42,12 @@ export default async function AdminBirthdaysPage({
           </span>
         }
       />
+
+      <FilterBar action={`${base}/birthdays`}>
+        <FilterSearch defaultValue={q ?? ""} placeholder="Search members by name" label="Search birthday list" />
+        <FilterSubmit />
+        <FilterResultCount count={sharing.length} noun="matches" />
+      </FilterBar>
 
       {!view.ownBirthday ? (
         <Notice tone="info">
@@ -62,7 +72,7 @@ export default async function AdminBirthdaysPage({
         </div>
       </section>
 
-      <BirthdayTodayStrip members={view.today} hrefFor={hrefFor} showCampus={view.campusKeys.length > 1} />
+      <BirthdayTodayStrip members={today} hrefFor={hrefFor} showCampus={view.campusKeys.length > 1} />
       <BirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref={`${base}/birthdays`} showCampus={view.campusKeys.length > 1} />
 
       <section className="app-panel overflow-hidden" aria-labelledby="admin-sharing-birthday-heading">
@@ -73,14 +83,15 @@ export default async function AdminBirthdaysPage({
               {view.ownBirthday ? `Members born on ${formatBirthday(view.ownBirthday)} within your scope.` : "Set your birthday to use this section."}
             </p>
           </div>
-          {view.sharing.length > 0 ? (
-            <form action={`${base}/birthdays`} className="flex items-center gap-1.5">
-              <input name="q" defaultValue={q ?? ""} placeholder="Search name" aria-label="Search members who share your birthday" className="field h-8 w-36 py-1 text-xs sm:w-44" />
-              <button type="submit" className="btn-secondary h-8 px-2.5 py-1 text-[10px]">Search</button>
-            </form>
-          ) : null}
+          {view.sharing.length > 0 ? <FilterResultCount count={sharing.length} noun="members" /> : null}
         </div>
-        {!view.ownBirthday ? (
+        <FilterBar action={`${base}/birthdays`}>
+        <FilterSearch defaultValue={q ?? ""} placeholder="Search members by name" label="Search birthday list" />
+        <FilterSubmit />
+        <FilterResultCount count={sharing.length} noun="matches" />
+      </FilterBar>
+
+      {!view.ownBirthday ? (
           <p className="px-4 py-4 text-xs text-[var(--app-text-muted)]">No birthday is set for your member profile.</p>
         ) : sharing.length === 0 ? (
           <EmptyState message={query ? "No member in your scope matches that name." : "No other visible member shares your birthday in your scope yet."} />

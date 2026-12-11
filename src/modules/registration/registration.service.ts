@@ -19,6 +19,21 @@ export function normalizeGender(value: string | null | undefined): "MALE" | "FEM
 }
 
 /**
+ * Case-insensitive account lookup — the single guard used by sign-up and
+ * sign-in campus routing. Email uniqueness is normalized at every write and
+ * checked without case sensitivity so one person can never hold two member
+ * identities through case variants.
+ */
+export async function findAccountByEmail(email: string) {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  return prisma.user.findFirst({
+    where: { email: { equals: normalized, mode: "insensitive" } },
+    include: { campus: { select: { key: true } } },
+  });
+}
+
+/**
  * Completes a Better Auth sign-up. General membership is active immediately:
  * no administrator approval. The member dashboard still requires the email
  * verification code sent by Better Auth.

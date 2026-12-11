@@ -16,6 +16,7 @@ import { FormField, FormGrid } from "@/components/crud/FormField";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { CampusTabs } from "@/components/app/CampusTabs";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
@@ -28,7 +29,7 @@ import { normalizeCampusKey } from "@/lib/db/campus-constants";
 export default async function AdminAnnouncements({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; bulk?: string; bulkFailed?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; campus?: string; error?: string; created?: string; updated?: string; deleted?: string; attachmentFailures?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -36,7 +37,7 @@ export default async function AdminAnnouncements({
   if (!hasPermissionAssignment(actor, ["announcements:manage"])) {
     return <Notice tone="error">You do not have announcement management access.</Notice>;
   }
-  const { campus: campusKey, error, created, updated, deleted, attachmentFailures, bulk, bulkFailed } = await searchParams;
+  const { q, status: statusFilter, campus: campusKey, error, created, updated, deleted, attachmentFailures, bulk, bulkFailed } = await searchParams;
 
   const system = can(actor, "announcements:manage", {});
   const canDelete = can(actor, "system:manage", {});
@@ -57,7 +58,7 @@ export default async function AdminAnnouncements({
         ...(canPublishDcgAll && campusIds.length ? ["DCG_ALL"] : []),
       ];
   const defaultAudience = allowedAudiences[0] ?? "CAMPUS";
-  const [announcements, campuses, units, families, dcgGroups, programs] = await Promise.all([
+  const [scopedAnnouncements, campuses, units, families, dcgGroups, programs] = await Promise.all([
     listAnnouncementsForAdmin(actor, { campusId: selectedCampus?.id }),
     prisma.campus.findMany({ where: selectedCampus ? { id: selectedCampus.id } : { id: { in: campusIds.length ? campusIds : ["none"] } }, orderBy: { sortOrder: "asc" } }),
     prisma.unit.findMany({
@@ -98,6 +99,17 @@ export default async function AdminAnnouncements({
     }),
   ]);
 
+  const search = (q ?? "").trim().toLowerCase();
+  const status = statusFilter === "DRAFT" || statusFilter === "PUBLISHED" || statusFilter === "ARCHIVED" ? statusFilter : "";
+  const announcements = scopedAnnouncements.filter((announcement) => {
+    const matchesSearch =
+      !search ||
+      announcement.title.toLowerCase().includes(search) ||
+      (announcement.body ?? "").toLowerCase().includes(search);
+    const matchesStatus = !status || announcement.status === status;
+    return matchesSearch && matchesStatus;
+  });
+  const clearHref = `${base}/announcements${selectedCampus ? `?campus=${selectedCampus.key.toLowerCase()}` : ""}`;
 
   return (
     <div className="space-y-6">
@@ -117,6 +129,24 @@ export default async function AdminAnnouncements({
         selectedKey={selectedCampus?.key}
         basePath={`${base}/announcements`}
         canSwitch={campusContext.canSwitch}
+      />
+      <FilterBar action={`${base}/announcements`}>
+        <FilterSearch defaultValue={q ?? ""} placeholder="Search title or body" label="Search announcements" />
+        <FilterSelect name="status" label="Filter by status" defaultValue={status}>
+          <option value="">All statuses</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="DRAFT">Draft</option>
+          <option value="ARCHIVED">Archived</option>
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={announcements.length} noun="announcements" />
+      </FilterBar>
+      <FilterChips
+        clearHref={clearHref}
+        items={[
+          ...(search ? [{ key: "q", label: `Search: ${q}`, href: status ? `${clearHref}&status=${status}` : clearHref }] : []),
+          ...(status ? [{ key: "status", label: `Status: ${status}`, href: search ? `${clearHref}&q=${encodeURIComponent(search)}` : clearHref }] : []),
+        ]}
       />
       {error ? <Notice tone="error">That announcement change could not be saved ({error}).</Notice> : null}
       {created ? <Notice tone="success">Announcement created.</Notice> : null}

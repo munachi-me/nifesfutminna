@@ -73,6 +73,7 @@ import {
 } from "@/modules/system/purge.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
+import { transferMemberCampus } from "@/modules/members/campus-transfer.service";
 import { promoteForums } from "@/modules/membership/forum.service";
 import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
@@ -1299,6 +1300,24 @@ export async function setAccountStatusAction(form: FormData) {
   ));
   revalidatePath("/admin/members");
   workspaceRedirect(actor, `/admin/members?${result.ok ? "updated=1" : `error=${result.reason}`}`);
+}
+
+/**
+ * Campus transfer: rewrites the member's campus on the same identity row.
+ * Never creates a second member record — see transferMemberCampus.
+ */
+export async function transferMemberCampusAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const campusKey = value(form, "campusKey");
+  const result = await transferMemberCampus(actor, userId, campusKey);
+  revalidatePath("/admin/members");
+  if (result.ok) revalidatePath(`/admin/members/${userId}`);
+  workspaceRedirect(
+    actor,
+    `/admin/members/${userId}?${result.ok ? (result.changed ? "transferred=1" : "updated=1") : `error=${result.reason}`}`,
+  );
 }
 
 export async function storageUsageAction() {

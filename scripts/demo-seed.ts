@@ -146,7 +146,7 @@ async function main() {
         campusId: campus.id,
         academicLevel: level,
         department: DEPARTMENTS[index % DEPARTMENTS.length]!,
-        location: index % 2 === "GK" ? "Gidan Kwano" : "Bosso",
+        location: index % 2 === 0 ? "Gidan Kwano" : "Bosso",
         birthdayDay: (index % 27) + 1,
         birthdayMonth: (index % 12) + 1,
       },

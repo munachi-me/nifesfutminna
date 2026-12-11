@@ -111,7 +111,7 @@ test("member notification dialog and directory grid stay inside mobile viewports
 
   for (const [width, columns] of [[320, 2], [430, 2], [480, 3], [768, 4]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/directory");
+    await page.goto("/directory?view=grid");
     const grid = page.locator('[data-inventory-grid="grid"]');
     await expect(grid).toBeVisible();
     const count = await grid.evaluate((element) =>
