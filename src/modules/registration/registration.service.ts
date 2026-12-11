@@ -48,6 +48,7 @@ export async function completeRegistration(params: {
   await prisma.user.update({
     where: { id: params.userId },
     data: {
+      email: params.email.trim().toLowerCase(),
       status: "ACTIVE",
       isGraduate: false,
       campusId: campus?.id ?? null,

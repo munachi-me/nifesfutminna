@@ -7,20 +7,25 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 describe("authentication surface", () => {
   it("uses a fixed image composition with only the form column scrolling", () => {
     const shell = read("src/components/auth/AuthShell.tsx");
-    expect(shell).toContain("fixed inset-0");
-    expect(shell).toContain("h-[100dvh]");
+    const css = read("src/app/globals.css");
+    expect(shell).toContain("auth-page");
+    expect(shell).toContain("auth-split");
     expect(shell).toContain("auth-form-scroll");
     expect(shell).toContain("overflow-y-auto");
     expect(shell).toContain("next/image");
     expect(shell).not.toContain("auth-shell");
+    expect(css).toContain(".auth-page {");
+    expect(css).toContain("position: fixed");
+    expect(css).toContain("height: 100dvh");
   });
 
-  it("styles the auth surface with the public warm palette and dark-theme overrides", () => {
+  it("styles the auth surface light, with a borderless and shadowless form", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".auth-page");
     expect(css).toContain(".auth-form-panel");
     expect(css).toContain(".auth-form-scroll");
-    expect(css).toContain("background: #f3efe6");
+    expect(css).toContain("background: #f7f3ea");
+    expect(css).toContain(".auth-page .auth-card { border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }");
     expect(css).toContain('html[data-theme="dark"] .auth-page');
   });
 

@@ -18,7 +18,7 @@ import { filterHref } from "@/lib/filters";
 import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { memberPositions } from "@/modules/members/member-positions";
-import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
+import { isValidContactPhone } from "@/modules/leadership/leadership.rules";
 import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { bulkMemberStatusAction } from "@/app/admin/actions";
@@ -306,7 +306,7 @@ export default async function MembersPage({
       ) : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
-            <table className="app-table min-w-[1180px]">
+            <table className="app-table min-w-[960px]">
               <thead>
                 <tr>
                   {canBulkManage ? <th className="w-8"><SelectAllCheckbox name="memberId" label="Select all members on this page" /></th> : null}
@@ -316,8 +316,6 @@ export default async function MembersPage({
                   <SortHeader label="Forum" field="family" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Unit" field="unit" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Attendance" field="attendance" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
-                  <SortHeader label="Level" field="level" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
-                  <SortHeader label="Department" field="department" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -353,22 +351,17 @@ export default async function MembersPage({
                               <Link href={memberHref} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                               <StatusBadge status={member.status} />
                             </div>
-                            {contact ? (
-                              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--app-text-subtle)]">
-                                <span className="max-w-[15rem] truncate" title={member.email}>{member.email}</span>
-                                {phone ? <a href={phoneHref(phone)} className="font-medium text-[var(--app-link)] hover:underline">{phone}</a> : <span>Phone not provided</span>}
-                              </div>
-                            ) : null}
+                            <p className="mt-0.5 truncate text-[10.5px] text-[var(--app-text-muted)]">
+                              {[member.academicLevel ? `${member.academicLevel}L` : null, member.department, contact ? member.email : null].filter(Boolean).join(" · ") || "No academic details"}
+                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
-                      <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
+                      <td className="whitespace-nowrap text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-muted)]">{families.join(", ") || "—"}</td>
                       <td className="max-w-[160px] truncate text-[11px] text-[var(--app-text-muted)]">{units.join(", ") || "—"}</td>
                       <td><AttendanceKpi kpi={attendance.get(`${member.campusKey}:${member.id}`) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
-                      <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
-                      <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                     <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
                           <CrudDialogTrigger

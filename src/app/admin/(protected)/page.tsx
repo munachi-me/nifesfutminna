@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { getOrdinaryAdminSessionView } from "@/lib/auth/admin-server";
 import { prisma } from "@/lib/db/client";
 import {
@@ -191,20 +192,12 @@ export default async function AdminOverview() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">
-            Administrative workspace
-          </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">Overview</h1>
-          <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-            {session.roleLabel}{session.user?.campusName ? ` · ${session.user.campusName} campus` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canReviewApplications ? <Link href="/admin/applications" className="btn-primary">Review applications</Link> : null}
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Administrative workspace"
+        title="Overview"
+        description={`${session.roleLabel}${session.user?.campusName ? ` · ${session.user.campusName} campus` : ""}`}
+        actions={canReviewApplications ? <Link href="/admin/applications" className="btn-primary">Review applications</Link> : null}
+      />
 
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

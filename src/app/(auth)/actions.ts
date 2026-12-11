@@ -11,6 +11,7 @@ import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@
 import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
 import { uploadFile, validateUpload } from "@/modules/files/files.service";
 import { clearAdminContext } from "@/lib/auth/admin-context";
+import { findMemberByNormalizedEmail } from "@/modules/members/member-identity.service";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { sendVerifiedWelcome } from "@/modules/notifications/services/notification.service";
 
@@ -30,13 +31,8 @@ async function requestKey(prefix: string, email: string): Promise<string> {
 }
 
 async function campusForEmail(email: string): Promise<CampusKey | null> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return null;
-  const user = await prisma.user.findUnique({
-    where: { email: normalized },
-    select: { campus: { select: { key: true } } },
-  });
-  return normalizeCampusKey(user?.campus?.key);
+  const member = await findMemberByNormalizedEmail(email);
+  return normalizeCampusKey(member?.campus?.key);
 }
 export async function registerAction(form: FormData) {
   const existingSession = await getAnyAuthSession();
@@ -70,8 +66,8 @@ export async function registerAction(form: FormData) {
   const photoValidation = validateUpload(photo.type, photo.size);
   if (!photoValidation.ok) return fail("PHOTO_INVALID");
 
-  const existingCampus = await campusForEmail(email);
-  if (existingCampus) return fail("REGISTRATION_FAILED");
+  const existingMember = await findMemberByNormalizedEmail(email);
+  if (existingMember) return fail("REGISTRATION_FAILED");
 
   return runWithCampus(campusKey, async () => {
     const db = prisma;

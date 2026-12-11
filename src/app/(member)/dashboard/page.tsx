@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Notice, StatusBadge } from "@/components/ui";
+import { Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
 import { prisma } from "@/lib/db/client";
@@ -128,22 +128,18 @@ export default async function Dashboard({
       {notice === "admin_required" ? <Notice tone="error">That area is reserved for authorized administrators.</Notice> : null}
       {birthdays.ownIsToday ? <BirthdayGreeting name={user.name.split(" ")[0]!} year={birthdayYear} /> : null}
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <MemberAvatar name={user.name} src={user.photoFileId ? `/api/members/${user.id}/photo` : null} size="sm" />
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">
-              {greetingForNow()}, {user.name.split(" ")[0]}
-            </h1>
-            <p className="mt-0.5 truncate text-xs text-[var(--app-text-muted)]">{locationSummary || "Your fellowship at a glance."}</p>
+      <PageHeader
+        eyebrow="Member portal"
+        title={`${greetingForNow()}, ${user.name.split(" ")[0]}.`}
+        description={locationSummary || "Your fellowship at a glance."}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/attendance/check-in" className="btn-secondary">Check in</Link>
+            <Link href="/dashboard/programs" className="btn-primary">Browse programs</Link>
+            {showAdmin ? <Link href="/admin" className="btn-secondary">Admin workspace</Link> : null}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/attendance/check-in" className="btn-secondary">Check in</Link>
-          <Link href="/dashboard/programs" className="btn-primary">Programs</Link>
-          {showAdmin ? <Link href="/admin" className="btn-secondary">Admin workspace</Link> : null}
-        </div>
-      </header>
+        }
+      />
 
       <KpiGrid>
         <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your forum"} href="/families" icon="families" tone="brand" />
@@ -154,13 +150,15 @@ export default async function Dashboard({
       </KpiGrid>
 
       <BirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
-      <BirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-4">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-5">
           <section className="app-panel" aria-labelledby="upcoming-heading">
             <div className="app-panel-header">
-              <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
+              <div>
+                <h2 id="upcoming-heading" className="app-panel-title">Upcoming programs</h2>
+                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">The next gatherings across your campus, unit, forum and DCG.</p>
+              </div>
               <Link href="/dashboard/programs" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
             {programs.length === 0 ? (
@@ -177,8 +175,8 @@ export default async function Dashboard({
                   const date = dayParts(start);
                   return (
                     <li key={program.id} className="app-list-row">
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--app-border)] bg-[var(--app-surface-muted)] text-center leading-none">
-                        <span className="block text-xs font-bold text-[var(--app-text)]">{date.day}</span>
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] text-center leading-none">
+                        <span className="block text-[13px] font-bold text-[var(--app-text)]">{date.day}</span>
                         <span className="mt-0.5 block text-[8px] font-bold tracking-wide text-[var(--app-text-muted)]">{date.month}</span>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -199,7 +197,10 @@ export default async function Dashboard({
 
           <section className="app-panel" aria-labelledby="announcements-heading">
             <div className="app-panel-header">
-              <h2 id="announcements-heading" className="app-panel-title">Recent announcements</h2>
+              <div>
+                <h2 id="announcements-heading" className="app-panel-title">Recent announcements</h2>
+                <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">Updates from leadership, your unit, forum and DCG.</p>
+              </div>
               <Link href="/dashboard/announcements" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">View all</Link>
             </div>
             {announcements.length === 0 ? (
@@ -214,7 +215,7 @@ export default async function Dashboard({
           </section>
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-5">
           <section className="app-panel" aria-labelledby="actions-heading">
             <div className="app-panel-header">
               <h2 id="actions-heading" className="app-panel-title">Needs your attention</h2>
@@ -249,30 +250,43 @@ export default async function Dashboard({
           </section>
 
           <section className="app-panel">
-            <div className="app-panel-body space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-[var(--app-text)]">Profile {profileComplete}% complete</p>
-                <Link href="/settings" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Edit</Link>
+            <div className="app-panel-body space-y-3">
+              <div className="flex items-center gap-3">
+                <MemberAvatar name={user.name} src={user.photoFileId ? `/api/members/${user.id}/photo` : null} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-semibold text-[var(--app-text)]">{user.name}</p>
+                  <p className="truncate text-[10px] text-[var(--app-text-muted)]">{user.campus?.name ?? "Campus"} · {user.academicLevel ? `${user.academicLevel}L` : "Level not set"}</p>
+                </div>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--app-surface-strong)]">
-                <div className="h-full rounded-full bg-[var(--app-brand-solid)]" style={{ width: `${profileComplete}%` }} />
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-medium text-[var(--app-text)]">Profile {profileComplete}% complete</p>
+                  <Link href="/settings" className="text-[10px] font-semibold text-[var(--app-link)] hover:underline">Edit</Link>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--app-surface-strong)]">
+                  <div className="h-full rounded-full bg-[var(--app-brand-solid)]" style={{ width: `${profileComplete}%` }} />
+                </div>
               </div>
               {user.tags.length ? (
-                <div className="flex flex-wrap gap-1 pt-1">
+                <div className="flex flex-wrap gap-1">
                   {user.tags.map((tag) => (
-                    <span key={tag.id} className="rounded border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-secondary)]">
+                    <span key={tag.id} className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--app-text-secondary)]">
                       {displayUserTag(tag)}
                     </span>
                   ))}
                 </div>
               ) : null}
               {unreadCount > 0 ? (
-                <Link href="/notifications" className="block pt-1 text-[11px] font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
+                <Link href="/notifications" className="block text-[10.5px] font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
                   {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}
                 </Link>
               ) : null}
             </div>
           </section>
+
+          {upcomingBirthdays.length > 0 ? (
+            <BirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
+          ) : null}
         </aside>
       </div>
     </div>

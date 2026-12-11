@@ -25,63 +25,59 @@ export function AuthShell({
   const image = photo?.src ? photo : AUTH_PHOTO;
 
   return (
-    <main className="auth-page fixed inset-0 overflow-hidden" data-auth-layout="split">
+    <main className="auth-page" data-auth-layout="split">
       <QueryToasts />
-      <div className="grid h-[100dvh] w-full grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[1.02fr_0.98fr] lg:grid-rows-1">
-        <section className="relative isolate flex min-h-[10.5rem] flex-col justify-between overflow-hidden bg-[#111016] p-5 text-white sm:min-h-[13rem] lg:min-h-0 lg:p-10">
+      <div className="auth-split">
+        <section className="auth-visual">
           <Image
             src={image.src}
             alt={image.alt}
             fill
             priority
             quality={88}
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-[center_38%] opacity-70"
+            sizes="(min-width: 1024px) 52vw, 100vw"
+            className="auth-visual-image"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/35 to-black/90" aria-hidden />
+          <div className="auth-visual-wash" aria-hidden />
 
-          <div className="relative flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-3" aria-label="NIFES FUTMinna home">
-              <BrandMark size={42} />
+          <div className="auth-visual-top">
+            <Link href="/" className="auth-brand" aria-label="NIFES FUTMinna home">
+              <span className="auth-brand-mark">
+                <BrandMark size={30} />
+              </span>
               <span>
-                <span className="block font-display text-lg font-extrabold tracking-[-0.04em] text-white">NIFES FUTMinna</span>
-                <span className="mt-1 block text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/60">GK · BOSSO</span>
+                <span className="auth-brand-name">NIFES FUTMinna</span>
+                <span className="auth-brand-sub">Gidan Kwano · Bosso</span>
               </span>
             </Link>
-            <Link href="/" className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/70 transition hover:text-white">
+            <Link href="/" className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4b444f] transition hover:text-[#111016]">
               Back to site ↗
             </Link>
           </div>
 
-          <div className="relative mt-6 hidden max-w-md sm:block lg:mt-8">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">One fellowship · two campuses</p>
-            <p className="mt-3 font-display text-3xl font-extrabold leading-[0.95] tracking-[-0.05em] sm:text-4xl lg:text-5xl">
-              Come as you are. Grow as you go.
-            </p>
-            <p className="mt-4 hidden max-w-sm text-sm leading-7 text-white/75 lg:block">
+          <div className="auth-visual-copy">
+            <p className="auth-visual-kicker">One fellowship · two campuses</p>
+            <p className="auth-visual-title">Come as you are. Grow as you go.</p>
+            <p className="auth-visual-text">
               Worship, friendship, study and service at FUT Minna. Your account connects you to the life of the fellowship.
             </p>
           </div>
 
-          <p className="relative mt-5 text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">
-            NIFES FUTMinna · {image.credit}
-          </p>
+          <p className="auth-visual-credit">NIFES FUTMinna · {image.credit}</p>
         </section>
 
-        <section className="auth-form-panel flex min-h-0 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-8 lg:px-12 lg:py-10">
-          <div className="auth-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="flex min-h-full items-center justify-center py-1 sm:py-3">
-              <section className={wide ? "w-full max-w-2xl" : "w-full max-w-[26rem]"}>
-                <div className="auth-card">
-                  <div className="mb-5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b01360]">{eyebrow}</p>
-                    <h1 className="mt-2 font-display text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] text-[#111016] sm:text-[1.9rem]">{title}</h1>
-                    <p className="auth-copy mt-1.5 text-sm leading-6 text-[#5c5661]">{intro}</p>
-                  </div>
-                  {children}
-                  {footer ? <div className="auth-footer mt-6 border-t border-[#111016]/10 pt-4 text-sm text-[#5c5661]">{footer}</div> : null}
+        <section className="auth-form-panel">
+          <div className="auth-form-scroll overflow-y-auto">
+            <div className="auth-form-inner">
+              <section className={`auth-form-width ${wide ? "is-wide" : ""}`}>
+                <div className="auth-heading">
+                  <p className="auth-eyebrow">{eyebrow}</p>
+                  <h1 className="auth-title">{title}</h1>
+                  <p className="auth-intro">{intro}</p>
                 </div>
-                <p className="mt-4 pb-1 text-center text-[10px] leading-5 text-[#8b8490]">
+                <div className="auth-card">{children}</div>
+                {footer ? <div className="auth-footer">{footer}</div> : null}
+                <p className="mt-6 text-center text-[10px] leading-5 text-[#8b8490]">
                   One fellowship · two campuses · NIFES FUTMinna
                 </p>
               </section>
@@ -108,7 +104,7 @@ export function AuthNotice({
         : "border-emerald-200 bg-emerald-50 text-emerald-700";
 
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`mb-5 rounded-lg border px-3 py-2.5 text-sm leading-6 ${styles}`}>
+    <p role={tone === "error" ? "alert" : "status"} className={`mb-5 rounded-lg border px-3 py-2.5 text-[12px] leading-5 ${styles}`}>
       {children}
     </p>
   );
