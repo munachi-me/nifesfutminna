@@ -230,6 +230,7 @@ export default async function AdminPrograms({
                           {can(actor, "programs:approve", { campusId: program.campusId ?? undefined }) && program.status === "SCHEDULED" ? (
                             <form action={approveProgramAction}>
                               <input type="hidden" name="programId" value={program.id} />
+                              {selectionKey ? <input type="hidden" name="campusKey" value={selectionKey} /> : null}
                               <input type="hidden" name="approve" value="true" />
                               <PendingButton label="Approve program" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                 <Icon name="check" className="h-4 w-4" /> Approve program
@@ -242,6 +243,7 @@ export default async function AdminPrograms({
                           {program.status !== "CANCELLED" ? (
                             <form action={cancelProgramAction} data-row-menu-keep-open>
                               <input type="hidden" name="programId" value={program.id} />
+                              {selectionKey ? <input type="hidden" name="campusKey" value={selectionKey} /> : null}
                               <input type="hidden" name="status" value="CANCELLED" />
                               <ConfirmSubmit
                                 label="Cancel program"
@@ -262,6 +264,7 @@ export default async function AdminPrograms({
                             ) : (
                               <form action={deleteProgramAction} data-row-menu-keep-open>
                                 <input type="hidden" name="programId" value={program.id} />
+                                {selectionKey ? <input type="hidden" name="campusKey" value={selectionKey} /> : null}
                                 <ConfirmSubmit
                                   label="Delete program"
                                   pendingLabel="Deleting…"

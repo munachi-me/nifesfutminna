@@ -11,7 +11,6 @@ import { filterHref } from "@/lib/filters";
 import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
 import { directoryFilterOptions, listDirectoryMembers, type DirectoryClassification } from "@/modules/members/member-directory.service";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
-import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
 const LEVELS = ["100", "200", "300", "400", "500"];
@@ -156,7 +155,7 @@ export default async function MemberDirectoryPage({
             return (
               <DirectoryMemberCard
                 key={member.id}
-                href={`/directory/${member.id}`}
+                href={`/member/${member.id}`}
                 member={{
                   id: member.id,
                   name: member.name,
@@ -164,7 +163,6 @@ export default async function MemberDirectoryPage({
                   forum: families.join(", ") || null,
                   unit: units.join(", ") || null,
                   excoTag: executive ? positions[0] ?? "Exco" : null,
-                  phone: executive ? member.phone ?? null : null,
                   birthdayToday: isBirthdayToday(member),
                 }}
               />
@@ -190,18 +188,15 @@ export default async function MemberDirectoryPage({
               <tbody>
                 {members.map((member) => {
                   const positions = memberPositions(member);
-                  const executive = isMainHouseExecutive(member);
-                  const phone = executive && isValidContactPhone(member.phone) ? member.phone : null;
                   const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
                   const units = member.unitMemberships.map((membership) => membership.unit.name);
                   return (
-                    <ClickableTableRow key={member.id} href={`/directory/${member.id}`}>
+                    <ClickableTableRow key={member.id} href={`/member/${member.id}`}>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
-                            <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
-                            {phone ? <a href={phoneHref(phone)} className="ml-2 text-[11px] font-medium text-[var(--app-link)] hover:underline">{phone}</a> : null}
+                            <Link href={`/member/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                             {isBirthdayToday(member) ? <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Birthday</span> : null}
                           </div>
                         </div>
@@ -212,7 +207,7 @@ export default async function MemberDirectoryPage({
                       <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
-                      <td className="text-right"><Link href={`/directory/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
+                      <td className="text-right"><Link href={`/member/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
                     </ClickableTableRow>
                   );
                 })}

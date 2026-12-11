@@ -166,7 +166,7 @@ export default async function FamiliesPage({
               <EmptyState message="No active forum members yet." />
             ) : (
               <div className="overflow-hidden rounded-lg border border-[var(--app-border)]">
-                {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} href={`/directory/${membership.user.id}`} />)}
+                {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} href={`/member/${membership.user.id}`} />)}
               </div>
             )}
           </Card>

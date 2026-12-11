@@ -26,8 +26,12 @@ export default async function CleanupHealthPage({
 
   const [summaries, jobLists, orphanLists, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
     Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(scope.owners.map(({ db }) => listAssetDeletionJobs({ status: query.status }, db))),
-    Promise.all(scope.owners.map(({ db }) => listOrphanAssetCandidates(db))),
+    Promise.all(scope.owners.map(async ({ db, key }) =>
+      (await listAssetDeletionJobs({ status: query.status }, db)).map((row) => ({ ...row, campusKey: key })),
+    )),
+    Promise.all(scope.owners.map(async ({ db, key }) =>
+      (await listOrphanAssetCandidates(db)).map((row) => ({ ...row, campusKey: key })),
+    )),
     scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
     scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } })),
     scopedCount(scope, (db) => db.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } })),
@@ -112,8 +116,8 @@ export default async function CleanupHealthPage({
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {jobs.map((job) => (
-                  <tr key={job.id}>
-                    <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{job.originalName}</p><p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{job.storageKey}</p></td>
+                  <tr key={`${job.campusKey}:${job.id}`}>
+                    <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{job.originalName}</p><p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{job.storageKey}</p><p className="text-[10px] text-[var(--app-text-subtle)]">{job.campusKey}</p></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.category.replaceAll("_", " ").toLowerCase()}</td>
                     <td className="px-3 py-3"><StatusBadge status={job.status} /></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.attempts}{job.nextRetryAt ? <span className="block text-[10px]">retry {job.nextRetryAt.toLocaleTimeString("en-NG", { timeStyle: "short" })}</span> : null}</td>
@@ -123,6 +127,7 @@ export default async function CleanupHealthPage({
                       {job.status === "FAILED" ? (
                         <form action={retryCleanupAction}>
                           <input type="hidden" name="jobId" value={job.id} />
+                          <input type="hidden" name="campusKey" value={job.campusKey} />
                           <PendingButton label="Retry" pendingLabel="Retrying…" variant="secondary" className="text-xs" />
                         </form>
                       ) : job.status === "SUCCEEDED" ? <span className="text-xs text-emerald-700">Complete</span> : <span className="text-xs text-[var(--app-text-subtle)]">Waiting</span>}
@@ -140,16 +145,17 @@ export default async function CleanupHealthPage({
         {orphans.length === 0 ? <EmptyState message="No orphan candidates detected." /> : (
           <ul className="divide-y divide-[var(--app-border)]">
             {orphans.map((file) => (
-              <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <li key={`${file.campusKey}:${file.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[var(--app-text-secondary)]">{file.originalName}</p>
                   <p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{file.storageKey}</p>
-                  <p className="text-xs text-[var(--app-text-muted)]">{file.category} · {formatBytes(file.sizeBytes)} · uploaded {file.createdAt.toLocaleDateString("en-NG")}</p>
+                  <p className="text-xs text-[var(--app-text-muted)]">{file.campusKey} · {file.category} · {formatBytes(file.sizeBytes)} · uploaded {file.createdAt.toLocaleDateString("en-NG")}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Inspect</a>
                   <form action={deleteStoredFileAction}>
                     <input type="hidden" name="fileId" value={file.id} />
+                    <input type="hidden" name="campusKey" value={file.campusKey} />
                     <ConfirmSubmit label="Delete"
                       pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="btn-danger-soft px-2 py-1 text-xs" />
                   </form>

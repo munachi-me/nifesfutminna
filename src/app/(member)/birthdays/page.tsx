@@ -13,7 +13,7 @@ export default async function MemberBirthdaysPage() {
   const today = todayInLagos();
   const monthName = MONTH_NAMES[today.month - 1]!;
   const upcoming = view.week.filter((member) => member.occurrenceLabel !== "Today");
-  const hrefFor = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
+  const hrefFor = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/member/${member.id}`);
 
   return (
     <div className="space-y-5">

@@ -33,11 +33,11 @@ function timeLabel(date: Date) {
   return date.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
 }
 
-function Meta({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-[#111016]/10 bg-[#f1ece2] px-3 py-2.5">
-      <dt className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8b8490]">{label}</dt>
-      <dd className="mt-1 text-xs font-semibold leading-5 text-[#111016]">{value}</dd>
+    <div className="border-t border-[#111016]/10 py-3 first:border-t-0 first:pt-0">
+      <dt className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#8b8490]">{label}</dt>
+      <dd className="mt-1 text-sm font-semibold leading-6 text-[#111016]">{value}</dd>
     </div>
   );
 }
@@ -52,6 +52,7 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
       family: { include: { identity: true } },
       dcgGroup: true,
       files: { where: { visibility: "PUBLIC" } },
+      announcement: { select: { id: true, title: true, body: true, files: { where: { visibility: "PUBLIC" } } } },
     },
   }));
   if (!program) notFound();
@@ -59,6 +60,7 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
   const audience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? program.campus?.name ?? "NIFES FUTMinna";
   const imageFile = program.files.find((file) => file.mimeType.startsWith("image/"));
   const mediaFiles = program.files.filter((file) => file.id !== imageFile?.id);
+  const announcementFiles = program.announcement?.files ?? [];
 
   return (
     <article className="pb-12 pt-6 sm:pb-16 sm:pt-8">
@@ -69,59 +71,83 @@ export default async function PublicProgramDetail({ params }: { params: Promise<
         </div>
 
         <section className="overflow-hidden rounded-3xl border border-[#111016]/12 bg-[#faf7f0] shadow-[0_20px_60px_-40px_rgba(17,16,22,0.35)]">
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ece4d6] sm:aspect-[2/1]">
-            {imageFile ? (
-              <a href={`/api/files/${imageFile.id}`} target="_blank" rel="noreferrer" aria-label={`Open image ${imageFile.originalName}`} className="absolute inset-0 z-10 block">
-                <ProgramImage title={program.title} src={`/api/files/${imageFile.id}`} priority fit="contain" sizes="(min-width: 1024px) 960px, 100vw" />
-              </a>
-            ) : (
-              <ProgramImage title={program.title} src={null} priority fit="contain" sizes="(min-width: 1024px) 960px, 100vw" />
-            )}
-            <div className="absolute left-4 top-4 z-20 flex flex-wrap items-center gap-2 sm:left-5 sm:top-5">
-              <span className="rounded-full border border-[#111016]/10 bg-[#faf7f0]/95 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#111016] shadow-sm backdrop-blur-sm">
-                {program.status.toLowerCase()}
-              </span>
-              <span className="rounded-full border border-white/20 bg-[#111016]/80 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white shadow-sm backdrop-blur-sm">
-                {program.scope.toLowerCase()}
-              </span>
+          <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ece4d6] lg:aspect-auto lg:min-h-[360px]">
+              {imageFile ? (
+                <a href={`/api/files/${imageFile.id}`} target="_blank" rel="noreferrer" aria-label={`Open image ${imageFile.originalName}`} className="absolute inset-0 z-10 block">
+                  <ProgramImage title={program.title} src={`/api/files/${imageFile.id}`} priority fit="contain" sizes="(min-width: 1024px) 560px, 100vw" />
+                </a>
+              ) : (
+                <ProgramImage title={program.title} src={null} priority fit="contain" sizes="(min-width: 1024px) 560px, 100vw" />
+              )}
+              <div className="absolute left-4 top-4 z-20 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[#111016]/10 bg-[#faf7f0]/95 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#111016] shadow-sm backdrop-blur-sm">
+                  {program.status.toLowerCase()}
+                </span>
+                <span className="rounded-full border border-white/20 bg-[#111016]/80 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white shadow-sm backdrop-blur-sm">
+                  {program.scope.toLowerCase()}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="p-5 sm:p-7">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c2186f]">{audience}</p>
-            <h1 className="mt-2 max-w-3xl font-display text-3xl font-extrabold leading-[1.03] tracking-[-0.045em] text-[#111016] sm:text-5xl">{program.title}</h1>
+            <div className="flex flex-col justify-center p-5 sm:p-7">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c2186f]">{audience}</p>
+              <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.03] tracking-[-0.045em] text-[#111016] sm:text-4xl">{program.title}</h1>
 
-            <dl className="mt-5 grid gap-2 sm:grid-cols-3">
-              <Meta label="Date" value={dateLabel(program.startsAt)} />
-              <Meta label="Time" value={`${timeLabel(program.startsAt)}${program.endsAt ? ` – ${timeLabel(program.endsAt)}` : ""} WAT`} />
-              <Meta label="Venue" value={program.venue ?? "To be announced"} />
-            </dl>
+              <dl className="mt-5">
+                <Fact label="Date" value={dateLabel(program.startsAt)} />
+                <Fact label="Time" value={`${timeLabel(program.startsAt)}${program.endsAt ? ` – ${timeLabel(program.endsAt)}` : ""} WAT`} />
+                <Fact label="Venue" value={program.venue ?? "To be announced"} />
+                <Fact label="Campus" value={program.campus?.name ?? "Both campuses"} />
+              </dl>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <a href={`/api/programs/${program.id}/calendar`} className="public-btn public-btn-dark">Add to calendar</a>
-              <Link href="/login" className="public-btn public-btn-outline">Member login</Link>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <a href={`/api/programs/${program.id}/calendar`} className="public-btn public-btn-dark">Add to calendar</a>
+                <Link href="/login" className="public-btn public-btn-outline">Member login</Link>
+              </div>
             </div>
           </div>
         </section>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
-          <section className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-6">
-            <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">About this program</h2>
-            {program.description ? (
-              <RichText value={program.description} className="rich-text mt-3 text-sm leading-7 text-[#3f3944] sm:text-[15px] sm:leading-8" />
-            ) : (
-              <p className="mt-3 text-sm leading-7 text-[#5c5661]">Full program details will be shared by the organising team.</p>
-            )}
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="space-y-5">
+            <section className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-6">
+              <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-[#111016]">About this program</h2>
+              {program.description ? (
+                <RichText value={program.description} className="rich-text mt-3 text-sm leading-7 text-[#3f3944] sm:text-[15px] sm:leading-8" />
+              ) : (
+                <p className="mt-3 text-sm leading-7 text-[#5c5661]">Full program details will be shared by the organising team.</p>
+              )}
+            </section>
+
+            {program.announcement ? (
+              <section className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-6">
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#8b8490]">Linked announcement</p>
+                <h2 className="mt-1.5 font-display text-lg font-extrabold tracking-[-0.03em] text-[#111016]">{program.announcement.title}</h2>
+                <RichText value={program.announcement.body} className="rich-text mt-3 text-sm leading-7 text-[#3f3944]" />
+                {announcementFiles.length > 0 ? (
+                  <div className="mt-4"><AttachmentGallery files={attachmentSummaries(announcementFiles)} variant="full" tone="public" /></div>
+                ) : null}
+              </section>
+            ) : null}
 
             {mediaFiles.length > 0 ? (
-              <div className="mt-6 border-t border-[#111016]/10 pt-5">
-                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8b8490]">Program media</h3>
+              <section className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-5 sm:p-6">
+                <h2 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8b8490]">Program media</h2>
                 <div className="mt-3"><AttachmentGallery files={attachmentSummaries(mediaFiles)} variant="full" tone="public" /></div>
-              </div>
+              </section>
             ) : null}
-          </section>
+          </div>
 
           <aside className="space-y-3">
+            <section className="rounded-2xl border border-[#111016]/12 bg-[#faf7f0] p-4">
+              <h2 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8b8490]">Program details</h2>
+              <dl className="mt-3 space-y-3 text-xs">
+                <div><dt className="font-semibold text-[#111016]">Organising scope</dt><dd className="mt-0.5 capitalize text-[#5c5661]">{program.scope.toLowerCase()} · {audience}</dd></div>
+                <div><dt className="font-semibold text-[#111016]">Campus</dt><dd className="mt-0.5 text-[#5c5661]">{program.campus?.name ?? "Both campuses"}</dd></div>
+                <div><dt className="font-semibold text-[#111016]">Status</dt><dd className="mt-0.5 capitalize text-[#5c5661]">{program.status.toLowerCase()}</dd></div>
+              </dl>
+            </section>
             <section className="rounded-2xl bg-[#111016] p-4 text-white">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#ff9bce]">Member access</p>
               <p className="mt-2 text-sm leading-6 text-white/80">Sign in to register, check in and see programs for your campus, unit or forum.</p>

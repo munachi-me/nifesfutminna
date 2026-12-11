@@ -91,8 +91,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                   key={member.userId}
                   tone="public"
                   compact
-                  showContact
-                  showPhoneText={false}
+                  href={`/member/${member.userId}`}
                   imageFit="cover"
                   imagePosition="center 18%"
                   member={{
@@ -103,8 +102,6 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                     campus: `${active.campus.key} Campus`,
                     department: member.department,
                     academicLevel: member.academicLevel,
-                    phone: member.phone,
-                    email: member.email,
                     personRowVariant: "leadership",
                   }}
                 />

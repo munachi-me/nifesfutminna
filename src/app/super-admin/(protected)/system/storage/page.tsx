@@ -49,22 +49,26 @@ export default async function StoragePage({
       (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
       { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
     ),
-    Promise.all(scope.owners.map(({ db }) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }))),
+    Promise.all(scope.owners.map(async ({ db, key }) =>
+      (await db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 })).map((row) => ({ ...row, campusKey: key })),
+    )),
     Promise.all(scope.owners.map(({ db }) => db.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }))),
     Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }))),
     Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }))),
     scopedFindMany(
       scope,
-      (db) => db.storedFile.findMany({
+      (db, _campusId, key) => db.storedFile.findMany({
         where,
         orderBy: { createdAt: "desc" },
         take: 100,
         include: { owner: { select: { name: true } }, uploadedBy: { select: { name: true } }, campus: { select: { key: true } }, unit: { select: { name: true } }, program: { select: { title: true } }, announcement: { select: { title: true } } },
-      }),
+      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 100 },
     ),
     Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(scope.owners.map(({ db }) => listOrphanAssetCandidates(db))),
+    Promise.all(scope.owners.map(async ({ db, key }) =>
+      (await listOrphanAssetCandidates(db)).map((row) => ({ ...row, campusKey: key })),
+    )),
     Promise.all(scope.owners.map(({ db }) => db.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }))),
   ]);
   const usage = usageRows[0] ?? null;
@@ -196,11 +200,11 @@ export default async function StoragePage({
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((file) => (
-                  <tr key={file.id}>
+                  <tr key={`${file.campusKey}:${file.id}`}>
                     <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{file.originalName}</p><p className="text-[10px] text-[var(--app-text-muted)]">{file.mimeType} · {file.createdAt.toLocaleDateString("en-NG")}</p></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.category.replaceAll("_", " ").toLowerCase()}</td>
                     <td className="px-3 py-3"><StatusBadge status={file.visibility} /></td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.owner?.name ?? "Unassigned"}{file.campus ? ` · ${file.campus.key}` : ""}{file.unit ? ` · ${file.unit.name}` : ""}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.owner?.name ?? "Unassigned"} · {file.campusKey}{file.campus ? ` · ${file.campus.key}` : ""}{file.unit ? ` · ${file.unit.name}` : ""}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.program?.title ?? file.announcement?.title ?? "—"}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{formatBytes(file.sizeBytes)}</td>
                     <td className="px-3 py-3">
@@ -208,6 +212,7 @@ export default async function StoragePage({
                         <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open</a>
                         <form action={deleteStoredFileAction}>
                           <input type="hidden" name="fileId" value={file.id} />
+                          <input type="hidden" name="campusKey" value={file.campusKey} />
                           <ConfirmSubmit label="Delete"
                             pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-1 text-xs" />
                         </form>
@@ -225,8 +230,8 @@ export default async function StoragePage({
         {snapshots.length === 0 ? <EmptyState message="No storage snapshots recorded." /> : (
           <ul className="divide-y divide-[var(--app-border)] text-sm">
             {snapshots.map((snapshot) => (
-              <li key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <span className="text-[var(--app-text-secondary)]">{formatBytes(snapshot.storageBytes)} stored · {formatBytes(snapshot.bandwidthBytes)} bandwidth · {snapshot.transformations} transformations</span>
+              <li key={`${snapshot.campusKey}:${snapshot.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <span className="text-[var(--app-text-secondary)]">{snapshot.campusKey} · {formatBytes(snapshot.storageBytes)} stored · {formatBytes(snapshot.bandwidthBytes)} bandwidth · {snapshot.transformations} transformations</span>
                 <span className="text-xs text-[var(--app-text-muted)]">{snapshot.capturedAt.toLocaleString("en-NG")}</span>
               </li>
             ))}

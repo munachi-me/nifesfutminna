@@ -104,6 +104,11 @@ export default async function ProgramDetailPage({
     }),
   ]);
 
+  const programCampusKey = program.campus?.key
+    ?? program.unit?.campus.key
+    ?? program.family?.campus.key
+    ?? program.dcgGroup?.campus.key
+    ?? null;
   const campusLabel = program.campus?.name
     ?? program.unit?.campus.name
     ?? program.family?.campus.name
@@ -146,6 +151,7 @@ export default async function ProgramDetailPage({
             {canApprove ? (
               <form action={approveProgramAction}>
                 <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                 <input type="hidden" name="approve" value="true" />
                 <PendingButton label="Approve program" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                   <Icon name="check" className="h-4 w-4" /> Approve program
@@ -155,6 +161,7 @@ export default async function ProgramDetailPage({
             {canManage && program.status !== "CANCELLED" ? (
               <form action={cancelProgramAction} data-row-menu-keep-open>
                 <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                 <input type="hidden" name="status" value="CANCELLED" />
                 <ConfirmSubmit
                   label="Cancel program"
@@ -173,6 +180,7 @@ export default async function ProgramDetailPage({
               ) : (
                 <form action={deleteProgramAction} data-row-menu-keep-open>
                   <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                   <ConfirmSubmit
                     label="Delete program"
                     pendingLabel="Deleting…"
@@ -238,6 +246,7 @@ export default async function ProgramDetailPage({
         <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, forum or unit scope.">
           <form action={updateProgramAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
             <label className="field-label sm:col-span-2">Title<input name="title" required defaultValue={program.title} className="field" /></label>
             <label className="field-label">Visibility
               <select name="visibility" defaultValue={program.visibility} className="field">
@@ -301,6 +310,7 @@ export default async function ProgramDetailPage({
             {canAttendance ? (
               <form action={openSessionAction} className="mb-4 grid gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
                 <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                 <input type="hidden" name="returnTo" value="program" />
                 <label className="field-label">Window starts<input name="windowStart" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
                 <label className="field-label">Window ends<input name="windowEnd" type="datetime-local" required defaultValue={inputDate(program.endsAt ?? program.startsAt)} className="field" /></label>
@@ -337,6 +347,7 @@ export default async function ProgramDetailPage({
                               <form action={reopenSessionAction}>
                                 <input type="hidden" name="sessionId" value={session.id} />
                                 <input type="hidden" name="programId" value={program.id} />
+                {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                                 <input type="hidden" name="returnTo" value={`/admin/programs/${program.id}`} />
                                 <PendingButton label="Reopen session" pendingLabel="Reopening…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
                                   <Icon name="check" className="h-4 w-4" /> Reopen session

@@ -45,6 +45,7 @@ export default async function MemberPrograms({
       ? { ...audience, OR: undefined, AND: [{ OR: audience.OR }, { OR: [{ startsAt: { lt: new Date() } }, { status: { in: ["COMPLETED", "CANCELLED"] } }] }] }
       : { ...audience, status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } },
     include: {
+      campus: true,
       unit: true,
       family: { include: { identity: true } },
       dcgGroup: true,
@@ -92,12 +93,14 @@ export default async function MemberPrograms({
                   key={program.id}
                   href={`/dashboard/programs/${program.id}`}
                   actionLabel="View details"
+                  imageFit="contain"
                   program={{
                     id: program.id,
                     title: program.title,
                     startsAt: program.startsAt,
                     venue: program.venue,
                     audience: programAudience,
+                    campus: program.campus?.name ?? null,
                     scope: program.scope,
                     status: program.status,
                     imageId: imageFile?.id ?? programImageId(attachments),
