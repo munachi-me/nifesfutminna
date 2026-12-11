@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { findFirstAcross } from "@/lib/db/cross-campus";
+import { getCampusPrisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { retryEmailAction } from "@/app/admin/actions";
@@ -12,10 +14,20 @@ function maskEmail(email: string): string {
   return `${local.slice(0, 2)}${"•".repeat(Math.max(2, Math.min(6, local.length - 2)))}@${domain}`;
 }
 
-export default async function EmailDeliveryDetail({ params }: { params: Promise<{ recordId: string }> }) {
+export default async function EmailDeliveryDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ recordId: string }>;
+  searchParams: Promise<{ campusKey?: string }>;
+}) {
   await requireSuperAdmin();
   const { recordId } = await params;
-  const record = await findFirstAcross((db) => db.emailDeliveryRecord.findUnique({ where: { id: recordId } }));
+  const { campusKey } = await searchParams;
+  const key = normalizeCampusKey(campusKey);
+  const record = key
+    ? await getCampusPrisma(key).emailDeliveryRecord.findUnique({ where: { id: recordId } })
+    : await findFirstAcross((db) => db.emailDeliveryRecord.findUnique({ where: { id: recordId } }));
   if (!record) notFound();
 
   return (
@@ -51,6 +63,7 @@ export default async function EmailDeliveryDetail({ params }: { params: Promise<
           <Notice tone="info">Retry sends the stored message again through the configured provider. The recipient address is not displayed in full.</Notice>
           <form action={retryEmailAction} className="mt-3">
             <input type="hidden" name="recordId" value={record.id} />
+            {key ? <input type="hidden" name="campusKey" value={key} /> : null}
             <PendingButton label="Retry email" pendingLabel="Sending…" className="text-xs" />
           </form>
         </Card>

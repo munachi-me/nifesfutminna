@@ -1,9 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon } from "@/components/dashboard/Icon";
 import { ProfileImage } from "@/components/media/ProfileImage";
 import type { ImageFit } from "@/lib/images/presentation";
-import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface ProfileCardData {
   id: string;
@@ -15,18 +13,14 @@ export interface ProfileCardData {
   department?: string | null;
   academicLevel?: string | null;
   description?: string | null;
-  phone?: string | null;
-  email?: string | null;
   href?: string | null;
-  actionLabel?: string;
   personRowVariant?: "directory" | "leadership";
 }
 
 export function ProfileCard({
   member,
   tone = "app",
-  showContact = false,
-  showPhoneText = true,
+  href,
   compact = false,
   imageFit = "cover",
   imagePosition = "center 24%",
@@ -34,8 +28,7 @@ export function ProfileCard({
 }: {
   member: ProfileCardData;
   tone?: "app" | "public";
-  showContact?: boolean;
-  showPhoneText?: boolean;
+  href?: string;
   compact?: boolean;
   imageFit?: ImageFit;
   imagePosition?: string;
@@ -44,25 +37,26 @@ export function ProfileCard({
   const publicTone = tone === "public";
   const meta = [member.campus, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
   const primaryPosition = member.positions?.[0];
-  const callHref = isValidContactPhone(member.phone) ? phoneHref(member.phone!) : null;
-  const emailHref = isValidContactEmail(member.email) ? `mailto:${member.email}` : null;
-  const chatHref = whatsappHref(member.phone);
-  const contactClass = publicTone
-    ? "border-[#111016]/15 bg-[#f1ece2] text-[#111016] hover:border-[#c2186f]/45 hover:text-[#c2186f]"
-    : "border-[var(--app-border)] bg-[var(--app-surface-muted)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]";
-  const iconClass = compact ? "h-7 w-7" : "h-8 w-8";
-  const iconSize = compact ? "h-3 w-3" : "h-3.5 w-3.5";
+
+  const cardHref = href ?? member.href;
 
   return (
     <article
       data-person-row={member.personRowVariant}
       data-compact={compact ? "true" : undefined}
-      className={`group flex h-full min-w-0 max-w-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
+      className={`group relative flex h-full min-w-0 max-w-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
         compact ? "rounded-xl" : "rounded-2xl"
       } ${
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
+      {cardHref ? (
+        <Link
+          href={cardHref}
+          aria-label={`View ${member.name}`}
+          className="absolute inset-0 z-10 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--app-brand-solid)]"
+        />
+      ) : null}
       <div data-profile-image className={`relative aspect-square w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "rounded-t-xl" : "rounded-t-2xl"}`}>
         <ProfileImage
           name={member.name}
@@ -99,54 +93,7 @@ export function ProfileCard({
           ) : null}
         </div>
 
-        {showContact ? (
-          <div className="flex flex-wrap items-center gap-1">
-            {callHref ? (
-              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.name}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
-                <Icon name="phone" className={iconSize} />
-              </a>
-            ) : null}
-            {emailHref ? (
-              <a href={emailHref} aria-label={`Email ${member.name}`} title={member.email ?? undefined} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
-                <Icon name="mail" className={iconSize} />
-              </a>
-            ) : null}
-            {chatHref ? (
-              <a href={chatHref} target="_blank" rel="noreferrer" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`} className={`inline-flex items-center justify-center rounded-full border transition ${iconClass} ${contactClass}`}>
-                <Icon name="whatsapp" className={iconSize} />
-              </a>
-            ) : null}
-            {showPhoneText ? (
-              callHref ? (
-                <a href={callHref} className={`ml-1 text-[11px] font-semibold hover:underline ${publicTone ? "text-[#c2186f]" : "text-[var(--app-link)]"}`}>
-                  {member.phone}
-                </a>
-              ) : (
-                <span className={`ml-1 text-[11px] font-medium ${publicTone ? "text-[#6c6570]" : "text-[var(--app-text-muted)]"}`}>Phone not provided</span>
-              )
-            ) : null}
-          </div>
-        ) : null}
-
         {footer}
-        {member.href ? (
-          <Link
-            href={member.href}
-            className={`mt-auto inline-flex items-center gap-1 font-bold transition ${
-              compact ? "self-end pt-0.5 text-[10px]" : "justify-center rounded-full border px-2.5 py-1.5 text-[11px]"
-            } ${
-              compact
-                ? publicTone
-                  ? "text-[#c2186f] hover:text-[#111016]"
-                  : "text-[var(--app-link)] hover:underline"
-                : publicTone
-                  ? "border-[#111016]/20 text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]"
-                  : "border-[var(--app-border)] text-[var(--app-text)] hover:border-[var(--app-brand-solid)]/40 hover:text-[var(--app-link)]"
-            }`}
-          >
-            {member.actionLabel ?? "View member"} <span aria-hidden>→</span>
-          </Link>
-        ) : null}
       </div>
     </article>
   );

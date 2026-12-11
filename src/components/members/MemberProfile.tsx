@@ -151,6 +151,7 @@ export function MemberProfileDetails({
     { label: "Academic level", value: member.academicLevel ? `${member.academicLevel}L` : null },
     { label: "Leadership classification", value: member.classifications?.join(", ") },
     { label: "DCG / cell", value: member.dcgGroups?.join(", ") },
+    ...((showPrivate || showPublicPhone) ? [{ label: "Phone", value: member.phone }] : []),
     ...(showPrivate
       ? [
           { label: "Gender", value: member.gender },

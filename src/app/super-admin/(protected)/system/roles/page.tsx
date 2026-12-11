@@ -11,16 +11,11 @@ import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombob
 import { memberPositions } from "@/modules/members/member-positions";
 import { CampusTabs } from "@/components/app/CampusTabs";
 
-export default async function SystemRolesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ campus?: string }>;
-}) {
+export default async function SystemRolesPage() {
   await requireSuperAdmin();
-  const { campus: campusKey } = await searchParams;
   const workspaceBase = (await headers()).get("x-nifes-base-path");
   const pathCampus = /\/campuses\/([^/]+)/.exec(workspaceBase ?? "")?.[1];
-  const campusFilterKey = (campusKey ?? pathCampus)?.toUpperCase();
+  const campusFilterKey = pathCampus?.toUpperCase();
   const campusBasePath = `${workspaceBase ?? "/super-admin"}/system/roles`;
 
   const [users, campuses, units, families, dcgGroups, roleRows, assignments] = await Promise.all([
@@ -114,14 +109,16 @@ export default async function SystemRolesPage({
         description="Grant or revoke scoped administrative roles. Tags identify people; only role permissions grant access. The environment Super Administrator cannot be granted to a member account."
       />
 
-      <CampusTabs
-        campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
-        selectedKey={selectedCampus?.key}
-        basePath={campusBasePath}
-        canSwitch
-        includeAll
-        allLabel="All campuses"
-      />
+      {pathCampus ? (
+        <CampusTabs
+          campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
+          selectedKey={selectedCampus?.key}
+          basePath={campusBasePath}
+          canSwitch
+          includeAll
+          allLabel="All campuses"
+        />
+      ) : null}
       <p className="text-xs text-[var(--app-text-muted)]">{assignments.length} active assignment{assignments.length === 1 ? "" : "s"} in this context.</p>
 
       <Card title="Role catalog" description="Configured role templates and the permissions they currently carry.">
@@ -222,6 +219,11 @@ export default async function SystemRolesPage({
               </thead>
               <tbody>
                 {assignments.map((assignment) => {
+                  const campusKey =
+                    assignment.campus?.key ??
+                    assignment.unit?.campus.key ??
+                    assignment.family?.campus.key ??
+                    null;
                   const scope =
                     assignment.campus?.name ??
                     (assignment.unit ? `${assignment.unit.name} (${assignment.unit.campus.key})` : null) ??
@@ -229,7 +231,7 @@ export default async function SystemRolesPage({
                     assignment.dcgGroup?.name ??
                     "System";
                   return (
-                    <tr key={assignment.id}>
+                    <tr key={`${campusKey ?? "SYSTEM"}:${assignment.id}`}>
                       <td>
                         <p className="font-medium text-[var(--app-text-secondary)]">{assignment.user.name}</p>
                         <p className="text-[10px] text-[var(--app-text-muted)]">{assignment.user.email}</p>
@@ -241,6 +243,7 @@ export default async function SystemRolesPage({
                       <td className="text-right">
                         <form action={revokeRoleAction} className="flex flex-wrap items-center justify-end gap-1.5">
                           <input type="hidden" name="assignmentId" value={assignment.id} />
+                          {campusKey ? <input type="hidden" name="campusKey" value={campusKey} /> : null}
                           <input name="reason" required placeholder="Reason" className="w-28 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1 text-[11px]" />
                           <ConfirmSubmit
                             label="Revoke"

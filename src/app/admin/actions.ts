@@ -913,8 +913,12 @@ export async function retryCleanupAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const ids = form.getAll("jobId").map(String).filter(Boolean);
+  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
+  const targets = explicitCampus
+    ? allCampusPrismas().filter(({ key }) => key === explicitCampus)
+    : allCampusPrismas();
   const results = await Promise.all(
-    allCampusPrismas().map(({ key }) => runWithCampus(key, () => retryAssetDeletionJobs(actor, ids.length ? ids : undefined))),
+    targets.map(({ key }) => runWithCampus(key, () => retryAssetDeletionJobs(actor, ids.length ? ids : undefined))),
   );
   const ok = results.filter((result) => result.ok);
   const succeeded = ok.reduce((total, result) => total + result.result.succeeded, 0);
@@ -930,8 +934,12 @@ export async function retryEmailAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const recordId = value(form, "recordId");
+  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
+  const targets = explicitCampus
+    ? allCampusPrismas().filter(({ key }) => key === explicitCampus)
+    : allCampusPrismas();
   let outcome: Awaited<ReturnType<typeof retryEmailDelivery>> | null = null;
-  for (const { key } of allCampusPrismas()) {
+  for (const { key } of targets) {
     outcome = await runWithCampus(key, async () => {
       const result = await retryEmailDelivery(actor, recordId);
       if (result.ok) {
@@ -955,9 +963,13 @@ export async function deleteStoredFileAction(form: FormData) {
   const actor = await getWorkspaceActor();
   if (!actor) redirect("/admin/login");
   const fileId = value(form, "fileId");
+  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
   let result: Awaited<ReturnType<typeof deleteFile>> | null = null;
   if (actor.isSuperAdmin) {
-    for (const { key } of allCampusPrismas()) {
+    const targets = explicitCampus
+      ? allCampusPrismas().filter(({ key }) => key === explicitCampus)
+      : allCampusPrismas();
+    for (const { key } of targets) {
       result = await runWithCampus(key, () => deleteFile(actor, fileId));
       if (result.ok) break;
     }
@@ -1392,15 +1404,47 @@ async function quickCleanup(
 export async function clearAuditLogsAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
-  const result = await performBulkCleanupAcrossCampuses(actor, {
+  const rawIds = form.getAll("auditId").map((item) => String(item)).filter(Boolean);
+  const byCampus = new Map<CampusKey, string[]>();
+  const unscoped: string[] = [];
+  for (const raw of rawIds) {
+    const match = /^(GK|BOSSO):(.+)$/i.exec(raw);
+    const key = normalizeCampusKey(match?.[1]);
+    if (key && match?.[2]) byCampus.set(key, [...(byCampus.get(key) ?? []), match[2]]);
+    else unscoped.push(raw);
+  }
+
+  const base = {
     datasets: ["auditLogs"],
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  };
+
+  if (byCampus.size > 0 || unscoped.length > 0) {
+    const results = await Promise.all([
+      ...[...byCampus].map(([campusKey, auditIds]) =>
+        performBulkCleanupAcrossCampuses(actor, { ...base, filters: { campusKey, auditIds } }),
+      ),
+      ...(unscoped.length > 0
+        ? [performBulkCleanupAcrossCampuses(actor, {
+            ...base,
+            filters: { from: value(form, "from"), to: value(form, "to"), auditIds: unscoped },
+          })]
+        : []),
+    ]);
+    const failed = results.find((result) => !result.ok);
+    if (failed && !failed.ok) workspaceRedirect(actor, `/super-admin/audit?clearError=${failed.reason}`);
+    const deleted = results.reduce((total, result) => total + (result.ok ? result.deleted.auditLogs : 0), 0);
+    revalidatePath("/super-admin/audit");
+    workspaceRedirect(actor, `/super-admin/audit?cleared=1&deleted=${deleted}`);
+  }
+
+  const result = await performBulkCleanupAcrossCampuses(actor, {
+    ...base,
     filters: {
       from: value(form, "from"),
       to: value(form, "to"),
-      auditIds: form.getAll("auditId").map((item) => String(item)),
     },
-    reason: value(form, "reason"),
-    confirmation: value(form, "confirmation"),
   });
   revalidatePath("/super-admin/audit");
   if (!result.ok) workspaceRedirect(actor, `/super-admin/audit?clearError=${result.reason}`);
@@ -1493,8 +1537,12 @@ export async function revokeRoleAction(form: FormData) {
   const { revokeRole } = await import("@/modules/system/system.service");
   const assignmentId = value(form, "assignmentId");
   const reason = value(form, "reason") || "Revoked by administrator";
+  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
+  const targets = explicitCampus
+    ? allCampusPrismas().filter(({ key }) => key === explicitCampus)
+    : allCampusPrismas();
   let result: Awaited<ReturnType<typeof revokeRole>> | null = null;
-  for (const { key } of allCampusPrismas()) {
+  for (const { key } of targets) {
     result = await runWithCampus(key, () => revokeRole(actor, assignmentId, reason));
     if (result.ok) break;
   }
@@ -1508,8 +1556,12 @@ export async function acknowledgeAlertAction(form: FormData) {
   if (!actor) redirect("/super-admin/login");
   if (!can(actor, "system:manage")) workspaceRedirect(actor, "/super-admin/system/alerts?error=FORBIDDEN");
   const alertId = value(form, "alertId");
+  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
+  const targets = explicitCampus
+    ? allCampusPrismas().filter(({ key }) => key === explicitCampus)
+    : allCampusPrismas();
   let alert: { category: string } | null = null;
-  for (const { key, db } of allCampusPrismas()) {
+  for (const { key, db } of targets) {
     const found = await db.adminAlert.findUnique({ where: { id: alertId }, select: { category: true } });
     if (!found) continue;
     alert = found;

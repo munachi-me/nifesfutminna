@@ -2,7 +2,7 @@ import { ProgramCard, programImageId, type ProgramCardData } from "@/components/
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import type { AttachmentFile } from "@/components/content/AttachmentGallery";
 
-export interface PublicProgramCardData extends Omit<ProgramCardData, "imageId" | "audience" | "description"> {
+export interface PublicProgramCardData extends Omit<ProgramCardData, "imageId" | "audience" | "description" | "campus"> {
   description: string | null;
   scope: string;
   campus: { name: string } | null;
@@ -17,9 +17,9 @@ export function PublicProgramCard({ program }: { program: PublicProgramCardData 
   const imageFile = program.files.find((file) => file.mimeType.startsWith("image/"));
   return (
     <ProgramCard
-      tone="public"
       href={`/programs/${program.id}`}
       actionLabel="View program"
+      imageFit="contain"
       program={{
         id: program.id,
         title: program.title,
@@ -30,6 +30,7 @@ export function PublicProgramCard({ program }: { program: PublicProgramCardData 
         imageId: imageFile?.id ?? programImageId(program.files),
         imageName: imageFile?.originalName,
         audience,
+        campus: program.campus?.name ?? null,
         description: program.description ? richTextToPlainText(program.description, 220) : null,
       }}
     />

@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Icon } from "@/components/dashboard/Icon";
 import { ProfileImage } from "@/components/media/ProfileImage";
-import { whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface PersonRowData {
   id?: string;
@@ -64,24 +62,7 @@ export function PersonRow({
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-2.5">{body}</div>
       )}
-      <div className="flex shrink-0 items-center gap-0.5">
-        {member.phone ? (
-          <a href={`tel:${member.phone.replace(/[^\d+]/g, "")}`} className="app-icon-button app-icon-button-action" aria-label={`Call ${member.name}`} title={`Call ${member.name}`}>
-            <Icon name="user" className="h-4 w-4" />
-          </a>
-        ) : null}
-        {whatsappHref(member.phone) ? (
-          <a href={whatsappHref(member.phone)!} target="_blank" rel="noreferrer" className="app-icon-button app-icon-button-action" aria-label={`Chat with ${member.name} on WhatsApp`} title={`WhatsApp ${member.name}`}>
-            <Icon name="whatsapp" className="h-4 w-4" />
-          </a>
-        ) : null}
-        {member.email ? (
-          <a href={`mailto:${member.email}`} className="app-icon-button app-icon-button-action" aria-label={`Email ${member.name}`} title={`Email ${member.name}`}>
-            <Icon name="mail" className="h-4 w-4" />
-          </a>
-        ) : null}
-        {actions}
-      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}
     </article>
   );
 }

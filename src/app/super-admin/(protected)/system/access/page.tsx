@@ -13,21 +13,21 @@ export default async function AccessReviewPage() {
   const [assignments, ended, members] = await Promise.all([
     scopedFindMany(
       scope,
-      (db) => db.roleAssignment.findMany({
+      (db, _campusId, key) => db.roleAssignment.findMany({
         where: { effectiveUntil: null },
         include: { user: { select: { id: true, name: true, email: true, status: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
         orderBy: [{ role: { key: "asc" } }, { createdAt: "desc" }],
-      }),
+      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => a.role.key.localeCompare(b.role.key) || b.createdAt.getTime() - a.createdAt.getTime() },
     ),
     scopedFindMany(
       scope,
-      (db) => db.roleAssignment.findMany({
+      (db, _campusId, key) => db.roleAssignment.findMany({
         where: { effectiveUntil: { not: null } },
         include: { user: { select: { name: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
         orderBy: { effectiveUntil: "desc" },
         take: 20,
-      }),
+      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => (b.effectiveUntil?.getTime() ?? 0) - (a.effectiveUntil?.getTime() ?? 0), take: 20 },
     ),
     scopedCount(scope, (db) => db.user.count({ where: { status: "ACTIVE" } })),
@@ -71,9 +71,9 @@ export default async function AccessReviewPage() {
                   {roleAssignments.map((assignment) => {
                     const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
                     return (
-                      <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                      <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                         <div className="min-w-0">
-                          <Link href={`/super-admin/members/${assignment.user.id}`} className="font-medium text-[var(--app-link)] hover:underline">{assignment.user.name}</Link>
+                          <Link href={`/super-admin/campuses/${assignment.campusKey.toLowerCase()}/members/${assignment.user.id}`} className="font-medium text-[var(--app-link)] hover:underline">{assignment.user.name}</Link>
                           <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
                             {assignment.scopeType.toLowerCase()} · {scope}
                             {assignment.genderScope ? ` · ${assignment.genderScope.toLowerCase()} records only` : ""}
@@ -81,6 +81,7 @@ export default async function AccessReviewPage() {
                         </div>
                         <form action={revokeRoleAction} className="flex flex-wrap items-center gap-2">
                           <input type="hidden" name="assignmentId" value={assignment.id} />
+                          <input type="hidden" name="campusKey" value={assignment.campusKey} />
                           <input name="reason" required placeholder="Review reason" className="w-36 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1.5 text-xs" />
                           <ConfirmSubmit
                             label="Revoke"
@@ -107,7 +108,7 @@ export default async function AccessReviewPage() {
             {ended.map((assignment) => {
               const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
               return (
-                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <span className="text-[var(--app-text-secondary)]">{assignment.user.name} · {ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}</span>
                   <span className="text-xs text-[var(--app-text-muted)]">{scope} · ended {assignment.effectiveUntil?.toLocaleDateString("en-NG")}</span>
                 </li>

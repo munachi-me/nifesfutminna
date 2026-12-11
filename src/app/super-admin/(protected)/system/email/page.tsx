@@ -49,7 +49,7 @@ export default async function EmailDeliveryPage({
     scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } })),
     scopedFindMany(
       scope,
-      (db) => db.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
+      (db, _campusId, key) => db.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
     ),
     Promise.all(scope.owners.map(({ db }) =>
@@ -184,9 +184,9 @@ export default async function EmailDeliveryPage({
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((record) => (
-                  <ClickableTableRow key={record.id} href={`/super-admin/system/email/${record.id}`} className={record.status === "FAILED" ? "bg-red-50/40" : ""}>
-                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-[var(--app-text-secondary)]" title={record.toEmail}>{maskEmail(record.toEmail)}</td>
-                    <td className="px-3 py-2.5"><Link href={`/super-admin/system/email/${record.id}`} className="block truncate font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</Link><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
+                  <ClickableTableRow key={`${record.campusKey}:${record.id}`} href={`/super-admin/system/email/${record.id}?campusKey=${record.campusKey.toLowerCase()}`} className={record.status === "FAILED" ? "bg-red-50/40" : ""}>
+                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-[var(--app-text-secondary)]" title={record.toEmail}><span className="block">{maskEmail(record.toEmail)}</span><span className="text-[10px] text-[var(--app-text-subtle)]">{record.campusKey}</span></td>
+                    <td className="px-3 py-2.5"><Link href={`/super-admin/system/email/${record.id}?campusKey=${record.campusKey.toLowerCase()}`} className="block truncate font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</Link><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
                     <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.category ?? undefined}>{record.category ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5"><StatusBadge status={record.status} /></td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
@@ -196,6 +196,7 @@ export default async function EmailDeliveryPage({
                       {record.status === "FAILED" || record.status === "SKIPPED" ? (
                         <form action={retryEmailAction}>
                           <input type="hidden" name="recordId" value={record.id} />
+                          <input type="hidden" name="campusKey" value={record.campusKey} />
                           <PendingButton label="Retry" pendingLabel="Sending…" variant="secondary" className="text-xs" />
                         </form>
                       ) : record.status === "SENT" ? <span className="text-xs text-emerald-700">Accepted</span> : <span className="text-xs text-[var(--app-text-subtle)]">In flight</span>}

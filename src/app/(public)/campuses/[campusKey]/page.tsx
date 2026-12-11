@@ -182,14 +182,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                 <p className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{unit.name}</p>
                 <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c2186f]">{unit.headDesignation}</p>
                 {unit.memberships.map((membership) => (
-                  <p key={membership.user.id} className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs font-semibold text-[#111016]">
-                    <span>{membership.user.name}</span>
-                    {membership.user.phone ? (
-                      <a href={phoneHref(membership.user.phone)} className="font-semibold text-[#c2186f] hover:underline">{membership.user.phone}</a>
-                    ) : (
-                      <span className="font-medium text-[#6c6570]">Phone not provided</span>
-                    )}
-                  </p>
+                  <p key={membership.user.id} className="mt-1 text-xs font-semibold text-[#111016]">{membership.user.name}</p>
                 ))}
               </div>
             ))}
@@ -222,8 +215,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                     key={member.userId}
                     tone="public"
                     compact
-                    showContact
-                    showPhoneText={false}
+                    href={`/member/${member.userId}`}
                     imageFit="cover"
                     imagePosition="center 18%"
                     member={{
@@ -234,8 +226,6 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                       campus: `${campus.key} Campus`,
                       department: member.department,
                       academicLevel: member.academicLevel,
-                      phone: member.phone,
-                      email: member.email,
                       personRowVariant: "leadership",
                     }}
                   />

@@ -113,7 +113,7 @@ export default async function Dashboard({
   const attendanceLabel = attendance.percentage === null ? "N/A" : `${attendance.percentage}%`;
   const birthdayCount = birthdays.today.length + (birthdays.ownIsToday && !birthdays.today.some((member) => member.id === actor.id) ? 1 : 0);
   const upcomingBirthdays = birthdays.week.filter((member) => member.occurrenceLabel !== "Today");
-  const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
+  const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/member/${member.id}`);
   const birthdayYear = todayInLagos().year;
 
   return (

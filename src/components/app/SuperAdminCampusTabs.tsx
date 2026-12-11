@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { isSuperAdminGlobalPath } from "@/lib/super-admin/context-routes";
 
 const CAMPUS_ROUTE = /^\/super-admin\/campuses\/(gk|bosso)(\/.*)?$/;
 const ROUTE_SECTIONS = new Set([
@@ -41,6 +42,7 @@ function hrefWithQuery(path: string, query: URLSearchParams, campus?: "gk" | "bo
 export function SuperAdminCampusTabs() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const isGlobal = isSuperAdminGlobalPath(pathname);
   const routeMatch = CAMPUS_ROUTE.exec(pathname);
   const routeKey = normalize(routeMatch?.[1]);
   const queryKey = normalize(searchParams.get("campus"));
@@ -58,7 +60,7 @@ export function SuperAdminCampusTabs() {
   };
 
   useEffect(() => {
-    if (!selected) return;
+    if (isGlobal || !selected) return;
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (!(event.target instanceof Element)) return;
@@ -84,10 +86,12 @@ export function SuperAdminCampusTabs() {
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [selected]);
+  }, [isGlobal, selected]);
+
+  if (isGlobal) return null;
 
   return (
-    <div className="app-campus-tabs" role="tablist" aria-label="Super Administrator campus context" data-super-admin-campus-tabs>
+    <div className="app-campus-tabs mb-3" role="tablist" aria-label="Super Administrator campus context" data-super-admin-campus-tabs>
       <Link
         href={hrefWithQuery(allPath, query)}
         role="tab"

@@ -60,12 +60,12 @@ export default async function SystemOverviewPage() {
     scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
     scopedFindMany(
       scope,
-      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+      (db, _campusId, key) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
     ),
     scopedFindMany(
       scope,
-      (db) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
+      (db, _campusId, key) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 6 },
     ),
     scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
@@ -145,10 +145,10 @@ export default async function SystemOverviewPage() {
             {recentAudit.length === 0 ? <EmptyState message="No audit activity yet." /> : (
               <ul className="divide-y divide-[var(--app-border)]">
                 {recentAudit.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
+                  <li key={`${entry.campusKey}:${entry.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
                     <div>
                       <p className="font-medium text-[var(--app-text-secondary)]">{entry.action}</p>
-                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.entityType}</p>
+                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{entry.campusKey} · {entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.entityType}</p>
                     </div>
                     <time className="text-xs text-[var(--app-text-subtle)]">{entry.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</time>
                   </li>
@@ -184,8 +184,8 @@ export default async function SystemOverviewPage() {
             {alerts.length === 0 ? <EmptyState message="No unresolved alerts." /> : (
               <ul className="space-y-3">
                 {alerts.map((alert) => (
-                  <li key={alert.id} className="text-sm">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.category}</p>
+                  <li key={`${alert.campusKey}:${alert.id}`} className="text-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.campusKey} · {alert.category}</p>
                     <p className="mt-0.5 text-[var(--app-text-secondary)]">{alert.message}</p>
                   </li>
                 ))}

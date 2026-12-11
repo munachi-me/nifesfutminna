@@ -174,7 +174,7 @@ export default async function UnitsPage({
                   <EmptyState message="No active members yet." />
                 ) : (
                   <div className="overflow-hidden rounded-lg border border-[var(--app-border)]">
-                    {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} href={`/directory/${membership.user.id}`} />)}
+                    {selectedMembers.map((membership) => <PersonRow key={membership.id} member={memberProfile(membership)} href={`/member/${membership.user.id}`} />)}
                   </div>
                 )}
               </Card>

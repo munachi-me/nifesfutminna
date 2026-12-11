@@ -6,6 +6,7 @@ import {
   CAMPUS_ROUTE_HEADER,
   CAMPUS_TOKEN_HEADER,
 } from "@/lib/db/campus-constants";
+import { isSuperAdminGlobalPath } from "@/lib/super-admin/context-routes";
 
 /**
  * Host-aware routing for one deployment serving both hostnames (spec 4/10.4):
@@ -101,11 +102,15 @@ export function middleware(req: NextRequest) {
   requestHeaders.delete(CAMPUS_CONTEXT_HEADER);
 
   if (!pathname.startsWith("/api/auth")) {
+    const globalSuperAdminRoute =
+      isSuperAdminGlobalPath(pathname) ||
+      (pathname.startsWith("/api") && isSuperAdminGlobalPath(pathnameOf(referer)));
     const requestedCampus = req.nextUrl.searchParams.get("campus");
-    const routeCampus =
-      campusFromPath(pathname) ??
-      campusFromPath(pathnameOf(referer)) ??
-      (requestedCampus === "gk" ? "GK" : requestedCampus === "bosso" ? "BOSSO" : null);
+    const routeCampus = globalSuperAdminRoute
+      ? null
+      : campusFromPath(pathname) ??
+        campusFromPath(pathnameOf(referer)) ??
+        (requestedCampus === "gk" ? "GK" : requestedCampus === "bosso" ? "BOSSO" : null);
     if (routeCampus) {
       requestHeaders.set(CAMPUS_ROUTE_HEADER, routeCampus);
       requestHeaders.set(CAMPUS_CONTEXT_HEADER, routeCampus);

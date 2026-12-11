@@ -40,9 +40,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
     >
       <CampusWorkspaceLinks />
       <CampusWorkspaceUrl />
-      <div className="mb-3">
-        <SuperAdminCampusTabs />
-      </div>
+      <SuperAdminCampusTabs />
       {children}
     </DashboardShell>
   );

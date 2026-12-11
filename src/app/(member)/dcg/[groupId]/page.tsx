@@ -180,7 +180,7 @@ export default async function DcgCellPage({
               {data.memberships.map((member) => (
                 <div key={member.id} className="flex items-center justify-between gap-2 rounded-md border border-[var(--app-border)] p-2">
                   <MemberReference
-                    href={`/directory/${member.user.id}`}
+                    href={`/member/${member.user.id}`}
                     name={member.user.name}
                     photoUrl={member.user.photoFileId ? `/api/members/${member.user.id}/photo` : null}
                     meta={[member.user.department, member.user.academicLevel ? `${member.user.academicLevel}L` : null].filter(Boolean).join(" · ") || "Profile details not set"}

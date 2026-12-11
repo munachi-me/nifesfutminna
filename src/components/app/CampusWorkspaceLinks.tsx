@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { isSuperAdminGlobalPath } from "@/lib/super-admin/context-routes";
 
 const CAMPUS_PREFIXES = ["/super-admin/campuses/", "/admin/campuses/"];
 
@@ -32,6 +33,12 @@ export function CampusWorkspaceUrl() {
 
   useEffect(() => {
     const url = new URL(window.location.href);
+    if (isSuperAdminGlobalPath(url.pathname)) {
+      if (!url.searchParams.has("campus")) return;
+      url.searchParams.delete("campus");
+      window.history.replaceState(null, "", url);
+      return;
+    }
     const campus = url.searchParams.get("campus");
     if ((campus !== "gk" && campus !== "bosso") || CAMPUS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
     const root = url.pathname === "/admin" || url.pathname.startsWith("/admin/")

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { countAcross, findManyAcross } from "@/lib/db/cross-campus";
+import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { reconcileFybAction, storageUsageAction } from "@/app/admin/actions";
@@ -20,8 +21,9 @@ export default async function MaintenancePage() {
       },
     })),
     countAcross((db) => db.storageUsageSnapshot.count()),
-    findManyAcross(
-      (db) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 5 }),
+    scopedFindMany(
+      await superAdminCampusScope(),
+      (db, _campusId, key) => db.emailDeliveryRecord.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, take: 5 }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
     ),
   ]);
@@ -67,8 +69,8 @@ export default async function MaintenancePage() {
         {recentErrors.length === 0 ? <EmptyState message="No failed deliveries recorded." /> : (
           <ul className="divide-y divide-[var(--app-border)] text-sm">
             {recentErrors.map((record) => (
-              <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <span className="text-[var(--app-text-secondary)]">{record.template}</span>
+              <li key={`${record.campusKey}:${record.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <span className="text-[var(--app-text-secondary)]">{record.campusKey} · {record.template}</span>
                 <span className="text-xs text-[var(--app-text-muted)]">{record.error ?? "Unknown error"} · {record.createdAt.toLocaleDateString("en-NG")}</span>
               </li>
             ))}

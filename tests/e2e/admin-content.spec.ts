@@ -61,6 +61,7 @@ test("super administrator content editors open without document replacement erro
 
   await page.goto("/super-admin/system/data-cleanup");
   await expect(page.getByRole("heading", { level: 1, name: "Bulk cleanup" })).toBeVisible();
+  await expect(page.locator("[data-super-admin-campus-tabs]")).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /Select every data set/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Permanently delete selected data", exact: true })).toBeVisible();
   await expect(page.getByLabel(/Type DELETE SELECTED DATA to confirm/)).toBeVisible();
@@ -126,13 +127,13 @@ test("super administrator content editors open without document replacement erro
   await expect(page.getByText("Administrative notifications")).toBeVisible();
 
   await page.goto("/super-admin/system/roles");
-  await expect(page.getByRole("tab", { name: "GK", exact: true })).toHaveAttribute(
-    "href",
-    "/super-admin/campuses/gk/system/roles",
-  );
-  await page.getByRole("tab", { name: "GK", exact: true }).click();
-  await expect(page).toHaveURL(/\/super-admin\/campuses\/gk\/system\/roles$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Role assignments" })).toBeVisible();
+  await expect(page.locator("[data-super-admin-campus-tabs]")).toHaveCount(0);
+  await expect(page.getByText(/active assignment/)).toBeVisible();
+
+  await page.goto("/super-admin/campuses/gk/system/roles");
   await expect(page.getByRole("tab", { name: "GK", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Bosso", exact: true })).toBeVisible();
 
   await page.goto("/super-admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

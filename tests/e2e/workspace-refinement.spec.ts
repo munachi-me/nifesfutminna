@@ -398,15 +398,16 @@ test("membership inventory uses a compact responsive grid and profile card layou
 
   const firstCard = page.locator('[data-person-row="directory"]').first();
   const profileHref = await firstCard.getByRole("link", { name: /View member/i }).getAttribute("href");
-  expect(profileHref).toMatch(/\/directory\/[^/]+$/);
+  expect(profileHref).toMatch(/\/member\/[^/]+$/);
 
   await page.goto(`/directory?q=${encodeURIComponent("E2E Refinement Member")}`);
   const selfCard = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
   await expect(selfCard).toContainText("Forum:");
   await expect(selfCard).toContainText(/Unit:\s*E2E Prayer/);
   await expect(selfCard).toContainText("Prayer Cord");
-  await expect(selfCard.locator('a[aria-label^="Call "]')).toBeVisible();
-  await expect(selfCard.locator('a[aria-label*="WhatsApp"]')).toBeVisible();
+  await expect(selfCard.locator('a[aria-label^="Call "]')).toHaveCount(0);
+  await expect(selfCard.getByText("+2348111111111")).toHaveCount(0);
+  await expect(selfCard.locator('a[aria-label*="WhatsApp"]')).toHaveCount(0);
   const cardImageFrame = selfCard.locator("[data-profile-image]").first();
   await expect(cardImageFrame).toBeVisible();
   await expect(cardImageFrame.locator("img")).toBeVisible();
@@ -416,7 +417,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
   expect(Math.abs(cardImageBox!.width - cardImageBox!.height)).toBeLessThanOrEqual(1);
   expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
   await selfCard.click({ position: { x: 6, y: 6 } });
-  await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 20_000 });
+  await expect(page).toHaveURL(new RegExp(`/member/${memberId}$`), { timeout: 20_000 });
 
   await expect(page.locator("[data-profile-hero]")).toBeVisible();
   await expect(page.locator("[data-profile-cover]")).toBeVisible();
@@ -742,9 +743,11 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
   const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council Leader" }).first();
   await expect(profile).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Call E2E Council Leader" })).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Email E2E Council Leader" })).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Chat with E2E Council Leader on WhatsApp" })).toHaveAttribute("href", "https://wa.me/2348111111111");
+  await expect(profile.locator("a").first()).toHaveAttribute("href", `/member/${councilUserId}`);
+  await expect(profile.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(profile.locator('a[href^="mailto:"]')).toHaveCount(0);
+  await expect(profile.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(profile.getByText("+2348111111111")).toHaveCount(0);
   await page.getByRole("tab", { name: "Bosso Campus" }).click();
   await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council Leader");
 });
@@ -767,22 +770,22 @@ test("administration surfaces uploaded media for content managers", async ({ pag
 });
 
 
-test("Main House executive phones stay action-only on leadership and visible in the directory", async ({ page }) => {
+test("Main House executive phones stay off profile cards and appear on member details", async ({ page }) => {
   await page.goto("/leadership");
-  await expect(page.locator('a[href="tel:+2348111111111"]').first()).toBeVisible();
+  await expect(page.locator('a[href="tel:+2348111111111"]')).toHaveCount(0);
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
 
   await page.goto("/campuses/gk");
   const campusCouncilCard = page.locator('[data-person-row]').filter({ hasText: "E2E Council Leader" }).first();
-  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toBeVisible();
+  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toHaveCount(0);
   await expect(campusCouncilCard.getByText("+2348111111111")).toHaveCount(0);
 
   await loginAsMember(page);
-  await page.goto(`/directory/${councilUserId}`);
+  await page.goto(`/member/${councilUserId}`);
   await expect(page.getByText("+2348111111111").first()).toBeVisible();
   await expect(page.getByText(/Main House executive phone numbers are public/i).first()).toBeVisible();
 
-  await page.goto(`/directory/${attendeeId}`);
+  await page.goto(`/member/${attendeeId}`);
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
   await expect(page.getByText("+2348000000000")).toHaveCount(0);
   await expect(page.getByText(/Contact details, attendance records and administrative information are private/i)).toBeVisible();
