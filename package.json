@@ -18,7 +18,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:audit-exclusive-positions": "tsx scripts/audit-exclusive-positions.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "db:audit-member-identities": "tsx scripts/audit-member-identities.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

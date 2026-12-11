@@ -5,6 +5,7 @@ import {
   deleteMemberAction,
   revokeAdministrativeAssignmentAction,
   setAccountStatusAction,
+  transferMemberCampusAction,
 } from "@/app/admin/actions";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -40,6 +41,10 @@ const ERROR_LABELS: Record<string, string> = {
   ALREADY_INACTIVE: "That administrative assignment is already inactive.",
   ROLE_NOT_REVOCABLE_HERE: "That assignment cannot be removed from this page.",
   POSITION_OCCUPIED: "That position already has an active holder. End the current appointment before assigning another person.",
+  CAMPUS_TRANSFER_FORBIDDEN: "Only a Super Administrator can change a member's home campus.",
+  CAMPUS_TRANSFER_INVALID: "Select a valid campus before moving the member.",
+  MEMBER_NOT_FOUND: "That member record no longer exists.",
+  CAMPUS_NOT_FOUND: "That campus record no longer exists.",
 };
 
 function formatDate(value: Date | null | undefined): string {
@@ -51,7 +56,7 @@ export default async function MemberAdministrationPage({
   searchParams,
 }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ assigned?: string; revoked?: string; error?: string }>;
+  searchParams: Promise<{ assigned?: string; revoked?: string; campusUpdated?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) notFound();
@@ -93,11 +98,15 @@ export default async function MemberAdministrationPage({
   const canManage = canManageMember(actor, member);
   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
   const canDelete = can(actor, "system:manage", {}) && (actor.isSuperAdmin || actor.id !== member.id);
-  const [assignable, assignments, history, attendance] = await Promise.all([
+  const canTransferCampus = can(actor, "system:manage", {});
+  const [assignable, assignments, history, attendance, transferCampuses] = await Promise.all([
     canManageAssignments ? listAssignablePositions(actor, member.campusId) : Promise.resolve([]),
     canManageAssignments ? listMemberAdministrativeAssignments(member.id) : Promise.resolve([]),
     canManageAssignments ? listAssignmentHistory(member.id) : Promise.resolve([]),
     getAttendanceKpi(member.id, member.campusId ? { campusId: member.campusId } : {}),
+    canTransferCampus
+      ? prisma.campus.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, key: true, name: true } })
+      : Promise.resolve([]),
   ]);
 
   const now = new Date();
@@ -154,6 +163,9 @@ export default async function MemberAdministrationPage({
 
       {query.error ? (
         <Notice tone="error">{ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}</Notice>
+      ) : null}
+      {query.campusUpdated ? (
+        <Notice tone="success">Home campus updated. The same member record, id and related history were preserved.</Notice>
       ) : null}
 
       <MemberKpiOverview member={profile} attendance={attendance} />
@@ -248,6 +260,39 @@ export default async function MemberAdministrationPage({
           }
         >
           <p className="text-xs leading-5 text-[var(--app-text-muted)]">Use the row menu beside an existing position to end that appointment. The member account and historical records are preserved.</p>
+        </Card>
+      ) : null}
+
+      {canTransferCampus ? (
+        <Card
+          id="campus-transfer"
+          title="Home campus"
+          description="Campus is an organisational attribute, not part of member identity. Moving a member updates this record only; it never creates another account or member."
+        >
+          <form action={transferMemberCampusAction} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="userId" value={member.id} />
+            <input type="hidden" name="returnTo" value={`${base}/members/${member.id}`} />
+            <label className="field-label min-w-48 text-xs">
+              Campus
+              <select name="campusId" defaultValue={member.campusId} required className="field mt-1 text-xs">
+                {transferCampuses.map((campus) => (
+                  <option key={campus.id} value={campus.id}>{campus.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field-label min-w-56 flex-1 text-xs">
+              Reason
+              <input name="reason" required placeholder="Why is the home campus changing?" className="field mt-1 text-xs" />
+            </label>
+            <ConfirmSubmit
+              label="Move member"
+              pendingLabel="Moving…"
+              confirmLabel="Move member"
+              title="Change this member's home campus?"
+              description={`${member.name} will keep the same member id and all historical relationships. Only the home campus changes.`}
+              className="btn-secondary px-3 py-2 text-xs"
+            />
+          </form>
         </Card>
       ) : null}
 

@@ -73,6 +73,7 @@ import {
 } from "@/modules/system/purge.service";
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
+import { transferMemberCampus } from "@/modules/members/member-identity.service";
 import { promoteForums } from "@/modules/membership/forum.service";
 import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
@@ -1274,6 +1275,29 @@ export async function deleteProgramAction(form: FormData) {
   revalidatePath("/programs");
   revalidatePath("/dashboard/programs");
   workspaceRedirect(actor, `/admin/programs?${result.ok ? "deleted=1" : `error=${result.reason}`}`);
+}
+
+export async function transferMemberCampusAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/login");
+  const userId = value(form, "userId");
+  const campusId = value(form, "campusId");
+  const destination = returnTo(form, `/admin/members/${userId}`);
+  if (!actor.isSuperAdmin && !can(actor, "system:manage", {})) {
+    workspaceRedirect(actor, `${destination}${destination.includes("?") ? "&" : "?"}error=CAMPUS_TRANSFER_FORBIDDEN`);
+  }
+  if (!userId || !campusId) {
+    workspaceRedirect(actor, `${destination}${destination.includes("?") ? "&" : "?"}error=CAMPUS_TRANSFER_INVALID`);
+  }
+  const result = await transferMemberCampus({
+    userId,
+    campusId,
+    actorId: actor.id,
+    reason: optional(form, "reason"),
+  });
+  revalidatePath(`/admin/members/${userId}`);
+  revalidatePath("/admin/members");
+  workspaceRedirect(actor, withResult(destination, "campusUpdated", result));
 }
 
 export async function deleteMemberAction(form: FormData) {

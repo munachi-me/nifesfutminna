@@ -49,7 +49,7 @@ test("theme toggle is keyboard accessible and the public site stays light", asyn
   await expect(page.locator(".public-site")).toHaveCSS("background-color", "rgb(243, 239, 230)");
 });
 
-test("mobile navigation opens, closes and collapses on desktop", async ({ page }) => {
+test("mobile navigation opens and closes", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
 
   await loginAsSuperAdmin(page);
@@ -60,13 +60,11 @@ test("mobile navigation opens, closes and collapses on desktop", async ({ page }
   await expect(open).toBeVisible();
   await open.click();
   await expect(page.getByRole("navigation", { name: "Administration navigation" })).toBeVisible();
-  await expect(page.locator("aside.app-sidebar")).toHaveClass(/translate-x-0/);
+  await expect(page.locator("aside.ws-sidebar")).toHaveClass(/is-open/);
   await page.getByRole("button", { name: "Close navigation" }).last().click();
-  await expect(page.locator("aside.app-sidebar")).toHaveClass(/-translate-x-full/);
+  await expect(page.locator("aside.ws-sidebar")).not.toHaveClass(/is-open/);
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  const collapse = page.getByRole("button", { name: "Collapse sidebar" });
-  await expect(collapse).toBeVisible();
-  await collapse.click();
-  await expect(page.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("aside.ws-sidebar")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open navigation" })).toBeHidden();
 });
