@@ -7,7 +7,10 @@ import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 
 async function sessionWithCampus() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  // Read request headers first so Next.js marks the route dynamic before
+  // Better Auth is constructed during build-time prerendering.
+  const requestHeaders = await headers();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session?.user?.id) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
