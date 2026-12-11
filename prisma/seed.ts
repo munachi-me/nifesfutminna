@@ -4,7 +4,8 @@
  * identities/groups and reference lists. It never creates students or fake
  * members. Idempotent: safe to run repeatedly.
  */
-import { PrismaClient, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../src/lib/db/client";
 import {
   PERMISSIONS,
   ROLE_KEYS,
@@ -21,7 +22,6 @@ import {
   type DesignationKey,
 } from "../src/lib/rbac/designations";
 
-const prisma = new PrismaClient();
 
 const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
   PRESIDENT: "MAIN_HOUSE",

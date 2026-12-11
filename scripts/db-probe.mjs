@@ -1,0 +1,11 @@
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { PrismaClient } = require("../node_modules/.prisma/client/wasm.js");
+const { PrismaPg } = require("@prisma/adapter-pg");
+const { Pool } = require("pg");
+const url = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL;
+const client = new PrismaClient({ adapter: new PrismaPg(new Pool({ connectionString: url, max: 4 })) });
+const users = await client.user.count();
+const campuses = await client.campus.findMany({ select: { key: true } });
+console.log("OK users:", users, "campuses:", JSON.stringify(campuses));
+await client.$disconnect();
