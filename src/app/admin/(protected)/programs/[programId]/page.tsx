@@ -322,12 +322,19 @@ export default async function ProgramDetailPage({
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
                   <thead>
-                    <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Session</th><th>Window</th><th>Status</th><th>Records</th><th>Corrections</th></tr>
+                    <tr><th>Session</th><th>Window</th><th>Status</th><th>Records</th><th>Corrections</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
                   </thead>
                   <tbody>
                     {program.attendanceSessions.map((session) => (
                       <tr key={session.id}>
-                        <td className="app-action-cell">
+
+                        <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
+                        <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
+                        <td><StatusBadge status={session.status} /></td>
+                        <td>{session._count.records}</td>
+                        <td>{session._count.corrections}</td>
+                      <td className="app-action-cell">
                           <RowActionMenu label={`Actions for ${session.title ?? "attendance session"}`}>
                             <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
                             <RowActionSeparator />
@@ -356,12 +363,7 @@ export default async function ProgramDetailPage({
                             ) : null}
                           </RowActionMenu>
                         </td>
-                        <td className="max-w-[15rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{session.title ?? "Attendance session"}</span></td>
-                        <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
-                        <td><StatusBadge status={session.status} /></td>
-                        <td>{session._count.records}</td>
-                        <td>{session._count.corrections}</td>
-                      </tr>
+                    </tr>
                     ))}
                   </tbody>
                 </table>

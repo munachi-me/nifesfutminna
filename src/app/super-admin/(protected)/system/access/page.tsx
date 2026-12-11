@@ -3,6 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
 import { revokeRoleAction } from "@/app/admin/actions";
 
@@ -79,19 +80,21 @@ export default async function AccessReviewPage() {
                             {assignment.genderScope ? ` · ${assignment.genderScope.toLowerCase()} records only` : ""}
                           </p>
                         </div>
-                        <form action={revokeRoleAction} className="flex flex-wrap items-center gap-2">
-                          <input type="hidden" name="assignmentId" value={assignment.id} />
-                          <input type="hidden" name="campusKey" value={assignment.campusKey} />
-                          <input name="reason" required placeholder="Review reason" className="w-36 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1.5 text-xs" />
-                          <ConfirmSubmit
-                            label="Revoke"
-                            pendingLabel="Revoking…"
-                            confirmLabel="Revoke access"
-                            title="Revoke this assignment?"
-                            description={`${assignment.user.name} will immediately lose the ${role} permissions. The account and its historical records remain intact.`}
-                            className="btn-danger-soft px-2.5 py-1.5 text-xs"
-                          />
-                        </form>
+                        <RowActionMenu label={`Actions for ${assignment.user.name}`}>
+                          <form action={revokeRoleAction} data-row-menu-keep-open className="space-y-2 p-1">
+                            <input type="hidden" name="assignmentId" value={assignment.id} />
+                            <input type="hidden" name="campusKey" value={assignment.campusKey} />
+                            <input name="reason" required placeholder="Review reason" className="field text-xs" />
+                            <ConfirmSubmit
+                              label="Revoke"
+                              pendingLabel="Revoking…"
+                              confirmLabel="Revoke access"
+                              title="Revoke this assignment?"
+                              description={`${assignment.user.name} will immediately lose the ${role} permissions. The account and its historical records remain intact.`}
+                              className="app-menu-item app-menu-danger w-full justify-start"
+                            />
+                          </form>
+                        </RowActionMenu>
                       </li>
                     );
                   })}

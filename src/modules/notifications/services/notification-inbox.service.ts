@@ -66,19 +66,19 @@ export function adminNotificationScopeWhere(actor: Actor): Prisma.NotificationWh
   };
 }
 
+export function notificationRecipientWhere(actor: Actor, context: NotificationContext): Prisma.NotificationWhereInput {
+  if (context === "MEMBER") return { userId: actor.id, recipientContext: "MEMBER" };
+  if (actor.isSuperAdmin) return { recipientContext: "ADMIN" };
+  return { userId: actor.id, ...adminNotificationScopeWhere(actor) };
+}
+
 export function notificationWhereForActor(
   actor: Actor,
   { context, filter = "all" }: Pick<NotificationInboxQuery, "context" | "filter">,
 ): Prisma.NotificationWhereInput {
   const readWhere: Prisma.NotificationWhereInput =
     filter === "unread" ? { readAt: null } : filter === "read" ? { readAt: { not: null } } : {};
-  if (context === "MEMBER") {
-    return { userId: actor.id, recipientContext: "MEMBER", ...readWhere };
-  }
-  if (actor.isSuperAdmin) {
-    return { recipientContext: "ADMIN", ...readWhere };
-  }
-  return { userId: actor.id, ...adminNotificationScopeWhere(actor), ...readWhere };
+  return { ...notificationRecipientWhere(actor, context), ...readWhere };
 }
 
 function notificationDatabases(actor: Actor): Array<{ key: CampusKey; db: PrismaClient }> {
@@ -178,10 +178,7 @@ export async function markNotificationRead(
     db.notification.updateMany({
       where: {
         id: notificationId,
-        userId: actor.id,
-        ...(context === "MEMBER"
-          ? { recipientContext: "MEMBER" }
-          : adminNotificationScopeWhere(actor)),
+        ...notificationRecipientWhere(actor, context),
         readAt: null,
       },
       data: { readAt: new Date() },
@@ -200,10 +197,7 @@ export async function markNotificationUnread(
     db.notification.updateMany({
       where: {
         id: notificationId,
-        userId: actor.id,
-        ...(context === "MEMBER"
-          ? { recipientContext: "MEMBER" }
-          : adminNotificationScopeWhere(actor)),
+        ...notificationRecipientWhere(actor, context),
       },
       data: { readAt: null },
     }),
@@ -219,10 +213,7 @@ export async function markAllNotificationsRead(
   const results = await Promise.all(targetDatabases(actor, campusKey).map(({ db }) =>
     db.notification.updateMany({
       where: {
-        userId: actor.id,
-        ...(context === "MEMBER"
-          ? { recipientContext: "MEMBER" }
-          : adminNotificationScopeWhere(actor)),
+        ...notificationRecipientWhere(actor, context),
         readAt: null,
       },
       data: { readAt: new Date() },

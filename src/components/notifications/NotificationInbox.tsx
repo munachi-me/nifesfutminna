@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/dashboard/Icon";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { NotificationDetailDialog, type NotificationDetail } from "./NotificationDetailDialog";
 import type { NotificationContext } from "@/modules/notifications/services/notification.service";
 import type { CampusKey } from "@/lib/db/campus-constants";
@@ -121,16 +122,18 @@ export function NotificationInbox({
                 </div>
                 <Icon name="chevron" className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-subtle)] transition group-hover:translate-x-0.5 group-hover:text-[var(--app-link)]" />
               </button>
-              <button
-                type="button"
-                onClick={() => toggleRead(notification)}
-                disabled={busyId === notification.id}
-                aria-label={unread ? `Mark ${notification.title} as read` : `Mark ${notification.title} as unread`}
-                title={unread ? "Mark as read" : "Mark as unread"}
-                className="app-icon-button h-7 w-7 shrink-0"
-              >
-                <Icon name={unread ? "check" : "bell"} className="h-3.5 w-3.5" />
-              </button>
+              <RowActionMenu label={`Actions for ${notification.title}`}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => toggleRead(notification)}
+                  disabled={busyId === notification.id}
+                  className="app-menu-item w-full justify-start"
+                >
+                  <Icon name={unread ? "check" : "bell"} className="h-4 w-4 shrink-0" />
+                  <span>{unread ? "Mark as read" : "Mark as unread"}</span>
+                </button>
+              </RowActionMenu>
             </li>
           );
         })}

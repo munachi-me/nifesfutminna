@@ -167,21 +167,51 @@ export default async function AdminDcg({
               <table className="app-table min-w-[980px]">
                 <thead>
                   <tr>
-                    <th className="app-action-col"><span className="sr-only">Actions</span></th>
                     <th>Cell</th>
                     <th>Type</th>
                     <th>Facilitator</th>
                     <th>Members</th>
                     <th>Meetings</th>
                     <th>Status</th>
-                  </tr>
+                    <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
                 </thead>
                 <tbody>
                   {groups.map((group) => {
                     const facilitator = group.facilitatorAssignments[0]?.user;
                     return (
                       <ClickableTableRow key={`GK:${group.id}`} href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)}>
-                        <td className="app-action-cell">
+
+                        <td>
+                          <Link href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
+                            {group.name}
+                          </Link>
+                          <p className="text-[11px] text-[var(--app-text-muted)]">{group.location ?? "Location not set"}</p>
+                        </td>
+                        <td className="text-xs text-[var(--app-text-secondary)]">
+                          {group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus"}
+                          <span className="block text-[10px] text-[var(--app-text-subtle)]">
+                            {COMPOSITIONS.find((option) => option.value === group.genderComposition)?.label}
+                          </span>
+                        </td>
+                        <td className="text-xs">
+                          {facilitator ? (
+                            <Link href={adminCampusSectionPath(actor, "GK", `/members/${facilitator.id}`)} className="font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]">
+                              {facilitator.name}
+                            </Link>
+                          ) : (
+                            <span className="text-[var(--app-text-subtle)]">Not assigned</span>
+                          )}
+                        </td>
+                        <td className="text-xs text-[var(--app-text-secondary)]">
+                          {activeByGroup.get(group.id) ?? 0} active
+                          <span className="block text-[10px] text-[var(--app-text-subtle)]">
+                            {pendingByGroup.get(group.id) ?? 0} pending
+                          </span>
+                        </td>
+                        <td className="text-xs text-[var(--app-text-secondary)]">{group._count.programs}</td>
+                        <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
+                      <td className="app-action-cell">
                           <RowActionMenu label={`Actions for ${group.name}`}>
                             <RowActionGroupLabel>Manage</RowActionGroupLabel>
                             <RowActionLink href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} icon="eye">Open cell workspace</RowActionLink>
@@ -244,36 +274,7 @@ export default async function AdminDcg({
                             ) : null}
                           </RowActionMenu>
                         </td>
-                        <td>
-                          <Link href={adminCampusSectionPath(actor, "GK", `/dcg/${group.id}`)} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">
-                            {group.name}
-                          </Link>
-                          <p className="text-[11px] text-[var(--app-text-muted)]">{group.location ?? "Location not set"}</p>
-                        </td>
-                        <td className="text-xs text-[var(--app-text-secondary)]">
-                          {group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus"}
-                          <span className="block text-[10px] text-[var(--app-text-subtle)]">
-                            {COMPOSITIONS.find((option) => option.value === group.genderComposition)?.label}
-                          </span>
-                        </td>
-                        <td className="text-xs">
-                          {facilitator ? (
-                            <Link href={adminCampusSectionPath(actor, "GK", `/members/${facilitator.id}`)} className="font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]">
-                              {facilitator.name}
-                            </Link>
-                          ) : (
-                            <span className="text-[var(--app-text-subtle)]">Not assigned</span>
-                          )}
-                        </td>
-                        <td className="text-xs text-[var(--app-text-secondary)]">
-                          {activeByGroup.get(group.id) ?? 0} active
-                          <span className="block text-[10px] text-[var(--app-text-subtle)]">
-                            {pendingByGroup.get(group.id) ?? 0} pending
-                          </span>
-                        </td>
-                        <td className="text-xs text-[var(--app-text-secondary)]">{group._count.programs}</td>
-                        <td><StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} /></td>
-                      </ClickableTableRow>
+                    </ClickableTableRow>
                     );
                   })}
                 </tbody>

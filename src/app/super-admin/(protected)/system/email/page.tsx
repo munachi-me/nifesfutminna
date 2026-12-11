@@ -5,6 +5,7 @@ import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { PendingButton } from "@/components/PendingButton";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { clearEmailRecordsAction, retryEmailAction } from "@/app/admin/actions";
 import { canPurge } from "@/lib/rbac/authorize";
@@ -180,7 +181,7 @@ export default async function EmailDeliveryPage({
                 <col className="w-[8%]" />
               </colgroup>
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="whitespace-nowrap px-3 py-2.5">Recipient</th><th className="whitespace-nowrap px-3 py-2.5">Subject</th><th className="whitespace-nowrap px-3 py-2.5">Category</th><th className="whitespace-nowrap px-3 py-2.5">Status</th><th className="whitespace-nowrap px-3 py-2.5">Attempts</th><th className="whitespace-nowrap px-3 py-2.5">Provider detail</th><th className="whitespace-nowrap px-3 py-2.5">Created</th><th className="whitespace-nowrap px-3 py-2.5">Action</th></tr>
+                <tr><th className="whitespace-nowrap px-3 py-2.5">Recipient</th><th className="whitespace-nowrap px-3 py-2.5">Subject</th><th className="whitespace-nowrap px-3 py-2.5">Category</th><th className="whitespace-nowrap px-3 py-2.5">Status</th><th className="whitespace-nowrap px-3 py-2.5">Attempts</th><th className="whitespace-nowrap px-3 py-2.5">Provider detail</th><th className="whitespace-nowrap px-3 py-2.5">Created</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((record) => (
@@ -192,13 +193,15 @@ export default async function EmailDeliveryPage({
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
                     <td className="px-3 py-2.5 text-xs text-[var(--app-text-muted)]"><p className="truncate" title={record.error ?? undefined}>{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</p></td>
                     <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.queuedAt.toISOString()}>{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5">
+                    <td className="app-action-cell">
                       {record.status === "FAILED" || record.status === "SKIPPED" ? (
-                        <form action={retryEmailAction}>
-                          <input type="hidden" name="recordId" value={record.id} />
-                          <input type="hidden" name="campusKey" value={record.campusKey} />
-                          <PendingButton label="Retry" pendingLabel="Sending…" variant="secondary" className="text-xs" />
-                        </form>
+                        <RowActionMenu label={`Actions for ${record.subject ?? record.template}`}>
+                          <form action={retryEmailAction} data-row-menu-keep-open>
+                            <input type="hidden" name="recordId" value={record.id} />
+                            <input type="hidden" name="campusKey" value={record.campusKey} />
+                            <PendingButton label="Retry" pendingLabel="Sending…" variant="plain" className="app-menu-item w-full justify-start" />
+                          </form>
+                        </RowActionMenu>
                       ) : record.status === "SENT" ? <span className="text-xs text-emerald-700">Accepted</span> : <span className="text-xs text-[var(--app-text-subtle)]">In flight</span>}
                     </td>
                   </ClickableTableRow>

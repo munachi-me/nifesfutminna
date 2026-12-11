@@ -7,6 +7,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { MemberReference } from "@/components/members/MemberReference";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
+import { RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
 import { can } from "@/lib/rbac/authorize";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
@@ -245,7 +246,7 @@ export default async function AdminDcgGroupPage({
         {pendingMemberships.length === 0 ? <EmptyState message="No pending membership requests." /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[760px]">
-              <thead><tr><th>Member</th><th>Requested</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Member</th><th>Requested</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {pendingMemberships.map((membership) => (
                   <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
@@ -258,21 +259,22 @@ export default async function AdminDcgGroupPage({
                       />
                     </td>
                     <td className="text-xs text-[var(--app-text-muted)]">{formatDateTimeWAT(membership.joinedAt)}</td>
-                    <td>
-                      <div className="flex flex-wrap gap-2">
-                        <form action={decideDcgMembershipAction}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${membership.user.name} DCG application`}>
+                        <form action={decideDcgMembershipAction} data-row-menu-keep-open>
                           <input type="hidden" name="groupId" value={group.id} />
                           <input type="hidden" name="membershipId" value={membership.id} />
                           <input type="hidden" name="status" value="ACTIVE" />
-                          <PendingButton label="Approve" pendingLabel="Saving…" className="btn-primary text-xs" />
+                          <PendingButton label="Approve" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start" />
                         </form>
-                        <form action={decideDcgMembershipAction}>
+                        <RowActionSeparator />
+                        <form action={decideDcgMembershipAction} data-row-menu-keep-open>
                           <input type="hidden" name="groupId" value={group.id} />
                           <input type="hidden" name="membershipId" value={membership.id} />
                           <input type="hidden" name="status" value="REJECTED" />
-                          <PendingButton label="Reject" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+                          <PendingButton label="Reject" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-warning w-full justify-start" />
                         </form>
-                      </div>
+                      </RowActionMenu>
                     </td>
                   </ClickableTableRow>
                 ))}
@@ -286,7 +288,7 @@ export default async function AdminDcgGroupPage({
         {activeMemberships.length === 0 ? <EmptyState message="No active members yet." /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[760px]">
-              <thead><tr><th>Member</th><th>Department</th><th>Level</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Member</th><th>Department</th><th>Level</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {activeMemberships.map((membership) => (
                   <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
@@ -300,12 +302,14 @@ export default async function AdminDcgGroupPage({
                     </td>
                     <td className="text-xs text-[var(--app-text-muted)]">{membership.user.department ?? "—"}</td>
                     <td className="text-xs text-[var(--app-text-muted)]">{membership.user.academicLevel ? `${membership.user.academicLevel}L` : "—"}</td>
-                    <td>
-                      <form action={removeDcgMemberAction}>
-                        <input type="hidden" name="groupId" value={group.id} />
-                        <input type="hidden" name="membershipId" value={membership.id} />
-                        <PendingButton label="Remove" pendingLabel="Saving…" variant="secondary" className="text-xs" />
-                      </form>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${membership.user.name}`}>
+                        <form action={removeDcgMemberAction} data-row-menu-keep-open>
+                          <input type="hidden" name="groupId" value={group.id} />
+                          <input type="hidden" name="membershipId" value={membership.id} />
+                          <PendingButton label="Remove" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start" />
+                        </form>
+                      </RowActionMenu>
                     </td>
                   </ClickableTableRow>
                 ))}

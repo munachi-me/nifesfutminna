@@ -4,6 +4,7 @@ import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/compo
 import { formatBytes, getStorageProvider, isStorageConfigured } from "@/lib/storage";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionExternalLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { storageUsageAction, deleteStoredFileAction } from "@/app/admin/actions";
 import { getAssetCleanupSummary, listOrphanAssetCandidates } from "@/modules/files/asset-cleanup.service";
@@ -196,7 +197,7 @@ export default async function StoragePage({
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Owner</th><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Size</th><th className="px-3 py-3">Action</th></tr>
+                <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Owner</th><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Size</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((file) => (
@@ -207,16 +208,17 @@ export default async function StoragePage({
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.owner?.name ?? "Unassigned"} · {file.campusKey}{file.campus ? ` · ${file.campus.key}` : ""}{file.unit ? ` · ${file.unit.name}` : ""}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.program?.title ?? file.announcement?.title ?? "—"}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{formatBytes(file.sizeBytes)}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2">
-                        <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open</a>
-                        <form action={deleteStoredFileAction}>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${file.originalName}`}>
+                        <RowActionExternalLink href={`/api/files/${file.id}`} icon="eye">Open file</RowActionExternalLink>
+                        <RowActionSeparator />
+                        <form action={deleteStoredFileAction} data-row-menu-keep-open>
                           <input type="hidden" name="fileId" value={file.id} />
                           <input type="hidden" name="campusKey" value={file.campusKey} />
                           <ConfirmSubmit label="Delete"
-                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-1 text-xs" />
+                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="app-menu-item app-menu-danger w-full justify-start" />
                         </form>
-                      </div>
+                      </RowActionMenu>
                     </td>
                   </tr>
                 ))}

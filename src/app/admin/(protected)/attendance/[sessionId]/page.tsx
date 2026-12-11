@@ -215,7 +215,8 @@ export default async function SessionDetail({
             <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
                 <thead>
-                  <tr><th className="w-8"><SelectAllCheckbox name="memberId" label="Select all unmarked members" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th></tr>
+                  <tr><th className="w-8"><SelectAllCheckbox name="memberId" label="Select all unmarked members" /></th><th>Member</th><th>Status</th><th>Check-in</th><th>Method</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
                 </thead>
                 <tbody>
                   {rows.map(({ member, record }) => (
@@ -225,7 +226,25 @@ export default async function SessionDetail({
                           <input type="checkbox" form="attendance-bulk-form" name="memberId" value={member.id} aria-label={`Select ${member.name}`} className="h-4 w-4" />
                         ) : null}
                       </td>
-                      <td className="app-action-cell">
+
+                      <td>
+                        <MemberReference
+                          href={`${base}/members/${member.id}`}
+                          name={member.name}
+                          photoUrl={member.photoFileId ? `/api/members/${member.id}/photo` : null}
+                          meta={[member.department, member.academicLevel ? `${member.academicLevel}L` : null, member.campus?.key].filter(Boolean).join(" · ") || "Profile details not set"}
+                        />
+                      </td>
+                      <td>
+                        {record ? <StatusBadge status={record.status} /> : (
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--app-surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--app-text-muted)] ring-1 ring-inset ring-[var(--app-border)]">
+                            <span className="h-1 w-1 rounded-full bg-current" aria-hidden /> unmarked
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{record ? formatDateTimeWAT(record.createdAt) : "—"}</td>
+                      <td className="text-[11px] capitalize text-[var(--app-text-muted)]">{record?.markedVia.toLowerCase() ?? "—"}</td>
+                    <td className="app-action-cell">
                         <RowActionMenu label={`Attendance actions for ${member.name}`}>
                           {record ? (
                             <>
@@ -257,23 +276,6 @@ export default async function SessionDetail({
                           )}
                         </RowActionMenu>
                       </td>
-                      <td>
-                        <MemberReference
-                          href={`${base}/members/${member.id}`}
-                          name={member.name}
-                          photoUrl={member.photoFileId ? `/api/members/${member.id}/photo` : null}
-                          meta={[member.department, member.academicLevel ? `${member.academicLevel}L` : null, member.campus?.key].filter(Boolean).join(" · ") || "Profile details not set"}
-                        />
-                      </td>
-                      <td>
-                        {record ? <StatusBadge status={record.status} /> : (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--app-surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--app-text-muted)] ring-1 ring-inset ring-[var(--app-border)]">
-                            <span className="h-1 w-1 rounded-full bg-current" aria-hidden /> unmarked
-                          </span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{record ? formatDateTimeWAT(record.createdAt) : "—"}</td>
-                      <td className="text-[11px] capitalize text-[var(--app-text-muted)]">{record?.markedVia.toLowerCase() ?? "—"}</td>
                     </ClickableTableRow>
                   ))}
                 </tbody>

@@ -943,15 +943,21 @@ html[data-theme="dark"] .app-theme .app-menu-warning { color: #fcd34d; }
 
 .app-theme .app-table .app-action-col,
 .app-theme .app-table .app-action-cell {
-  width: 2.75rem;
-  min-width: 2.75rem;
-  max-width: 2.75rem;
-  padding-right: 0.35rem;
-  text-align: left;
+  width: 3.25rem;
+  min-width: 3.25rem;
+  max-width: 3.25rem;
+  padding-left: 0.25rem;
+  padding-right: 0.5rem;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .app-theme .app-table .app-action-cell {
   vertical-align: middle;
+}
+
+.app-theme .app-table .app-action-cell .app-row-action-trigger {
+  justify-content: flex-end;
 }
 
 .app-theme .app-row-action-trigger .app-icon-button[aria-expanded="true"] {
@@ -1239,6 +1245,7 @@ html[data-theme="dark"] .app-theme .app-content .bg-\[\#111016\] { background-co
 
 .app-theme .app-table-wrap {
   overflow-x: auto;
+  contain: layout paint;
 }
 
 .app-theme .app-table {

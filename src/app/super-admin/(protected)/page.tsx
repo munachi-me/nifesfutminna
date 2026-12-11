@@ -6,6 +6,7 @@ import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/Bi
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 
 function formatWhen(date: Date): string {
   return date.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
@@ -121,7 +122,7 @@ export default async function SuperAdminOverview() {
         <Card title="Campus comparison">
           <div className="app-table-wrap">
             <table className="app-table min-w-[560px]">
-              <thead><tr><th>Campus</th><th>Members</th><th>Forums</th><th>Units</th><th>DCG</th><th className="text-right">Manage</th></tr></thead>
+              <thead><tr><th>Campus</th><th>Members</th><th>Forums</th><th>Units</th><th>DCG</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {scopedCampuses.map((campus) => (
                   <tr key={campus.id}>
@@ -130,8 +131,10 @@ export default async function SuperAdminOverview() {
                     <td>{campus._count.campusFamilies}</td>
                     <td>{campus._count.units}</td>
                     <td>{campus.key === "GK" ? campus._count.dcgGroups : "—"}</td>
-                    <td className="text-right">
-                      <Link href={`/super-admin/campuses/${campus.key.toLowerCase()}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Open</Link>
+                    <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${campus.name}`}>
+                        <RowActionLink href={`/super-admin/campuses/${campus.key.toLowerCase()}`} icon="eye">Open campus</RowActionLink>
+                      </RowActionMenu>
                     </td>
                   </tr>
                 ))}

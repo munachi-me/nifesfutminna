@@ -204,7 +204,8 @@ export default async function AdminApplications({
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="familyApplicationId" label="Select all forum applications" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
+                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="familyApplicationId" label="Select all forum applications" /></th> : null}<th>Applicant</th><th>Forum</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                   <tbody>
                     {familyApplications.map((application) => {
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
@@ -216,14 +217,15 @@ export default async function AdminApplications({
                             <input type="checkbox" form="forum-applications-bulk" name="familyApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
                           </td>
                         ) : null}
-                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+
                         <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                         <td><Link href={familyHref} className="hover:text-[var(--app-link)]">{application.family.identity.name}</Link> <span className="text-[var(--app-text-muted)]">({application.family.academicLevel}L)</span></td>
                         <td>{application.family.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      </ClickableTableRow>
+                      <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                    </ClickableTableRow>
                       );
                     })}
                   </tbody>
@@ -254,7 +256,8 @@ export default async function AdminApplications({
             <div className="app-panel overflow-hidden">
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">
-                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="unitApplicationId" label="Select all unit applications" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th></tr></thead>
+                  <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="unitApplicationId" label="Select all unit applications" /></th> : null}<th>Applicant</th><th>Unit</th><th>Campus</th><th>Level</th><th>Applied</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                   <tbody>
                     {unitApplications.map((application) => {
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
@@ -266,14 +269,15 @@ export default async function AdminApplications({
                             <input type="checkbox" form="unit-applications-bulk" name="unitApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
                           </td>
                         ) : null}
-                        <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+
                         <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{application.user.name}</Link></td>
                         <td><Link href={unitHref} className="hover:text-[var(--app-link)]">{application.unit.name}</Link></td>
                         <td>{application.unit.campus.key}</td>
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      </ClickableTableRow>
+                      <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                    </ClickableTableRow>
                       );
                     })}
                   </tbody>
@@ -307,7 +311,8 @@ export default async function AdminApplications({
           <div className="app-panel overflow-hidden">
             <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
-                <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="exitRequestId" label="Select all exit requests" /></th> : null}<th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Type</th><th>Group</th><th>Campus</th><th>Submitted</th><th>Reason</th><th>Status</th></tr></thead>
+                <thead><tr>{status === "PENDING" ? <th className="w-8"><SelectAllCheckbox name="exitRequestId" label="Select all exit requests" /></th> : null}<th>Member</th><th>Type</th><th>Group</th><th>Campus</th><th>Submitted</th><th>Reason</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                 <tbody>
                   {exitRequests.map(({ request }) => {
                     const groupHref = request.membershipType === "UNIT"
@@ -322,9 +327,7 @@ export default async function AdminApplications({
                             <input type="checkbox" form="exit-requests-bulk" name="exitRequestId" value={`${request.campus.key}:${request.id}`} aria-label={`Select ${request.user.name}`} className="h-4 w-4" />
                           </td>
                         ) : null}
-                        <td className="app-action-cell">
-                          {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
-                        </td>
+
                         <td className="font-semibold text-[var(--app-text)]">
                           <Link href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)} className="hover:text-[var(--app-link)]">{request.user.name}</Link>
                           <span className="mt-0.5 block text-[10px] font-normal text-[var(--app-text-subtle)]">{request.user.academicLevel ? `${request.user.academicLevel}L` : "Level not set"}</span>
@@ -335,7 +338,10 @@ export default async function AdminApplications({
                         <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.createdAt.toLocaleDateString("en-NG")}</td>
                         <td className="max-w-[16rem] truncate text-[11px] text-[var(--app-text-muted)]" title={request.reason ?? undefined}>{request.reason ?? "—"}</td>
                         <td><StatusBadge status={request.status} /></td>
-                      </ClickableTableRow>
+                      <td className="app-action-cell">
+                          {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                        </td>
+                    </ClickableTableRow>
                     );
                   })}
                 </tbody>

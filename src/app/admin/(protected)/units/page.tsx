@@ -181,13 +181,21 @@ export default async function AdminUnitsPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Active members</th><th>Applications</th></tr></thead>
+              <thead><tr><th>Unit</th><th>Campus</th><th>Head designation</th><th>Unit Head</th><th>Active members</th><th>Applications</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
               <tbody>
                 {units.map((unit) => {
                   const unitHref = adminCampusSectionPath(actor, unit.campusKey, `/units/${unit.id}`);
                   return (
                   <ClickableTableRow key={`${unit.campusKey}:${unit.id}`} href={unitHref}>
-                    <td className="app-action-cell">
+
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={unitHref} className="hover:text-[var(--app-link)]">{unit.name}</Link>{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
+                    <td>{unit.campus.key}</td>
+                    <td>{unit.headDesignation}</td>
+                    <td>{unit.memberships[0]?.user.name ?? "Vacant"}</td>
+                    <td>{unit._count.memberships}</td>
+                    <td>{unit._count.applications}</td>
+                  <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${unit.name} ${unit.campus.key}`}>
                         <RowActionLink href={unitHref} icon="units">Manage unit</RowActionLink>
                         {canDelete ? (
@@ -210,13 +218,7 @@ export default async function AdminUnitsPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]"><Link href={unitHref} className="hover:text-[var(--app-link)]">{unit.name}</Link>{unit.alias ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">{unit.alias}</span> : null}</td>
-                    <td>{unit.campus.key}</td>
-                    <td>{unit.headDesignation}</td>
-                    <td>{unit.memberships[0]?.user.name ?? "Vacant"}</td>
-                    <td>{unit._count.memberships}</td>
-                    <td>{unit._count.applications}</td>
-                  </ClickableTableRow>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

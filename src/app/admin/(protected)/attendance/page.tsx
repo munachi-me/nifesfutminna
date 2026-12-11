@@ -171,11 +171,19 @@ export default async function AdminAttendance({
         {filteredSessions.length === 0 ? <EmptyState message={sessions.length === 0 ? "No attendance sessions in this campus context." : "No sessions match these filters."} /> : (
           <div className="overflow-x-auto">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th></tr></thead>
+              <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
               <tbody>
                 {filteredSessions.map((session) => (
                   <ClickableTableRow key={session.id} href={`${base}/attendance/${session.id}`}>
-                    <td className="app-action-cell">
+
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/attendance/${session.id}`} className="hover:text-[var(--app-link)]">{session.title ?? session.program.title}</Link></td>
+                    <td>{session.program.title}</td>
+                    <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
+                    <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
+                    <td>{session.status.toLowerCase()}</td>
+                    <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
+                  <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${session.title ?? session.program.title}`}>
                         <RowActionLink href={`${base}/attendance/${session.id}`} icon="eye">Open register</RowActionLink>
                         <RowActionLink href={`${base}/programs/${session.programId}`} icon="programs">Open program</RowActionLink>
@@ -212,13 +220,7 @@ export default async function AdminAttendance({
                         <RowActionExternalLink href={`/api/exports/attendance?format=pdf&session=${session.id}`} icon="download">Export PDF</RowActionExternalLink>
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]"><Link href={`${base}/attendance/${session.id}`} className="hover:text-[var(--app-link)]">{session.title ?? session.program.title}</Link></td>
-                    <td>{session.program.title}</td>
-                    <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
-                    <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
-                    <td>{session.status.toLowerCase()}</td>
-                    <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
-                  </ClickableTableRow>
+                    </ClickableTableRow>
                 ))}
               </tbody>
             </table>

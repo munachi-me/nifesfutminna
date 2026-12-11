@@ -314,11 +314,16 @@ export default async function FamilyAdmin({
         {family.applications.length === 0 ? <EmptyState message="No pending applications." /> : (
           <div className="app-table-wrap">
             <table className="app-table min-w-[620px]">
-              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Note</th><th>Applied</th></tr></thead>
+              <thead><tr><th>Applicant</th><th>Note</th><th>Applied</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
               <tbody>
                 {family.applications.map((application) => (
                   <ClickableTableRow key={application.id} href={`${base}/members/${application.userId}`}>
-                    <td className="app-action-cell">
+
+                    <td className="max-w-[15rem]"><Link href={`${base}/members/${application.userId}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{application.user.name}</Link></td>
+                    <td className="max-w-[20rem]"><span className="block truncate text-[var(--app-text-muted)]" title={application.note ?? ""}>{application.note ?? "—"}</span></td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                  <td className="app-action-cell">
                       {canDecide ? (
                         <RowActionMenu label={`Actions for ${application.user.name} family application`}>
                           <RowActionGroupLabel>Decision</RowActionGroupLabel>
@@ -342,10 +347,7 @@ export default async function FamilyAdmin({
                         </RowActionMenu>
                       ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                     </td>
-                    <td className="max-w-[15rem]"><Link href={`${base}/members/${application.userId}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{application.user.name}</Link></td>
-                    <td className="max-w-[20rem]"><span className="block truncate text-[var(--app-text-muted)]" title={application.note ?? ""}>{application.note ?? "—"}</span></td>
-                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
-                  </ClickableTableRow>
+                    </ClickableTableRow>
                 ))}
               </tbody>
             </table>
@@ -356,11 +358,16 @@ export default async function FamilyAdmin({
       <Card title={`Members (${activeMemberships.length})`}>
         <div className="app-table-wrap">
           <table className="app-table min-w-[760px]">
-            <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Role</th><th>Attendance</th></tr></thead>
+            <thead><tr><th>Member</th><th>Role</th><th>Attendance</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
             <tbody>
               {activeMemberships.map((membership) => (
                 <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
-                  <td className="app-action-cell">
+
+                  <td className="max-w-[18rem]"><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} meta={membership.user.academicLevel ? `${membership.user.academicLevel}L` : null} /></td>
+                  <td>{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
+                  <td><AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
+                <td className="app-action-cell">
                     <RowActionMenu label={`Actions for ${membership.user.name}`}>
                       <RowActionLink href={`${base}/members/${membership.user.id}`} icon="eye">View member</RowActionLink>
                       {canManage && membership.role !== "HEAD" ? (
@@ -385,10 +392,7 @@ export default async function FamilyAdmin({
                       ) : null}
                     </RowActionMenu>
                   </td>
-                  <td className="max-w-[18rem]"><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} meta={membership.user.academicLevel ? `${membership.user.academicLevel}L` : null} /></td>
-                  <td>{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
-                  <td><AttendanceKpi kpi={attendance.get(membership.user.id) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
-                </ClickableTableRow>
+                    </ClickableTableRow>
               ))}
             </tbody>
           </table>
@@ -416,11 +420,16 @@ export default async function FamilyAdmin({
         <Card title={`Former and suspended members (${formerMemberships.length})`} description="Historical memberships are retained. Restore a member only when their forum membership should become active again.">
           <div className="app-table-wrap">
             <table className="app-table min-w-[720px]">
-              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Status</th><th>Last role</th></tr></thead>
+              <thead><tr><th>Member</th><th>Status</th><th>Last role</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
               <tbody>
                 {formerMemberships.map((membership) => (
                   <ClickableTableRow key={membership.id} href={`${base}/members/${membership.user.id}`}>
-                    <td className="app-action-cell">
+
+                    <td><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} /></td>
+                    <td><StatusBadge status={membership.status} /></td>
+                    <td className="text-xs text-[var(--app-text-muted)]">{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
+                  <td className="app-action-cell">
                       {canManage ? (
                         <RowActionMenu label={`Actions for ${membership.user.name}`}>
                           <form action={setMembershipStatusAction} data-row-menu-keep-open>
@@ -441,10 +450,7 @@ export default async function FamilyAdmin({
                         </RowActionMenu>
                       ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                     </td>
-                    <td><MemberReference href={`${base}/members/${membership.user.id}`} name={membership.user.name} photoUrl={membership.user.photoFileId ? `/api/members/${membership.user.id}/photo` : null} /></td>
-                    <td><StatusBadge status={membership.status} /></td>
-                    <td className="text-xs text-[var(--app-text-muted)]">{membership.role === "HEAD" ? `${family.academicLevel}L Cord` : membership.role === "EXECUTIVE" ? membership.positionTitle || "Family Executive" : "Member"}</td>
-                  </ClickableTableRow>
+                    </ClickableTableRow>
                 ))}
               </tbody>
             </table>

@@ -82,7 +82,7 @@ export async function NotificationInboxPage({
             <form action={markAllAction}>
               <input type="hidden" name="context" value={context} />
               {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
-              <PendingButton label={`Mark ${context === "MEMBER" ? "member" : "admin"} read`} pendingLabel="Marking…" variant="secondary" />
+              <PendingButton label="Mark all read" pendingLabel="Marking…" variant="secondary" />
             </form>
           ) : null
         }
