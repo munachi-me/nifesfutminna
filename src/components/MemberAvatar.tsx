@@ -1,5 +1,4 @@
-import Image from "next/image";
-import { AvatarInitials } from "@/components/media/AvatarInitials";
+import { ProfileImage } from "@/components/media/ProfileImage";
 
 const SIZE_CLASSES = {
   xs: "h-8 w-8 rounded-md text-[10px]",
@@ -18,9 +17,9 @@ export function MemberAvatar({
   src?: string | null;
   size?: keyof typeof SIZE_CLASSES;
 }) {
-  const className = `${SIZE_CLASSES[size]} shrink-0 object-cover ring-1 ring-[var(--app-border)]`;
-  if (src) {
-    return <Image src={src} alt={`${name} portrait`} width={128} height={128} unoptimized className={className} />;
-  }
-  return <AvatarInitials name={name} className={`${SIZE_CLASSES[size]} shrink-0`} />;
+  return (
+    <span className={`relative block shrink-0 overflow-hidden ring-1 ring-[var(--app-border)] ${SIZE_CLASSES[size]}`}>
+      <ProfileImage name={name} src={src} fit="cover" position="center 24%" sizes="128px" />
+    </span>
+  );
 }

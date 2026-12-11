@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
-import { AvatarInitials } from "@/components/media/AvatarInitials";
+import { ProfileImage } from "@/components/media/ProfileImage";
 import { whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface PersonRowData {
@@ -19,10 +18,11 @@ export interface PersonRowData {
 }
 
 function Avatar({ member }: { member: PersonRowData }) {
-  if (member.photoUrl) {
-    return <Image src={member.photoUrl} alt={`${member.name} portrait`} width={64} height={64} unoptimized className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[var(--app-border)]" />;
-  }
-  return <AvatarInitials name={member.name} className="h-8 w-8 shrink-0 rounded-full" />;
+  return (
+    <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-[var(--app-border)]">
+      <ProfileImage name={member.name} src={member.photoUrl} fit="cover" position="center 24%" sizes="32px" />
+    </span>
+  );
 }
 
 export function PersonRow({

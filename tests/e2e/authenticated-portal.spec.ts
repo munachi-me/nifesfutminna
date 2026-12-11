@@ -94,7 +94,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await expect(page.locator("header a[data-notification-destination]")).toHaveAttribute("href", "/notifications");
 
   await page.goto("/notifications");
-  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
   const notificationRow = page.locator("[data-notification-row]").filter({ hasText: notificationTitle });
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("white-space", "nowrap");
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("text-overflow", "ellipsis");

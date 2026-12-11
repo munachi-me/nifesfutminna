@@ -10,9 +10,8 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { can, canManageAdministrativeAssignments, canManageMember, canReadMember } from "@/lib/rbac/authorize";
 import { Card, Notice, StatusBadge } from "@/components/ui";
-import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
+import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
 import { memberClassifications, memberPositions } from "@/modules/members/member-positions";
-import { AttendanceKpi } from "@/components/members/AttendanceKpi";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/PendingButton";
@@ -69,6 +68,10 @@ export default async function MemberAdministrationPage({
         where: { status: "ACTIVE" },
         include: { family: { include: { identity: true } } },
       },
+      dcgMemberships: {
+        where: { status: "ACTIVE" },
+        include: { dcgGroup: { select: { name: true, locationName: true } } },
+      },
       tags: { include: { tag: true } },
     },
   });
@@ -114,6 +117,7 @@ export default async function MemberAdministrationPage({
     units: member.unitMemberships.map((membership) => membership.unit.name),
     positions: memberPositions(member),
     classifications: memberClassifications(member),
+    dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
     tags: member.tags.map((tag) => tag.tag.name),
   };
 
@@ -134,7 +138,7 @@ export default async function MemberAdministrationPage({
         <Notice tone="error">{ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}</Notice>
       ) : null}
 
-      <AttendanceKpi kpi={attendance} label="Attendance rate" />
+      <MemberKpiOverview member={profile} attendance={attendance} />
       <MemberProfileDetails member={profile} showPrivate={canReadContact} />
 
       {canManageAssignments ? (

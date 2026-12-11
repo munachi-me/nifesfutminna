@@ -9,18 +9,43 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, programScope } from "@/lib/rbac/authorize";
-import { openSessionAction, closeSessionAction, reopenSessionAction, deleteStoredFileAction, updateProgramAction } from "@/app/admin/actions";
+import {
+  approveProgramAction,
+  cancelProgramAction,
+  closeSessionAction,
+  deleteProgramAction,
+  deleteStoredFileAction,
+  openSessionAction,
+  reopenSessionAction,
+  updateProgramAction,
+} from "@/app/admin/actions";
 import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { programImageId } from "@/components/programs/ProgramCard";
-import { RowActionExternalLink, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
+import {
+  RowActionExternalLink,
+  RowActionGroupLabel,
+  RowActionLink,
+  RowActionMenu,
+  RowActionNote,
+  RowActionSeparator,
+} from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { formatDateTimeInput, formatDateTimeWAT } from "@/lib/datetime";
 import { getProgramAttendanceSummary } from "@/modules/attendance/program-attendance-summary.service";
 
 function inputDate(date: Date): string {
   return formatDateTimeInput(date);
+}
+
+function HeroMeta({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-3 py-2">
+      <dt className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">{label}</dt>
+      <dd className="mt-1 break-words text-[11px] font-semibold leading-4 text-[var(--app-text-secondary)]">{value}</dd>
+    </div>
+  );
 }
 
 export default async function ProgramDetailPage({
@@ -49,6 +74,7 @@ export default async function ProgramDetailPage({
         include: { qrToken: true, _count: { select: { records: true, corrections: true } } },
         orderBy: { createdAt: "desc" },
       },
+      _count: { select: { registrations: true, attendanceSessions: true } },
     },
   });
   if (!program) notFound();
@@ -63,6 +89,8 @@ export default async function ProgramDetailPage({
   if (!allowed) return <Notice tone="error">You do not have access to this program.</Notice>;
 
   const canManage = can(actor, "programs:manage", scope);
+  const canApprove = can(actor, "programs:approve", scope) && program.status === "SCHEDULED";
+  const canDelete = can(actor, "system:manage", {});
   const editOpen = query.edit === "1" && canManage;
   const canAnnounce = program.announcement && can(actor, "announcements:manage", scope);
   const canAttendance = can(actor, "attendance:manage", scope) || can(actor, "system:manage", {});
@@ -84,6 +112,7 @@ export default async function ProgramDetailPage({
   const targetLabel = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus-wide";
   const audienceLabel = `${program.scope.toLowerCase()} · ${targetLabel}`;
   const imageId = programImageId(program.files);
+  const imageFile = program.files.find((file) => file.id === imageId);
   const kpis = summary ?? {
     eligible: 0,
     eligibleParticipants: 0,
@@ -97,36 +126,66 @@ export default async function ProgramDetailPage({
 
   return (
     <div className="space-y-5">
-      <div className="relative aspect-[16/6] min-h-[190px] w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
-        <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} priority sizes="(min-width: 1280px) 1100px, 100vw" />
-        <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[var(--app-surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-secondary)] shadow-sm">
-            {program.scope.toLowerCase()}
-          </span>
-          <StatusBadge status={program.status} />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">Program operations</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[28px]">{program.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-[var(--app-text-muted)]">
-            <span>{campusLabel}</span>
-            <span aria-hidden>·</span>
-            <span>{audienceLabel}</span>
-            <span aria-hidden>·</span>
-            <span>{program.venue ?? "Venue not set"}</span>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href={`${base}/programs`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--app-link)] hover:underline">
+          <Icon name="arrowLeft" className="h-3.5 w-3.5" /> All programs
+        </Link>
         <div className="flex flex-wrap items-center gap-2">
           {canAttendance ? (
             <Link href={`${base}/attendance?program=${program.id}`} className="btn-primary">
               <Icon name="attendance" className="h-4 w-4" /> Attendance workspace
             </Link>
           ) : null}
-          <ExportLinks type="attendance" params={{ program: program.id }} label="Export attendance" />
-          <Link href={`${base}/programs`} className="btn-secondary">All programs</Link>
+          <RowActionMenu label={`Actions for ${program.title}`}>
+            <RowActionGroupLabel>Program</RowActionGroupLabel>
+            <RowActionLink href={`${base}/programs`} icon="arrowLeft">All programs</RowActionLink>
+            {canManage ? <RowActionLink href={`${base}/programs/${program.id}?edit=1#edit-program`} icon="pencil">Edit program details</RowActionLink> : null}
+            {canAnnounce ? <RowActionLink href={`${base}/announcements`} icon="announcements">Manage linked announcement</RowActionLink> : null}
+            <RowActionSeparator />
+            <RowActionGroupLabel>Status</RowActionGroupLabel>
+            {canApprove ? (
+              <form action={approveProgramAction}>
+                <input type="hidden" name="programId" value={program.id} />
+                <input type="hidden" name="approve" value="true" />
+                <PendingButton label="Approve program" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                  <Icon name="check" className="h-4 w-4" /> Approve program
+                </PendingButton>
+              </form>
+            ) : null}
+            {canManage && program.status !== "CANCELLED" ? (
+              <form action={cancelProgramAction} data-row-menu-keep-open>
+                <input type="hidden" name="programId" value={program.id} />
+                <input type="hidden" name="status" value="CANCELLED" />
+                <ConfirmSubmit
+                  label="Cancel program"
+                  pendingLabel="Cancelling…"
+                  confirmLabel="Cancel program"
+                  title="Cancel this program?"
+                  description={`“${program.title}” will be marked cancelled. Existing registrations and attendance history are retained.`}
+                  className="app-menu-item app-menu-warning w-full justify-start"
+                  icon="close"
+                />
+              </form>
+            ) : null}
+            {canDelete ? (
+              program._count.attendanceSessions > 0 ? (
+                <RowActionNote>Permanent deletion is unavailable because this program has attendance history. Cancel it to keep those records.</RowActionNote>
+              ) : (
+                <form action={deleteProgramAction} data-row-menu-keep-open>
+                  <input type="hidden" name="programId" value={program.id} />
+                  <ConfirmSubmit
+                    label="Delete program"
+                    pendingLabel="Deleting…"
+                    confirmLabel="Delete permanently"
+                    title="Delete this program permanently?"
+                    description={`“${program.title}” will be removed with ${program._count.registrations} registration(s). This cannot be undone.`}
+                    className="app-menu-item app-menu-danger w-full justify-start"
+                    icon="trash"
+                  />
+                </form>
+              )
+            ) : null}
+          </RowActionMenu>
         </div>
       </div>
 
@@ -137,6 +196,43 @@ export default async function ProgramDetailPage({
       {query.deleted ? <Notice tone="success">File deleted from Cloudinary and the database.</Notice> : null}
       {query.updated ? <Notice tone="success">Program details updated.</Notice> : null}
       {query.attachmentFailures ? <Notice tone="info">{query.attachmentFailures} attachment(s) could not be uploaded.</Notice> : null}
+
+      <section className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_1px_2px_rgba(17,16,22,0.04)]">
+        <div className="grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--app-surface-muted)] lg:aspect-auto lg:min-h-[320px]">
+            {imageFile ? (
+              <a href={`/api/files/${imageFile.id}`} target="_blank" rel="noreferrer" aria-label={`Open image ${imageFile.originalName}`} className="absolute inset-0 z-10 block">
+                <ProgramImage title={program.title} src={`/api/files/${imageFile.id}`} priority fit="contain" sizes="(min-width: 1280px) 620px, 100vw" />
+              </a>
+            ) : (
+              <ProgramImage title={program.title} src={null} priority fit="contain" sizes="(min-width: 1280px) 620px, 100vw" />
+            )}
+            <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2 sm:left-4 sm:top-4">
+              <span className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)]/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-secondary)] shadow-sm backdrop-blur-sm">
+                {program.scope.toLowerCase()}
+              </span>
+              <StatusBadge status={program.status} />
+            </div>
+          </div>
+          <div className="flex flex-col justify-between gap-5 p-5 sm:p-6">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--app-text-subtle)]">Program operations</p>
+              <h1 className="mt-1.5 text-2xl font-semibold leading-tight tracking-tight text-[var(--app-text)] sm:text-[30px]">{program.title}</h1>
+              <dl className="mt-4 grid gap-2 sm:grid-cols-2">
+                <HeroMeta label="Starts" value={formatDateTimeWAT(program.startsAt)} />
+                <HeroMeta label="Ends" value={program.endsAt ? formatDateTimeWAT(program.endsAt) : "Not set"} />
+                <HeroMeta label="Venue" value={program.venue ?? "Not set"} />
+                <HeroMeta label="Campus" value={campusLabel} />
+                <div className="sm:col-span-2"><HeroMeta label="Audience" value={audienceLabel} /></div>
+              </dl>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--app-border)] pt-4">
+              <ExportLinks type="attendance" params={{ program: program.id }} label="Export attendance" />
+              <Link href={`${base}/programs`} className="btn-secondary">All programs</Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {editOpen ? (
         <Card id="edit-program" title="Edit program details" description="Changes are re-authorized against this program's campus, forum or unit scope.">
@@ -175,23 +271,8 @@ export default async function ProgramDetailPage({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
-          <Card title="Program overview" description="Dates, venue, audience and current operational status.">
-            <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Starts</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(program.startsAt)}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Ends</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.endsAt ? formatDateTimeWAT(program.endsAt) : "Not set"}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Venue</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.venue ?? "Not set"}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{campusLabel}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Audience</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{audienceLabel}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Visibility</dt><dd className="mt-1 capitalize text-[var(--app-text-secondary)]">{program.visibility.toLowerCase()}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Registration</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.requiresRegistration ? "Required" : "Not required"}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Capacity</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.capacity ?? "Not set"}</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Created</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(program.createdAt)}</dd></div>
-            </dl>
-            {program.description ? (
-              <div className="mt-4 border-t border-[var(--app-border)] pt-4 text-sm leading-6 text-[var(--app-text-secondary)]">
-                <RichText value={program.description} />
-              </div>
-            ) : null}
+          <Card title="About this program" description="The event narrative and public-facing details.">
+            {program.description ? <RichText value={program.description} /> : <EmptyState message="No program description has been added yet." />}
           </Card>
 
           <Card title="Linked announcement" description="The announcement is the communication layer; the program remains the operational record.">
@@ -212,29 +293,6 @@ export default async function ProgramDetailPage({
               <div>
                 <EmptyState message="This program has no linked announcement." />
                 {can(actor, "announcements:manage", scope) ? <p className="mt-2 text-xs text-[var(--app-text-muted)]">Create one from the announcements composer and select this program, or edit the program to add a linked announcement.</p> : null}
-              </div>
-            )}
-          </Card>
-
-          <Card title="Attachments" description="Images and documents uploaded through the shared storage module.">
-            {program.files.length === 0 ? <EmptyState message="No program attachments." /> : (
-              <div className="space-y-3">
-                <AttachmentGallery files={attachmentSummaries(program.files)} variant="full" tone="app" />
-                {can(actor, "files:manage", scope) || can(actor, "system:manage", {}) ? (
-                  <ul className="divide-y divide-[var(--app-border)] border-t border-[var(--app-border)] pt-2 text-xs">
-                    {program.files.map((file) => (
-                      <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                        <span className="min-w-0 truncate text-[var(--app-text-muted)]">{file.originalName} · {formatBytes(file.sizeBytes)}</span>
-                        <form action={deleteStoredFileAction}>
-                          <input type="hidden" name="fileId" value={file.id} />
-                          <input type="hidden" name="returnTo" value={`${base}/programs/${program.id}`} />
-                          <ConfirmSubmit label="Delete"
-                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" icon="trash" />
-                        </form>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
               </div>
             )}
           </Card>
@@ -299,9 +357,49 @@ export default async function ProgramDetailPage({
               </div>
             )}
           </Card>
+
+          <Card title="Attachments" description="Images and documents uploaded through the shared storage module.">
+            {program.files.length === 0 ? <EmptyState message="No program attachments." /> : (
+              <div className="space-y-3">
+                <AttachmentGallery files={attachmentSummaries(program.files)} variant="full" tone="app" />
+                {can(actor, "files:manage", scope) || can(actor, "system:manage", {}) ? (
+                  <ul className="divide-y divide-[var(--app-border)] border-t border-[var(--app-border)] pt-2 text-xs">
+                    {program.files.map((file) => (
+                      <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <span className="min-w-0 truncate text-[var(--app-text-muted)]">{file.originalName} · {formatBytes(file.sizeBytes)}</span>
+                        <form action={deleteStoredFileAction}>
+                          <input type="hidden" name="fileId" value={file.id} />
+                          <input type="hidden" name="returnTo" value={`${base}/programs/${program.id}`} />
+                          <ConfirmSubmit label="Delete"
+                            pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="btn-danger-soft px-2 py-0.5 text-[10px]" icon="trash" />
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            )}
+          </Card>
         </div>
 
         <aside className="space-y-5">
+          <Card title="Program details" description="Administrative fields not shown in the event hero.">
+            <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Visibility</dt><dd className="mt-1 capitalize text-[var(--app-text-secondary)]">{program.visibility.toLowerCase()}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Registration</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.requiresRegistration ? "Required" : "Not required"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Capacity</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program.capacity ?? "Not set"}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Registered</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{program._count.registrations}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Created</dt><dd className="mt-1 text-[var(--app-text-secondary)]">{formatDateTimeWAT(program.createdAt)}</dd></div>
+            </dl>
+          </Card>
+
+          <Card title="Reports" description="Downloads obey the same scope checks as this page.">
+            <div className="grid gap-2">
+              <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance" />
+              <ExportLinks type="programs" params={{ program: program.id }} label="Program log" />
+            </div>
+          </Card>
+
           <Card title="Activity history" description="Recent audited changes for this program and its sessions.">
             {activity.length === 0 ? <EmptyState message="No recorded activity." /> : (
               <ul className="space-y-3 text-sm">
@@ -313,12 +411,6 @@ export default async function ProgramDetailPage({
                 ))}
               </ul>
             )}
-          </Card>
-          <Card title="Reports" description="Downloads obey the same scope checks as this page.">
-            <div className="grid gap-2">
-              <ExportLinks type="attendance" params={{ program: program.id }} label="Attendance" />
-              <ExportLinks type="programs" params={{ program: program.id }} label="Program log" />
-            </div>
           </Card>
         </aside>
       </div>

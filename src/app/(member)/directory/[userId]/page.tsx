@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentActor } from "@/lib/auth/server";
-import { MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
+import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
 import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getDirectoryMember } from "@/modules/members/member-directory.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
-import { AttendancePercentage } from "@/components/members/AttendancePercentage";
 
 export default async function DirectoryMemberPage({ params }: { params: Promise<{ userId: string }> }) {
   const actor = await getCurrentActor();
@@ -30,15 +29,19 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
     units: member.unitMemberships.map((membership) => membership.unit.name),
     positions: memberPositions(member),
     classifications: memberClassifications(member),
+    dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
     phone: executive ? member.phone : null,
     tags: [],
   };
 
   return (
     <div className="space-y-4">
-      <Link href="/directory" className="text-xs font-semibold text-[var(--app-link)] hover:underline">← Back to member directory</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/directory" className="text-xs font-semibold text-[var(--app-link)] hover:underline">← Back to member directory</Link>
+        {actor.id === member.id ? <Link href="/settings" className="btn-secondary px-3 py-1.5 text-xs">Edit profile</Link> : null}
+      </div>
       <MemberProfileHero member={profile} showPublicPhone={executive} />
-      {attendance ? <AttendancePercentage kpi={attendance} /> : null}
+      <MemberKpiOverview member={profile} attendance={attendance} />
       <MemberProfileDetails member={profile} showPublicPhone={executive} />
       <p className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3 text-xs leading-5 text-[var(--app-text-muted)]">
         {executive

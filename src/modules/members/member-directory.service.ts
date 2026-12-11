@@ -42,6 +42,10 @@ const DIRECTORY_SELECT = {
     where: { endedAt: null },
     select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } },
   },
+  dcgMemberships: {
+    where: { status: "ACTIVE" as const },
+    select: { dcgGroup: { select: { name: true, locationName: true } } },
+  },
   leadershipAssignments: {
     where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
     select: { position: { select: { key: true, title: true } } },
