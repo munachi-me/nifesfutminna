@@ -44,6 +44,8 @@ Run the PostgreSQL-backed tests with the local environment loaded:
 npx dotenv -e .env.local -- npx vitest run tests/integration
 ```
 
+Birthday coverage lives in `tests/unit/birthday-rules.test.ts` and `tests/integration/birthday-system.test.ts`. The integration suite checks campus isolation, hidden birthdays, unit and gender scope, profile capture/validation, and idempotent self, community and admin notifications.
+
 Some older suites (`administrative-assignments`, `bulk-cleanup`, `forum-promotion`, `member-directory` and `organization-crud`) assume both campus rows live in one test database. Against the split GK/Bosso databases they fail in `beforeAll` because the second campus is not in the first database. Run those suites against a combined test database, or convert their fixtures to `getCampusPrisma()` before relying on them as split-database coverage.
 
 The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Forum Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.

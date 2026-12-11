@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
+import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
 
 export const ACADEMIC_LEVELS = ["100", "200", "300", "400", "500"] as const;
 export type AcademicLevel = (typeof ACADEMIC_LEVELS)[number];
@@ -33,12 +34,16 @@ export async function completeRegistration(params: {
   academicLevel?: string | null;
   location?: string | null;
   matricNumber?: string | null;
+  birthdayDay?: number | string | null;
+  birthdayMonth?: number | string | null;
 }): Promise<{ campusId: string | null; familyApplicationCreated: boolean }> {
   const campus = params.campusKey
     ? await prisma.campus.findUnique({ where: { key: params.campusKey.toUpperCase() } })
     : null;
   const level = normalizeAcademicLevel(params.academicLevel);
   const gender = normalizeGender(params.gender);
+  const birthday = parseBirthdayInput(params.birthdayDay, params.birthdayMonth);
+  if (!birthday.ok || !birthday.birthday) throw new Error("INVALID_BIRTHDAY");
 
   await prisma.user.update({
     where: { id: params.userId },
@@ -52,6 +57,8 @@ export async function completeRegistration(params: {
       academicLevel: level,
       location: params.location ?? null,
       matricNumber: params.matricNumber ?? null,
+      birthdayDay: birthday.birthday.day,
+      birthdayMonth: birthday.birthday.month,
     },
   });
 

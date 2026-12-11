@@ -14,7 +14,7 @@ This file is the canonical URL reference for the NIFES FUTMinna application. New
 5. The singular `/campus/...` structure is legacy only. It redirects to the canonical plural or admin path.
 6. Portal prefixes are separate and must not be merged:
    - Public: `/`, `/campuses`, `/programs`, `/announcements`, `/services`, `/fellowship`, `/leadership`, `/prayer-request`
-   - Member: `/dashboard`, `/directory`, `/families`, `/units`, `/dcg`, `/attendance`, `/notifications`, `/settings`, `/profile`
+   - Member: `/dashboard`, `/directory`, `/families`, `/units`, `/dcg`, `/birthdays`, `/attendance`, `/notifications`, `/settings`, `/profile`
    - Ordinary administration: `/admin`
    - Super Administration: `/super-admin`
 7. Route names describe the resource or workflow. Do not add abbreviations or alternate spellings for an existing concept.
@@ -25,6 +25,7 @@ This file is the canonical URL reference for the NIFES FUTMinna application. New
 |---|---|---|---|
 | Campus overview | `/campuses/gk` | `/admin/campuses/gk` | `/super-admin/campuses/gk` |
 | Members | `/campuses/gk` (public profile summary) | `/admin/campuses/gk/members` | `/super-admin/campuses/gk/members` |
+| Birthdays | — | `/admin/campuses/gk/birthdays` | `/super-admin/campuses/gk/birthdays` |
 | Member record | — | `/admin/campuses/gk/members/[userId]` | `/super-admin/campuses/gk/members/[userId]` |
 | Forums / families | `/campuses/gk` (public council) | `/admin/campuses/gk/families` | `/super-admin/campuses/gk/families` |
 | Forum record | — | `/admin/campuses/gk/families/[familyId]` | `/super-admin/campuses/gk/families/[familyId]` |
@@ -58,6 +59,7 @@ This file is the canonical URL reference for the NIFES FUTMinna application. New
 
 - `/admin` — scoped overview.
 - `/admin/members`, `/admin/members/[userId]`
+- `/admin/birthdays` — scoped birthday list, this week, and same-birthday members.
 - `/admin/families`, `/admin/families/[familyId]` — family/forum records.
 - `/admin/forum-promotion` — the forum promotion workflow. This is a workflow, not a family collection.
 - `/admin/units`, `/admin/units/[unitId]`
@@ -79,7 +81,7 @@ Super Administrator global routes mirror these under `/super-admin`, plus `/supe
 ## Public and member routes
 
 - Public: `/`, `/about`, `/campuses`, `/campuses/[campusKey]`, `/programs`, `/programs/[programId]`, `/announcements`, `/announcements/[announcementId]`, `/services`, `/services/request`, `/prayer-request`, `/fellowship`, `/fellowship/units`, `/fellowship/families`, `/fellowship/dcg`, `/leadership`, `/gallery`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/certificates/[code]`.
-- Member: `/dashboard`, `/dashboard/programs`, `/dashboard/programs/[programId]`, `/dashboard/announcements`, `/dashboard/announcements/[announcementId]`, `/dashboard/certificates`, `/dashboard/memberships`, `/directory`, `/directory/[userId]`, `/families`, `/units`, `/dcg`, `/dcg/[groupId]`, `/dcg/find`, `/dcg/manage`, `/dcg/attendance/[sessionId]`, `/attendance`, `/attendance/check-in`, `/notifications`, `/settings`, `/settings/security`, `/profile`.
+- Member: `/dashboard`, `/dashboard/programs`, `/dashboard/programs/[programId]`, `/dashboard/announcements`, `/dashboard/announcements/[announcementId]`, `/dashboard/certificates`, `/dashboard/memberships`, `/directory`, `/directory/[userId]`, `/families`, `/units`, `/dcg`, `/dcg/[groupId]`, `/dcg/find`, `/dcg/manage`, `/dcg/attendance/[sessionId]`, `/birthdays`, `/attendance`, `/attendance/check-in`, `/notifications`, `/settings`, `/settings/security`, `/profile`.
 
 ## Legacy redirects
 

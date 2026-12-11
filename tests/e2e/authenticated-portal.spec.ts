@@ -14,7 +14,7 @@ test.beforeAll(async ({ request, baseURL }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL ?? "http://localhost:3000" },
-    data: { name: "E2E Member", email: memberEmail, password: memberPassword, campusId: campus.id },
+    data: { name: "E2E Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
 
@@ -109,6 +109,11 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await expect(page.getByRole("heading", { name: "Programs" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Past" })).toBeVisible();
+
+  await page.goto("/birthdays");
+  await expect(page.getByRole("heading", { level: 1, name: "Birthdays" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who shares my birthday?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Birthdays in / })).toBeVisible();
 });
 
 test("Super Admin workspace uses the simplified control-centre shell", async ({ page }) => {
@@ -116,6 +121,11 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await loginAsSuperAdmin(page);
   await page.goto("/super-admin");
 
+  await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
+  await page.goto("/super-admin/birthdays");
+  await expect(page.getByRole("heading", { level: 1, name: "Birthdays" })).toBeVisible();
+  await expect(page.getByText("Who shares my birthday?")).toBeVisible();
+  await page.goto("/super-admin");
   await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
   const sidebar = page.getByRole("navigation", { name: "Administration navigation" });
   await expect(sidebar.getByText("Control centre", { exact: true }).first()).toBeVisible();

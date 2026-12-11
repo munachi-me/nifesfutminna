@@ -43,6 +43,8 @@ suite("verified welcome email", () => {
       department: "Computer Science",
       academicLevel: "200",
       location: "Hostel",
+      birthdayDay: 14,
+      birthdayMonth: 6,
     });
     const welcome = await prisma.emailDeliveryRecord.findFirst({
       where: { relatedUserId: user.id, template: "welcome" },

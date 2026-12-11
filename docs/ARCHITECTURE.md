@@ -6,7 +6,7 @@ A modular monolith. Next.js App Router pages and server actions call feature ser
 
 ```text
 src/app        routes, layouts, server actions, route handlers
-src/modules    business services (membership, programs, announcements, attendance, dcg, services, files, members, registration, leadership, notifications, audit, system, tags)
+src/modules    business services (membership, programs, announcements, attendance, birthdays, dcg, services, files, members, registration, leadership, notifications, audit, system, tags)
 src/lib/rbac   permission catalog, designations, actor loading, can()/canReadMember()/canManageMember()
 src/lib/storage provider-independent storage interface + Cloudinary adapter
 src/lib/auth   Better Auth configuration and server-side actor loader
@@ -54,6 +54,10 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 `src/modules/notifications` owns in-app notifications and email delivery. The Gmail SMTP provider is replaceable. Notification creation does not depend on email success. Email failures are recorded and retried without blocking the business action.
 
 `Notification` stores a `recipientContext` (`MEMBER` or `ADMIN`) plus an optional `recipientScopeType`, `recipientScopeId` and `scopeCampusId`. Member inbox queries use only `MEMBER` records. Admin inbox queries use `ADMIN` records and intersect them with the actor's live assignments: campus assignments see all admin notifications in that campus, while unit, family and DCG assignments see only their exact resource. Historical admin notifications whose scope cannot be proven are `SYSTEM`-scoped and visible only to the Super Administrator. The shared inbox page renders Member/Admin tabs, All/Unread/Read filters, per-record read toggles and a category-scoped mark-all action.
+
+## Birthdays
+
+`src/modules/birthdays/birthday.rules.ts` owns validation, Lagos-time date handling, leap-day observation and dedupe keys. `birthday.service.ts` builds member and administrative views from the active campus database. Member views are campus-only and hide members who set `birthdayVisible` to false. Administrative views reuse `canReadMember`, so campus, unit, forum and gender restrictions apply. `birthday-notifications.service.ts` runs from the maintenance cron and creates idempotent self, community and scoped admin notices.
 
 ## Campus-wide directories
 

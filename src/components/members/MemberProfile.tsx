@@ -23,6 +23,7 @@ export interface MemberProfileData {
   classifications?: string[];
   dcgGroups?: string[];
   tags: string[];
+  birthdayToday?: boolean;
 }
 
 function photoSrc(member: MemberProfileData): string | null {
@@ -75,7 +76,12 @@ export function MemberProfileHero({
           <div className="min-w-0 flex-1 sm:pt-1">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 id="member-profile-name" className="break-words font-display text-xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-2xl">{member.name}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 id="member-profile-name" className="break-words font-display text-xl font-extrabold tracking-[-0.03em] text-[var(--app-text)] sm:text-2xl">{member.name}</h1>
+                  {member.birthdayToday ? (
+                    <span className="rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--app-brand-text)]">Birthday today</span>
+                  ) : null}
+                </div>
                 <p className="mt-1 break-words text-xs text-[var(--app-text-muted)]">{meta.join(" · ") || "Profile details not set"}</p>
               </div>
               {actions ? <div className="shrink-0">{actions}</div> : null}

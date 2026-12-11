@@ -4,7 +4,7 @@
 
 ## Identity and access
 
-- `User` — profile, campus, gender, academic level, status (`ACTIVE`, `SUSPENDED`, `GRADUATED`, `DEACTIVATED`).
+- `User` — profile, campus, gender, academic level, birthday day/month, birthday visibility, status (`ACTIVE`, `SUSPENDED`, `GRADUATED`, `DEACTIVATED`). A database check constraint requires both birthday fields or neither and never stores a birth year.
 - Better Auth tables — `Session`, `Account`, `Verification`.
 - `Role`, `Permission`, `RolePermission` — role templates and permission catalog.
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
@@ -41,7 +41,7 @@
 - `AssetDeletionJob` — durable provider deletion job with resource type, visibility, attempts, status (`PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`, `SKIPPED`), retry time and error.
 - `StorageUsageSnapshot` — provider usage, bandwidth, transformations and credits.
 - `EmailDeliveryRecord` — recipient, template, category, related user/entity, dedupe key, provider acceptance, attempts, status, retry time, error and scrubbed body fields.
-- `Notification` — in-app recipient, title, body, category, link and read state. `recipientContext` separates `MEMBER` from `ADMIN`; `recipientScopeType` (`CAMPUS`, `UNIT`, `FAMILY`, `DCG`, `SYSTEM`), `recipientScopeId` and `scopeCampusId` restrict administrative notices to the recipient's live assignment. The migration classifies historical rows conservatively: records whose scope cannot be proven become `SYSTEM` and are visible only to the Super Administrator.
+- `Notification` — in-app recipient, title, body, category, link, read state and an optional unique `dedupeKey` for idempotent reminders. Categories include `BIRTHDAY`. `recipientContext` separates `MEMBER` from `ADMIN`; `recipientScopeType` (`CAMPUS`, `UNIT`, `FAMILY`, `DCG`, `SYSTEM`), `recipientScopeId` and `scopeCampusId` restrict administrative notices to the recipient's live assignment. The migration classifies historical rows conservatively: records whose scope cannot be proven become `SYSTEM` and are visible only to the Super Administrator.
 - `AdminAlert` — category, severity, message and acknowledgement.
 
 ## Attendance
@@ -61,7 +61,7 @@
 
 ## Operations
 
-- `Notification`, `NotificationPreference`.
+- `Notification`, `NotificationPreference` (including `birthdayUpdates`).
 - `EmailDeliveryRecord` — delivery status and retry history.
 - `AuditLog` — append-only sensitive action trail. `actorType` distinguishes member (`USER`) from environment Super Administrator (`SYSTEM`); `actorLabel` preserves the environment identity when `actorId` is null.
 - System-attributed operational records use nullable actor foreign keys: `Program.createdById`, `Announcement.createdById`, `AttendanceSession.openedById` and `AttendanceCorrection.actorId`. The environment Super Administrator is not a `User` row, so these fields stay null and the audit entry carries the identity.

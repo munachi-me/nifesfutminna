@@ -8,6 +8,7 @@ import { bossoPrisma, getCampusPrisma, gkPrisma } from "@/lib/db/client";
 import { clearActiveCampus, getActiveCampusKeyOrNull, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
+import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
 import { uploadFile, validateUpload } from "@/modules/files/files.service";
 import { clearAdminContext } from "@/lib/auth/admin-context";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
@@ -62,6 +63,7 @@ export async function registerAction(form: FormData) {
   const department = value(form, "department");
   const location = value(form, "location");
   const matricNumber = value(form, "matricNumber") || null;
+  const birthday = parseBirthdayInput(value(form, "birthdayDay"), value(form, "birthdayMonth"));
   const photo = form.get("photo");
 
   const fail = (code: string): never => redirect(`/register?error=${encodeURIComponent(code)}`);
@@ -72,6 +74,8 @@ export async function registerAction(form: FormData) {
   if (!gender) fail("GENDER_REQUIRED");
   if (!academicLevel) fail("LEVEL_REQUIRED");
   if (!phone || !department || !location) fail("REQUIRED_FIELDS");
+  const birthdayValue = birthday.ok ? birthday.birthday : null;
+  if (!birthdayValue) return fail(birthday.ok ? "BIRTHDAY_REQUIRED" : "BIRTHDAY_INVALID");
   if (!campusKey) return fail("CAMPUS_REQUIRED");
   if (!(photo instanceof File) || photo.size === 0) return fail("PHOTO_REQUIRED");
   const photoValidation = validateUpload(photo.type, photo.size);
@@ -100,6 +104,8 @@ export async function registerAction(form: FormData) {
           department,
           location,
           matricNumber,
+          birthdayDay: birthdayValue.day,
+          birthdayMonth: birthdayValue.month,
         },
         headers: requestHeaders,
       });
@@ -142,6 +148,8 @@ export async function registerAction(form: FormData) {
       academicLevel,
       location,
       matricNumber,
+      birthdayDay: birthdayValue.day,
+      birthdayMonth: birthdayValue.month,
     });
 
     // The profile picture is required. If storage is temporarily unavailable,

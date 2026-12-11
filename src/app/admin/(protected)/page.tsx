@@ -9,6 +9,8 @@ import {
   unitIdsFor,
 } from "@/lib/rbac/authorize";
 import { canAccessPrayerRequests, listPrayerRequests } from "@/modules/prayer/prayer.service";
+import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
+import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 
 const CAMPUS_ADMIN_PERMISSIONS = [
   "members:read",
@@ -71,6 +73,7 @@ export default async function AdminOverview() {
   const canPrayer = await canAccessPrayerRequests(actor);
   const prayerResult = canPrayer ? await listPrayerRequests(actor, { status: "NEW" }) : null;
   const prayerPending = prayerResult?.ok ? prayerResult.items.length : 0;
+  const canReadBirthdays = hasPermissionAssignment(actor, ["members:read", "members:read.brothers", "members:read.sisters"]);
 
   const [campuses, unitApplications, familyApplications, serviceRequests, deletionRequests, recentAudit, nextPrograms, upcomingProgramCount] = await Promise.all([
     prisma.campus.findMany({
@@ -151,6 +154,8 @@ export default async function AdminOverview() {
     }),
   ]);
 
+  const birthdays = canReadBirthdays ? await getAdminBirthdayView(actor) : null;
+
   const scopedUnits = unitIds.length
     ? await prisma.unit.findMany({
         where: { id: { in: unitIds } },
@@ -204,7 +209,24 @@ export default async function AdminOverview() {
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {actionItems.map((item) => <Metric key={item.label} {...item} />)}
+        {birthdays ? <Metric label="Birthdays today" value={birthdays.today.length} href="/admin/birthdays" hint={birthdays.today.length ? "Celebrating today" : "No birthdays today"} /> : null}
       </div>
+
+      {birthdays ? (
+        <>
+          <BirthdayTodayStrip
+            members={birthdays.today}
+            hrefFor={(member) => `/admin/members/${member.id}`}
+            showCampus={birthdays.campusKeys.length > 1}
+          />
+          <BirthdayWeekPanel
+            members={birthdays.week.filter((member) => member.occurrenceLabel !== "Today")}
+            hrefFor={(member) => `/admin/members/${member.id}`}
+            viewAllHref="/admin/birthdays"
+            showCampus={birthdays.campusKeys.length > 1}
+          />
+        </>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
@@ -306,6 +328,7 @@ export default async function AdminOverview() {
               {hasPermissionAssignment(actor, ["programs:manage"]) ? <Link href="/admin/programs" className="app-menu-item">Create program</Link> : null}
               {hasPermissionAssignment(actor, ["attendance:manage"]) ? <Link href="/admin/attendance" className="app-menu-item">Open attendance</Link> : null}
               {hasPermissionAssignment(actor, ["members:read", "members:read.brothers", "members:read.sisters"]) ? <Link href="/admin/members" className="app-menu-item">Find a member</Link> : null}
+              {canReadBirthdays ? <Link href="/admin/birthdays" className="app-menu-item">Birthdays</Link> : null}
             </div>
           </section>
 

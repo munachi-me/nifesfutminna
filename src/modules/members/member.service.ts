@@ -4,6 +4,7 @@ import type { CampusKey } from "@/lib/db/campus-constants";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, canReadMember, type Actor } from "@/lib/rbac/authorize";
 import { normalizeAcademicLevel } from "@/modules/registration/registration.service";
+import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
 import { memberPositions } from "@/modules/members/member-positions";
 import { getAttendanceKpis, type AttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
@@ -209,6 +210,9 @@ export async function updateOwnProfile(
     department?: string | null;
     academicLevel?: string | null;
     photoFileId?: string | null;
+    birthdayDay?: number | string | null;
+    birthdayMonth?: number | string | null;
+    birthdayVisible?: boolean;
   },
 ) {
   const user = await prisma.user.findUnique({ where: { id: actor.id } });
@@ -226,6 +230,15 @@ export async function updateOwnProfile(
     return { ok: false as const, reason: "INVALID_LEVEL" };
   }
 
+  let birthdayDay: number | null | undefined;
+  let birthdayMonth: number | null | undefined;
+  if (data.birthdayDay !== undefined || data.birthdayMonth !== undefined) {
+    const birthday = parseBirthdayInput(data.birthdayDay, data.birthdayMonth);
+    if (!birthday.ok) return { ok: false as const, reason: "INVALID_BIRTHDAY" };
+    birthdayDay = birthday.birthday?.day ?? null;
+    birthdayMonth = birthday.birthday?.month ?? null;
+  }
+
   const changes: { field: string; oldValue: string | null; newValue: string | null }[] = [];
   const record = (field: string, oldValue: string | null | undefined, newValue: string | null | undefined) => {
     if (newValue !== undefined && (oldValue ?? null) !== (newValue ?? null)) {
@@ -237,6 +250,9 @@ export async function updateOwnProfile(
   record("location", user.location, data.location);
   record("department", user.department, data.department);
   record("academicLevel", user.academicLevel, academicLevel);
+  record("birthdayDay", user.birthdayDay?.toString() ?? null, birthdayDay?.toString() ?? null);
+  record("birthdayMonth", user.birthdayMonth?.toString() ?? null, birthdayMonth?.toString() ?? null);
+  record("birthdayVisible", user.birthdayVisible ? "true" : "false", data.birthdayVisible === undefined ? undefined : data.birthdayVisible ? "true" : "false");
   record("photoFileId", user.photoFileId, data.photoFileId);
 
   await prisma.user.update({
@@ -247,6 +263,9 @@ export async function updateOwnProfile(
       location: data.location ?? undefined,
       department: data.department ?? undefined,
       academicLevel: academicLevel ?? undefined,
+      birthdayDay,
+      birthdayMonth,
+      birthdayVisible: data.birthdayVisible,
       photoFileId: data.photoFileId ?? undefined,
     },
   });

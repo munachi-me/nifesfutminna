@@ -1,5 +1,14 @@
 # Changelog
 
+## Birthday system
+
+- Added optional birthday day/month fields to member profiles, registration and settings. Birth years are never collected or stored; a database check constraint keeps the two fields consistent.
+- Added member birthday visibility and birthday notification preferences.
+- Added `/birthdays` with today, this week, same-birthday and monthly sections, plus compact birthday cards on the member dashboard.
+- Added scoped birthday views at `/admin/birthdays` and `/super-admin/birthdays`, with campus, unit, forum and gender filtering.
+- Added idempotent daily birthday notifications for the celebrant, the campus community and authorized administrators.
+- Added birthday badges to member profile and directory cards when the birthday is today and visible.
+
 ## 0.5.4 — 2026-12-14 (prayer access and URL standardisation)
 
 - Granted `prayer:manage` to the campus President, Vice-President and General Secretary, and to the Unit Head role at unit scope. Only the Prayer Cord passes the Prayer Unit scope check. AGS remains excluded. Added migration `20261214100000_prayer_request_management_permissions` and a permanent-deletion guard that remains Super Administrator-only.

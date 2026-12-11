@@ -39,17 +39,20 @@ model User {
   updatedAt     DateTime @updatedAt
 
   // Member profile — general membership activates on registration.
-  phone         String?
-  gender        Gender?
-  campusId      String?
-  department    String?
-  academicLevel String?
-  location      String?
-  matricNumber  String?
-  status        UserStatus @default(ACTIVE)
-  isGraduate    Boolean    @default(false)
-  photoFileId   String?    @unique
-  anonymizedAt  DateTime?
+  phone           String?
+  gender          Gender?
+  campusId        String?
+  department      String?
+  academicLevel   String?
+  location        String?
+  matricNumber    String?
+  birthdayDay     Int?
+  birthdayMonth   Int?
+  birthdayVisible Boolean    @default(true)
+  status          UserStatus @default(ACTIVE)
+  isGraduate      Boolean    @default(false)
+  photoFileId     String?    @unique
+  anonymizedAt    DateTime?
 
   campus                     Campus?                       @relation(fields: [campusId], references: [id])
   photoFile                  StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
@@ -94,6 +97,8 @@ model User {
   prayerRequestNotes         PrayerRequestNote[]           @relation("PrayerRequestNoteAuthor")
   membershipExitRequests     MembershipExitRequest[]       @relation("MembershipExitRequester")
   membershipExitDecisions    MembershipExitRequest[]       @relation("MembershipExitDecider")
+
+  @@index([birthdayMonth, birthdayDay])
 }
 
 // Better Auth managed tables. Model names are mapped in src/lib/auth/auth.ts.
@@ -1190,19 +1195,20 @@ enum NotificationRecipientContext {
 }
 
 model Notification {
-  id                  String                      @id @default(cuid())
-  userId              String
-  title               String
-  body                String
-  category            String // MEMBERSHIP | PROGRAM | ANNOUNCEMENT | SERVICE | SECURITY | SYSTEM
-  recipientContext    NotificationRecipientContext @default(MEMBER)
-  recipientScopeType  String? // CAMPUS | UNIT | FAMILY | DCG | SYSTEM
-  recipientScopeId    String?
-  scopeCampusId       String?
-  link                String?
-  readAt              DateTime?
-  createdAt           DateTime                    @default(now())
-  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String                       @id @default(cuid())
+  userId             String
+  title              String
+  body               String
+  category           String // MEMBERSHIP | PROGRAM | ANNOUNCEMENT | SERVICE | BIRTHDAY | SECURITY | SYSTEM
+  recipientContext   NotificationRecipientContext @default(MEMBER)
+  recipientScopeType String? // CAMPUS | UNIT | FAMILY | DCG | SYSTEM
+  recipientScopeId   String?
+  scopeCampusId      String?
+  link               String?
+  dedupeKey          String?                      @unique
+  readAt             DateTime?
+  createdAt          DateTime                     @default(now())
+  user               User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
   @@index([userId, recipientContext, readAt])
@@ -1219,6 +1225,7 @@ model NotificationPreference {
   programUpdates      Boolean @default(true)
   attendanceUpdates   Boolean @default(true)
   serviceUpdates      Boolean @default(true)
+  birthdayUpdates     Boolean @default(true)
   user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

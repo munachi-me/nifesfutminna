@@ -12,6 +12,7 @@ import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-
 import { directoryFilterOptions, listDirectoryMembers, type DirectoryClassification } from "@/modules/members/member-directory.service";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { isValidContactPhone, phoneHref } from "@/modules/leadership/leadership.rules";
+import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
 const LEVELS = ["100", "200", "300", "400", "500"];
 const CLASSIFICATIONS: Array<{ key: DirectoryClassification; label: string }> = [
@@ -31,6 +32,14 @@ export default async function MemberDirectoryPage({
   if (!actor) return null;
   const params = await searchParams;
   const view: InventoryView = params.view === "list" ? "list" : "grid";
+  const today = todayInLagos();
+  const isBirthdayToday = (member: { id: string; birthdayDay: number | null; birthdayMonth: number | null; birthdayVisible: boolean }) =>
+    Boolean(
+      member.birthdayDay &&
+      member.birthdayMonth &&
+      (member.id === actor.id || member.birthdayVisible) &&
+      birthdayMatchesDate({ day: member.birthdayDay, month: member.birthdayMonth }, today),
+    );
 
   const allOptions = await directoryFilterOptions();
   const requestedCampus = allOptions.campuses.find((campus) => campus.key.toLowerCase() === params.campus?.toLowerCase());
@@ -156,6 +165,7 @@ export default async function MemberDirectoryPage({
                   unit: units.join(", ") || null,
                   excoTag: executive ? positions[0] ?? "Exco" : null,
                   phone: executive ? member.phone ?? null : null,
+                  birthdayToday: isBirthdayToday(member),
                 }}
               />
             );
@@ -192,6 +202,7 @@ export default async function MemberDirectoryPage({
                           <div className="min-w-0">
                             <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                             {phone ? <a href={phoneHref(phone)} className="ml-2 text-[11px] font-medium text-[var(--app-link)] hover:underline">{phone}</a> : null}
+                            {isBirthdayToday(member) ? <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Birthday</span> : null}
                           </div>
                         </div>
                       </td>

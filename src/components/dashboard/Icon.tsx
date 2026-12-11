@@ -47,6 +47,7 @@ export type IconName =
   | "eye"
   | "eyeOff"
   | "whatsapp"
+  | "birthday"
   | "plus";
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -211,6 +212,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12 4 4L19 6" />,
+  birthday: (
+    <>
+      <path d="M4 21h16M5 21v-7h14v7M4 14c1.5 0 1.5 1.5 3 1.5S8.5 14 10 14s1.5 1.5 3 1.5S14.5 14 16 14s1.5 1.5 3 1.5" />
+      <path d="M12 10V7M12 7c1.1 0 2-.9 2-2 0-1.5-2-3-2-3S10 3.5 10 5c0 1.1.9 2 2 2ZM8 10V8M16 10V8" />
+    </>
+  ),
   plus: (
     <>
       <path d="M12 5v14" />

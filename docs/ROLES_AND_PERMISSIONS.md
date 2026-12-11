@@ -81,6 +81,7 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 ## Member discovery
 
 - `/directory` supports name, official position, classification, unit, family and level searches.
+- `/birthdays` and `/admin/birthdays` reuse member-read scope. Campus administrators see their campus; Unit Heads see their unit; Forum Heads see their forum; Brothers Cord and Sisters and Welfare Cord are gender-limited. Members always see only their own campus and never see a member who hid their birthday.
 - `300L Cord`, `Unit Exco`, `Family Exco`, `Campus Exco`, `Unit Head` and `Level Cord` resolve to the matching appointment records, not to a name-only match.
 - Campus-scoped searches use only that campus database. All-campus searches query both databases, merge results and show a warning when one campus is unavailable.
 

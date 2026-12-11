@@ -11,6 +11,7 @@ export interface DirectoryMemberCardData {
   unit: string | null;
   excoTag: string | null;
   phone: string | null;
+  birthdayToday?: boolean;
 }
 
 export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberCardData; href: string }) {
@@ -38,6 +39,9 @@ export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberC
           sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 480px) 33vw, 50vw"
           className="transition duration-300 group-hover:scale-[1.015]"
         />
+        {member.birthdayToday ? (
+          <span className="absolute left-1.5 top-1.5 rounded-full bg-[var(--app-brand-solid)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.05em] text-white shadow-sm">Birthday</span>
+        ) : null}
       </div>
       <div className="pointer-events-none relative z-10 mt-2 flex flex-1 flex-col gap-1">
         <h3 className="break-words font-display text-[13px] font-bold leading-4 tracking-[-0.02em] text-[var(--app-text)]">

@@ -140,6 +140,9 @@ export async function updateProfileAction(form: FormData) {
     location: value(form, "location"),
     department: value(form, "department"),
     academicLevel: value(form, "academicLevel"),
+    birthdayDay: value(form, "birthdayDay"),
+    birthdayMonth: value(form, "birthdayMonth"),
+    birthdayVisible: form.get("birthdayVisible") === "on",
   });
   revalidatePath("/profile");
   revalidatePath("/settings");
@@ -266,6 +269,7 @@ export async function updateNotificationPreferencesAction(form: FormData) {
     programUpdates: form.get("programUpdates") === "on",
     attendanceUpdates: form.get("attendanceUpdates") === "on",
     serviceUpdates: form.get("serviceUpdates") === "on",
+    birthdayUpdates: form.get("birthdayUpdates") === "on",
   });
   revalidatePath("/settings");
   redirect("/settings?preferences=1");

@@ -3,6 +3,7 @@ import { allCampusPrismas } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
+import { sendBirthdayNotificationsForCampus } from "@/modules/birthdays/birthday-notifications.service";
 
 /**
  * Scheduled maintenance: expires attendance windows and records storage usage.
@@ -24,13 +25,14 @@ export async function GET(request: NextRequest) {
         data: { status: "EXPIRED" },
       });
       const reminders = await runWithCampus(key, () => sendProgramReminders({ now })).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+      const birthdays = await sendBirthdayNotificationsForCampus(key, now).catch(() => ({ campus: key, self: 0, community: 0, admin: 0 }));
       let storage: "recorded" | "not_configured" | "failed" = "recorded";
       try {
         await runWithCampus(key, () => recordStorageUsage());
       } catch (error) {
         storage = String((error as Error).message).includes("STORAGE_NOT_CONFIGURED") ? "not_configured" : "failed";
       }
-      return { key, expired: expired.count, reminders, storage };
+      return { key, expired: expired.count, reminders, birthdays, storage };
     }),
   );
 
@@ -41,6 +43,11 @@ export async function GET(request: NextRequest) {
       programs: results.reduce((total, row) => total + row.reminders.programs, 0),
       sent: results.reduce((total, row) => total + row.reminders.sent, 0),
       skipped: results.reduce((total, row) => total + row.reminders.skipped, 0),
+    },
+    birthdays: {
+      self: results.reduce((total, row) => total + row.birthdays.self, 0),
+      community: results.reduce((total, row) => total + row.birthdays.community, 0),
+      admin: results.reduce((total, row) => total + row.birthdays.admin, 0),
     },
     storage: results.every((row) => row.storage === "recorded") ? "recorded" : results.some((row) => row.storage === "failed") ? "failed" : "not_configured",
     campuses: results,

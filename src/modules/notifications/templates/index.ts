@@ -18,13 +18,14 @@ export interface RenderedEmail {
   html: string;
 }
 
-type NotificationEmailCategory = "MEMBERSHIP" | "PROGRAM" | "ANNOUNCEMENT" | "SERVICE" | "SECURITY" | "SYSTEM";
+type NotificationEmailCategory = "MEMBERSHIP" | "PROGRAM" | "ANNOUNCEMENT" | "SERVICE" | "BIRTHDAY" | "SECURITY" | "SYSTEM";
 
 const CATEGORY_LABELS: Record<NotificationEmailCategory, string> = {
   MEMBERSHIP: "Membership update",
   PROGRAM: "Program update",
   ANNOUNCEMENT: "Announcement",
   SERVICE: "Service request",
+  BIRTHDAY: "Birthday",
   SECURITY: "Account security",
   SYSTEM: "Account notice",
 };

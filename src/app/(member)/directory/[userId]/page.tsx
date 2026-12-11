@@ -5,6 +5,7 @@ import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type Member
 import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getDirectoryMember } from "@/modules/members/member-directory.service";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
+import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
 export default async function DirectoryMemberPage({ params }: { params: Promise<{ userId: string }> }) {
   const actor = await getCurrentActor();
@@ -14,6 +15,12 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
   if (!member) notFound();
   const attendance = actor.id === member.id ? await getAttendanceKpi(member.id) : null;
   const executive = isMainHouseExecutive(member);
+  const birthdayToday = Boolean(
+    member.birthdayDay &&
+    member.birthdayMonth &&
+    (member.id === actor.id || member.birthdayVisible) &&
+    birthdayMatchesDate({ day: member.birthdayDay, month: member.birthdayMonth }, todayInLagos()),
+  );
 
   const profile: MemberProfileData = {
     id: member.id,
@@ -32,6 +39,7 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
     dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
     phone: executive ? member.phone : null,
     tags: [],
+    birthdayToday,
   };
 
   return (

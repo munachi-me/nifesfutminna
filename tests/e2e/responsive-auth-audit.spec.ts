@@ -23,6 +23,7 @@ const MEMBER_ROUTES = [
   "/dashboard/certificates",
   "/dashboard/memberships",
   "/directory",
+  "/birthdays",
   "/units",
   "/families",
   "/dcg",
@@ -37,6 +38,7 @@ const SUPER_ROUTES = [
   "/super-admin",
   "/super-admin/system",
   "/super-admin/audit",
+  "/super-admin/birthdays",
   "/super-admin/reports",
   "/super-admin/members",
   "/super-admin/applications",
@@ -119,7 +121,7 @@ test.beforeAll(async ({ request }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Responsive Member", email: memberEmail, password: memberPassword, campusId: campus.id },
+    data: { name: "E2E Responsive Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });

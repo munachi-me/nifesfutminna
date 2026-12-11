@@ -9,6 +9,7 @@ describe("member portal group navigation", () => {
       "/units",
       "/dcg",
       "/directory",
+      "/birthdays",
     ]);
   });
 
@@ -19,6 +20,7 @@ describe("member portal group navigation", () => {
       "My Unit",
       "My DCG",
       "Members Directory",
+      "Birthdays",
     ]);
   });
 });

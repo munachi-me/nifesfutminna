@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
+import { BirthdayFields } from "@/components/birthdays/BirthdayFields";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -27,6 +28,8 @@ function noticeFor(params: { error?: string }) {
       return { tone: "error" as const, text: "Enter a name between 2 and 120 characters." };
     case "INVALID_LEVEL":
       return { tone: "error" as const, text: "Choose a valid academic level." };
+    case "INVALID_BIRTHDAY":
+      return { tone: "error" as const, text: "Choose a valid birth day for the selected month." };
     case "NO_FILE":
       return { tone: "error" as const, text: "Choose an image before uploading." };
     default:
@@ -61,6 +64,7 @@ export default async function SettingsPage({
     programUpdates: true,
     attendanceUpdates: true,
     serviceUpdates: true,
+    birthdayUpdates: true,
   };
   const deletion = user.accountDeletionRequests[0];
   const notice = noticeFor(params);
@@ -123,6 +127,16 @@ export default async function SettingsPage({
               <label className="field-label">
                 Location
                 <input name="location" defaultValue={user.location ?? ""} className="field" />
+              </label>
+              <div className="sm:col-span-2">
+                <BirthdayFields defaultDay={user.birthdayDay} defaultMonth={user.birthdayMonth} />
+              </div>
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm sm:col-span-2">
+                <input name="birthdayVisible" type="checkbox" defaultChecked={user.birthdayVisible} className="mt-0.5" />
+                <span>
+                  <span className="block font-semibold text-slate-800">Show my birthday to other members</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">When off, you will not appear in birthday lists or “Who shares my birthday?” results. You can still receive your own birthday greeting.</span>
+                </span>
               </label>
               <div className="sm:col-span-2">
                 <PendingButton label="Save profile" pendingLabel="Saving…" className="btn-primary" />
@@ -191,6 +205,7 @@ export default async function SettingsPage({
                     ["programUpdates", "Programs and events", preference.programUpdates],
                     ["attendanceUpdates", "Attendance notices", preference.attendanceUpdates],
                     ["serviceUpdates", "Service requests", preference.serviceUpdates],
+                    ["birthdayUpdates", "Birthdays", preference.birthdayUpdates],
                   ].map(([name, label, checked]) => (
                     <label key={String(name)} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
                       <input name={String(name)} type="checkbox" defaultChecked={Boolean(checked)} />

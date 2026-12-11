@@ -30,7 +30,7 @@ test.beforeAll(async ({ request }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword, campusId: campus.id },
+    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
 
@@ -81,7 +81,7 @@ test.beforeAll(async ({ request }) => {
   for (const [email, name] of [[attendeeEmail, "E2E Attendance Member"], [manualAttendeeEmail, "E2E Manual Attendance Member"]] as const) {
     const signup = await request.post("/api/auth/sign-up/email", {
       headers: { origin: baseURL },
-      data: { name, email, password: memberPassword, campusId: campus.id },
+      data: { name, email, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
     });
     expect(signup.ok()).toBeTruthy();
     const attendee = await prisma.user.findUniqueOrThrow({ where: { email } });

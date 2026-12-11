@@ -13,7 +13,7 @@ test.beforeAll(async ({ request, baseURL }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL ?? "http://localhost:3000" },
-    data: { name: "E2E Corrections", email, password, campusId: campus.id },
+    data: { name: "E2E Corrections", email, password, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });

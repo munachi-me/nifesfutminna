@@ -19,6 +19,9 @@ const DIRECTORY_SELECT = {
   department: true,
   campusId: true,
   photoFileId: true,
+  birthdayDay: true,
+  birthdayMonth: true,
+  birthdayVisible: true,
   campus: { select: { key: true, name: true } },
   unitMemberships: {
     where: { status: "ACTIVE" as const },

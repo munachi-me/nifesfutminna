@@ -70,6 +70,8 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
         academicLevel: { type: "string", required: false },
         location: { type: "string", required: false },
         matricNumber: { type: "string", required: false },
+        birthdayDay: { type: "number", required: true },
+        birthdayMonth: { type: "number", required: true },
       },
     },
     session: {

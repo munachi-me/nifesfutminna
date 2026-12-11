@@ -13,6 +13,7 @@ import { Card, Notice, StatusBadge } from "@/components/ui";
 import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
 import { memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
+import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionMenu } from "@/components/RowActionMenu";
@@ -97,6 +98,12 @@ export default async function MemberAdministrationPage({
     (assignment) => assignment.effectiveUntil && assignment.effectiveUntil <= now,
   );
   const isSelf = !actor.isSuperAdmin && actor.id === member.id;
+  const birthdayToday = Boolean(
+    member.birthdayDay &&
+    member.birthdayMonth &&
+    (isSelf || member.birthdayVisible) &&
+    birthdayMatchesDate({ day: member.birthdayDay, month: member.birthdayMonth }, todayInLagos()),
+  );
   const profile: MemberProfileData = {
     id: member.id,
     name: member.name,
@@ -119,6 +126,7 @@ export default async function MemberAdministrationPage({
     classifications: memberClassifications(member),
     dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
     tags: member.tags.map((tag) => tag.tag.name),
+    birthdayToday,
   };
 
   return (
