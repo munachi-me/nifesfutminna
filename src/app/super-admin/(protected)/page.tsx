@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
+import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
+import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
@@ -10,8 +12,9 @@ function formatWhen(date: Date): string {
 }
 
 export default async function SuperAdminOverview() {
-  await requireSuperAdmin();
+  const superActor = await requireSuperAdmin();
   const scope = await superAdminCampusScope();
+  const birthdays = await getAdminBirthdayView({ ...superActor, campusKey: scope.key });
 
   const [
     members,
@@ -82,6 +85,7 @@ export default async function SuperAdminOverview() {
     ["Programs", "/super-admin/programs"],
     ["Announcements", "/super-admin/announcements"],
     ["Attendance", "/super-admin/attendance"],
+    ["Birthdays", "/super-admin/birthdays"],
   ] as const;
 
   return (
@@ -98,7 +102,20 @@ export default async function SuperAdminOverview() {
         <KpiCard label="Pending requests" value={pendingApplications} detail={`${exitPending} exit requests`} href="/super-admin/applications" icon="list" tone={pendingApplications > 0 ? "warning" : "neutral"} />
         <KpiCard label="Upcoming programs" value={upcomingPrograms} detail={`${units} active units · ${forums} forums`} href="/super-admin/programs" icon="programs" />
         <KpiCard label="Security signals" value={securitySignals} detail={`${pendingDeletions} deletion reviews`} href="/super-admin/system/alerts" icon="shield" tone={securitySignals > 0 ? "warning" : "positive"} />
+        <KpiCard label="Birthdays today" value={birthdays.today.length} detail={scope.key ? `${scope.key} campus` : "All campuses"} href="/super-admin/birthdays" icon="birthday" tone="brand" />
       </KpiGrid>
+
+      <BirthdayTodayStrip
+        members={birthdays.today}
+        hrefFor={(member) => `/super-admin/members/${member.id}`}
+        showCampus={birthdays.campusKeys.length > 1}
+      />
+      <BirthdayWeekPanel
+        members={birthdays.week.filter((member) => member.occurrenceLabel !== "Today")}
+        hrefFor={(member) => `/super-admin/members/${member.id}`}
+        viewAllHref="/super-admin/birthdays"
+        showCampus={birthdays.campusKeys.length > 1}
+      />
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card title="Campus comparison">

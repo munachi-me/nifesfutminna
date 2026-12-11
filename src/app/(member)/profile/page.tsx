@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
+import { BirthdayFields } from "@/components/birthdays/BirthdayFields";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
@@ -105,6 +106,16 @@ export default async function ProfilePage({
                 </select>
               </label>
               <div className="sm:col-span-2">
+                <BirthdayFields defaultDay={user.birthdayDay} defaultMonth={user.birthdayMonth} />
+              </div>
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm sm:col-span-2">
+                <input name="birthdayVisible" type="checkbox" defaultChecked={user.birthdayVisible} className="mt-0.5" />
+                <span>
+                  <span className="block font-semibold text-slate-800">Show my birthday to other members</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">Turn this off to stay out of birthday lists while still receiving your own greeting.</span>
+                </span>
+              </label>
+              <div className="sm:col-span-2">
                 <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
               </div>
             </form>
@@ -125,6 +136,7 @@ export default async function ProfilePage({
               <div><dt className="text-slate-500">Email</dt><dd className="mt-0.5 truncate font-medium text-slate-900">{user.email}</dd></div>
               <div><dt className="text-slate-500">Campus</dt><dd className="mt-0.5 font-medium text-slate-900">{user.campus?.name ?? "Not set"}</dd></div>
               <div><dt className="text-slate-500">Matric number</dt><dd className="mt-0.5 font-medium text-slate-900">{user.matricNumber ?? "Optional, not provided"}</dd></div>
+              <div><dt className="text-slate-500">Birthday</dt><dd className="mt-0.5 font-medium text-slate-900">{user.birthdayDay && user.birthdayMonth ? `${user.birthdayDay} ${["January","February","March","April","May","June","July","August","September","October","November","December"][user.birthdayMonth - 1]}` : "Not set"}{user.birthdayDay && user.birthdayMonth ? user.birthdayVisible ? "" : " · private" : ""}</dd></div>
             </dl>
             <Link href="/settings/security" className="mt-4 inline-block text-sm font-semibold text-[var(--app-link)] hover:underline">Password and security →</Link>
           </Card>

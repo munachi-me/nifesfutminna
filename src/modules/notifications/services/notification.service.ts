@@ -7,6 +7,7 @@ export type NotificationCategory =
   | "PROGRAM"
   | "ANNOUNCEMENT"
   | "SERVICE"
+  | "BIRTHDAY"
   | "SECURITY"
   | "SYSTEM";
 
@@ -28,6 +29,7 @@ export interface NotifyParams {
   scope?: NotificationScope;
   link?: string;
   email?: boolean;
+  dedupeKey?: string;
 }
 
 /**
@@ -44,20 +46,28 @@ export async function notify(params: NotifyParams): Promise<void> {
 
   let notificationId: string | undefined;
   if (inAppEnabled && categoryEnabled) {
-    const notification = await prisma.notification.create({
-      data: {
-        userId: params.userId,
-        title: params.title,
-        body: params.body,
-        category: params.category,
-        recipientContext: params.context ?? "MEMBER",
-        recipientScopeType: params.context === "ADMIN" ? (params.scope?.type ?? "SYSTEM") : null,
-        recipientScopeId: params.context === "ADMIN" ? (params.scope?.id ?? null) : null,
-        scopeCampusId: params.context === "ADMIN" ? (params.scope?.campusId ?? null) : null,
-        link: params.link,
-      },
-    });
-    notificationId = notification.id;
+    try {
+      const notification = await prisma.notification.create({
+        data: {
+          userId: params.userId,
+          title: params.title,
+          body: params.body,
+          category: params.category,
+          recipientContext: params.context ?? "MEMBER",
+          recipientScopeType: params.context === "ADMIN" ? (params.scope?.type ?? "SYSTEM") : null,
+          recipientScopeId: params.context === "ADMIN" ? (params.scope?.id ?? null) : null,
+          scopeCampusId: params.context === "ADMIN" ? (params.scope?.campusId ?? null) : null,
+          link: params.link,
+          dedupeKey: params.dedupeKey,
+        },
+      });
+      notificationId = notification.id;
+    } catch (error) {
+      // A duplicate dedupe key means a previous run already delivered this
+      // notification. Treat retries as successful and skip email as well.
+      if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002") return;
+      throw error;
+    }
   }
 
   if (params.email && emailEnabled && categoryEnabled) {
@@ -80,7 +90,7 @@ export async function notify(params: NotifyParams): Promise<void> {
         relatedUserId: params.userId,
         entityType: "Notification",
         entityId: notificationId,
-        dedupeKey: notificationId ? `notification:${notificationId}` : undefined,
+        dedupeKey: params.dedupeKey ? `${params.dedupeKey}:email` : notificationId ? `notification:${notificationId}` : undefined,
       },
     });
   }
@@ -93,6 +103,7 @@ function isCategoryEnabled(
     programUpdates: boolean;
     attendanceUpdates: boolean;
     serviceUpdates: boolean;
+    birthdayUpdates: boolean;
   } | null,
   category: NotificationCategory,
 ): boolean {
@@ -106,6 +117,8 @@ function isCategoryEnabled(
       return preference.programUpdates;
     case "SERVICE":
       return preference.serviceUpdates;
+    case "BIRTHDAY":
+      return preference.birthdayUpdates;
     case "SECURITY":
     case "SYSTEM":
       return true;
@@ -128,6 +141,7 @@ export async function updateNotificationPreferences(
     programUpdates: boolean;
     attendanceUpdates: boolean;
     serviceUpdates: boolean;
+    birthdayUpdates: boolean;
   },
 ): Promise<void> {
   await prisma.notificationPreference.upsert({

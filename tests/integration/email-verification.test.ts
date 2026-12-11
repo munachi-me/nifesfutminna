@@ -51,6 +51,8 @@ suite("email verification codes", () => {
         department: "Computer Science",
         location: "Hostel",
         matricNumber: null,
+        birthdayDay: 14,
+        birthdayMonth: 6,
       },
       headers: new Headers({ origin: "http://localhost:3000" }),
     });

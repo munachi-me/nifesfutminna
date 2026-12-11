@@ -48,6 +48,7 @@ export function memberNavigation(): DashboardNavGroup[] {
         { label: "My Unit", href: "/units", icon: "units" },
         { label: "My DCG", href: "/dcg", icon: "dcg" },
         { label: "Members Directory", href: "/directory", icon: "members" },
+        { label: "Birthdays", href: "/birthdays", icon: "birthday" },
       ],
     },
     {
@@ -91,6 +92,7 @@ export async function buildSuperAdminNavigation() {
               icon: "overview" as const,
             })),
             { label: "Members", href: "/admin/members", icon: "members" as const },
+            { label: "Birthdays", href: "/super-admin/birthdays", icon: "birthday" as const },
             { label: "Applications", href: "/admin/applications", icon: "attendance" as const, badge: unitPending + familyPending },
             { label: "Leadership", href: "/admin/leadership", icon: "leadership" as const },
             { label: "Forums", href: "/admin/families", icon: "families" as const },
@@ -233,7 +235,10 @@ export async function buildAdminNavigation(actor: Actor) {
 
   const organizationItems = [
     ...(hasPermissionAssignment(actor, MEMBER_PERMISSIONS)
-      ? [{ label: "Members", href: "/admin/members", icon: "members" as const }]
+      ? [
+          { label: "Members", href: "/admin/members", icon: "members" as const },
+          { label: "Birthdays", href: "/admin/birthdays", icon: "birthday" as const },
+        ]
       : []),
     ...(hasPermissionAssignment(actor, ["leadership:manage"])
       ? [{ label: "Leadership", href: "/admin/leadership", icon: "leadership" as const }]

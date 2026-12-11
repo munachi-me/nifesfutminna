@@ -3,6 +3,7 @@ import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { getAnyAuthSession } from "@/lib/auth/server";
 import { PasswordField, SubmitButton } from "@/components/auth/AuthFields";
 import { OptimizedFileInput } from "@/components/media/OptimizedFileInput";
+import { BirthdayFields } from "@/components/birthdays/BirthdayFields";
 import { logoutAction, registerAction } from "../actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -10,6 +11,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Password must be at least 10 characters.",
   INVALID_EMAIL: "Enter a valid email address.",
   GENDER_REQUIRED: "Select your gender.",
+  BIRTHDAY_REQUIRED: "Select your birth day and month.",
+  BIRTHDAY_INVALID: "Select a valid birth day for the chosen month.",
   LEVEL_REQUIRED: "Select your academic level.",
   CAMPUS_REQUIRED: "Select your campus.",
   REGISTRATION_FAILED: "Registration failed. The email may already be in use.",
@@ -106,6 +109,9 @@ export default async function Register({
                 <option value="MALE">Male</option>
                 <option value="FEMALE">Female</option>
               </select>
+            </div>
+            <div className="sm:col-span-2">
+              <BirthdayFields required variant="auth" />
             </div>
             <div className="sm:col-span-2">
               <PasswordField

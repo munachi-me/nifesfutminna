@@ -37,7 +37,7 @@ src/modules/notifications/
 ## Behaviour
 
 - Registration sends a single-use 6-digit email verification code. The code expires after 10 minutes and is stored hashed by Better Auth. The member dashboard stays closed until verification succeeds. Password reset remains a link-based flow.
-- Notification audiences respect campus, unit, family and permission restrictions.
+- Notification audiences respect campus, unit, family and permission restrictions. Birthday notices use a per-recipient `dedupeKey`, so repeated cron runs do not duplicate them. Community birthday notices omit members who set their birthday to private; the celebrant still receives a private greeting. Administrative birthday notices are limited to recipients with a matching member-read scope and gender permission.
 - Delivery failures are recorded with a safe error message; credentials and full message bodies are not logged.
 - Gmail sending limits and deliverability limitations apply. High-volume announcements should be batched or deferred.
 - Every email uses the shared template system in `src/modules/notifications/templates/`. The layout is table-based, inline-styled and includes an Outlook fallback, a mobile media query, plain-text output, NIFES branding, contact details and official social links.
@@ -60,6 +60,7 @@ src/modules/notifications/
 | Membership decision | `notification` / `membershipDecision` | Unit and forum application decisions |
 | Appointment | `notification` | Unit Head, Family Head, FYB Cord and announcement executive changes |
 | Program reminder | `notification` | Scheduled program reminder job |
+| Birthday | `notification` | Daily maintenance cron: private greeting, community notice and scoped admin notice |
 | Announcement | `notification` | Published announcement audience |
 | Service request update | `notification` | Service request status change |
 | Account deletion | `notification` | Deletion request review and rejection |

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { Notice, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
 import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
-import { richTextToPlainText } from "@/lib/content/rich-text";
 import { prisma } from "@/lib/db/client";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { displayUserTag } from "@/lib/rbac/tag-display";
@@ -11,6 +10,11 @@ import { listAnnouncementsForMember } from "@/modules/announcements/announcement
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { AnnouncementRow } from "@/components/announcements/AnnouncementRow";
+import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
+import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
+import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
+import { todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function formatDate(date: Date): string {
@@ -72,7 +76,7 @@ export default async function Dashboard({
   const activeDcgMemberships = user.dcgMemberships.filter((membership) => membership.status === "ACTIVE");
   const dcgIds = activeDcgMemberships.map((membership) => membership.dcgGroupId);
 
-  const [programs, announcements, unreadCount, attendance, exitRequests] = await Promise.all([
+  const [programs, announcements, unreadCount, attendance, exitRequests, birthdays] = await Promise.all([
     prisma.program.findMany({
       where: {
         status: { in: ["SCHEDULED", "ONGOING"] },
@@ -92,6 +96,7 @@ export default async function Dashboard({
     getUnreadNotificationCount(actor, "MEMBER"),
     getAttendanceKpi(actor.id),
     listExitRequestsForMember(actor),
+    getMemberBirthdayView(actor),
   ]);
 
   const pendingExits = exitRequests.filter((request) => request.status === "PENDING");
@@ -106,10 +111,15 @@ export default async function Dashboard({
   const dcg = activeDcgMemberships[0]?.dcgGroup;
   const locationSummary = [user.campus?.name, user.department, user.academicLevel ? `${user.academicLevel}L` : null].filter(Boolean).join(" · ");
   const attendanceLabel = attendance.percentage === null ? "N/A" : `${attendance.percentage}%`;
+  const birthdayCount = birthdays.today.length + (birthdays.ownIsToday && !birthdays.today.some((member) => member.id === actor.id) ? 1 : 0);
+  const upcomingBirthdays = birthdays.week.filter((member) => member.occurrenceLabel !== "Today");
+  const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
+  const birthdayYear = todayInLagos().year;
 
   return (
     <div className="space-y-5">
       {notice === "admin_required" ? <Notice tone="error">That area is reserved for authorized administrators.</Notice> : null}
+      {birthdays.ownIsToday ? <BirthdayGreeting name={user.name.split(" ")[0]!} year={birthdayYear} /> : null}
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -133,7 +143,11 @@ export default async function Dashboard({
         <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
         <KpiCard label="Attendance rate" value={attendanceLabel} detail="Overall attendance" href="/attendance" icon="attendance" tone="neutral" />
+        <KpiCard label="Birthdays today" value={birthdayCount} detail={birthdayCount ? "Celebrating today" : "No birthdays today"} href="/birthdays" icon="birthday" tone="brand" />
       </KpiGrid>
+
+      <BirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
+      <BirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
@@ -180,14 +194,7 @@ export default async function Dashboard({
             ) : (
               <div>
                 {announcements.slice(0, 4).map((announcement) => (
-                  <article key={announcement.id} className="app-feed-item">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[13px] font-semibold leading-5 text-[var(--app-text)]">{announcement.title}</h3>
-                      {announcement.isPinned ? <span className="shrink-0 rounded border border-[var(--app-border)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--app-text-muted)]">Pinned</span> : null}
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--app-text-muted)]">{richTextToPlainText(announcement.body, 180)}</p>
-                    <p className="mt-1.5 text-[10px] text-[var(--app-text-subtle)]">{formatDate(announcement.createdAt)}</p>
-                  </article>
+                  <AnnouncementRow key={announcement.id} announcement={announcement} href={`/dashboard/announcements/${announcement.id}`} />
                 ))}
               </div>
             )}

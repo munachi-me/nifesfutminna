@@ -40,7 +40,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 
 - `src/app/(public)` — public site: home, about, programs, campuses, live leadership, fellowship, gallery, announcements, services, contact, privacy and terms. Editorial content lives in `src/content/site.ts`; see `docs/PUBLIC_WEBSITE.md`.
 - `src/app/(auth)` — login, registration, password reset.
-- `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
+- `src/app/(member)` — authenticated member area: overview, memberships, programs, announcements, attendance, notifications, birthdays, public profile and account settings. Member programs and announcements live at `/dashboard/programs` and `/dashboard/announcements` to avoid conflicting with the public pages.
 - `src/components/dashboard` — shared member/admin shell, theme toggle and icon set. The authenticated UI supports light/dark themes; see `docs/UI_AND_THEMING.md`.
 - `src/app/admin` — administrator login plus the protected unified administration area, scoped by permissions rather than route hiding: campus, members, deleted accounts, applications, units, families, leadership, DCG, programs, announcements, attendance, services, reports, audit, settings and system.
 - `src/modules/reports` — server-side dataset builders and real CSV, Excel and PDF renderers. Every export reuses the same scope checks as the corresponding admin page and writes an audit event.
@@ -48,7 +48,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
-- `src/modules` — membership, forum promotion, programs, announcements, attendance, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
+- `src/modules` — membership, forum promotion, programs, announcements, attendance, birthdays, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
 - `src/lib/content` + `src/components/content` — sanitized rich-text storage, rendering and the announcement/program composer.
 - `prisma/schema.prisma` — data model; `prisma/migrations` — committed migration history.
 
@@ -87,6 +87,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 - The public `/leadership` page is generated from live campus council records, separates GK and Bosso with campus tabs, and renders compact person rows.
 - The member directory supports position-based discovery by name, official position, leadership classification, unit, family and level. Campus-specific searches query only that campus database; all-campus searches merge both and warn if one campus is unavailable.
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
+- Birthdays store day and month only, never a birth year. Registration asks for a birthday, members can update it and choose whether other members see it, and `/birthdays` shows today, this week, same-day and monthly birthdays inside the member's campus. Dashboard birthday cards use the shared compact member-card style. Administrative views at `/admin/birthdays` and `/super-admin/birthdays` obey the same campus, unit, forum and gender member-read scope. Birthday notifications are idempotent through a per-recipient `dedupeKey`; community notices omit members who hid their birthday, while the celebrant still receives a private greeting.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 
