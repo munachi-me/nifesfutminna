@@ -5,6 +5,7 @@ import { findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_KEYS, ROLE_NAMES } from "@/lib/rbac/permissions";
 import { grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
@@ -214,7 +215,7 @@ export default async function SystemRolesPage() {
                   <th>Scope</th>
                   <th>Gender</th>
                   <th>Granted</th>
-                  <th className="text-right">Action</th>
+                  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -240,20 +241,22 @@ export default async function SystemRolesPage() {
                       <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.scopeType.toLowerCase()} · {scope}</td>
                       <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.genderScope ?? "—"}</td>
                       <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.effectiveFrom.toLocaleDateString("en-NG")}</td>
-                      <td className="text-right">
-                        <form action={revokeRoleAction} className="flex flex-wrap items-center justify-end gap-1.5">
-                          <input type="hidden" name="assignmentId" value={assignment.id} />
-                          {campusKey ? <input type="hidden" name="campusKey" value={campusKey} /> : null}
-                          <input name="reason" required placeholder="Reason" className="w-28 rounded-md border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-2 py-1 text-[11px]" />
-                          <ConfirmSubmit
-                            label="Revoke"
-                            pendingLabel="Revoking…"
-                            confirmLabel="Revoke access"
-                            title="Revoke this role?"
-                            description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. Historical records are retained.`}
-                            className="btn-danger-soft px-2 py-1 text-[11px]"
-                          />
-                        </form>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${assignment.user.name}`}>
+                          <form action={revokeRoleAction} data-row-menu-keep-open className="space-y-2 p-1">
+                            <input type="hidden" name="assignmentId" value={assignment.id} />
+                            {campusKey ? <input type="hidden" name="campusKey" value={campusKey} /> : null}
+                            <input name="reason" required placeholder="Reason" className="field text-xs" />
+                            <ConfirmSubmit
+                              label="Revoke"
+                              pendingLabel="Revoking…"
+                              confirmLabel="Revoke access"
+                              title="Revoke this role?"
+                              description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. Historical records are retained.`}
+                              className="app-menu-item app-menu-danger w-full justify-start"
+                            />
+                          </form>
+                        </RowActionMenu>
                       </td>
                     </tr>
                   );

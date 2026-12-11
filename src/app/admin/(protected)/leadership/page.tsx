@@ -180,7 +180,8 @@ export default async function LeadershipPage({
               <div className="app-panel overflow-hidden">
                 <div className="app-table-wrap">
                   <table className="app-table min-w-[900px]">
-                    <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Person</th><th>Position</th><th>Campus</th><th>Level</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Person</th><th>Position</th><th>Campus</th><th>Level</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                     <tbody>
                       {positions.map((position) => {
                         const eligible = pickerMembers.filter((member) =>
@@ -191,7 +192,13 @@ export default async function LeadershipPage({
                         if (position.assignments.length === 0) {
                           return (
                             <tr key={position.id}>
-                              <td className="app-action-cell">
+
+                              <td className="text-[var(--app-text-muted)]">Vacant</td>
+                              <td className="font-semibold text-[var(--app-text)]">{position.title}</td>
+                              <td>{owner.key}</td>
+                              <td>—</td>
+                              <td><span className="text-xs text-[var(--app-text-subtle)]">Unassigned</span></td>
+                            <td className="app-action-cell">
                                 <RowActionMenu label={`Assign ${position.title}`}>
                                   <form action={assignPositionAction} className="space-y-2 p-1.5">
                                     <input type="hidden" name="campusId" value={owner.campusId} />
@@ -205,19 +212,20 @@ export default async function LeadershipPage({
                                   </form>
                                 </RowActionMenu>
                               </td>
-                              <td className="text-[var(--app-text-muted)]">Vacant</td>
-                              <td className="font-semibold text-[var(--app-text)]">{position.title}</td>
-                              <td>{owner.key}</td>
-                              <td>—</td>
-                              <td><span className="text-xs text-[var(--app-text-subtle)]">Unassigned</span></td>
-                            </tr>
+                    </tr>
                           );
                         }
                         return position.assignments.map((assignment) => {
                           const memberHref = adminCampusSectionPath(actor, owner.key, `/members/${assignment.user.id}`);
                           return (
                             <ClickableTableRow key={`${owner.key}:${assignment.id}`} href={memberHref}>
-                              <td className="app-action-cell">
+
+                              <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{assignment.user.name}</Link></td>
+                              <td>{position.title}</td>
+                              <td>{owner.key}</td>
+                              <td>{assignment.user.academicLevel ? `${assignment.user.academicLevel}L` : "—"}</td>
+                              <td><span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Active</span></td>
+                            <td className="app-action-cell">
                                 <RowActionMenu label={`Actions for ${position.title}`}>
                                   <RowActionLink href={memberHref} icon="eye">View member</RowActionLink>
                                   <RowActionSeparator />
@@ -250,12 +258,7 @@ export default async function LeadershipPage({
                                   </form>
                                 </RowActionMenu>
                               </td>
-                              <td className="font-semibold text-[var(--app-text)]"><Link href={memberHref} className="hover:text-[var(--app-link)]">{assignment.user.name}</Link></td>
-                              <td>{position.title}</td>
-                              <td>{owner.key}</td>
-                              <td>{assignment.user.academicLevel ? `${assignment.user.academicLevel}L` : "—"}</td>
-                              <td><span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Active</span></td>
-                            </ClickableTableRow>
+                    </ClickableTableRow>
                           );
                         });
                       })}
@@ -271,7 +274,7 @@ export default async function LeadershipPage({
               <div className="app-panel overflow-hidden">
                 <div className="app-table-wrap">
                   <table className="app-table min-w-[760px]">
-                    <thead><tr><th>Person</th><th>Official position</th><th>Classification</th><th>Scope</th><th className="text-right">Manage</th></tr></thead>
+                    <thead><tr><th>Person</th><th>Official position</th><th>Classification</th><th>Scope</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                       {leadershipRows.length === 0 ? (
                         <tr><td colSpan={5} className="text-[var(--app-text-muted)]">No forum or unit executives recorded yet.</td></tr>
@@ -284,7 +287,11 @@ export default async function LeadershipPage({
                             <td><span className="app-position-badge">{row.position}</span></td>
                             <td className="text-[11px] text-[var(--app-text-muted)]">{row.classification}</td>
                             <td className="text-[11px] text-[var(--app-text-secondary)]">{row.scope}</td>
-                            <td className="text-right"><Link href={manageHref} className="text-xs font-semibold text-[var(--app-link)] hover:underline">Manage</Link></td>
+                            <td className="app-action-cell">
+                              <RowActionMenu label={`Actions for ${row.name}`}>
+                                <RowActionLink href={manageHref} icon="eye">Manage</RowActionLink>
+                              </RowActionMenu>
+                            </td>
                           </ClickableTableRow>
                         );
                       })}

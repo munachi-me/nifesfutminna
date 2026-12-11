@@ -278,11 +278,16 @@ export default async function CampusAdmin({
           {familyApplications.length === 0 ? <EmptyState message="No pending family applications." /> : (
             <div className="app-table-wrap">
               <table className="app-table min-w-[560px]">
-                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Forum</th><th>Applied</th></tr></thead>
+                <thead><tr><th>Applicant</th><th>Forum</th><th>Applied</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                 <tbody>
                   {familyApplications.map((application) => (
                     <tr key={application.id}>
-                      <td className="app-action-cell">
+
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                    <td className="app-action-cell">
                         {canManageFamilies ? (
                           <RowActionMenu label={`Actions for ${application.user.name} family application`}>
                             <RowActionGroupLabel>Decision</RowActionGroupLabel>
@@ -306,9 +311,6 @@ export default async function CampusAdmin({
                           </RowActionMenu>
                         ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                       </td>
-                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
-                      <td className="max-w-[12rem]"><span className="block truncate">{application.family.identity.name}</span></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -321,11 +323,16 @@ export default async function CampusAdmin({
           {unitApplications.length === 0 ? <EmptyState message="No pending unit applications." /> : (
             <div className="app-table-wrap">
               <table className="app-table min-w-[560px]">
-                <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Applicant</th><th>Unit</th><th>Applied</th></tr></thead>
+                <thead><tr><th>Applicant</th><th>Unit</th><th>Applied</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
                 <tbody>
                   {unitApplications.map((application) => (
                     <tr key={application.id}>
-                      <td className="app-action-cell">
+
+                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
+                      <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
+                    <td className="app-action-cell">
                         {canManageUnits ? (
                           <RowActionMenu label={`Actions for ${application.user.name} unit application`}>
                             <RowActionGroupLabel>Decision</RowActionGroupLabel>
@@ -349,9 +356,6 @@ export default async function CampusAdmin({
                           </RowActionMenu>
                         ) : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                       </td>
-                      <td className="max-w-[13rem]"><span className="block truncate font-semibold text-[var(--app-text)]">{application.user.name}</span></td>
-                      <td className="max-w-[12rem]"><span className="block truncate">{application.unit.name}</span></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                     </tr>
                   ))}
                 </tbody>

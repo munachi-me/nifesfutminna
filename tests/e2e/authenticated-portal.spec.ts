@@ -7,6 +7,8 @@ const memberPassword = "E2ePassword123!";
 let memberId = "";
 let photoId = "";
 const notificationTitle = "E2E notification detail";
+const adminNotificationTitle = "E2E admin notification detail";
+const adminNotificationTitleTwo = "E2E admin notification two";
 
 test.describe.configure({ mode: "serial" });
 
@@ -43,6 +45,16 @@ test.beforeAll(async ({ request, baseURL }) => {
       category: "PROGRAM",
       link: "/dashboard/programs",
     },
+  });
+  await prisma.notification.createMany({
+    data: [adminNotificationTitle, adminNotificationTitleTwo].map((title) => ({
+      userId: user.id,
+      title,
+      body: "Administrative notification used to verify Super Administrator read controls.",
+      category: "SYSTEM",
+      recipientContext: "ADMIN",
+      scopeCampusId: campus.id,
+    })),
   });
   await prisma.user.update({
     where: { id: user.id },
@@ -95,6 +107,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark all read" })).toBeVisible();
   const notificationRow = page.locator("[data-notification-row]").filter({ hasText: notificationTitle });
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("white-space", "nowrap");
   await expect(notificationRow.locator("[data-notification-preview]")).toHaveCSS("text-overflow", "ellipsis");
@@ -118,6 +131,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
 
 test("Super Admin workspace uses the simplified control-centre shell", async ({ page }) => {
   test.skip(!process.env.SAU || !process.env.SAP, "Super Administrator credentials are not configured.");
+  test.setTimeout(90_000);
   await loginAsSuperAdmin(page);
   await page.goto("/super-admin");
 
@@ -138,11 +152,42 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
 
   await page.goto("/super-admin/members?campus=gk");
   await expect(page.locator("table.app-table")).toBeVisible();
+  const memberRow = page.locator("table.app-table tbody tr").first();
+  await expect(memberRow.locator("td").first().locator('input[type="checkbox"]')).toBeVisible();
+  const memberActions = memberRow.locator("td").last().getByRole("button");
+  await expect(memberActions).toBeVisible();
+  const membersUrl = page.url();
+  await memberActions.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  expect(page.url()).toBe(membersUrl);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  for (const path of ["/super-admin/units?campus=gk", "/super-admin/families?campus=gk"]) {
+    await page.goto(path);
+    const row = page.locator("table.app-table tbody tr").first();
+    await expect(row.locator("td").last().getByRole("button", { name: /^Actions for / })).toBeVisible();
+  }
 
   await page.goto("/super-admin/system/notifications");
   await expect(page.getByRole("heading", { level: 1, name: "Admin notifications" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Member", exact: false })).toHaveCount(0);
   await expect(page.getByText("Administrative notifications")).toBeVisible();
+
+  const adminNotification = page.locator("[data-notification-row]").filter({ hasText: adminNotificationTitle });
+  await expect(adminNotification).toHaveAttribute("data-unread", "true");
+  await adminNotification.getByRole("button", { name: `Actions for ${adminNotificationTitle}` }).click();
+  await page.getByRole("menuitem", { name: "Mark as read" }).click();
+  await expect(adminNotification).toHaveAttribute("data-unread", "false");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  const adminNotificationTwo = page.locator("[data-notification-row]").filter({ hasText: adminNotificationTitleTwo });
+  await expect(adminNotificationTwo).toHaveAttribute("data-unread", "true");
+  await expect(page.getByRole("button", { name: "Mark all read" })).toBeVisible();
+  await page.getByRole("button", { name: "Mark all read" }).click();
+  await expect(adminNotificationTwo).toHaveAttribute("data-unread", "false");
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), { timeout: 3_000 })
+    .toBe(true);
 });

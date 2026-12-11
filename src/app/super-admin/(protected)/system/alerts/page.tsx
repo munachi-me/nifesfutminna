@@ -2,6 +2,7 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { RowActionMenu } from "@/components/RowActionMenu";
 import { acknowledgeAlertAction } from "@/app/admin/actions";
 
 export default async function AlertsPage() {
@@ -46,11 +47,13 @@ export default async function AlertsPage() {
                     <p className="mt-1 text-sm leading-6 text-[var(--app-text-secondary)]">{alert.message}</p>
                     <p className="mt-1 text-xs text-[var(--app-text-muted)]">{alert.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
                   </div>
-                  <form action={acknowledgeAlertAction}>
-                    <input type="hidden" name="alertId" value={alert.id} />
-                    <input type="hidden" name="campusKey" value={alert.campusKey} />
-                    <PendingButton label="Acknowledge" pendingLabel="Saving…" variant="secondary" />
-                  </form>
+                  <RowActionMenu label={`Actions for ${alert.category} alert`}>
+                    <form action={acknowledgeAlertAction} data-row-menu-keep-open>
+                      <input type="hidden" name="alertId" value={alert.id} />
+                      <input type="hidden" name="campusKey" value={alert.campusKey} />
+                      <PendingButton label="Acknowledge" pendingLabel="Saving…" variant="plain" className="app-menu-item w-full justify-start" />
+                    </form>
+                  </RowActionMenu>
                 </div>
               </li>
             ))}

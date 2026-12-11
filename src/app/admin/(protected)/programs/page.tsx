@@ -198,7 +198,8 @@ export default async function AdminPrograms({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th className="w-8"><SelectAllCheckbox name="programId" label="Select all programs on this page" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th></tr>
+                <tr><th className="w-8"><SelectAllCheckbox name="programId" label="Select all programs on this page" /></th><th>Program</th><th>Scope</th><th>Campus</th><th>Starts</th><th>Status</th><th>Activity</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
               </thead>
               <tbody>
                 {programs.map((program) => {
@@ -220,7 +221,23 @@ export default async function AdminPrograms({
                           />
                         ) : null}
                       </td>
-                      <td className="app-action-cell">
+
+                      <td className="max-w-[20rem]">
+                        <div className="flex items-center gap-3">
+                          <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
+                            <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} sizes="56px" />
+                          </span>
+                          <Link href={`${base}/programs/${program.id}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={program.title}>{program.title}</Link>
+                        </div>
+                      </td>
+                      <td className="max-w-[15rem]">
+                        <span className="block truncate" title={`${program.scope.toLowerCase()} · ${target}`}>{program.scope.toLowerCase()} · {target}</span>
+                      </td>
+                      <td>{campusKey}</td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(program.startsAt)}</td>
+                      <td><StatusBadge status={program.status} /></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{program._count.registrations} regs · {program._count.attendanceSessions} sessions</td>
+                    <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${program.title}`}>
                           <RowActionGroupLabel>View</RowActionGroupLabel>
                           <RowActionLink href={`${base}/programs/${program.id}`} icon="eye">Open program</RowActionLink>
@@ -279,21 +296,6 @@ export default async function AdminPrograms({
                           ) : null}
                         </RowActionMenu>
                       </td>
-                      <td className="max-w-[20rem]">
-                        <div className="flex items-center gap-3">
-                          <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]">
-                            <ProgramImage title={program.title} src={imageId ? `/api/files/${imageId}` : null} sizes="56px" />
-                          </span>
-                          <Link href={`${base}/programs/${program.id}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={program.title}>{program.title}</Link>
-                        </div>
-                      </td>
-                      <td className="max-w-[15rem]">
-                        <span className="block truncate" title={`${program.scope.toLowerCase()} · ${target}`}>{program.scope.toLowerCase()} · {target}</span>
-                      </td>
-                      <td>{campusKey}</td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(program.startsAt)}</td>
-                      <td><StatusBadge status={program.status} /></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">{program._count.registrations} regs · {program._count.attendanceSessions} sessions</td>
                     </ClickableTableRow>
                   );
                 })}

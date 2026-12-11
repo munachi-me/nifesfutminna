@@ -5,6 +5,7 @@ import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { listSessionsForActor } from "@/modules/attendance/attendance.service";
 import { getSessionFollowUp } from "@/modules/attendance/attendance-followup.service";
 import { PendingButton } from "@/components/PendingButton";
+import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 
 export default async function AttendanceFollowUp({
   searchParams,
@@ -71,7 +72,7 @@ export default async function AttendanceFollowUp({
                       <th className="px-2 py-2">Forum / Unit</th>
                       <th className="px-2 py-2">Consecutive absences</th>
                       <th className="px-2 py-2">Last attended</th>
-                      <th className="px-2 py-2"></th>
+                      <th className="app-action-col"><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -86,8 +87,10 @@ export default async function AttendanceFollowUp({
                           </span>
                         </td>
                         <td className="px-2 py-2 text-[var(--app-text-muted)]">{member.lastAttendedAt ? member.lastAttendedAt.toISOString().slice(0, 10) : "Never"}</td>
-                        <td className="px-2 py-2 text-right">
-                          <Link className="text-xs font-semibold text-[var(--app-link)] hover:underline" href={`${base}/members/${member.id}`}>Open member</Link>
+                        <td className="app-action-cell">
+                          <RowActionMenu label={`Actions for ${member.name}`}>
+                            <RowActionLink href={`${base}/members/${member.id}`} icon="eye">Open member</RowActionLink>
+                          </RowActionMenu>
                         </td>
                       </tr>
                     ))}

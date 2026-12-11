@@ -50,12 +50,21 @@ export default async function AccountDeletionRequestsPage({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1000px]">
               <thead>
-                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Member</th><th>Campus</th><th>Level</th><th>Department</th><th>Contact</th><th>Requested</th><th>Status</th></tr>
+                <tr><th>Member</th><th>Campus</th><th>Level</th><th>Department</th><th>Contact</th><th>Requested</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
               </thead>
               <tbody>
                 {pending.map((request) => (
                   <tr key={request.id}>
-                    <td className="app-action-cell">
+
+                    <td className="max-w-[14rem]"><span className="block truncate font-semibold text-[var(--app-text)]" title={request.user.name}>{request.user.name}</span></td>
+                    <td>{request.user.campus?.name ?? "Not set"}</td>
+                    <td>{request.user.academicLevel ? `${request.user.academicLevel}L` : "Not set"}</td>
+                    <td className="max-w-[13rem]"><span className="block truncate">{request.user.department ?? "Not set"}</span></td>
+                    <td className="max-w-[18rem]"><span className="block truncate" title={`${request.user.email}${request.user.phone ? ` · ${request.user.phone}` : ""}`}>{request.user.email}{request.user.phone ? <span className="text-[var(--app-text-muted)]"> · {request.user.phone}</span> : null}</span></td>
+                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.requestedAt.toLocaleDateString("en-NG")}</td>
+                    <td><StatusBadge status={request.status} /></td>
+                  <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${request.user.name}`}>
                         {request.reason ? <RowActionNote>{request.reason}</RowActionNote> : null}
                         {request.userId === actor.id ? (
@@ -86,14 +95,7 @@ export default async function AccountDeletionRequestsPage({
                         )}
                       </RowActionMenu>
                     </td>
-                    <td className="max-w-[14rem]"><span className="block truncate font-semibold text-[var(--app-text)]" title={request.user.name}>{request.user.name}</span></td>
-                    <td>{request.user.campus?.name ?? "Not set"}</td>
-                    <td>{request.user.academicLevel ? `${request.user.academicLevel}L` : "Not set"}</td>
-                    <td className="max-w-[13rem]"><span className="block truncate">{request.user.department ?? "Not set"}</span></td>
-                    <td className="max-w-[18rem]"><span className="block truncate" title={`${request.user.email}${request.user.phone ? ` · ${request.user.phone}` : ""}`}>{request.user.email}{request.user.phone ? <span className="text-[var(--app-text-muted)]"> · {request.user.phone}</span> : null}</span></td>
-                    <td className="whitespace-nowrap text-[var(--app-text-muted)]">{request.requestedAt.toLocaleDateString("en-NG")}</td>
-                    <td><StatusBadge status={request.status} /></td>
-                  </tr>
+                    </tr>
                 ))}
               </tbody>
             </table>

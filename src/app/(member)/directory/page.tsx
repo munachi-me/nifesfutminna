@@ -6,6 +6,7 @@ import { FilterBar, FilterChips, FilterPopover, FilterResultCount, FilterSearch,
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { PositionBadges } from "@/components/app/PositionBadges";
 import { DirectoryMemberCard } from "@/components/members/DirectoryMemberCard";
+import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 import { MembershipInventoryViewToggle, type InventoryView } from "@/components/members/MembershipInventoryViewToggle";
 import { filterHref } from "@/lib/filters";
 import { isMainHouseExecutive, memberPositions } from "@/modules/members/member-positions";
@@ -182,7 +183,7 @@ export default async function MemberDirectoryPage({
                   <th>Position</th>
                   <th>Campus</th>
                   <th>Department</th>
-                  <th className="text-right">Actions</th>
+                  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -207,7 +208,11 @@ export default async function MemberDirectoryPage({
                       <td className="max-w-[220px]"><PositionBadges positions={positions} /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
-                      <td className="text-right"><Link href={`/member/${member.id}`} className="text-xs font-semibold text-[var(--app-link)] hover:underline">View</Link></td>
+                      <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${member.name}`}>
+                          <RowActionLink href={`/member/${member.id}`} icon="eye">View profile</RowActionLink>
+                        </RowActionMenu>
+                      </td>
                     </ClickableTableRow>
                   );
                 })}

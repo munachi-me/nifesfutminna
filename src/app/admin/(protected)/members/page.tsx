@@ -317,7 +317,6 @@ export default async function MembersPage({
               <thead>
                 <tr>
                   {canBulkManage ? <th className="w-8"><SelectAllCheckbox name="memberId" label="Select all members on this page" /></th> : null}
-                  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                   <SortHeader label="Member" field="name" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Position" field="position" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Campus" field="campus" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
@@ -326,6 +325,7 @@ export default async function MembersPage({
                   <SortHeader label="Attendance" field="attendance" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Level" field="level" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Department" field="department" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -351,22 +351,7 @@ export default async function MembersPage({
                           />
                         </td>
                       ) : null}
-                      <td className="app-action-cell">
-                        <RowActionMenu label={`Actions for ${member.name}`}>
-                          <RowActionLink href={memberHref} icon="eye">
-                            {canManageAssignments ? "View / manage positions" : "View member"}
-                          </RowActionLink>
-                          {canManage ? (
-                            <RowActionLink href={`${memberHref}#account-status`} icon="pencil">Edit status</RowActionLink>
-                          ) : null}
-                          {canDelete ? (
-                            <>
-                              <RowActionSeparator />
-                              <RowActionLink href={`${memberHref}#delete-member`} icon="trash" tone="danger">Delete member</RowActionLink>
-                            </>
-                          ) : null}
-                        </RowActionMenu>
-                      </td>
+
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
@@ -391,6 +376,22 @@ export default async function MembersPage({
                       <td><AttendanceKpi kpi={attendance.get(`${member.campusKey}:${member.id}`) ?? EMPTY_ATTENDANCE_KPI} compact /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.academicLevel ? `${member.academicLevel}L` : "—"}</td>
                       <td className="max-w-[150px] truncate text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
+                    <td className="app-action-cell">
+                        <RowActionMenu label={`Actions for ${member.name}`}>
+                          <RowActionLink href={memberHref} icon="eye">
+                            {canManageAssignments ? "View / manage positions" : "View member"}
+                          </RowActionLink>
+                          {canManage ? (
+                            <RowActionLink href={`${memberHref}#account-status`} icon="pencil">Edit status</RowActionLink>
+                          ) : null}
+                          {canDelete ? (
+                            <>
+                              <RowActionSeparator />
+                              <RowActionLink href={`${memberHref}#delete-member`} icon="trash" tone="danger">Delete member</RowActionLink>
+                            </>
+                          ) : null}
+                        </RowActionMenu>
+                      </td>
                     </ClickableTableRow>
                   );
                 })}

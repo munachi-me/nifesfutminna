@@ -5,6 +5,7 @@ import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/compo
 import { can } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { RowActionExternalLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { PendingButton } from "@/components/PendingButton";
 import { retryCleanupAction, deleteStoredFileAction } from "@/app/admin/actions";
 import {
@@ -112,7 +113,7 @@ export default async function CleanupHealthPage({
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Attempts</th><th className="px-3 py-3">Error</th><th className="px-3 py-3">Requested</th><th className="px-3 py-3">Action</th></tr>
+                <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Attempts</th><th className="px-3 py-3">Error</th><th className="px-3 py-3">Requested</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {jobs.map((job) => (
@@ -123,13 +124,15 @@ export default async function CleanupHealthPage({
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.attempts}{job.nextRetryAt ? <span className="block text-[10px]">retry {job.nextRetryAt.toLocaleTimeString("en-NG", { timeStyle: "short" })}</span> : null}</td>
                     <td className="max-w-64 px-3 py-3 text-xs text-red-700">{job.lastError ?? "—"}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.requestedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
-                    <td className="px-3 py-3">
+                    <td className="app-action-cell">
                       {job.status === "FAILED" ? (
-                        <form action={retryCleanupAction}>
-                          <input type="hidden" name="jobId" value={job.id} />
-                          <input type="hidden" name="campusKey" value={job.campusKey} />
-                          <PendingButton label="Retry" pendingLabel="Retrying…" variant="secondary" className="text-xs" />
-                        </form>
+                        <RowActionMenu label={`Actions for ${job.originalName}`}>
+                          <form action={retryCleanupAction} data-row-menu-keep-open>
+                            <input type="hidden" name="jobId" value={job.id} />
+                            <input type="hidden" name="campusKey" value={job.campusKey} />
+                            <PendingButton label="Retry" pendingLabel="Retrying…" variant="plain" className="app-menu-item w-full justify-start" />
+                          </form>
+                        </RowActionMenu>
                       ) : job.status === "SUCCEEDED" ? <span className="text-xs text-emerald-700">Complete</span> : <span className="text-xs text-[var(--app-text-subtle)]">Waiting</span>}
                     </td>
                   </tr>
@@ -151,15 +154,16 @@ export default async function CleanupHealthPage({
                   <p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{file.storageKey}</p>
                   <p className="text-xs text-[var(--app-text-muted)]">{file.campusKey} · {file.category} · {formatBytes(file.sizeBytes)} · uploaded {file.createdAt.toLocaleDateString("en-NG")}</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--app-link)] hover:underline">Inspect</a>
-                  <form action={deleteStoredFileAction}>
+                <RowActionMenu label={`Actions for ${file.originalName}`}>
+                  <RowActionExternalLink href={`/api/files/${file.id}`} icon="eye">Inspect</RowActionExternalLink>
+                  <RowActionSeparator />
+                  <form action={deleteStoredFileAction} data-row-menu-keep-open>
                     <input type="hidden" name="fileId" value={file.id} />
                     <input type="hidden" name="campusKey" value={file.campusKey} />
                     <ConfirmSubmit label="Delete"
-                      pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="btn-danger-soft px-2 py-1 text-xs" />
+                      pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="app-menu-item app-menu-danger w-full justify-start" />
                   </form>
-                </div>
+                </RowActionMenu>
               </li>
             ))}
           </ul>

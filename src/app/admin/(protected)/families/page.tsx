@@ -182,13 +182,21 @@ export default async function AdminFamiliesPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Active members</th><th>Applications</th></tr></thead>
+              <thead><tr><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Active members</th><th>Applications</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr></thead>
               <tbody>
                 {families.map((family) => {
                   const familyHref = adminCampusSectionPath(actor, family.campusKey, `/families/${family.id}`);
                   return (
                   <ClickableTableRow key={`${family.campusKey}:${family.id}`} href={familyHref}>
-                    <td className="app-action-cell">
+
+                    <td className="font-semibold text-[var(--app-text)]"><Link href={familyHref} className="hover:text-[var(--app-link)]">{family.identity.name}</Link>{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
+                    <td>{family.campus.key}</td>
+                    <td>{family.academicLevel}L</td>
+                    <td>{family.headTerms[0]?.user.name ?? "Vacant"}{family.academicLevel === "500" && family.headTerms[0] ? <span className="ml-1 text-[10px] font-semibold text-[var(--app-brand-text)]">FYB Cord</span> : null}</td>
+                    <td>{family._count.memberships}</td>
+                    <td>{family._count.applications}</td>
+                  <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${family.identity.name} ${family.campus.key}`}>
                         <RowActionLink href={familyHref} icon="families">Manage forum</RowActionLink>
                         {canDelete ? (
@@ -211,13 +219,7 @@ export default async function AdminFamiliesPage({
                         ) : null}
                       </RowActionMenu>
                     </td>
-                    <td className="font-semibold text-[var(--app-text)]"><Link href={familyHref} className="hover:text-[var(--app-link)]">{family.identity.name}</Link>{family.identity.isPlaceholder ? <span className="ml-2 text-[10px] text-[var(--app-text-subtle)]">Name pending</span> : null}</td>
-                    <td>{family.campus.key}</td>
-                    <td>{family.academicLevel}L</td>
-                    <td>{family.headTerms[0]?.user.name ?? "Vacant"}{family.academicLevel === "500" && family.headTerms[0] ? <span className="ml-1 text-[10px] font-semibold text-[var(--app-brand-text)]">FYB Cord</span> : null}</td>
-                    <td>{family._count.memberships}</td>
-                    <td>{family._count.applications}</td>
-                  </ClickableTableRow>
+                    </ClickableTableRow>
                   );
                 })}
               </tbody>

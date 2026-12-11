@@ -43,31 +43,13 @@ export default async function AdminServices({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1080px]">
               <thead>
-                <tr><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Requester</th><th>Service</th><th>Request</th><th>Event</th><th>Contact</th><th>Status</th></tr>
+                <tr><th>Requester</th><th>Service</th><th>Request</th><th>Event</th><th>Contact</th><th>Status</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
               </thead>
               <tbody>
                 {requests.map((request) => (
                   <ClickableTableRow key={`${request.campusKey}:${request.id}`} href={`${base}/services/${request.id}?campus=${request.campusKey}`}>
-                    <td className="app-action-cell">
-                      <RowActionMenu label={`Actions for ${request.requesterName}`}>
-                        <RowActionGroupLabel>Review request</RowActionGroupLabel>
-                        <form action={reviewServiceRequestAction} className="space-y-2 p-1.5">
-                          <input type="hidden" name="requestId" value={request.id} />
-                          <input type="hidden" name="campusKey" value={request.campusKey} />
-                          <label className="field-label text-xs">Status
-                            <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
-                              {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
-                            </select>
-                          </label>
-                          <label className="field-label text-xs">Decision note
-                            <input name="note" placeholder="Optional note" className="field mt-1 text-xs" />
-                          </label>
-                          <PendingButton label="Update request" pendingLabel="Updating…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-                            <Icon name="check" className="h-4 w-4" /> Update request
-                          </PendingButton>
-                        </form>
-                      </RowActionMenu>
-                    </td>
+
                     <td className="max-w-[15rem]">
                       <Link href={`${base}/services/${request.id}?campus=${request.campusKey}`} className="block truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={request.requesterName}>{request.requesterName}</Link>
                     </td>
@@ -90,7 +72,27 @@ export default async function AdminServices({
                       </span>
                     </td>
                     <td><StatusBadge status={request.status} /></td>
-                  </ClickableTableRow>
+                  <td className="app-action-cell">
+                      <RowActionMenu label={`Actions for ${request.requesterName}`}>
+                        <RowActionGroupLabel>Review request</RowActionGroupLabel>
+                        <form action={reviewServiceRequestAction} className="space-y-2 p-1.5">
+                          <input type="hidden" name="requestId" value={request.id} />
+                          <input type="hidden" name="campusKey" value={request.campusKey} />
+                          <label className="field-label text-xs">Status
+                            <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
+                              {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}
+                            </select>
+                          </label>
+                          <label className="field-label text-xs">Decision note
+                            <input name="note" placeholder="Optional note" className="field mt-1 text-xs" />
+                          </label>
+                          <PendingButton label="Update request" pendingLabel="Updating…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
+                            <Icon name="check" className="h-4 w-4" /> Update request
+                          </PendingButton>
+                        </form>
+                      </RowActionMenu>
+                    </td>
+                    </ClickableTableRow>
                 ))}
               </tbody>
             </table>

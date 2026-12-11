@@ -180,7 +180,8 @@ export default async function AdminAnnouncements({
           <div className="app-table-wrap">
             <table className="app-table min-w-[1120px]">
               <thead>
-                <tr><th className="w-8"><SelectAllCheckbox name="announcementId" label="Select all announcements on this page" /></th><th className="app-action-col"><span className="sr-only">Actions</span></th><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th></tr>
+                <tr><th className="w-8"><SelectAllCheckbox name="announcementId" label="Select all announcements on this page" /></th><th>Announcement</th><th>Audience</th><th>Scope</th><th>Status</th><th>Created</th><th>Files</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+                </tr>
               </thead>
               <tbody>
                 {announcements.map((announcement) => {
@@ -210,7 +211,30 @@ export default async function AdminAnnouncements({
                           />
                         ) : null}
                       </td>
-                      <td className="app-action-cell">
+
+                      <td className="max-w-[22rem]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Link href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</Link>
+                          {announcement.isPinned ? <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap">{announcement.audience.toLowerCase().replaceAll("_", " ")}</td>
+                      <td className="max-w-[15rem]">
+                        <span className="block truncate" title={`${campusKey} · ${target}`}>{campusKey} · {target}</span>
+                      </td>
+                      <td><StatusBadge status={announcement.status} /></td>
+                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">
+                        {announcement.createdAt.toLocaleDateString("en-NG")}
+                        {announcement.expiresAt ? <span className="text-[var(--app-text-subtle)]"> · exp {announcement.expiresAt.toLocaleDateString("en-NG")}</span> : null}
+                      </td>
+                      <td>
+                        {announcement.files.length ? (
+                          <div className="max-w-[8rem]">
+                            <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
+                          </div>
+                        ) : <span className="text-[var(--app-text-subtle)]">—</span>}
+                      </td>
+                    <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${announcement.title}`}>
                           <RowActionGroupLabel>Manage</RowActionGroupLabel>
                           <RowActionLink href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} icon="pencil">Edit announcement</RowActionLink>
@@ -256,28 +280,6 @@ export default async function AdminAnnouncements({
                             </>
                           ) : null}
                         </RowActionMenu>
-                      </td>
-                      <td className="max-w-[22rem]">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <Link href={`${base}/announcements?edit=${announcement.id}#edit-announcement`} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]" title={richTextToPlainText(announcement.body, 220)}>{announcement.title}</Link>
-                          {announcement.isPinned ? <span className="shrink-0 rounded-full bg-[var(--app-brand-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Pinned</span> : null}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap">{announcement.audience.toLowerCase().replaceAll("_", " ")}</td>
-                      <td className="max-w-[15rem]">
-                        <span className="block truncate" title={`${campusKey} · ${target}`}>{campusKey} · {target}</span>
-                      </td>
-                      <td><StatusBadge status={announcement.status} /></td>
-                      <td className="whitespace-nowrap text-[var(--app-text-muted)]">
-                        {announcement.createdAt.toLocaleDateString("en-NG")}
-                        {announcement.expiresAt ? <span className="text-[var(--app-text-subtle)]"> · exp {announcement.expiresAt.toLocaleDateString("en-NG")}</span> : null}
-                      </td>
-                      <td>
-                        {announcement.files.length ? (
-                          <div className="max-w-[8rem]">
-                            <AttachmentGallery files={attachmentSummaries(announcement.files)} variant="compact" tone="app" />
-                          </div>
-                        ) : <span className="text-[var(--app-text-subtle)]">—</span>}
                       </td>
                     </ClickableTableRow>
                   );
