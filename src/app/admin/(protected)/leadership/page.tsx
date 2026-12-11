@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { campusOwners, type CampusOwner } from "@/lib/db/campus-owner";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
@@ -138,7 +138,7 @@ export default async function LeadershipPage({
   const owners = globalDirectory
     ? await campusOwners()
     : selectedCampus
-      ? [{ key: selectedCampus.key as "GK" | "BOSSO", db: getCampusPrisma(selectedCampus.key), campusId: selectedCampus.id, campusName: selectedCampus.name }]
+      ? [{ key: selectedCampus.key as "GK" | "BOSSO", db: prisma, campusId: selectedCampus.id, campusName: selectedCampus.name }]
       : [];
   const councils = await Promise.all(owners.map(loadCampusCouncil));
 

@@ -1,6 +1,6 @@
 # NIFES FUTMinna Digital Ecosystem
 
-Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by two isolated PostgreSQL databases, one for GK and one for Bosso. The public site and Super Administrator system workspace aggregate read-only/public data across both; campus administration and member sessions are bound to the active campus database.
+Public website, member portal and scoped administration for the NIFES FUTMinna fellowship across two campuses: **Gidan Kwano (GK)** and **Bosso**. DCG currently operates at GK only. The application is one Next.js modular monolith backed by **one PostgreSQL database shared by both campuses**. A member has one identity and one login; campus is an attribute of the member, not a separate account. Programs may run once across both campuses with a session per campus, and attendance is bound to the session a member checks into.
 
 The System Guide supplied by the project owner is the source of truth. See `docs/SYSTEM_BLUEPRINT.md`, `docs/ROLES_AND_PERMISSIONS.md`, `docs/ROUTES.md` and `docs/AUDIT.md`.
 
@@ -14,16 +14,12 @@ Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL +
 npm install
 cp .env.example .env.local        # fill in real values; never commit .env.local
 npx prisma generate
-# Apply migrations to each campus database (set DATABASE_URL to the campus URL)
-DATABASE_URL="$DATABASE_URL_POOLED_A" npx prisma migrate deploy
-DATABASE_URL="$DATABASE_URL_POOLED_B" npx prisma migrate deploy
-# Seed each campus with its own reference data
-DATABASE_URL="$DATABASE_URL_POOLED_A" SEED_CAMPUS=GK npm run db:seed
-DATABASE_URL="$DATABASE_URL_POOLED_B" SEED_CAMPUS=BOSSO npm run db:seed
+npx prisma migrate deploy         # apply the single-database migration history
+npm run db:seed                   # idempotent reference data for GK and Bosso
 npm run dev                       # http://localhost:3000
 ```
 
-The seed is idempotent and never creates fake members. Each database contains only its own campus row, units, families, positions and service types; shared permission, role and tag catalogs are seeded into both.
+The seed is idempotent and never creates fake members. It creates both campus rows, their units, forums, positions and service types plus the shared permission, role and tag catalog.
 
 ## Scripts
 
@@ -65,7 +61,7 @@ The seed is idempotent and never creates fake members. Each database contains on
 
 ## Product rules that must not regress
 
-- General membership activates automatically after registration. New accounts must enter the single-use 6-digit code emailed after registration before the member dashboard opens. Verification emails contain no links. Accounts that existed before this rule was introduced are grandfathered. No administrator approval is required.
+- General membership activates automatically after registration. Email verification is optional and never blocks the member dashboard. No administrator approval is required. Unit and forum memberships still require the relevant head's approval.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
 - Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
 - Only President, Vice-President, General Secretary and AGS receive general campus administration. Prayer-request management is additionally limited to President, Vice-President, General Secretary, the campus Prayer Cord and the Super Administrator. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
@@ -79,13 +75,13 @@ The seed is idempotent and never creates fake members. Each database contains on
 - No central, sub-zonal or zonal structures exist.
 - Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database, and only one session may be open per program. Sessions cannot be opened for draft, cancelled or postponed programs. The attendance follow-up page ranks non-attendees by consecutive absences.
 - Member notifications and administrative notifications share one inbox but are separated into **Member** and **Admin** categories. Admin notifications are additionally scoped to the recipient's live campus, unit, family or DCG assignment, so a Unit Head never sees another unit's administrative notices.
-- Super Administrator forums and units use an **All campuses** tab. Campus-scoped tabs query only the owning campus database, and the same forum name in GK and Bosso is counted as two records rather than merged.
+- Super Administrator forums and units use an **All campuses** tab. Campus-scoped tabs filter the shared database by campus, and the same forum name in GK and Bosso remains two campus records rather than one merged record.
 - Program reminders are idempotent and run from the maintenance cron at the 24-hour and 2-hour windows. Members can download `.ics` calendar entries.
 - Forum promotion is preview-first, requires `PROMOTE FORUM`, and advances the forum record itself with its members. The forum keeps its identity, head and membership history. Each campus advances independently, and a new 100L Freshers forum is created when a campus has no 100L forum left.
 - Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
 - The public `/leadership` page is generated from live campus council records, separates GK and Bosso with campus tabs, and renders compact person rows.
-- The member directory supports position-based discovery by name, official position, leadership classification, unit, family and level. Campus-specific searches query only that campus database; all-campus searches merge both and warn if one campus is unavailable.
+- The member directory supports position-based discovery by name, official position, leadership classification, unit, family and level. Campus-specific searches filter the shared database by campus; all-campus searches return both campuses without merging campus identities.
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
 - Birthdays store day and month only, never a birth year. Registration asks for a birthday, members can update it and choose whether other members see it, and `/birthdays` shows today, this week, same-day and monthly birthdays inside the member's campus. Dashboard birthday cards use the shared compact member-card style. Administrative views at `/admin/birthdays` and `/super-admin/birthdays` obey the same campus, unit, forum and gender member-read scope. Birthday notifications are idempotent through a per-recipient `dedupeKey`; community notices omit members who hid their birthday, while the celebrant still receives a private greeting.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
@@ -95,19 +91,19 @@ The seed is idempotent and never creates fake members. Each database contains on
 
 `docs/SYSTEM_BLUEPRINT.md` · `docs/ROUTES.md` · `docs/ARCHITECTURE.md` · `docs/UI_AND_THEMING.md` · `docs/DATA_MODEL.md` · `docs/ROLES_AND_PERMISSIONS.md` · `docs/ENVIRONMENT_VARIABLES.md` · `docs/FILE_STORAGE.md` · `docs/EMAIL_NOTIFICATIONS.md` · `docs/BULK_CLEANUP.md` · `docs/DEPLOYMENT.md` · `docs/TESTING.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/PUBLIC_WEBSITE.md` · `docs/AUDIT.md` · `docs/DECISIONS.md`.
 
-## Campus database split
+## Single database architecture
 
-- `DATABASE_URL_POOLED_A` is the GK database; `DATABASE_URL_POOLED_B` is the Bosso database.
-- `src/lib/db/client.ts` exports `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` and the request-scoped `prisma` compatibility client.
-- `src/lib/db/campus-context.ts` resolves the active campus from an explicit `runWithCampus()` scope, the middleware route header, or the signed active-campus cookie. It never falls back to another campus.
-- Middleware derives the campus from `/admin/campuses/[campus]`, `/super-admin/campuses/[campus]` and the legacy singular aliases, and from `?campus=` on auth routes. Public `/campuses/*` pages do not change the active campus cookie. Campus keys are lowercase in canonical URLs.
-- Better Auth has a separate instance and session store per campus. Login, registration, verification and password reset resolve the owning campus before choosing the auth instance.
-- Public queries and Super Administrator system pages use `src/lib/db/cross-campus.ts` helpers (`findManyAcross`, `findFirstAcross`, `countAcross`, `findCampusRowsAcross`) and merge results explicitly.
-- Cross-campus IDs are never assumed to exist in both databases. Campus-scoped rows must be queried from their owning database.
+- `DATABASE_URL` is the canonical PostgreSQL connection. `DATABASE_URL_POOLED` is an optional runtime override for serverless poolers.
+- `src/lib/db/client.ts` exports one `prisma` client. There are no `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` or `allCampusPrismas()` clients.
+- Campus identity lives on records (`Campus`, `User.campusId`, `Unit.campusId`, `CampusFamily.campusId`, `ProgramSession.campusId`, `AttendanceSession.campusId`). It is never encoded in a second connection.
+- `src/lib/db/campus-context.ts` still resolves the active campus for workspace routing and cookie continuity, but it no longer selects a database.
+- Better Auth uses one user table and one session store. Login, registration and password reset resolve the member's campus from the shared user record.
+- `src/lib/db/cross-campus.ts` helpers are compatibility shims that run once against `prisma`.
+- Cross-campus references use database IDs from the same database. No ID is assumed to exist in a second database.
 
 ## Deployment
 
-Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` against each campus database before releasing. See `docs/DEPLOYMENT.md`.
+Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` once against `DATABASE_URL` before releasing. See `docs/DEPLOYMENT.md`.
 
 ## Security notes
 

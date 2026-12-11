@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { allCampusPrismas } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
@@ -56,9 +56,7 @@ export default async function SystemRolesPage() {
       (db) => db.dcgGroup.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
       { sort: (a, b) => a.name.localeCompare(b.name) },
     ),
-    Promise.all(allCampusPrismas().map(({ db }) =>
-      db.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
-    )),
+    prisma.role.findMany({ include: { rolePerms: { include: { permission: true } }, _count: { select: { assignments: true } } }, orderBy: { key: "asc" } }),
     findManyAcross(
       (db) => db.roleAssignment.findMany({
         where: {
@@ -84,8 +82,8 @@ export default async function SystemRolesPage() {
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 300 },
     ),
   ]);
-  const roleMap = new Map<string, (typeof roleRows)[number][number]>();
-  for (const role of roleRows.flat()) {
+  const roleMap = new Map<string, (typeof roleRows)[number]>();
+  for (const role of roleRows) {
     const existing = roleMap.get(role.key);
     if (existing) existing._count.assignments += role._count.assignments;
     else roleMap.set(role.key, { ...role, _count: { ...role._count } });

@@ -1,6 +1,5 @@
 import type { Prisma, PrismaClient, StoredFileVisibility } from "@prisma/client";
-import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
-import { normalizeCampusKey } from "@/lib/db/campus-constants";
+import { prisma } from "@/lib/db/client";
 import { canPurge, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -479,25 +478,11 @@ export async function performBulkCleanup(
   return { ok: true, deleted, related, storage };
 }
 
-/** Preview across both campus databases unless a campus key is supplied. */
+/** Preview cleanup across the canonical database. */
 export async function previewBulkCleanupAcrossCampuses(input: BulkCleanupFilterInput): Promise<BulkCleanupPreview> {
-  const key = normalizeCampusKey(input.campusKey);
-  if (key) return previewBulkCleanup(input, getCampusPrisma(key));
-
-  const results = await Promise.all(
-    allCampusPrismas().map(({ db }) => previewBulkCleanup({ ...input, campusKey: null }, db)),
-  );
-  const failed = results.find((result) => !result.ok);
-  if (failed && !failed.ok) return failed;
-  const okResults = results.filter((result): result is Extract<BulkCleanupPreview, { ok: true }> => result.ok);
-  const counts = emptyCounts();
-  for (const result of okResults) {
-    for (const dataset of BULK_CLEANUP_DATASETS) counts[dataset] += result.counts[dataset];
-  }
-  return { ok: true, filters: okResults[0]?.filters ?? { campusKey: null, campusId: null, from: null, to: null, auditIds: [] }, counts };
+  return previewBulkCleanup(input, prisma);
 }
 
-/** Perform cleanup in the selected campus DB, or in both when no campus is selected. */
 export async function performBulkCleanupAcrossCampuses(
   actor: Actor,
   input: {
@@ -507,24 +492,5 @@ export async function performBulkCleanupAcrossCampuses(
     confirmation: string;
   },
 ): Promise<BulkCleanupResult> {
-  const key = normalizeCampusKey(input.filters.campusKey);
-  if (key) return performBulkCleanup(actor, input, getCampusPrisma(key));
-
-  const results = await Promise.all(
-    allCampusPrismas().map(({ db }) =>
-      performBulkCleanup(actor, { ...input, filters: { ...input.filters, campusKey: null } }, db),
-    ),
-  );
-  const failed = results.find((result) => !result.ok);
-  if (failed && !failed.ok) return failed;
-  const okResults = results.filter((result): result is Extract<BulkCleanupResult, { ok: true }> => result.ok);
-  const deleted = emptyCounts();
-  const related = { programs: 0, announcements: 0, files: 0 };
-  for (const result of okResults) {
-    for (const dataset of BULK_CLEANUP_DATASETS) deleted[dataset] += result.deleted[dataset];
-    related.programs += result.related.programs;
-    related.announcements += result.related.announcements;
-    related.files += result.related.files;
-  }
-  return { ok: true, deleted, related };
+  return performBulkCleanup(actor, input, prisma);
 }

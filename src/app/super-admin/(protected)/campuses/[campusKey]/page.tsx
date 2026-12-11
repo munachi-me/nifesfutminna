@@ -4,7 +4,7 @@ import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { formatDateTimeWAT } from "@/lib/datetime";
 
@@ -14,7 +14,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
   const key = normalizeCampusKey(campusKey);
   if (!key) notFound();
 
-  const db = getCampusPrisma(key);
+  const db = prisma;
   const base = `/super-admin/campuses/${key.toLowerCase()}`;
   const now = new Date();
   const campus = await db.campus.findUnique({ where: { key } });
@@ -46,7 +46,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
   ] = await Promise.all([
     db.user.count({ where: { campusId: campus.id } }),
     db.user.count({ where: { campusId: campus.id, status: "ACTIVE" } }),
-    db.user.count({ where: { campusId: campus.id, emailVerified: true, status: "ACTIVE" } }),
+    db.user.count({ where: { campusId: campus.id, status: "ACTIVE" } }),
     db.user.count({ where: { campusId: campus.id, status: "GRADUATED" } }),
     db.unit.findMany({
       where: { campusId: campus.id, isActive: true },
@@ -216,7 +216,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
       </KpiGrid>
 
       <KpiGrid>
-        <KpiCard label="Campus forums" value={families.length} detail="Active cohort forums" href={`${base}/families`} icon="families" />
+        <KpiCard label="Campus forums" value={families.length} detail="Active forums" href={`${base}/families`} icon="families" />
         <KpiCard label="Units" value={units.length} detail="Active serving units" href={`${base}/units`} icon="units" />
         <KpiCard label="DCG cells" value={dcgGroups.length} detail={`${dcgMembers} active DCG membership${dcgMembers === 1 ? "" : "s"}`} href={`${base}/dcg`} icon="dcg" />
         <KpiCard label="Upcoming programs" value={upcomingProgramCount} detail={`${announcementCount} published announcements`} href={`${base}/programs`} icon="programs" />
@@ -270,7 +270,7 @@ export default async function CampusDashboardPage({ params }: { params: Promise<
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <Card title="Forums" description="Cohort forums, academic levels, members and heads.">
+        <Card title="Forums" description="Forums, academic levels, members and heads.">
           {families.length === 0 ? (
             <EmptyState message="No active forums." />
           ) : (

@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { can, type Actor } from "@/lib/rbac/authorize";
@@ -55,20 +55,18 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 async function memberCampus(actor: Actor): Promise<{ key: CampusKey; db: PrismaClient }> {
-  if (actor.campusKey) return { key: actor.campusKey, db: getCampusPrisma(actor.campusKey) };
+  if (actor.campusKey) return { key: actor.campusKey, db: prisma };
   const campus = actor.campusId
     ? await prisma.campus.findUnique({ where: { id: actor.campusId }, select: { key: true } })
     : null;
   const key = normalizeCampusKey(campus?.key) ?? "GK";
-  return { key, db: getCampusPrisma(key) };
+  return { key, db: prisma };
 }
 
 async function findRequest(id: string): Promise<{ key: CampusKey; db: PrismaClient; request: ExitRequestWithRelations } | null> {
-  for (const { key, db } of allCampusPrismas()) {
-    const request = await db.membershipExitRequest.findUnique({ where: { id }, include: EXIT_INCLUDE });
-    if (request) return { key, db, request };
-  }
-  return null;
+  const request = await prisma.membershipExitRequest.findUnique({ where: { id }, include: EXIT_INCLUDE });
+  if (!request) return null;
+  return { key: normalizeCampusKey(request.campus?.key) ?? "GK", db: prisma, request };
 }
 
 async function reviewerIds(
@@ -97,8 +95,7 @@ async function reviewerIds(
 }
 
 async function notifyReviewers(key: CampusKey, request: ExitRequestWithRelations): Promise<void> {
-  const db = getCampusPrisma(key);
-  const userIds = await reviewerIds(db, request);
+  const userIds = await reviewerIds(prisma, request);
   if (userIds.length === 0) return;
   await runWithCampus(key, () => notifyMany({
     userIds,
@@ -437,27 +434,19 @@ export async function listExitRequestsForAdmin(
   const membershipType = filters.membershipType && ["UNIT", "FAMILY", "DCG"].includes(filters.membershipType)
     ? (filters.membershipType as Prisma.MembershipExitRequestWhereInput["membershipType"])
     : undefined;
-  const rows = await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
-    const items = await db.membershipExitRequest.findMany({
-      where: {
-        ...(status ? { status } : {}),
-        ...(membershipType ? { membershipType } : {}),
-        ...(filters.campusKey ? { campus: { key: filters.campusKey.toUpperCase() } } : {}),
-      },
-      include: EXIT_INCLUDE,
-      orderBy: { createdAt: "asc" },
-      take: 200,
-    });
-    return items.map((request) => ({ campusKey: key, request }));
-  }));
-  const seen = new Set<string>();
-  return rows.flat()
-    .filter(({ request }) => {
-      if (seen.has(request.id)) return false;
-      seen.add(request.id);
-      return canReviewExit(actor, request);
-    })
-    .sort((a, b) => a.request.createdAt.getTime() - b.request.createdAt.getTime());
+  const items = await prisma.membershipExitRequest.findMany({
+    where: {
+      ...(status ? { status } : {}),
+      ...(membershipType ? { membershipType } : {}),
+      ...(filters.campusKey ? { campus: { key: filters.campusKey.toUpperCase() } } : {}),
+    },
+    include: EXIT_INCLUDE,
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+  return items
+    .filter((request) => canReviewExit(actor, request))
+    .map((request) => ({ campusKey: normalizeCampusKey(request.campus?.key) ?? "GK", request }));
 }
 
 export async function listExitRequestsForMember(actor: Actor): Promise<ExitRequestWithRelations[]> {

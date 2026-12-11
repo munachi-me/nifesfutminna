@@ -10,19 +10,33 @@ import {
   type AnnouncementAudience,
 } from "@/modules/announcements/announcement.rules";
 
-export type ProgramScope = "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+export type ProgramScope = "BOTH_CAMPUSES" | "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+
+export interface ProgramSessionInput {
+  campusKey?: "GK" | "BOSSO" | null;
+  campusId?: string | null;
+  title?: string;
+  startsAt: Date;
+  endsAt?: Date;
+  venue?: string;
+  instructions?: string;
+  attendanceEnabled?: boolean;
+}
 
 export interface CreateProgramInput {
   title: string;
   description?: string;
   scope: ProgramScope;
+  audience?: AnnouncementAudience;
   campusId?: string;
   unitId?: string;
   familyId?: string;
   dcgGroupId?: string;
-  startsAt: Date;
+  startsAt?: Date;
   endsAt?: Date;
   venue?: string;
+  sessions?: ProgramSessionInput[];
+  attendanceEnabled?: boolean;
   isRecurring?: boolean;
   recurrenceRule?: string;
   capacity?: number;
@@ -36,25 +50,27 @@ export interface CreateProgramInput {
 }
 
 async function resolveScope(data: CreateProgramInput): Promise<
-  | { ok: true; scope: ResourceScope; campusId: string | null }
+  | { ok: true; scope: ResourceScope; campusId: string | null; shared: boolean }
   | { ok: false; reason: string }
 > {
   switch (data.scope) {
+    case "BOTH_CAMPUSES":
+      return { ok: true, scope: {}, campusId: null, shared: true };
     case "CAMPUS": {
       if (!data.campusId) return { ok: false, reason: "CAMPUS_REQUIRED" };
-      return { ok: true, scope: { campusId: data.campusId }, campusId: data.campusId };
+      return { ok: true, scope: { campusId: data.campusId }, campusId: data.campusId, shared: false };
     }
     case "UNIT": {
       if (!data.unitId) return { ok: false, reason: "UNIT_REQUIRED" };
       const unit = await prisma.unit.findUnique({ where: { id: data.unitId } });
       if (!unit) return { ok: false, reason: "UNIT_NOT_FOUND" };
-      return { ok: true, scope: { campusId: unit.campusId, unitId: unit.id }, campusId: unit.campusId };
+      return { ok: true, scope: { campusId: unit.campusId, unitId: unit.id }, campusId: unit.campusId, shared: false };
     }
     case "FAMILY": {
       if (!data.familyId) return { ok: false, reason: "FAMILY_REQUIRED" };
       const family = await prisma.campusFamily.findUnique({ where: { id: data.familyId } });
       if (!family) return { ok: false, reason: "FAMILY_NOT_FOUND" };
-      return { ok: true, scope: { campusId: family.campusId, familyId: family.id }, campusId: family.campusId };
+      return { ok: true, scope: { campusId: family.campusId, familyId: family.id }, campusId: family.campusId, shared: false };
     }
     case "DCG": {
       if (!data.dcgGroupId) return { ok: false, reason: "DCG_REQUIRED" };
@@ -64,7 +80,7 @@ async function resolveScope(data: CreateProgramInput): Promise<
       });
       if (!group) return { ok: false, reason: "DCG_NOT_FOUND" };
       if (group.campus.key !== "GK") return { ok: false, reason: "DCG_GK_ONLY" };
-      return { ok: true, scope: { campusId: group.campusId, dcgGroupId: group.id }, campusId: group.campusId };
+      return { ok: true, scope: { campusId: group.campusId, dcgGroupId: group.id }, campusId: group.campusId, shared: false };
     }
     default:
       return { ok: false, reason: "INVALID_SCOPE" };
@@ -72,22 +88,78 @@ async function resolveScope(data: CreateProgramInput): Promise<
 }
 
 function canManageScope(actor: Actor, scope: ResourceScope, scopeType: ProgramScope): boolean {
+  if (scopeType === "BOTH_CAMPUSES") {
+    return can(actor, "programs:manage", {}) || can(actor, "system:manage", {});
+  }
   if (can(actor, "programs:manage", scope)) return true;
   // Campus administrators also oversee DCG programs on their campus.
   if (scopeType === "DCG" && can(actor, "dcg:manage", { campusId: scope.campusId })) return true;
   return false;
 }
 
+async function resolveSessions(
+  data: CreateProgramInput,
+  resolved: { campusId: string | null; shared: boolean },
+): Promise<
+  | { ok: true; sessions: Array<{ campusId: string | null; title?: string; startsAt: Date; endsAt?: Date; venue?: string; instructions?: string; attendanceEnabled: boolean }>; startsAt: Date; endsAt: Date | null; venue: string | null }
+  | { ok: false; reason: string }
+> {
+  const requested = (data.sessions?.length
+    ? data.sessions
+    : [{
+        campusId: resolved.campusId,
+        startsAt: data.startsAt,
+        endsAt: data.endsAt,
+        venue: data.venue,
+        attendanceEnabled: data.attendanceEnabled,
+      }]) as ProgramSessionInput[];
+
+  const sessions: Array<{ campusId: string | null; title?: string; startsAt: Date; endsAt?: Date; venue?: string; instructions?: string; attendanceEnabled: boolean }> = [];
+  for (const item of requested) {
+    if (!item.startsAt || Number.isNaN(item.startsAt.getTime())) return { ok: false, reason: "INVALID_START" };
+    if (item.endsAt && (Number.isNaN(item.endsAt.getTime()) || item.endsAt <= item.startsAt)) {
+      return { ok: false, reason: "INVALID_WINDOW" };
+    }
+    let campusId = item.campusId ?? null;
+    if (item.campusKey) {
+      const campus = await prisma.campus.findUnique({ where: { key: item.campusKey }, select: { id: true } });
+      if (!campus) return { ok: false, reason: "CAMPUS_REQUIRED" };
+      if (campusId && campusId !== campus.id) return { ok: false, reason: "SESSION_CAMPUS_MISMATCH" };
+      campusId = campus.id;
+    }
+    if (campusId) {
+      const campus = await prisma.campus.findUnique({ where: { id: campusId }, select: { id: true } });
+      if (!campus) return { ok: false, reason: "CAMPUS_REQUIRED" };
+    }
+    if (!resolved.shared && campusId !== resolved.campusId) return { ok: false, reason: "SESSION_CAMPUS_MISMATCH" };
+    sessions.push({
+      campusId,
+      title: item.title?.trim() || undefined,
+      startsAt: item.startsAt,
+      endsAt: item.endsAt,
+      venue: item.venue?.trim() || undefined,
+      instructions: item.instructions?.trim() || undefined,
+      attendanceEnabled: item.attendanceEnabled ?? data.attendanceEnabled ?? true,
+    });
+  }
+  if (sessions.length === 0) return { ok: false, reason: "SESSION_REQUIRED" };
+  const startsAt = new Date(Math.min(...sessions.map((session) => session.startsAt.getTime())));
+  const endTimes = sessions.map((session) => session.endsAt?.getTime()).filter((value): value is number => value !== undefined);
+  const endsAt = data.endsAt ?? (endTimes.length ? new Date(Math.max(...endTimes)) : null);
+  const venue = data.venue ?? sessions.find((session) => session.venue)?.venue ?? null;
+  return { ok: true, sessions, startsAt, endsAt, venue };
+}
+
 export async function createProgram(actor: Actor, data: CreateProgramInput) {
   if (!data.title.trim()) return { ok: false as const, reason: "TITLE_REQUIRED" };
-  if (Number.isNaN(data.startsAt.getTime())) return { ok: false as const, reason: "INVALID_START" };
-  if (data.endsAt && (Number.isNaN(data.endsAt.getTime()) || data.endsAt <= data.startsAt)) {
-    return { ok: false as const, reason: "INVALID_WINDOW" };
-  }
   const resolved = await resolveScope(data);
   if (!resolved.ok) return { ok: false as const, reason: resolved.reason };
   if (!canManageScope(actor, resolved.scope, data.scope)) return { ok: false as const, reason: "FORBIDDEN" };
 
+  const sessionResult = await resolveSessions(data, resolved);
+  if (!sessionResult.ok) return { ok: false as const, reason: sessionResult.reason };
+
+  const audience = data.audience ?? defaultProgramAudience(data.scope);
   const linkedAudience = data.announcementAudience ?? defaultAnnouncementAudience(data.scope);
   const announcementBody = sanitizeRichText(
     data.announcementBody?.trim() || data.description?.trim() || data.title.trim(),
@@ -101,7 +173,7 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
       familyId: data.scope === "FAMILY" ? (data.familyId ?? null) : null,
       dcgGroupId: data.scope === "DCG" ? (data.dcgGroupId ?? null) : null,
       status: data.publishLinkedAnnouncement ? ("PUBLISHED" as const) : ("DRAFT" as const),
-      expiresAt: data.endsAt ?? null,
+      expiresAt: sessionResult.endsAt,
     };
     const scopeError = validateAnnouncementScope(announcementScope);
     if (scopeError) return { ok: false as const, reason: scopeError };
@@ -114,13 +186,15 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
         title: data.title.trim(),
         description: data.description ? sanitizeRichText(data.description) : null,
         scope: data.scope,
+        audience,
         campusId: resolved.campusId,
         unitId: data.scope === "UNIT" ? data.unitId : null,
         familyId: data.scope === "FAMILY" ? data.familyId : null,
         dcgGroupId: data.scope === "DCG" ? data.dcgGroupId : null,
-        startsAt: data.startsAt,
-        endsAt: data.endsAt,
-        venue: data.venue,
+        startsAt: sessionResult.startsAt,
+        endsAt: sessionResult.endsAt,
+        venue: sessionResult.venue,
+        attendanceEnabled: data.attendanceEnabled ?? true,
         isRecurring: data.isRecurring ?? false,
         recurrenceRule: data.recurrenceRule,
         capacity: data.capacity,
@@ -128,6 +202,17 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
         visibility: data.visibility ?? "MEMBERS",
         status: "SCHEDULED",
         createdById: actorUserId(actor),
+        sessions: {
+          create: sessionResult.sessions.map((session) => ({
+            campusId: session.campusId,
+            title: session.title,
+            startsAt: session.startsAt,
+            endsAt: session.endsAt,
+            venue: session.venue,
+            instructions: session.instructions,
+            attendanceEnabled: session.attendanceEnabled,
+          })),
+        },
       },
     });
     let linkedAnnouncementId: string | null = null;
@@ -142,7 +227,7 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
           familyId: data.scope === "FAMILY" ? (data.familyId ?? null) : null,
           dcgGroupId: data.scope === "DCG" ? (data.dcgGroupId ?? null) : null,
           programId: created.id,
-          expiresAt: data.endsAt ?? null,
+          expiresAt: sessionResult.endsAt,
           status: data.publishLinkedAnnouncement ? "PUBLISHED" : "DRAFT",
           createdById: actorUserId(actor),
         },
@@ -157,7 +242,7 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
     action: "program.create",
     entityType: "Program",
     entityId: program.id,
-    after: { title: program.title, scope: program.scope, announcementId },
+    after: { title: program.title, scope: program.scope, audience: program.audience, sessions: sessionResult.sessions.length, announcementId },
   });
   if (announcementId && data.publishLinkedAnnouncement) {
     await notifyAudience(announcementId).catch(() => undefined);
@@ -165,8 +250,10 @@ export async function createProgram(actor: Actor, data: CreateProgramInput) {
   return { ok: true as const, programId: program.id, announcementId };
 }
 
-function defaultAnnouncementAudience(scope: ProgramScope): AnnouncementAudience {
+function defaultProgramAudience(scope: ProgramScope): AnnouncementAudience {
   switch (scope) {
+    case "BOTH_CAMPUSES":
+      return "BOTH_CAMPUSES";
     case "UNIT":
       return "UNIT";
     case "FAMILY":
@@ -176,6 +263,10 @@ function defaultAnnouncementAudience(scope: ProgramScope): AnnouncementAudience 
     default:
       return "CAMPUS";
   }
+}
+
+function defaultAnnouncementAudience(scope: ProgramScope): AnnouncementAudience {
+  return defaultProgramAudience(scope);
 }
 
 
@@ -286,11 +377,12 @@ export async function cancelOrPostpone(actor: Actor, programId: string, status: 
   return { ok: true as const };
 }
 
-/** Program audience eligibility is checked server-side. */
+/** Programme audience eligibility is checked server-side. */
 export async function isEligibleForProgram(
   userId: string,
   program: {
     scope: string;
+    audience?: string | null;
     campusId: string | null;
     unitId: string | null;
     familyId: string | null;
@@ -306,7 +398,12 @@ export async function isEligibleForProgram(
     },
   });
   if (!user || user.status !== "ACTIVE") return false;
-  switch (program.scope) {
+  const audience = program.audience ?? defaultProgramAudience(program.scope as ProgramScope);
+  switch (audience) {
+    case "PUBLIC":
+    case "ALL_MEMBERS":
+    case "BOTH_CAMPUSES":
+      return true;
     case "CAMPUS":
       return user.campusId === program.campusId;
     case "UNIT":
@@ -314,10 +411,53 @@ export async function isEligibleForProgram(
     case "FAMILY":
       return user.familyMemberships.some((membership) => membership.familyId === program.familyId);
     case "DCG":
-      return user.dcgMemberships.some((membership) => membership.dcgGroupId === program.dcgGroupId && membership.status === "ACTIVE");
+    case "DCG_ALL":
+      return user.dcgMemberships.some(
+        (membership) => membership.dcgGroupId === program.dcgGroupId && membership.status === "ACTIVE",
+      );
     default:
       return false;
   }
+}
+
+/**
+ * Attendance is bound to a session, not to the member's home campus. A member
+ * may attend another campus session with the same account. Unit, forum and DCG
+ * audience restrictions still apply.
+ */
+export async function isEligibleForAttendance(
+  userId: string,
+  program: {
+    scope: string;
+    audience?: string | null;
+    campusId: string | null;
+    unitId: string | null;
+    familyId: string | null;
+    dcgGroupId: string | null;
+  },
+): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      unitMemberships: { where: { status: "ACTIVE" } },
+      familyMemberships: { where: { status: "ACTIVE" } },
+      dcgMemberships: { where: { status: "ACTIVE" } },
+    },
+  });
+  if (!user || user.status !== "ACTIVE") return false;
+  const audience = program.audience ?? defaultProgramAudience(program.scope as ProgramScope);
+  if (audience === "UNIT") {
+    return user.unitMemberships.some((membership) => membership.unitId === program.unitId);
+  }
+  if (audience === "FAMILY") {
+    return user.familyMemberships.some((membership) => membership.familyId === program.familyId);
+  }
+  if (audience === "DCG" || audience === "DCG_ALL") {
+    return user.dcgMemberships.some(
+      (membership) => membership.dcgGroupId === program.dcgGroupId && membership.status === "ACTIVE",
+    );
+  }
+  return true;
 }
 
 export async function registerForProgram(actor: Actor, programId: string) {

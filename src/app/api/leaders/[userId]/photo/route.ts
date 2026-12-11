@@ -1,7 +1,7 @@
-import { allCampusPrismas } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { getStorageProvider, isStorageConfigured } from "@/lib/storage";
 
-async function loadExecutivePhoto(db: ReturnType<typeof allCampusPrismas>[number]["db"], userId: string, now: Date) {
+async function loadExecutivePhoto(db: typeof prisma, userId: string, now: Date) {
   const user = await db.user.findFirst({
     where: {
       id: userId,
@@ -35,11 +35,7 @@ async function loadExecutivePhoto(db: ReturnType<typeof allCampusPrismas>[number
 export async function GET(_request: Request, context: { params: Promise<{ userId: string }> }) {
   const { userId } = await context.params;
   const now = new Date();
-  let file: Awaited<ReturnType<typeof loadExecutivePhoto>> = null;
-  for (const { db } of allCampusPrismas()) {
-    file = await loadExecutivePhoto(db, userId, now);
-    if (file) break;
-  }
+  const file = await loadExecutivePhoto(prisma, userId, now);
   if (!file) return new Response("Not found", { status: 404 });
   if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
 

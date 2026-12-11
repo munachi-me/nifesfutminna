@@ -36,7 +36,7 @@ The four general campus administrators receive: `members:read`, `members:read.co
 - Campus President, Vice-President and General Secretary receive `prayer:manage` at their campus scope.
 - The Prayer Cord receives `prayer:manage` through the Unit Head role at the Prayer Unit scope. The legacy active-Prayer-Unit-Head membership check remains as a compatibility fallback.
 - AGS, Financial Secretary, Treasurer, Brothers Cord, Sisters and Welfare Cord, Family Heads, ordinary members and Unit Heads of other units do not receive prayer-request access.
-- Super Administrator retains global access across both campus databases.
+- Super Administrator retains global access across both campuses in the shared database.
 - Every prayer request read, status update, assignment, note and deletion is server-checked against the actor's live assignment and campus scope, and sensitive actions write audit records.
 
 ## Scope matching
@@ -83,7 +83,7 @@ Tags are seeded for President, Vice-President, General Secretary, Assistant Gene
 - `/directory` supports name, official position, classification, unit, family and level searches.
 - `/birthdays` and `/admin/birthdays` reuse member-read scope. Campus administrators see their campus; Unit Heads see their unit; Forum Heads see their forum; Brothers Cord and Sisters and Welfare Cord are gender-limited. Members always see only their own campus and never see a member who hid their birthday.
 - `300L Cord`, `Unit Exco`, `Family Exco`, `Campus Exco`, `Unit Head` and `Level Cord` resolve to the matching appointment records, not to a name-only match.
-- Campus-scoped searches use only that campus database. All-campus searches query both databases, merge results and show a warning when one campus is unavailable.
+- Campus-scoped searches filter the shared database by campus. All-campus searches return both campuses; campus identity is never merged.
 
 ## Administrative assignment authority
 

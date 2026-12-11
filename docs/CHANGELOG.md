@@ -1,5 +1,16 @@
 # Changelog
 
+## Unified architecture and database consolidation — 2026-12-16
+
+- Consolidated GK and Bosso into one PostgreSQL database with one Prisma client. Removed `gkPrisma`, `bossoPrisma`, `getCampusPrisma()`, `allCampusPrismas()` and the campus-specific connection variables.
+- One member identity and one Better Auth session store now serve both campuses. Campus remains a record attribute.
+- Added `ProgramSession` so one program can hold a GK session and a Bosso session. Attendance sessions are bound to a program session and carry a campus.
+- Added `ProgramScope.BOTH_CAMPUSES`, shared announcements and cross-campus attendance eligibility.
+- Made email verification optional; registration activates general membership immediately and opens the member dashboard after the profile photo step.
+- Prayer requests now use one shared inbox visible to the authorised Prayer Unit teams on both campuses. Public prayer intake requires an email address.
+- External service requests require a phone number.
+- Updated environment template, CI, deployment docs and README for the single database.
+
 ## Birthday system
 
 - Added optional birthday day/month fields to member profiles, registration and settings. Birth years are never collected or stored; a database check constraint keeps the two fields consistent.

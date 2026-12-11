@@ -8,14 +8,29 @@ import { AttachmentInput } from "./AttachmentInput";
 import { RichTextEditor, sanitizePreviewHtml } from "./RichTextEditor";
 import type { ScopeOption } from "./AnnouncementComposer";
 
-type ProgramScope = "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
+type ProgramScope = "BOTH_CAMPUSES" | "CAMPUS" | "UNIT" | "FAMILY" | "DCG";
 
 const SCOPES: { value: ProgramScope; label: string }[] = [
+  { value: "BOTH_CAMPUSES", label: "Both campuses" },
   { value: "CAMPUS", label: "Campus" },
   { value: "UNIT", label: "Unit" },
   { value: "FAMILY", label: "Family" },
   { value: "DCG", label: "DCG" },
 ];
+
+interface SessionDraft {
+  campusKey: "GK" | "BOSSO" | "BOTH";
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  instructions: string;
+  attendanceEnabled: boolean;
+}
+
+function newSession(campusKey: SessionDraft["campusKey"]): SessionDraft {
+  return { campusKey, title: "", startsAt: "", endsAt: "", venue: "", instructions: "", attendanceEnabled: true };
+}
 
 function campusSuffix(name: string | undefined): string | null {
   return name?.match(/\(([^)]+)\)\s*$/)?.[1] ?? null;
@@ -156,7 +171,7 @@ export function ProgramComposer({
   defaultCampusId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
-  campuses: ScopeOption[];
+  campuses: Array<ScopeOption & { key: string }>;
   units: ScopeOption[];
   families: ScopeOption[];
   dcgGroups: ScopeOption[];
@@ -166,6 +181,8 @@ export function ProgramComposer({
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState("MEMBERS");
   const [scope, setScope] = useState<ProgramScope>("CAMPUS");
+  const [audience, setAudience] = useState("CAMPUS");
+  const [sessions, setSessions] = useState<SessionDraft[]>([]);
   const [campusId, setCampusId] = useState(defaultCampusId ?? "");
   const [unitId, setUnitId] = useState("");
   const [familyId, setFamilyId] = useState("");
@@ -204,8 +221,26 @@ export function ProgramComposer({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  function changeScope(next: ProgramScope) {
+    setScope(next);
+    setAudience(next === "BOTH_CAMPUSES" ? "BOTH_CAMPUSES" : next);
+    if (next === "BOTH_CAMPUSES" && sessions.length === 0) {
+      setSessions([newSession("GK"), newSession("BOSSO")]);
+    }
+  }
+
+  function updateSession(index: number, patch: Partial<SessionDraft>) {
+    setSessions((current) => current.map((session, itemIndex) => (itemIndex === index ? { ...session, ...patch } : session)));
+  }
+
+  const previewStart = scope === "BOTH_CAMPUSES" ? sessions[0]?.startsAt ?? "" : startsAt;
+  const previewEnd = scope === "BOTH_CAMPUSES" ? sessions[0]?.endsAt ?? "" : endsAt;
+  const previewVenue = scope === "BOTH_CAMPUSES" ? sessions[0]?.venue ?? "" : venue;
+
   const campusLabel =
-    scope === "CAMPUS"
+    scope === "BOTH_CAMPUSES"
+      ? "Both campuses"
+      : scope === "CAMPUS"
       ? campuses.find((campus) => campus.id === campusId)?.name ?? "Campus not selected"
       : scope === "UNIT"
         ? campusSuffix(units.find((unit) => unit.id === unitId)?.name) ?? "Campus not selected"
@@ -216,7 +251,9 @@ export function ProgramComposer({
             : "Campus not selected";
 
   const audienceLabel =
-    scope === "CAMPUS"
+    scope === "BOTH_CAMPUSES"
+      ? "Both campuses"
+      : scope === "CAMPUS"
       ? "Campus-wide"
       : scope === "UNIT"
         ? units.find((unit) => unit.id === unitId)?.name.replace(/\s*\([^)]+\)\s*$/, "") ?? "Select a unit"
@@ -250,6 +287,8 @@ export function ProgramComposer({
           onChange={() => setDirty(true)}
           className={`space-y-4 p-4 sm:p-6 ${previewOpen ? "hidden lg:block" : "block"}`}
         >
+          {scope !== "CAMPUS" && scope !== "BOTH_CAMPUSES" ? <input type="hidden" name="audience" value={audience} /> : null}
+          {scope === "BOTH_CAMPUSES" ? <input type="hidden" name="sessions" value={JSON.stringify(sessions)} /> : null}
           <section className="space-y-3 rounded-xl border border-[var(--app-border)] p-3 sm:p-4">
             <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Program details</h3>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
@@ -275,7 +314,7 @@ export function ProgramComposer({
             <RichTextEditor name="description" label="Program details" required={false} onChange={setDescription} />
           </section>
 
-          <section className="grid gap-3 rounded-xl border border-[var(--app-border)] p-3 sm:grid-cols-2 sm:p-4">
+          {scope !== "BOTH_CAMPUSES" ? <section className="grid gap-3 rounded-xl border border-[var(--app-border)] p-3 sm:grid-cols-2 sm:p-4">
             <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)] sm:col-span-2">Schedule and venue</h3>
             <label className="field-label">
               Starts at
@@ -302,16 +341,27 @@ export function ProgramComposer({
               />
               Requires registration
             </label>
-          </section>
+          </section> : null}
 
           <section className="grid gap-3 rounded-xl border border-[var(--app-border)] p-3 sm:grid-cols-2 sm:p-4">
             <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)] sm:col-span-2">Audience</h3>
             <label className="field-label">
               Scope
-              <select name="scope" required value={scope} onChange={(event) => setScope(event.target.value as ProgramScope)} className="field">
+              <select name="scope" required value={scope} onChange={(event) => changeScope(event.target.value as ProgramScope)} className="field">
                 {SCOPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </label>
+            {scope === "CAMPUS" || scope === "BOTH_CAMPUSES" ? (
+              <label className="field-label">
+                Audience
+                <select name="audience" value={audience} onChange={(event) => setAudience(event.target.value)} className="field">
+                  <option value="CAMPUS">Campus members</option>
+                  <option value="ALL_MEMBERS">All NIFES members</option>
+                  <option value="BOTH_CAMPUSES">Both campuses</option>
+                  <option value="PUBLIC">Public visitors</option>
+                </select>
+              </label>
+            ) : null}
             {scope === "CAMPUS" ? (
               <label className="field-label">
                 Campus
@@ -349,6 +399,56 @@ export function ProgramComposer({
               </label>
             ) : null}
           </section>
+
+          {scope === "BOTH_CAMPUSES" ? (
+            <section className="space-y-3 rounded-xl border border-[var(--app-border)] p-3 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Campus sessions</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" className="btn-secondary px-2.5 py-1 text-[11px]" onClick={() => setSessions((current) => [...current, newSession("GK")])}>Add GK session</button>
+                  <button type="button" className="btn-secondary px-2.5 py-1 text-[11px]" onClick={() => setSessions((current) => [...current, newSession("BOSSO")])}>Add Bosso session</button>
+                  <button type="button" className="btn-secondary px-2.5 py-1 text-[11px]" onClick={() => setSessions((current) => [...current, newSession("BOTH")])}>Add joint session</button>
+                </div>
+              </div>
+              {sessions.length === 0 ? <p className="text-xs text-[var(--app-text-muted)]">Add at least one session. A joint session uses one shared venue.</p> : null}
+              {sessions.map((session, index) => (
+                <div key={`${session.campusKey}-${index}`} className="grid gap-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)]/40 p-3 sm:grid-cols-2">
+                  <label className="field-label">
+                    Session campus
+                    <select value={session.campusKey} onChange={(event) => updateSession(index, { campusKey: event.target.value as SessionDraft["campusKey"] })} className="field">
+                      <option value="GK">GK</option>
+                      <option value="BOSSO">Bosso</option>
+                      <option value="BOTH">Joint / one venue</option>
+                    </select>
+                  </label>
+                  <label className="field-label">
+                    Session title
+                    <input value={session.title} onChange={(event) => updateSession(index, { title: event.target.value })} placeholder="GK session" className="field" />
+                  </label>
+                  <label className="field-label">
+                    Starts at
+                    <input type="datetime-local" required value={session.startsAt} onChange={(event) => updateSession(index, { startsAt: event.target.value })} className="field" />
+                  </label>
+                  <label className="field-label">
+                    Ends at
+                    <input type="datetime-local" value={session.endsAt} onChange={(event) => updateSession(index, { endsAt: event.target.value })} className="field" />
+                  </label>
+                  <label className="field-label">
+                    Venue
+                    <input value={session.venue} onChange={(event) => updateSession(index, { venue: event.target.value })} className="field" />
+                  </label>
+                  <label className="field-label">
+                    Instructions
+                    <input value={session.instructions} onChange={(event) => updateSession(index, { instructions: event.target.value })} className="field" />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)] sm:col-span-2">
+                    <input type="checkbox" checked={session.attendanceEnabled} onChange={(event) => updateSession(index, { attendanceEnabled: event.target.checked })} /> Attendance enabled for this session
+                  </label>
+                  <button type="button" className="btn-ghost justify-self-start px-2 py-1 text-[11px] sm:col-span-2" onClick={() => setSessions((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove session</button>
+                </div>
+              ))}
+            </section>
+          ) : null}
 
           <section className="rounded-xl border border-[var(--app-border)] p-3 sm:p-4">
             <AttachmentInput onChange={setFiles} />
@@ -398,9 +498,9 @@ export function ProgramComposer({
               scope={scope}
               campusLabel={campusLabel}
               audienceLabel={audienceLabel}
-              startsAt={startsAt}
-              endsAt={endsAt}
-              venue={venue}
+              startsAt={previewStart}
+              endsAt={previewEnd}
+              venue={previewVenue}
               capacity={capacity}
               requiresRegistration={requiresRegistration}
               visibility={visibility}

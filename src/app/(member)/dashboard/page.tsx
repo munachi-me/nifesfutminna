@@ -82,13 +82,20 @@ export default async function Dashboard({
         status: { in: ["SCHEDULED", "ONGOING"] },
         startsAt: { gte: new Date() },
         OR: [
-          { scope: "CAMPUS", campusId: user.campusId ?? "none" },
+          { scope: "BOTH_CAMPUSES" },
+          { scope: "CAMPUS" },
           { scope: "UNIT", unitId: { in: unitIds.length ? unitIds : ["none"] } },
           { scope: "FAMILY", familyId: { in: familyIds.length ? familyIds : ["none"] } },
           { scope: "DCG", dcgGroupId: { in: dcgIds.length ? dcgIds : ["none"] } },
         ],
       },
-      include: { unit: true, family: { include: { identity: true } }, dcgGroup: true },
+      include: {
+        campus: true,
+        sessions: { include: { campus: true }, orderBy: { startsAt: "asc" } },
+        unit: true,
+        family: { include: { identity: true } },
+        dcgGroup: true,
+      },
       orderBy: { startsAt: "asc" },
       take: 5,
     }),
@@ -139,7 +146,7 @@ export default async function Dashboard({
       </header>
 
       <KpiGrid>
-        <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your cohort forum"} href="/families" icon="families" tone="brand" />
+        <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your forum"} href="/families" icon="families" tone="brand" />
         <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
         <KpiCard label="Attendance rate" value={attendanceLabel} detail="Overall attendance" href="/attendance" icon="attendance" tone="neutral" />
@@ -161,7 +168,13 @@ export default async function Dashboard({
             ) : (
               <ul>
                 {programs.map((program) => {
-                  const date = dayParts(program.startsAt);
+                  const firstSession = program.sessions[0];
+                  const start = firstSession?.startsAt ?? program.startsAt;
+                  const venue = firstSession?.venue ?? program.venue;
+                  const campus = program.scope === "BOTH_CAMPUSES"
+                    ? "Both campuses"
+                    : firstSession?.campus?.key ?? program.campus?.key ?? "Campus";
+                  const date = dayParts(start);
                   return (
                     <li key={program.id} className="app-list-row">
                       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--app-border)] bg-[var(--app-surface-muted)] text-center leading-none">
@@ -171,11 +184,11 @@ export default async function Dashboard({
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-[var(--app-text)]">{program.title}</p>
                         <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">
-                          {formatDateTime(program.startsAt)} WAT{program.venue ? ` · ${program.venue}` : ""}
+                          {formatDateTime(start)} WAT{venue ? ` · ${venue}` : ""} · {campus}
                         </p>
                       </div>
                       <span className="hidden shrink-0 text-[10px] font-medium text-[var(--app-text-subtle)] sm:block">
-                        {program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus"}
+                        {program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? (program.scope === "BOTH_CAMPUSES" ? "Both campuses" : "Campus")}
                       </span>
                     </li>
                   );

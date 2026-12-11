@@ -11,10 +11,8 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 | `BETTER_AUTH_SECRET` | Yes | Long random secret used by Better Auth and signed administrator sessions |
 | `SAU` | No | Super Administrator username; set with `SAP` to enable environment login |
 | `SAP` | No | Super Administrator password; set with `SAU` to enable environment login |
-| `DATABASE_URL_POOLED_A` | Yes | Pooled PostgreSQL connection for the GK campus database |
-| `DATABASE_URL_POOLED_B` | Yes | Pooled PostgreSQL connection for the Bosso campus database |
-| `DATABASE_URL` | CLI/seed | Migration and seed connection; point it at one campus database at a time |
-| `SEED_CAMPUS` | Seed | `GK` or `BOSSO`; limits reference-data seeding to that campus |
+| `DATABASE_URL` | Yes | Single PostgreSQL connection used by Prisma CLI, migrations, seed and the application |
+| `DATABASE_URL_POOLED` | No | Optional pooled runtime override for serverless hosts; falls back to `DATABASE_URL` |
 | `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary server-side API key |
 | `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary server-side API secret |
@@ -28,7 +26,7 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 | `EMAIL_FROM` | Email | From name/address |
 | `CRON_SECRET` | Scheduled tasks | Protects the maintenance endpoint |
 
-`DIRECT_URL` is not required by the current provider and Prisma configuration, so it is not included. `DATABASE_URL_POOLED_A` and `DATABASE_URL_POOLED_B` are required at runtime; the application refuses to route a campus query when its URL is missing.
+`DIRECT_URL` is not required by the current provider and Prisma configuration, so it is not included. One database serves both campuses; there are no campus-specific connection variables.
 
 ## Rules
 

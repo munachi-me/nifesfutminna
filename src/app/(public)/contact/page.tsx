@@ -4,7 +4,7 @@ import { PageHero } from "@/components/public/PageHero";
 import { SocialLinks } from "@/components/public/SocialLinks";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { findManyAcross } from "@/lib/db/cross-campus";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
 import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
@@ -35,7 +35,7 @@ export default async function Contact() {
     await Promise.all(
       campuses.map((campus) => {
         const key = normalizeCampusKey(campus.key);
-        return key ? getPublicPresidentContacts([campus.id], getCampusPrisma(key)) : Promise.resolve([]);
+        return key ? getPublicPresidentContacts([campus.id], prisma) : Promise.resolve([]);
       }),
     )
   ).flat();

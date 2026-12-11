@@ -1,4 +1,4 @@
-import { getCampusPrisma, prisma } from "@/lib/db/client";
+import {prisma} from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 
 export type PublicCouncilMember = {
@@ -177,7 +177,7 @@ export async function getPublicCouncilForCampuses(campuses: Array<{ key: string 
     campuses.map(async (campus) => {
       const key = normalizeCampusKey(campus.key);
       if (!key) return null;
-      const db = getCampusPrisma(key);
+      const db = prisma;
       // Campus IDs differ between the two databases, so resolve the local row by key.
       const localCampus = await db.campus.findUnique({ where: { key }, select: { id: true } });
       return localCampus ? getPublicCampusCouncil(localCampus.id, db) : null;

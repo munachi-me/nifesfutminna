@@ -1,4 +1,4 @@
-import { allCampusPrismas, getCampusPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { can, campusIdsFor, type Actor } from "@/lib/rbac/authorize";
@@ -143,26 +143,19 @@ export async function listAccountDeletionRequests(actor: Actor, campusKey?: Camp
     decidedBy: { select: { name: true } },
   } as const;
 
-  if (actor.isSuperAdmin) {
-    const owners = campusKey ? [{ key: campusKey, db: getCampusPrisma(campusKey) }] : allCampusPrismas();
-    const rows = await Promise.all(owners.map(async ({ key, db }) => {
-      const items = await db.accountDeletionRequest.findMany({
-        where: {},
-        include,
-        orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
-        take: 200,
-      });
-      return items.map((item) => ({ ...item, campusKey: key }));
-    }));
-    return rows.flat().sort((a, b) => a.status.localeCompare(b.status) || a.requestedAt.getTime() - b.requestedAt.getTime()).slice(0, 200);
-  }
-
-  return prisma.accountDeletionRequest.findMany({
-    where: system ? {} : { user: { campusId: { in: campusIds } } },
+  const items = await prisma.accountDeletionRequest.findMany({
+    where: {
+      ...(campusKey ? { user: { campus: { key: campusKey } } } : {}),
+      ...(system ? {} : { user: { campusId: { in: campusIds } } }),
+    },
     include,
     orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
     take: 200,
   });
+  return items.map((item) => ({
+    ...item,
+    campusKey: normalizeCampusKey(item.user.campus?.key) ?? "GK",
+  }));
 }
 
 export async function reviewAccountDeletionRequest(params: {

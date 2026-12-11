@@ -3,19 +3,30 @@ import { prisma } from "@/lib/db/client";
 
 export interface ProgramAudienceSource {
   scope: string;
+  audience?: string | null;
   campusId: string | null;
   unitId: string | null;
   familyId: string | null;
   dcgGroupId: string | null;
 }
 
+function effectiveAudience(program: ProgramAudienceSource): string {
+  if (program.audience) return program.audience;
+  if (program.scope === "BOTH_CAMPUSES") return "BOTH_CAMPUSES";
+  return program.scope;
+}
+
 /**
- * The single source of truth for who counts toward a program's attendance.
- * It mirrors isEligibleForProgram so KPI denominators cannot drift from
- * the check-in/manual-marking rules.
+ * The single source of truth for who counts toward a programme's attendance.
+ * Cross-campus attendance is recorded against a session, while the audience
+ * controls the expected-participant denominator.
  */
 export function programAudienceWhere(program: ProgramAudienceSource): Prisma.UserWhereInput {
-  switch (program.scope) {
+  switch (effectiveAudience(program)) {
+    case "PUBLIC":
+    case "ALL_MEMBERS":
+    case "BOTH_CAMPUSES":
+      return { status: "ACTIVE" };
     case "CAMPUS":
       return { status: "ACTIVE", campusId: program.campusId ?? "none" };
     case "UNIT":
@@ -29,6 +40,7 @@ export function programAudienceWhere(program: ProgramAudienceSource): Prisma.Use
         familyMemberships: { some: { familyId: program.familyId ?? "none", status: "ACTIVE" } },
       };
     case "DCG":
+    case "DCG_ALL":
       return {
         status: "ACTIVE",
         dcgMemberships: { some: { dcgGroupId: program.dcgGroupId ?? "none", status: "ACTIVE" } },

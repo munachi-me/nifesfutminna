@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authForCampus } from "@/lib/auth/auth";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { setActiveCampus } from "@/lib/db/campus-context";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import {
@@ -66,7 +66,7 @@ export async function adminLoginAction(form: FormData) {
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
 
-  const db = getCampusPrisma(campusKey);
+  const db = prisma;
   const user = await db.user.findUnique({ where: { email }, select: { id: true, status: true } });
   if (!user || user.status !== "ACTIVE") {
     await recordAdminLoginFailure(rateKey, ip);
@@ -118,9 +118,7 @@ export async function adminLoginAction(form: FormData) {
 export async function adminLogoutAction() {
   await clearAdminContext();
   try {
-    const { getActiveCampusKeyOrNull } = await import("@/lib/db/campus-context");
-    const campusKey = await getActiveCampusKeyOrNull();
-    if (campusKey) await authForCampus(campusKey).api.signOut({ headers: await headers() });
+    await authForCampus("GK").api.signOut({ headers: await headers() });
   } catch {
     // The member session may already have expired.
   }

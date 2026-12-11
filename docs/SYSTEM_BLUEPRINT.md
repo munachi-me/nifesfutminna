@@ -10,7 +10,7 @@ DCG operates at **GK only**. A member has at most one active DCG cell; requestin
 
 ## Membership
 
-- General membership activates automatically on registration. No administrator approval is required. New accounts must enter a 6-digit email verification code before opening the member dashboard; accounts created before this rule was introduced are grandfathered.
+- General membership activates automatically on registration. No administrator approval is required. Email verification is optional and never blocks the member dashboard. Unit and forum memberships still require the relevant head's approval.
 - Registration collects full name, email, password, phone, gender, campus, department, academic level, location and a required profile photo.
 - Matric number is optional.
 - Members can belong to multiple units. Unit membership requires Unit Head approval.

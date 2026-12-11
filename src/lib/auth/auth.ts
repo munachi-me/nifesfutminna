@@ -3,8 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import type { PrismaClient } from "@prisma/client";
-import { getCampusPrisma, normalizeCampusKey, type CampusKey } from "@/lib/db/client";
-import { runWithCampus } from "@/lib/db/campus-context";
+import { normalizeCampusKey, prisma, type CampusKey } from "@/lib/db/client";
 
 function secret(): string {
   const value = process.env.BETTER_AUTH_SECRET;
@@ -27,7 +26,7 @@ const primaryDomain = process.env.PRIMARY_DOMAIN;
  */
 export const MEMBER_SESSION_SECONDS = 7 * 24 * 60 * 60;
 
-function createAuth(db: PrismaClient, campusKey: CampusKey) {
+function createAuth(db: PrismaClient) {
   return betterAuth({
     database: prismaAdapter(db, { provider: "postgresql" }),
     secret: secret(),
@@ -40,24 +39,22 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
     ],
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      requireEmailVerification: false,
       minPasswordLength: 10,
       autoSignIn: false,
       async sendResetPassword({ user, url }) {
         const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
         const { emailTemplates } = await import("@/modules/notifications/templates");
-        await runWithCampus(campusKey, () =>
-          sendTemplatedEmail({
-            to: user.email,
-            template: "password-reset",
-            rendered: emailTemplates.passwordReset(url),
-          }),
-        );
+        await sendTemplatedEmail({
+          to: user.email,
+          template: "password-reset",
+          rendered: emailTemplates.passwordReset(url),
+        });
       },
     },
     emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
+      sendOnSignUp: false,
+      sendOnSignIn: false,
       autoSignInAfterVerification: true,
       expiresIn: 10 * 60,
     },
@@ -85,9 +82,7 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
       max: 30,
     },
     advanced: {
-      // Separate cookie namespaces keep a cached session from one campus
-      // database from being replayed against the other.
-      cookiePrefix: campusKey === "GK" ? "better-auth" : "nifes-bosso",
+      cookiePrefix: "better-auth",
     },
     plugins: [
       emailOTP({
@@ -105,18 +100,16 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
           });
           const { sendTemplatedEmail } = await import("@/modules/notifications/services/email.service");
           const { emailTemplates } = await import("@/modules/notifications/templates");
-          await runWithCampus(campusKey, () =>
-            sendTemplatedEmail({
-              to: email,
-              template: "email-verification",
-              rendered: emailTemplates.verificationCode(user?.name ?? "there", otp),
-              options: {
-                category: "SECURITY",
-                relatedUserId: user?.id,
-                storePayload: false,
-              },
-            }),
-          );
+          await sendTemplatedEmail({
+            to: email,
+            template: "email-verification",
+            rendered: emailTemplates.verificationCode(user?.name ?? "there", otp),
+            options: {
+              category: "SECURITY",
+              relatedUserId: user?.id,
+              storePayload: false,
+            },
+          });
         },
       }),
       nextCookies(),
@@ -124,11 +117,14 @@ function createAuth(db: PrismaClient, campusKey: CampusKey) {
   });
 }
 
-export const gkAuth = createAuth(getCampusPrisma("GK"), "GK");
-export const bossoAuth = createAuth(getCampusPrisma("BOSSO"), "BOSSO");
+export const auth = createAuth(prisma);
+
+/** @deprecated Authentication is no longer campus-database specific. */
+export const gkAuth = auth;
+/** @deprecated Authentication is no longer campus-database specific. */
+export const bossoAuth = auth;
 
 export function authForCampus(campus: CampusKey | string) {
-  const key = normalizeCampusKey(campus);
-  if (!key) throw new Error("Invalid campus for authentication.");
-  return key === "GK" ? gkAuth : bossoAuth;
+  if (!normalizeCampusKey(campus)) throw new Error("Invalid campus for authentication.");
+  return auth;
 }

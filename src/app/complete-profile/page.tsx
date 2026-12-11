@@ -29,10 +29,9 @@ export default async function CompleteProfile({
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, emailVerified: true, photoFileId: true, status: true },
+    select: { name: true, email: true, photoFileId: true, status: true },
   });
   if (!user || user.status !== "ACTIVE") redirect("/login");
-  if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
   if (user.photoFileId) redirect("/dashboard");
 
   return (

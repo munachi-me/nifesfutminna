@@ -95,7 +95,7 @@ External requests arrive from the public service form. The relevant unit reviews
 
 ## Prayer requests
 
-Public visitors submit private prayer requests at `/prayer-request`. The request is stored only in the selected campus database and routed to that campus's Prayer Unit.
+Public visitors submit private prayer requests at `/prayer-request`. The request is stored in the shared database and routed to the authorised Prayer Unit teams on both campuses. The inbox is shared because the request itself is not campus-bound.
 
 Authorised prayer-request managers are:
 

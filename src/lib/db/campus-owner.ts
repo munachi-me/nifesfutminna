@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
-import { allCampusPrismas } from "./client";
-import type { CampusKey } from "./campus-constants";
+import { prisma } from "./client";
+import { normalizeCampusKey, type CampusKey } from "./campus-constants";
 
 export interface CampusOwner {
   key: CampusKey;
@@ -9,21 +9,16 @@ export interface CampusOwner {
   campusName: string;
 }
 
-/**
- * Resolves each campus from the database that owns it. A legacy copy of a
- * campus row in another database must never be counted as a second campus.
- */
+/** Resolves each canonical campus from the single application database. */
 export async function campusOwners(): Promise<CampusOwner[]> {
-  const rows = await Promise.all(
-    allCampusPrismas().map(async ({ key, db }) => {
-      const campus = await db.campus.findUnique({
-        where: { key },
-        select: { id: true, name: true },
-      });
-      return campus ? { key, db, campusId: campus.id, campusName: campus.name } : null;
-    }),
-  );
-  return rows.filter((row): row is CampusOwner => row !== null);
+  const campuses = await prisma.campus.findMany({
+    select: { id: true, key: true, name: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  return campuses.flatMap((campus) => {
+    const key = normalizeCampusKey(campus.key);
+    return key ? [{ key, db: prisma, campusId: campus.id, campusName: campus.name }] : [];
+  });
 }
 
 export async function sumOwnerCounts(

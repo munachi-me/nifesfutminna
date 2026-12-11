@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
-import { gkPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 
 const WINDOW_MS = 15 * 60_000;
 const MAX_FAILURES = 5;
@@ -16,7 +16,7 @@ export function adminLoginRateLimitKey(kind: "member" | "super", identifier: str
 export async function checkAdminLoginRateLimit(
   key: string,
   now: Date = new Date(),
-  db: PrismaClient = gkPrisma,
+  db: PrismaClient = prisma,
 ): Promise<{ allowed: boolean; retryAfterMs: number }> {
   const since = new Date(now.getTime() - WINDOW_MS);
   const count = await db.securityEvent.count({
@@ -34,7 +34,7 @@ export async function recordAdminLoginFailure(
   key: string,
   ip: string,
   now: Date = new Date(),
-  db: PrismaClient = gkPrisma,
+  db: PrismaClient = prisma,
 ): Promise<void> {
   await db.securityEvent.create({
     data: {

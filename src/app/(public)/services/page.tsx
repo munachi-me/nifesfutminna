@@ -143,8 +143,8 @@ export default async function Services({
                 <input name="eventDateTime" type="datetime-local" className="field" />
               </label>
               <label className="field-label">
-                Phone <span className="font-normal text-slate-400">(optional)</span>
-                <input name="requesterPhone" className="field" />
+                Phone
+                <input name="requesterPhone" required className="field" />
               </label>
               <label className="field-label">
                 Full name

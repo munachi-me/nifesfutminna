@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getCampusPrisma, prisma } from "@/lib/db/client";
+import {prisma} from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { getAdminBirthdayView, getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
@@ -48,7 +48,7 @@ suite("birthday visibility, campus isolation and notifications", () => {
     month: number;
     visible?: boolean;
   }) {
-    const user = await getCampusPrisma(input.campusId === bossoCampusId ? "BOSSO" : "GK").user.create({
+    const user = await prisma.user.create({
       data: {
         name: input.name,
         email: input.email,
@@ -68,7 +68,7 @@ suite("birthday visibility, campus isolation and notifications", () => {
   beforeAll(async () => {
     const [gk, bosso] = await Promise.all([
       prisma.campus.findUniqueOrThrow({ where: { key: "GK" } }),
-      getCampusPrisma("BOSSO").campus.findUniqueOrThrow({ where: { key: "BOSSO" } }),
+      prisma.campus.findUniqueOrThrow({ where: { key: "BOSSO" } }),
     ]);
     gkCampusId = gk.id;
     bossoCampusId = bosso.id;
@@ -198,13 +198,13 @@ suite("birthday visibility, campus isolation and notifications", () => {
   afterAll(async () => {
     if (!gkCampusId) return;
     await prisma.notification.deleteMany({ where: { dedupeKey: { startsWith: "birthday:" } } });
-    await getCampusPrisma("BOSSO").notification.deleteMany({ where: { dedupeKey: { startsWith: "birthday:" } } });
+    await prisma.notification.deleteMany({ where: { dedupeKey: { startsWith: "birthday:" } } });
     await prisma.emailDeliveryRecord.deleteMany({ where: { relatedUserId: { in: createdUserIds } } });
     await prisma.roleAssignment.deleteMany({ where: { userId: { in: createdUserIds } } });
     await prisma.unitMembership.deleteMany({ where: { unitId: { in: [unitOneId, unitTwoId] } } });
     await prisma.unit.deleteMany({ where: { id: { in: [unitOneId, unitTwoId] } } });
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
-    await getCampusPrisma("BOSSO").user.deleteMany({ where: { id: { in: createdUserIds } } });
+    await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
   });
 
   it("keeps member birthday lists inside the member's campus", async () => {

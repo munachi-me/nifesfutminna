@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { allCampusPrismas, getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import {
   can,
   campusIdsFor,
@@ -21,27 +21,10 @@ export interface CampusContext {
 }
 
 async function allCampusOptions(): Promise<CampusOption[]> {
-  const entries = await Promise.all(
-    allCampusPrismas().map(async ({ key, db }) => {
-      const rows = await db.campus.findMany({
-        select: { id: true, key: true, name: true },
-        orderBy: { sortOrder: "asc" },
-      });
-      return rows.map((row) => ({ ...row, owner: key }));
-    }),
-  );
-  const byKey = new Map<string, CampusOption>();
-  for (const row of entries.flat()) {
-    const existing = byKey.get(row.key);
-    // Prefer the campus row from the database that owns that campus.
-    if (!existing || row.owner === row.key) {
-      byKey.set(row.key, { id: row.id, key: row.key, name: row.name });
-    }
-  }
-  const order = { GK: 0, BOSSO: 1 } as const;
-  return [...byKey.values()].sort(
-    (a, b) => (order[a.key as keyof typeof order] ?? 99) - (order[b.key as keyof typeof order] ?? 99),
-  );
+  return prisma.campus.findMany({
+    select: { id: true, key: true, name: true },
+    orderBy: { sortOrder: "asc" },
+  });
 }
 
 /**
@@ -55,7 +38,7 @@ export async function allowedCampusIds(actor: Actor, permissions: readonly Permi
 
   const ids = new Set(campusIdsFor(actor, permissions));
   if (!actor.campusKey) return [...ids];
-  const db = getCampusPrisma(actor.campusKey);
+  const db = prisma;
   const unitIds = actor.assignments
     .filter((assignment) => assignment.scopeType === "UNIT" && assignment.unitId && assignment.permissions.some((p) => permissions.includes(p)))
     .map((assignment) => assignment.unitId as string);

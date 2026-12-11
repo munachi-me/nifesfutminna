@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { getCampusPrisma, type CampusKey } from "@/lib/db/client";
+import { prisma, type CampusKey } from "@/lib/db/client";
 import { campusOwners } from "@/lib/db/campus-owner";
 import { canReadMember, type Actor } from "@/lib/rbac/authorize";
 import {
@@ -124,7 +124,6 @@ async function queryBirthdayRows(
     where: {
       campusId,
       status: "ACTIVE",
-      emailVerified: true,
       anonymizedAt: null,
       birthdayMonth: { not: null },
       birthdayDay: { not: null },
@@ -141,7 +140,6 @@ async function queryMonthRows(db: PrismaClient, campusId: string, month: number)
     where: {
       campusId,
       status: "ACTIVE",
-      emailVerified: true,
       anonymizedAt: null,
       birthdayVisible: true,
       birthdayMonth: month,
@@ -207,7 +205,7 @@ function dedupe<T extends { id: string; campusKey: CampusKey }>(items: T[]): T[]
 
 async function ownerFor(actor: Actor): Promise<Array<{ key: CampusKey; db: PrismaClient; campusId: string; campusName: string }>> {
   if (actor.campusKey) {
-    const db = getCampusPrisma(actor.campusKey);
+    const db = prisma;
     const campus = await db.campus.findUnique({ where: { key: actor.campusKey }, select: { id: true, name: true } });
     return campus ? [{ key: actor.campusKey, db, campusId: campus.id, campusName: campus.name }] : [];
   }

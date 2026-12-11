@@ -29,7 +29,8 @@
 
 - `ProgramReminder` — one row per program, member and reminder kind (`24H` or `2H`). The unique key makes reminder dispatch idempotent.
 - `TrainingCompletion` — member, optional program, free-text training title, completion date, notes, issuer and a unique certificate code.
-- `Program` — campus/unit/family/DCG scope, free-text title, status, schedule, capacity.
+- `Program` — campus/unit/forum/DCG scope, free-text title, status, schedule, capacity. `BOTH_CAMPUSES` programs have `campusId = null` and one `ProgramSession` per campus.
+- `ProgramSession` — one dated occurrence of a program at a campus, with its own venue, time window, attendance switch and status.
 - `ProgramRegistration`.
 - `Announcement` — audience (`PUBLIC`, `ALL_MEMBERS`, `BOTH_CAMPUSES`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), free-text title/content, pinned, expiry, publication status, attachments and an optional one-to-one `programId`. Rich text is stored sanitized; rendering sanitizes legacy rows again.
 - `StoredFile` — provider key, resource type, format, MIME type, size, checksum, owner/uploader, campus/unit/family scope, linked program/announcement, public/private visibility and category. Audio and video are not accepted.
@@ -46,7 +47,7 @@
 
 ## Attendance
 
-- `AttendanceSession` — program, open/closed window, opener/closer. A partial unique index permits only one `OPEN` session per program; historical duplicates are closed by migration. Sessions may only be opened for `SCHEDULED` or `ONGOING` programs.
+- `AttendanceSession` — program session and campus, open/closed window, opener/closer. A partial unique index permits only one `OPEN` session per program; historical duplicates are closed by migration. Sessions may only be opened for `SCHEDULED` or `ONGOING` programs.
 - `AttendanceQrToken` — one static token per session (`sessionId @unique`).
 - `AttendanceRecord` — unique `(sessionId, userId)` prevents duplicates at the database.
 - `AttendanceCheckInAttempt` — anti-fraud and diagnostics.

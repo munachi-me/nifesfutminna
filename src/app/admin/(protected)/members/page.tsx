@@ -3,7 +3,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { can, canManageAdministrativeAssignments, canReadMember, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { searchMembersDirectory, type DirectorySort } from "@/modules/members/member.service";
-import { allCampusPrismas } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
@@ -93,10 +93,6 @@ export default async function MembersPage({
   const sortBy = (sort as DirectorySort | undefined) ?? "name";
   const sortDir = dir === "desc" ? "desc" : "asc";
 
-  const filterEntries = globalDirectory
-    ? allCampusPrismas()
-    : allCampusPrismas().filter((entry) => entry.key === selectedCampus?.key);
-
   const [directory, unitRows, familyRows] = await Promise.all([
     searchMembersDirectory(actor, {
       campusKey: selectedCampus?.key,
@@ -111,34 +107,30 @@ export default async function MembersPage({
       sortDir,
       page: Number(pageParam) || 1,
     }),
-    Promise.all(filterEntries.map(({ key, db }) =>
-      db.unit.findMany({
-        where: {
-          isActive: true,
-          ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
-          ...(scopedUnitIds.length && !actor.isSuperAdmin ? { id: { in: scopedUnitIds } } : {}),
-        },
-        select: { id: true, name: true, campus: { select: { key: true } } },
-        orderBy: { name: "asc" },
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-    )),
-    Promise.all(filterEntries.map(({ key, db }) =>
-      db.campusFamily.findMany({
-        where: {
-          isActive: true,
-          ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
-          ...(scopedFamilyIds.length && !actor.isSuperAdmin ? { id: { in: scopedFamilyIds } } : {}),
-        },
-        select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
-        orderBy: { academicLevel: "asc" },
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-    )),
+    prisma.unit.findMany({
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(scopedUnitIds.length && !actor.isSuperAdmin ? { id: { in: scopedUnitIds } } : {}),
+      },
+      select: { id: true, name: true, campus: { select: { key: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: {
+        isActive: true,
+        ...(selectedCampus ? { campusId: selectedCampus.id } : {}),
+        ...(scopedFamilyIds.length && !actor.isSuperAdmin ? { id: { in: scopedFamilyIds } } : {}),
+      },
+      select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
+      orderBy: { academicLevel: "asc" },
+    }),
   ]);
 
   const members = directory.members;
   const attendance = directory.attendance;
-  const filterUnits = unitRows.flat();
-  const filterFamilies = familyRows.flat();
+  const filterUnits = unitRows.map((row) => ({ ...row, campusKey: row.campus.key }));
+  const filterFamilies = familyRows.map((row) => ({ ...row, campusKey: row.campus.key }));
 
   function canManageMember(member: (typeof members)[number]) {
     return (

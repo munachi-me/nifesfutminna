@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { campusOwners } from "@/lib/db/campus-owner";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
@@ -105,7 +105,7 @@ export default async function AdminApplications({
   const owners = globalDirectory
     ? await campusOwners()
     : selectedCampus
-      ? [{ key: selectedCampus.key as "GK" | "BOSSO", db: getCampusPrisma(selectedCampus.key), campusId: selectedCampus.id, campusName: selectedCampus.name }]
+      ? [{ key: selectedCampus.key as "GK" | "BOSSO", db: prisma, campusId: selectedCampus.id, campusName: selectedCampus.name }]
       : [];
   const returnTo = `${base}/applications?status=${status}${selectedCampus ? `&campus=${selectedCampus.key.toLowerCase()}` : ""}`;
 

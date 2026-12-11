@@ -1,5 +1,4 @@
-import { allCampusPrismas, prisma } from "@/lib/db/client";
-import { campusOwners } from "@/lib/db/campus-owner";
+import { prisma } from "@/lib/db/client";
 import {
   can,
   canReadMember,
@@ -34,14 +33,9 @@ export type ExportType = (typeof EXPORT_TYPES)[number];
 export type ExportFormat = "csv" | "xlsx" | "pdf";
 
 async function exportDatabases(actor: Actor, campusId?: string) {
-  if (campusId) {
-    if (!actor.isSuperAdmin && actor.campusId !== campusId && !actor.assignments.some((assignment) => assignment.campusId === campusId)) {
-      throw new ExportError("FORBIDDEN");
-    }
-    const owner = (await campusOwners()).find((campus) => campus.campusId === campusId);
-    return owner ? [owner.db] : [];
+  if (campusId && !actor.isSuperAdmin && actor.campusId !== campusId && !actor.assignments.some((assignment) => assignment.campusId === campusId)) {
+    throw new ExportError("FORBIDDEN");
   }
-  if (actor.isSuperAdmin) return allCampusPrismas().map(({ db }) => db);
   return [prisma];
 }
 
@@ -158,18 +152,17 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
         take: MAX_EXPORT_ROWS,
       });
       const attendance = new Map<string, AttendanceKpi>();
-      await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
-        const ids = members.filter((member) => member.campus?.key === key).map((member) => member.id);
-        if (ids.length === 0) return;
-        const kpis = await getAttendanceKpis(ids, {
+      const memberIds = members.map((member) => member.id);
+      if (memberIds.length > 0) {
+        const kpis = await getAttendanceKpis(memberIds, {
           campusId: filters.campusId,
           unitId: filters.unitId,
           familyId: filters.familyId,
           from: filters.from,
           to: filters.to,
-        }, db);
-        for (const [id, kpi] of kpis) attendance.set(`${key}:${id}`, kpi);
-      }));
+        }, prisma);
+        for (const [id, kpi] of kpis) attendance.set(id, kpi);
+      }
       return {
         title: "Member directory",
         columns: ["Name", "Email", "Phone", "Campus", "Department", "Level", "Gender", "Status", "Units", "Family", "Attendance %", "Attended", "Eligible", "Joined"],
@@ -195,9 +188,9 @@ export async function buildDataset(actor: Actor, type: ExportType, filters: Expo
             member.status,
             member.unitMemberships.map((row) => row.unit.name).join(", "),
             member.familyMemberships.map((row) => row.family.identity.name).join(", "),
-            attendance.get(`${member.campus?.key}:${member.id}`)?.percentage ?? "N/A",
-            attendance.get(`${member.campus?.key}:${member.id}`)?.attended ?? 0,
-            attendance.get(`${member.campus?.key}:${member.id}`)?.eligible ?? 0,
+            attendance.get(member.id)?.percentage ?? "N/A",
+            attendance.get(member.id)?.attended ?? 0,
+            attendance.get(member.id)?.eligible ?? 0,
             iso(member.createdAt),
           ];
         }),

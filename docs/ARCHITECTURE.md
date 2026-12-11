@@ -43,7 +43,7 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 ## Attendance
 
-`AttendanceSession` belongs to a program and has an open/closed window. `AttendanceQrToken` stores one static token per session. `AttendanceRecord` has a unique `(sessionId, userId)` constraint, so duplicate check-ins fail at the database. Check-in attempts, corrections and audit records are retained.
+`AttendanceSession` belongs to a `ProgramSession` and carries its campus, with an open/closed window. `AttendanceQrToken` stores one static token per session. `AttendanceRecord` has a unique `(sessionId, userId)` constraint, so duplicate check-ins fail at the database. Check-in attempts, corrections and audit records are retained.
 
 ## Files
 
@@ -57,11 +57,11 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 ## Birthdays
 
-`src/modules/birthdays/birthday.rules.ts` owns validation, Lagos-time date handling, leap-day observation and dedupe keys. `birthday.service.ts` builds member and administrative views from the active campus database. Member views are campus-only and hide members who set `birthdayVisible` to false. Administrative views reuse `canReadMember`, so campus, unit, forum and gender restrictions apply. `birthday-notifications.service.ts` runs from the maintenance cron and creates idempotent self, community and scoped admin notices.
+`src/modules/birthdays/birthday.rules.ts` owns validation, Lagos-time date handling, leap-day observation and dedupe keys. `birthday.service.ts` builds member and administrative views from the shared database, filtered by campus where required. Member views are campus-only and hide members who set `birthdayVisible` to false. Administrative views reuse `canReadMember`, so campus, unit, forum and gender restrictions apply. `birthday-notifications.service.ts` runs from the maintenance cron and creates idempotent self, community and scoped admin notices.
 
 ## Campus-wide directories
 
-Super Administrator forums and units use `campusOwners()` to resolve each campus from the database that owns it. The global view queries each owner with its own `campusId`, so legacy copies of a campus row in the other database are never counted or listed. Same-name records in GK and Bosso remain distinct. Campus tabs query one owner and preserve the selected campus in the URL.
+Super Administrator forums and units use `campusOwners()` to resolve each campus from the shared database. The global view filters by each campus ID, so same-name records in GK and Bosso remain distinct. Campus tabs filter to one campus and preserve the selected campus in the URL.
 
 ## Authenticated UI
 

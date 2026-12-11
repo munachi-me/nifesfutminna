@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
@@ -44,7 +44,7 @@ export default async function AdminDcg({
   const campusContext = await resolveCampusContext(actor, ["dcg:manage", "dcg:cell.manage"], campusKey);
   const globalDirectory = Boolean(actor.isSuperAdmin && !campusKey && !actor.workspaceBase?.includes("/campus"));
   const selectedCampus = globalDirectory ? null : campusContext.selected;
-  const gkDb = getCampusPrisma("GK");
+  const gkDb = prisma;
   const gk = campusContext.campuses.find((campus) => campus.key === "GK") ?? (await gkDb.campus.findUnique({ where: { key: "GK" } }));
   if (!gk) return <EmptyState message="GK campus is not configured." />;
   const campusManager = can(actor, "dcg:manage", { campusId: gk.id }) || can(actor, "system:manage");

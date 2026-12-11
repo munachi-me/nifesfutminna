@@ -22,7 +22,6 @@ export default async function MemberLayout({ children }: { children: React.React
         id: true,
         name: true,
         email: true,
-        emailVerified: true,
         photoFileId: true,
         campus: { select: { name: true } },
       },
@@ -30,7 +29,6 @@ export default async function MemberLayout({ children }: { children: React.React
     getUnreadNotificationCount(actor, "MEMBER"),
   ]);
   if (!user) redirect("/login");
-  if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
   if (!user.photoFileId) redirect("/complete-profile");
 
   const showAdmin = hasAdministrativeAssignment(actor);

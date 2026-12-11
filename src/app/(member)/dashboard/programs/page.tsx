@@ -33,7 +33,8 @@ export default async function MemberPrograms({
   const dcgIds = user.dcgMemberships.map((m) => m.dcgGroupId);
   const audience = {
     OR: [
-      { scope: "CAMPUS" as const, campusId: user.campusId ?? "none" },
+      { scope: "BOTH_CAMPUSES" as const },
+      { scope: "CAMPUS" as const },
       { scope: "UNIT" as const, unitId: { in: unitIds.length ? unitIds : ["none"] } },
       { scope: "FAMILY" as const, familyId: { in: familyIds.length ? familyIds : ["none"] } },
       { scope: "DCG" as const, dcgGroupId: { in: dcgIds.length ? dcgIds : ["none"] } },
@@ -46,6 +47,7 @@ export default async function MemberPrograms({
       : { ...audience, status: { in: ["SCHEDULED", "ONGOING"] }, startsAt: { gte: new Date() } },
     include: {
       campus: true,
+      sessions: { include: { campus: true }, orderBy: { startsAt: "asc" } },
       unit: true,
       family: { include: { identity: true } },
       dcgGroup: true,
@@ -86,8 +88,12 @@ export default async function MemberPrograms({
               const attachments = [...program.files, ...(program.announcement?.files ?? [])].filter(
                 (file, index, all) => all.findIndex((candidate) => candidate.id === file.id) === index,
               );
-              const programAudience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus";
+              const programAudience = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? (program.scope === "BOTH_CAMPUSES" ? "Both campuses" : "Campus");
               const imageFile = attachments.find((file) => file.mimeType.startsWith("image/"));
+              const firstSession = program.sessions[0];
+              const campusLabel = program.scope === "BOTH_CAMPUSES"
+                ? "Both campuses"
+                : firstSession?.campus?.key ?? program.campus?.key ?? null;
               return (
                 <ProgramCard
                   key={program.id}
@@ -97,10 +103,10 @@ export default async function MemberPrograms({
                   program={{
                     id: program.id,
                     title: program.title,
-                    startsAt: program.startsAt,
-                    venue: program.venue,
+                    startsAt: firstSession?.startsAt ?? program.startsAt,
+                    venue: firstSession?.venue ?? program.venue,
                     audience: programAudience,
-                    campus: program.campus?.name ?? null,
+                    campus: campusLabel,
                     scope: program.scope,
                     status: program.status,
                     imageId: imageFile?.id ?? programImageId(attachments),
