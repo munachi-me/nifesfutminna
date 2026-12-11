@@ -183,7 +183,7 @@ suite("member-based administrative assignments", () => {
     expect(membership.status).toBe("ACTIVE");
 
     const positions = await listActiveAdminPositionsForUser(memberId);
-    expect(positions.map((position) => position.label)).toContain("QA Cord — QA Unit " + suffix + ", GK Campus");
+    expect(positions.map((position) => position.label)).toContain("QA Cord GK — QA Unit " + suffix);
 
     const active = await getActiveAdminAssignment(memberId, role.id);
     expect(active?.option.unitId).toBe(unitId);

@@ -204,7 +204,7 @@ export default async function CampusAdmin({
           </div>
         )}
         <p className="mt-3 text-xs text-[var(--app-text-subtle)]">
-          Unit Heads also sit on the council; they are assigned on each unit page. The 500L Forum Head holds the FYB Cord designation on the forum page.
+          Unit Heads also sit on the council; they are assigned on each unit page. The 500L Family LC holds the FYB Cord designation on the forum page.
         </p>
       </Card>
 

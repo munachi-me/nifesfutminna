@@ -70,7 +70,7 @@ suite("position-based leadership search", () => {
       gk.user.create({ data: { ...base, name: `QA President ${suffix}`, email: `qa-president-${suffix}@example.com`, gender: "MALE", phone: "08030000001" } }),
       gk.user.create({ data: { ...base, name: `QA Prayer Head ${suffix}`, email: `qa-prayer-head-${suffix}@example.com`, gender: "FEMALE" } }),
       gk.user.create({ data: { ...base, name: `QA Unit Exco ${suffix}`, email: `qa-unit-exco-${suffix}@example.com`, gender: "MALE", phone: "08030000002" } }),
-      gk.user.create({ data: { ...base, name: `QA Level Cord ${suffix}`, email: `qa-level-cord-${suffix}@example.com`, gender: "FEMALE" } }),
+      gk.user.create({ data: { ...base, name: `QA Family LC ${suffix}`, email: `qa-level-cord-${suffix}@example.com`, gender: "FEMALE" } }),
       gk.user.create({ data: { ...base, name: `QA Family Exco ${suffix}`, email: `qa-family-exco-${suffix}@example.com`, gender: "MALE" } }),
       gk.user.create({ data: { ...base, name: `QA Ordinary 300 ${suffix}`, email: `qa-ordinary-300-${suffix}@example.com`, gender: "MALE" } }),
       bosso.user.create({
@@ -139,7 +139,7 @@ suite("position-based leadership search", () => {
   it("finds a unit head by the official unit position", async () => {
     const result = await listDirectoryMembers({ q: "QA Prayer Cord", campusKey: "GK" });
     expect(result.members.map((member) => member.id)).toContain(gkHeadId);
-    expect(memberPositions(result.members.find((member) => member.id === gkHeadId)!)).toContain("QA Prayer Cord");
+    expect(memberPositions(result.members.find((member) => member.id === gkHeadId)!)).toContain("QA Prayer Cord GK");
   });
 
   it("finds other unit executives by their actual position and Unit Exco classification", async () => {
@@ -151,12 +151,12 @@ suite("position-based leadership search", () => {
     expect(memberClassifications(byPosition.members.find((member) => member.id === gkExecId)!)).toEqual(["Unit Exco"]);
   });
 
-  it("finds a Level Cord by 300L Cord without returning ordinary 300L members", async () => {
+  it("finds a Family LC by 300L Cord without returning ordinary 300L members", async () => {
     const result = await listDirectoryMembers({ q: "300L Cord", campusKey: "GK" });
     const ids = result.members.map((member) => member.id);
     expect(ids).toContain(familyHeadId);
     expect(ids).not.toContain(ordinary300Id);
-    expect(memberPositions(result.members.find((member) => member.id === familyHeadId)!)).toEqual(["300L Cord"]);
+    expect(memberPositions(result.members.find((member) => member.id === familyHeadId)!)).toEqual([`QA Level Family ${suffix} Family LC GK`]);
   });
 
   it("finds family executives by position and Family Exco classification", async () => {
@@ -167,9 +167,9 @@ suite("position-based leadership search", () => {
     expect(byClassification.members.map((member) => member.id)).not.toContain(familyHeadId);
   });
 
-  it("classifies a unit head as Campus Exco and Unit Head", async () => {
+  it("classifies a unit head as Main House and Unit Cord", async () => {
     const result = await listDirectoryMembers({ q: "QA Prayer Head", campusKey: "GK" });
-    expect(memberClassifications(result.members[0]!)).toEqual(["Campus Exco", "Unit Head"]);
+    expect(memberClassifications(result.members[0]!)).toEqual(["Main House", "Unit Cord"]);
   });
 
   it("keeps campus-specific search isolated and merges both campuses for all-campus search", async () => {

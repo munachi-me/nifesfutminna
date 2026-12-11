@@ -14,7 +14,7 @@ DCG operates at **GK only**. A member has at most one active DCG cell; requestin
 - Registration collects full name, email, password, phone, gender, campus, department, academic level, location and a required profile photo.
 - Matric number is optional.
 - Members can belong to multiple units. Unit membership requires Unit Head approval.
-- Members belong to the family for their forum. Family membership requires Forum Head approval.
+- Members belong to the family for their forum. Family membership requires Family LC approval.
 - Pending or rejected unit/family applications never affect general membership.
 - Members can withdraw pending applications and leave units.
 - Graduates keep accounts and history but lose ordinary student/member privileges.
@@ -34,7 +34,7 @@ Family identities follow their forums as students progress. There are five forum
 
 ### FYB Cord
 
-The FYB Cord is the current 500L Forum Head. Every Forum Head becomes an FYB Cord when their forum reaches 500L. The person remains the Forum Head. This is a dual designation on one person and one family-head relationship. There is no separate FYB appointment, duplicate identity or second family-head record.
+The FYB Cord is the current 500L Family LC. Every Family LC becomes an FYB Cord when their forum reaches 500L. The person remains the Family LC. This is a dual designation on one person and one family-head relationship. There is no separate FYB appointment, duplicate identity or second family-head record.
 
 ## Units
 
@@ -45,33 +45,33 @@ The FYB Cord is the current 500L Forum Head. Every Forum Head becomes an FYB Cor
 | Ushering | Ushering Cord |
 | Technical | Technical Cord |
 | Choir (The Lord's Habitation, TLH) | Music Director |
-| Press | Press Cord |
+| Press/Media | Press/Media Cord |
 | Evangelism | Evangelism Cord |
 | Drama | Drama Cord |
 | Academic | Academic Cord |
 
 There are nine unit types. Each campus has its own operational unit group and Unit Head, so administrative views show nine units with GK and Bosso groups rather than eighteen independent units.
 
-Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council and carry the Campus Exco classification. Other unit executives carry an official position and the Unit Exco classification; they receive no administrative access.
+Unit membership is campus-specific. A member may join multiple units. Unit Heads are members of the campus Main House Executive Council and carry the Unit Cord tag. Other unit executives carry an official position and the Unit Exco tag; they receive no administrative access.
 
 ## Main House Executive Council
 
-President · Vice-President · General Secretary · Assistant General Secretary · Financial Secretary · Treasurer · Sisters and Welfare Cord (one person, two designations) · Brothers Cord · FYB Cord · all Unit Heads.
+President · Vice President · General Secretary · Asst General Secretary · Financial Secretary · Treasurer · Sister & Welfare Cord (one combined designation) · Brothers Cord · FYB Cord · all Unit Heads.
 
 The list is configurable. Council membership is campus-based. Executive tags identify people; they do not grant permissions.
 
-Every Forum Head is a Level Cord. The 500L Forum Head remains the Forum Head and also holds the FYB Cord and Campus Exco classifications on the same person. Other family executives carry an official position and the Family Exco classification without administrative access.
+Every family head carries the Family LC tag. The 500L family head remains the Family LC and also holds the FYB Cord tag on the same person. Other family executives carry an official position and the Family Exco tag without administrative access.
 
 ## Authorization
 
 Roles, profile tags, permissions, campus scope, resource scope and gender restrictions are separate concepts.
 
-- **General campus administrators:** President, Vice-President, General Secretary, AGS only.
+- **General campus administrators:** President, Vice President, General Secretary, AGS only.
 - **Unit Heads:** administer only their own unit.
-- **Forum Heads:** administer only their own family; every Forum Head is a Level Cord.
+- **Family LCs:** administer only their own family.
 - **Unit/family executives:** official positions and classification only; no administrative access unless a separate announcement-only role is granted.
 - **Brothers Cord:** brothers' records only.
-- **Sisters and Welfare Cord:** sisters' records only.
+- **Sister & Welfare Cord:** sisters' records only.
 - **Super Administrator:** separate system-level technical administration. Never a substitute for campus leadership access.
 
 Every administrative action checks the authenticated actor, active role/designation, campus scope, resource ownership, gender restriction and the specific permission. Enforcement is server-side.

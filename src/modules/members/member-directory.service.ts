@@ -6,10 +6,10 @@ import { isMainHouseExecutive } from "@/modules/members/member-positions";
 export const DIRECTORY_PAGE_SIZE = 24;
 
 export type DirectoryClassification =
-  | "CAMPUS_EXCO"
+  | "MAIN_HOUSE"
   | "UNIT_HEAD"
   | "UNIT_EXCO"
-  | "LEVEL_CORD"
+  | "FAMILY_LC"
   | "FAMILY_EXCO";
 
 const DIRECTORY_SELECT = {
@@ -52,6 +52,15 @@ const DIRECTORY_SELECT = {
   leadershipAssignments: {
     where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
     select: { position: { select: { key: true, title: true } } },
+  },
+  tags: {
+    where: { effectiveUntil: null },
+    select: {
+      tag: { select: { key: true, name: true } },
+      campus: { select: { key: true } },
+      unit: { select: { name: true, headDesignation: true } },
+      family: { select: { academicLevel: true, identity: { select: { name: true } } } },
+    },
   },
 } satisfies Prisma.UserSelect;
 
@@ -107,7 +116,7 @@ function classificationWhere(
   now: Date,
 ): Prisma.UserWhereInput {
   switch (classification) {
-    case "CAMPUS_EXCO":
+    case "MAIN_HOUSE":
       return {
         OR: [
           { leadershipAssignments: { some: activeLeadershipAssignment(now) } },
@@ -119,7 +128,7 @@ function classificationWhere(
       return { unitMemberships: { some: { status: "ACTIVE", role: "HEAD" } } };
     case "UNIT_EXCO":
       return { unitMemberships: { some: { status: "ACTIVE", role: "EXECUTIVE" } } };
-    case "LEVEL_CORD":
+    case "FAMILY_LC":
       return {
         OR: [
           { familyHeadTerms: { some: { endedAt: null } } },
@@ -137,7 +146,7 @@ function queryVariants(query: string): string[] {
   if (!raw) return [];
   variants.add(raw);
   const stripped = raw
-    .replace(/\b(cord|exco|excos|executive|executives|head)\b/gi, "")
+    .replace(/\b(cord|exco|excos|executive|executives|head|lc)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
   if (stripped) variants.add(stripped);
@@ -154,12 +163,12 @@ function searchWhere(query: string, now: Date): Prisma.UserWhereInput[] {
   const levelOnly = raw.match(/^\s*(\d{3})\s*l?\s*$/i);
   const unitExco = /unit\s*(exco|exco[s]?|executive[s]?)/i.test(raw);
   const familyExco = /family\s*(exco|exco[s]?|executive[s]?)/i.test(raw);
-  const levelCordClass = /level\s*cord/i.test(raw);
-  const unitHead = /unit\s*head/i.test(raw);
-  const familyHead = /(family|forum)\s*head/i.test(raw);
-  const campusExco = /campus\s*(exco|exco[s]?|executive[s]?)/i.test(raw);
+  const levelCordClass = /(level\s*cord|family\s*lc)/i.test(raw);
+  const unitHead = /unit\s*(head|cord)/i.test(raw);
+  const familyHead = /(family|forum)\s*(head|lc)/i.test(raw);
+  const mainHouse = /(campus\s*(exco|exco[s]?|executive[s]?)|main\s*house)/i.test(raw);
   const classificationQuery =
-    Boolean(levelCord?.[1]) || unitExco || familyExco || levelCordClass || unitHead || familyHead || campusExco;
+    Boolean(levelCord?.[1]) || unitExco || familyExco || levelCordClass || unitHead || familyHead || mainHouse;
 
   const or: Prisma.UserWhereInput[] = [];
   if (!classificationQuery) {
@@ -220,10 +229,10 @@ function searchWhere(query: string, now: Date): Prisma.UserWhereInput[] {
   }
   if (unitExco) or.push(classificationWhere("UNIT_EXCO", now));
   if (familyExco) or.push(classificationWhere("FAMILY_EXCO", now));
-  if (levelCordClass) or.push(classificationWhere("LEVEL_CORD", now));
+  if (levelCordClass) or.push(classificationWhere("FAMILY_LC", now));
   if (unitHead) or.push(classificationWhere("UNIT_HEAD", now));
-  if (familyHead) or.push(classificationWhere("LEVEL_CORD", now));
-  if (campusExco) or.push(classificationWhere("CAMPUS_EXCO", now));
+  if (familyHead) or.push(classificationWhere("FAMILY_LC", now));
+  if (mainHouse) or.push(classificationWhere("MAIN_HOUSE", now));
 
   return or;
 }

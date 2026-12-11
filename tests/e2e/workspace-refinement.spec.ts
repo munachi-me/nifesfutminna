@@ -445,7 +445,7 @@ test("member tables use the requested column order and percentage-only attendanc
   ]);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//, { timeout: 20_000 });
   await page.goto("/admin/members");
 
@@ -478,7 +478,7 @@ test("unit administration can mark attendance manually after the member portal",
   test.setTimeout(60_000);
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto(`/admin/attendance/${attendanceSessionId}`);
@@ -492,7 +492,7 @@ test("unit administration can mark attendance manually after the member portal",
 test("program composer previews the actual form state before publishing", async ({ page }) => {
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/programs");
@@ -512,7 +512,7 @@ test("program and attendance workspaces lead with media and show accurate KPI de
   test.setTimeout(90_000);
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto(`/admin/programs/${attendanceProgramId}`);
@@ -534,7 +534,7 @@ test("member can enter unit administration and return to the member portal", asy
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
   await expect(page.locator('[data-workspace="admin"]')).toBeVisible();
   await expect(page.locator(".app-theme--admin")).toBeVisible();
@@ -550,7 +550,7 @@ test("ordinary campus routes keep the campus segment through refresh", async ({ 
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/campuses/gk/units");
@@ -567,7 +567,7 @@ test("ordinary administration cannot enter Super Administrator routes", async ({
   await loginAsMember(page);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/super-admin");
@@ -580,7 +580,7 @@ test("ordinary administration cannot enter Super Administrator routes", async ({
 test("row action menu floats without shifting rows and closes accessibly", async ({ page }) => {
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
   await page.goto("/admin/units");
 
@@ -631,7 +631,7 @@ test("row action menu floats without shifting rows and closes accessibly", async
 test("admin record lists use compact rows with floating actions", async ({ page }) => {
   await loginAsMember(page);
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/programs");
@@ -681,7 +681,7 @@ test("navigation highlights only the most specific route", async ({ page }) => {
   expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/units");
@@ -709,7 +709,7 @@ test("member and admin layouts avoid page overflow at mobile, tablet and desktop
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dashboard");
   await page.locator('summary[aria-label="Workspace switcher"]').click();
-  await page.getByRole("button", { name: /Prayer Cord — E2E Prayer/ }).click();
+  await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//, { timeout: 20_000 });
   const unitUrl = page.url();
   for (const width of [375, 768, 1280]) {

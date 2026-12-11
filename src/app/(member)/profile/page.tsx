@@ -22,7 +22,7 @@ export default async function ProfilePage({
     where: { id: actor.id },
     include: {
       campus: true,
-      tags: { include: { tag: true, unit: true, family: { include: { identity: true } } } },
+      tags: { include: { tag: true, campus: { select: { key: true } }, unit: true, family: { include: { identity: true } } } },
       unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
       familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
     },

@@ -59,7 +59,7 @@ describe("member-based administrative access", () => {
     expect(hasAdministrativeAssignment(actor([], { isSuperAdmin: true }))).toBe(true);
   });
 
-  it("lets only President, Vice-President or Super Administrator manage assignments", () => {
+  it("lets only President, Vice President or Super Administrator manage assignments", () => {
     expect(canManageAdministrativeAssignments(actor([president]), "gk")).toBe(true);
     expect(canManageAdministrativeAssignments(actor([vicePresident]), "gk")).toBe(true);
     expect(canManageAdministrativeAssignments(actor([generalSecretary]), "gk")).toBe(false);
@@ -106,7 +106,7 @@ describe("administrator position labels and landing paths", () => {
         campus: { key: "GK", name: "Gidan Kwano" },
         unit: { name: "Prayer", headDesignation: "Prayer Cord" },
       }),
-    ).toBe("Prayer Cord — Prayer, GK Campus");
+    ).toBe("Prayer Cord GK — Prayer");
 
     expect(
       adminPositionLabel({
@@ -120,7 +120,7 @@ describe("administrator position labels and landing paths", () => {
         campus: { key: "GK", name: "Gidan Kwano" },
         family: { academicLevel: "500", identity: { name: "Beacon" } },
       }),
-    ).toBe("Beacon Forum Head (FYB Cord) — GK Campus");
+    ).toBe("Beacon Family LC · FYB Cord — GK Campus");
   });
 
   it("lands scoped administrators on their own resource", () => {
@@ -140,7 +140,7 @@ describe("administrator position labels and landing paths", () => {
       adminLandingPath({
         assignmentId: "a2",
         roleKey: "FAMILY_HEAD",
-        label: "Parah Forum Head",
+        label: "Parah Family LC",
         scopeType: "FAMILY",
         campusId: "gk",
         unitId: null,

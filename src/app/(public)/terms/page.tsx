@@ -23,7 +23,7 @@ export default function Terms() {
             <h2 className="font-display text-3xl text-[#17162e]">Accounts</h2>
             <p>
               Accounts are for NIFES FUTMinna members and authorised users. General membership activates automatically
-              on registration. Forum and unit membership require approval from the relevant Unit Head or Forum Head.
+              on registration. Forum and unit membership require approval from the relevant Unit Head or Family LC.
             </p>
             <h2 className="pt-4 font-display text-3xl text-[#17162e]">Administrative access</h2>
             <p>

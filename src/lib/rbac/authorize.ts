@@ -130,7 +130,7 @@ export function hasAdministrativeAssignment(actor: Actor | null | undefined, now
 }
 
 /**
- * Only the Super Administrator, a campus President or a campus Vice-President
+ * Only the Super Administrator, a campus President or a campus Vice President
  * may grant or revoke administrative assignments. The campus scope is checked
  * against the target record before any write.
  */

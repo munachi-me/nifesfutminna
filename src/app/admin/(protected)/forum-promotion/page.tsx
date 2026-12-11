@@ -151,7 +151,7 @@ export default async function ForumsPage({
             <div className="overflow-x-auto">
               <table className="app-table min-w-[560px]">
                 <thead>
-                  <tr><th>Forum</th><th>Current</th><th>Result</th><th>Members</th><th>Forum Head</th></tr>
+                  <tr><th>Forum</th><th>Current</th><th>Result</th><th>Members</th><th>Family LC</th></tr>
                 </thead>
                 <tbody>
                   {preview.families.map((forum) => (
@@ -168,7 +168,7 @@ export default async function ForumsPage({
             </div>
           </Card>
 
-          <Card title="Member preview" description="Members advance with their forum. Forum Heads are not skipped.">
+          <Card title="Member preview" description="Members advance with their forum. Family LCs are not skipped.">
             {preview.members.length === 0 ? <EmptyState message="No active members in the selected forum." /> : (
               <div className="overflow-x-auto">
                 <table className="app-table min-w-[620px]">

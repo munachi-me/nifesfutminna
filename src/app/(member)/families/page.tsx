@@ -9,7 +9,7 @@ import { applyToFamilyAction, leaveFamilyAction, withdrawExitRequestAction } fro
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
-  return role === "HEAD" ? "Forum Head" : role === "EXECUTIVE" ? "Executive" : "Member";
+  return role === "HEAD" ? "Family LC" : role === "EXECUTIVE" ? "Executive" : "Member";
 }
 
 export default async function FamiliesPage({
@@ -98,8 +98,8 @@ export default async function FamiliesPage({
         title="My forum"
         description="Your forum and membership requests."
       />
-      {applied === "1" ? <Notice tone="success">Your forum application was sent to the Forum Head for review.</Notice> : null}
-      {exitRequested === "1" ? <Notice tone="success">Your request to leave the forum was sent to the Forum Head for approval. You remain a member until it is approved.</Notice> : null}
+      {applied === "1" ? <Notice tone="success">Your forum application was sent to the Family LC for review.</Notice> : null}
+      {exitRequested === "1" ? <Notice tone="success">Your request to leave the forum was sent to the Family LC for approval. You remain a member until it is approved.</Notice> : null}
       {exitWithdrawn === "1" ? <Notice tone="success">Your pending forum exit request was withdrawn.</Notice> : null}
       {error ? (
         <Notice tone="error">
@@ -155,7 +155,7 @@ export default async function FamiliesPage({
                   confirmLabel="Submit request"
                   pendingLabel="Submitting…"
                   title="Request to leave this forum?"
-                  description="The Forum Head will review your request. You stay a member until it is approved, and you can withdraw the request before then."
+                  description="The Family LC will review your request. You stay a member until it is approved, and you can withdraw the request before then."
                   variant="warning"
                   className="app-link-danger text-xs"
                 />
@@ -171,7 +171,7 @@ export default async function FamiliesPage({
             )}
           </Card>
 
-          <Card title="Your forum" description="Your forum identity and current Forum Head.">
+          <Card title="Your forum" description="Your forum identity and current Family LC.">
             <dl className="space-y-3 text-sm">
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt>
@@ -191,7 +191,7 @@ export default async function FamiliesPage({
                 </div>
               ) : null}
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum Head</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Family LC</dt>
                 <dd className="mt-0.5 text-[var(--app-text-secondary)]">{selectedFamily.headTerms[0]?.user.name ?? "Not yet appointed"}</dd>
               </div>
               <div>
@@ -200,7 +200,7 @@ export default async function FamiliesPage({
               </div>
               {selectedFamily.academicLevel === "500" && selectedFamily.headTerms[0] ? (
                 <p className="rounded-lg bg-[var(--app-brand-soft)] p-2 text-xs leading-5 text-[var(--app-brand-text)]">
-                  The Forum Head also holds the FYB Cord designation. It is the same appointment.
+                  The Family LC also holds the FYB Cord designation. It is the same appointment.
                 </p>
               ) : null}
               {pendingExitByMembership.get(selectedMembership.id) ? (
@@ -208,7 +208,7 @@ export default async function FamiliesPage({
                   <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Exit request</dt>
                   <dd className="mt-1 flex flex-wrap items-center gap-2 text-[var(--app-text-secondary)]">
                     <StatusBadge status="PENDING" />
-                    <span className="text-[11px]">Awaiting the Forum Head.</span>
+                    <span className="text-[11px]">Awaiting the Family LC.</span>
                   </dd>
                 </div>
               ) : null}
@@ -246,7 +246,7 @@ export default async function FamiliesPage({
         <Card title="You have not joined your forum yet" description="Forum membership is tied to your academic level.">
           {pendingApplication ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Your application to <strong>{pendingApplication.family.identity.name}</strong> is awaiting Forum Head approval.
+              Your application to <strong>{pendingApplication.family.identity.name}</strong> is awaiting Family LC approval.
             </div>
           ) : forumFamily ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--app-border)] p-3">

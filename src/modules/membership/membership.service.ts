@@ -535,7 +535,7 @@ export async function assignFamilyHead(params: {
   }
 
   for (const term of replaced) {
-    for (const key of ["FAMILY_HEAD", "LEVEL_CORD", "FYB_CORD", "CAMPUS_EXCO"]) {
+    for (const key of ["FAMILY_HEAD", "FYB_CORD"]) {
       await endTag({ userId: term.userId, key, scope: { campusId: family.campusId, familyId: params.familyId } });
     }
   }
@@ -560,8 +560,8 @@ export async function assignFamilyHead(params: {
   });
   await notify({
     userId: params.userId,
-    title: "Forum Head appointment",
-    body: `You are now Forum Head of ${family.identity.name}${family.academicLevel === "500" ? " and FYB Cord" : ""}.`,
+    title: "Family LC appointment",
+    body: `You are now ${family.identity.name} Family LC${family.academicLevel === "500" ? " and FYB Cord" : ""}.`,
     category: "MEMBERSHIP",
     context: "ADMIN",
     scope: { type: "FAMILY", id: family.id, campusId: family.campusId },
@@ -602,7 +602,7 @@ export async function removeFamilyHead(params: {
     }
   });
   for (const term of current) {
-    for (const key of ["FAMILY_HEAD", "LEVEL_CORD", "FYB_CORD", "CAMPUS_EXCO"]) {
+    for (const key of ["FAMILY_HEAD", "FYB_CORD"]) {
       await endTag({ userId: term.userId, key, scope: { campusId: family.campusId, familyId: params.familyId } });
     }
   }
@@ -617,8 +617,8 @@ export async function removeFamilyHead(params: {
   for (const term of current) {
     await notify({
       userId: term.userId,
-      title: "Forum Head appointment ended",
-      body: `Your appointment as Forum Head of ${family.identity.name} has ended.`,
+      title: "Family LC appointment ended",
+      body: `Your ${family.identity.name} Family LC appointment has ended.`,
       category: "MEMBERSHIP",
       context: "ADMIN",
       scope: { type: "FAMILY", id: family.id, campusId: family.campusId },

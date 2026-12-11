@@ -81,7 +81,7 @@ export function dcgScope(group: { campusId: string; id: string }): ResourceScope
   return { campusId: group.campusId, dcgGroupId: group.id };
 }
 
-/** Campus DCG administration (President, Vice-President, Super Administrator). */
+/** Campus DCG administration (President, Vice President, Super Administrator). */
 export function canManageDcgWide(actor: Actor, campusId: string): boolean {
   return can(actor, "dcg:manage", { campusId });
 }

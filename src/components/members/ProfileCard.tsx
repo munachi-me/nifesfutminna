@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProfileImage } from "@/components/media/ProfileImage";
+import { Icon } from "@/components/dashboard/Icon";
 import type { ImageFit } from "@/lib/images/presentation";
+import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface ProfileCardData {
   id: string;
@@ -25,6 +27,7 @@ export function ProfileCard({
   imageFit = "cover",
   imagePosition = "center 24%",
   footer,
+  contact,
 }: {
   member: ProfileCardData;
   tone?: "app" | "public";
@@ -33,8 +36,13 @@ export function ProfileCard({
   imageFit?: ImageFit;
   imagePosition?: string;
   footer?: ReactNode;
+  contact?: { phone?: string | null; email?: string | null } | null;
 }) {
   const publicTone = tone === "public";
+  const callHref = isValidContactPhone(contact?.phone) ? phoneHref(contact!.phone!) : null;
+  const chatHref = isValidContactPhone(contact?.phone) ? whatsappHref(contact!.phone) : null;
+  const emailHref = isValidContactEmail(contact?.email) ? `mailto:${contact!.email!.trim()}` : null;
+  const hasContact = Boolean(callHref || chatHref || emailHref);
   const meta = [member.campus, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
   const primaryPosition = member.positions?.[0];
 
@@ -92,6 +100,43 @@ export function ProfileCard({
             </p>
           ) : null}
         </div>
+
+        {hasContact ? (
+          <div className="relative z-20 mt-auto flex items-center gap-1.5 pt-1" aria-label={`Contact ${member.name}`}>
+            {callHref ? (
+              <a
+                href={callHref}
+                aria-label={`Call ${member.name}`}
+                title={`Call ${member.name}`}
+                className={`inline-flex items-center justify-center rounded-full border transition ${compact ? "h-6 w-6" : "h-7 w-7"} ${publicTone ? "border-[#111016]/15 bg-white text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]" : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)] hover:text-[var(--app-brand-text)]"}`}
+              >
+                <Icon name="phone" className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </a>
+            ) : null}
+            {chatHref ? (
+              <a
+                href={chatHref}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label={`Message ${member.name} on WhatsApp`}
+                title={`Message ${member.name} on WhatsApp`}
+                className={`inline-flex items-center justify-center rounded-full border transition ${compact ? "h-6 w-6" : "h-7 w-7"} ${publicTone ? "border-[#111016]/15 bg-white text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]" : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)] hover:text-[var(--app-brand-text)]"}`}
+              >
+                <Icon name="whatsapp" className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </a>
+            ) : null}
+            {emailHref ? (
+              <a
+                href={emailHref}
+                aria-label={`Email ${member.name}`}
+                title={`Email ${member.name}`}
+                className={`inline-flex items-center justify-center rounded-full border transition ${compact ? "h-6 w-6" : "h-7 w-7"} ${publicTone ? "border-[#111016]/15 bg-white text-[#111016] hover:border-[#c2186f] hover:text-[#c2186f]" : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:border-[var(--app-brand-solid)] hover:text-[var(--app-brand-text)]"}`}
+              >
+                <Icon name="mail" className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </a>
+            ) : null}
+          </div>
+        ) : null}
 
         {footer}
       </div>

@@ -18,8 +18,11 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 | Five forum families with separate campus groups | `FamilyIdentity`, `CampusFamily`, seed |
 | Nine units per campus, TLH alias, Cord designations | `Unit`, `src/lib/rbac/designations.ts`, seed |
 | Main House positions configurable per campus | `CampusLeadershipPosition`, seed |
-| FYB Cord as dual designation of the 500L Forum Head | `designationsForFamilyHead`, `leadership.service.ts` |
-| Sisters and Welfare Cord as one person with two designations | `designationsForPosition`, seed |
+| FYB Cord as dual designation of the 500L Family LC | `designationsForFamilyHead`, `leadership.service.ts` |
+| Sister & Welfare Cord as one person with one combined designation | `designationsForPosition`, seed, migration `20261217100000_approved_designation_tags` |
+| Approved flat tag catalogue with campus abbreviations | `src/lib/rbac/designations.ts`, `src/lib/rbac/tag-display.ts`, `prisma/seed.ts` |
+| Public executive contact actions on leadership and campus cards | `src/components/members/ProfileCard.tsx`, `public-council.service.ts` |
+| Fixed split authentication surface with internal form scrolling | `src/components/auth/AuthShell.tsx`, `globals.css` |
 | Gender-restricted Brothers/Sisters access enforced server-side | `canReadMember`, `canManageMember`, `genderScope` |
 | Static event QR, active window, duplicate prevention, audited corrections | `AttendanceSession`, `AttendanceQrToken`, `AttendanceRecord`, `attendance.service.ts` |
 | Cloudinary storage behind a provider interface | `src/lib/storage/`, `src/modules/files/files.service.ts` |
@@ -61,9 +64,11 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 |---|---|
 | Central/zonal executive models, roles and program scopes | Removed. Only SYSTEM, CAMPUS, UNIT, FAMILY and DCG scopes remain. |
 | Student verification queue and follow-up secretary authority | Removed. General membership is automatic and no verification gate exists. |
-| Separate FYB Cord appointment | Replaced with a dual designation on the 500L Forum Head. |
-| Sisters and Welfare Cord split or unrestricted | One person, two designations, gender-restricted permissions. |
-| `UNIT_EXEC`/`FAMILY_EXEC` roles with access | Removed. Only Unit Head and Forum Head have scoped access. |
+| Separate FYB Cord appointment | Replaced with a dual designation on the 500L Family LC. |
+| Sister & Welfare Cord split or unrestricted | One person with one combined `SISTER_WELFARE_CORD` tag, gender-restricted permissions. |
+| `UNIT_EXEC`/`FAMILY_EXEC` roles with access | Removed. Only Unit Head and Family LC have scoped access. |
+| Generic `Campus Exco`, `Level Cord`, `Sisters Cord` and `Welfare Cord` tags | Removed by migration. Unit Heads use Unit Cord; Family LCs use Family LC; Sister & Welfare is one combined tag. |
+| Public leadership cards without contact actions | Added call, WhatsApp and email actions, conditional on valid stored values. |
 | Google Drive storage | Removed; Cloudinary adapter and provider interface added. |
 | Resend/SMTP2GO email | Removed; Gmail SMTP provider added. Resend dependency uninstalled. |
 | Universal 1 MB upload cap | Not present; limits are configurable per type and PDFs may be larger. |
@@ -74,7 +79,7 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 
 ## E. Needs testing or live verification
 
-Automatic membership · unit/family approval · campus isolation · Unit Head and Forum Head scope · Brothers/Sisters gender restrictions · general administrator limits · Main House tags · FYB dual designation · Sisters and Welfare dual designation · Cloudinary upload/delete/private access · Gmail send and failure handling · announcement audiences · static QR and duplicate prevention · service request workflow · Playwright journeys on a live deploy.
+Automatic membership · unit/family approval · campus isolation · Unit Head and Family LC scope · Brothers/Sister & Welfare gender restrictions · general administrator limits · approved Main House tags · FYB dual designation · Sister & Welfare combined designation · public contact actions · auth form scrolling · Cloudinary upload/delete/private access · Gmail send and failure handling · announcement audiences · static QR and duplicate prevention · service request workflow · Playwright journeys on a live deploy.
 
 Unit tests cover the access rules and pure workflows. The membership flow was also exercised against PostgreSQL with temporary records, then cleaned up.
 
@@ -112,7 +117,7 @@ Verification for this pass: `npm run typecheck`, `npm run lint`, `npm test`, ful
 
 | Finding | Resolution |
 |---|---|
-| Prayer-request management was limited to the Prayer Unit Head and Super Administrator | Added `prayer:manage` to the President, Vice-President and General Secretary campus role templates, and to the Unit Head template at unit scope. AGS remains excluded. `getPrayerAccess()` checks campus scope and the Prayer Unit scope, so only the Prayer Cord among Unit Heads passes. The migration backfills existing role assignments; both campuses now share one database. |
+| Prayer-request management was limited to the Prayer Unit Head and Super Administrator | Added `prayer:manage` to the President, Vice President and General Secretary campus role templates, and to the Unit Head template at unit scope. AGS remains excluded. `getPrayerAccess()` checks campus scope and the Prayer Unit scope, so only the Prayer Cord among Unit Heads passes. The migration backfills existing role assignments; both campuses now share one database. |
 | Campus services links could resolve to a missing route | The admin campus workspace used singular `/admin/campus/*` while the catch-all did not map services. The workspace is now `/admin/campuses/[campusKey]/*`; the catch-all maps services, prayer requests, reports, settings, training, audit, notifications, forum promotion, account deletion and DCG pages to their existing components. |
 | `/campus/GK/services?updated=1` returned 404 | Middleware now redirects legacy singular campus paths to the canonical plural workspace and preserves the query string. `/campus/GK/services?updated=1` becomes `/admin/campuses/gk/services?updated=1`, where the services page renders the success state. |
 | Campus URL naming mixed singular/plural and uppercase keys | Canonical structures are `/campuses/[campusKey]`, `/admin/campuses/[campusKey]` and `/super-admin/campuses/[campusKey]`; campus keys are lowercased by middleware. Legacy paths are permanent redirects documented in `docs/ROUTES.md`. |

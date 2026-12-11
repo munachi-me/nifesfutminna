@@ -220,7 +220,7 @@ export async function removeCampusPosition(params: { actor: Actor; campusId: str
 }
 
 /**
- * Reconciles the FYB Cord designation with the current 500L Forum Head.
+ * Reconciles the FYB Cord designation with the current 500L Family LC.
  * The same person and the same family-head record are retained.
  */
 export async function reconcileFybCordDesignations(actor: Actor) {

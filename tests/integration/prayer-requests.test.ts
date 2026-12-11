@@ -170,7 +170,7 @@ suite("private prayer requests", () => {
     await expect(getPrayerRequestForActor(outsider, gkRequestId)).resolves.toBeNull();
   });
 
-  it("grants prayer management to President, Vice-President and General Secretary, but not AGS", async () => {
+  it("grants prayer management to President, Vice President and General Secretary, but not AGS", async () => {
     const actorFor = (roleKey: RoleKey, campusId = gkCampusId): Actor => ({
       id: `qa-${roleKey}`,
       status: "ACTIVE",

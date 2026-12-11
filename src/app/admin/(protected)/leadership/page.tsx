@@ -79,9 +79,12 @@ async function loadCampusCouncil(owner: CampusOwner) {
         key: `${unit.id}-${membership.user.id}`,
         userId: membership.user.id,
         name: membership.user.name,
-        position: membership.role === "HEAD" ? unit.headDesignation : membership.positionTitle || "Unit Executive",
-        classification: membership.role === "HEAD" ? "Campus Exco · Unit Head" : "Unit Exco",
-        scope: `${unit.name} Unit`,
+        position:
+          membership.role === "HEAD"
+            ? `${unit.headDesignation} ${owner.key}`
+            : membership.positionTitle || `${unit.name} Unit Exco ${owner.key}`,
+        classification: membership.role === "HEAD" ? "Main House · Unit Cord" : "Unit Exco",
+        scope: `${unit.name} Unit · ${owner.key}`,
         href: `/units/${unit.id}`,
       })),
     ),
@@ -90,18 +93,18 @@ async function loadCampusCouncil(owner: CampusOwner) {
         key: `${family.id}-head-${term.user.id}`,
         userId: term.user.id,
         name: term.user.name,
-        position: `${family.academicLevel}L Cord`,
-        classification: family.academicLevel === "500" ? "Level Cord · Campus Exco · FYB Cord" : "Level Cord",
-        scope: `${family.identity.name} Family`,
+        position: `${family.identity.name} Family LC ${owner.key}`,
+        classification: family.academicLevel === "500" ? "Family LC · FYB Cord" : "Family LC",
+        scope: `${family.identity.name} Family · ${owner.key}`,
         href: `/families/${family.id}`,
       })),
       ...family.memberships.map((membership) => ({
         key: `${family.id}-exec-${membership.user.id}`,
         userId: membership.user.id,
         name: membership.user.name,
-        position: membership.positionTitle || "Family Executive",
+        position: membership.positionTitle || `${family.identity.name} Family Exco ${owner.key}`,
         classification: "Family Exco",
-        scope: `${family.identity.name} Family`,
+        scope: `${family.identity.name} Family · ${owner.key}`,
         href: `/families/${family.id}`,
       })),
     ]),
@@ -114,7 +117,7 @@ async function loadCampusCouncil(owner: CampusOwner) {
     academicLevel: member.academicLevel,
     department: member.department,
     photoUrl: member.photoFileId ? `/api/members/${member.id}/photo` : null,
-    positions: memberPositions(member),
+    positions: memberPositions({ ...member, campus: { key: owner.key } }),
   }));
 
   return { owner, positions, members, fybTags, leadershipRows, pickerMembers };
@@ -270,7 +273,7 @@ export default async function LeadershipPage({
 
             <div className="space-y-2">
               <h2 className="text-sm font-semibold text-[var(--app-text)]">Leadership directory · {owner.key}</h2>
-              <p className="text-xs text-[var(--app-text-muted)]">Forum Heads, Forum Excos, Unit Heads, Unit Excos and Level Cords in this campus. Official positions are shown separately from classification; only approved roles grant administrative access.</p>
+              <p className="text-xs text-[var(--app-text-muted)]">Family LCs, Family Excos, Unit Cords, Unit Excos and FYB Cords in this campus. Official positions are shown separately from classification; only approved roles grant administrative access.</p>
               <div className="app-panel overflow-hidden">
                 <div className="app-table-wrap">
                   <table className="app-table min-w-[760px]">

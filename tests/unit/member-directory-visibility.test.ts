@@ -54,7 +54,7 @@ describe("member directory visibility", () => {
     expect(visibility.unitIds).toEqual(["unit-prayer"]);
   });
 
-  it("limits a Forum Head to the forum", () => {
+  it("limits a Family LC to the forum", () => {
     const visibility = memberVisibility(actor({ assignments: [assignment("FAMILY", ["members:read"], { familyId: "family-parah" })] }));
     expect(visibility.campusIds).toEqual([]);
     expect(visibility.familyIds).toEqual(["family-parah"]);
@@ -66,7 +66,7 @@ describe("member directory visibility", () => {
     expect(visibility.genders).toEqual(["MALE"]);
   });
 
-  it("enforces the Sisters and Welfare Cord gender restriction on the server", () => {
+  it("enforces the Sister & Welfare Cord gender restriction on the server", () => {
     const visibility = memberVisibility(actor({ assignments: [assignment("CAMPUS", ["members:read.sisters"], { campusId: "campus-gk" })] }));
     expect(visibility.campusIds).toEqual(["campus-gk"]);
     expect(visibility.genders).toEqual(["FEMALE"]);

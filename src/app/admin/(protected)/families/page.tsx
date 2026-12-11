@@ -182,7 +182,7 @@ export default async function AdminFamiliesPage({
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
-              <thead><tr><th>Forum</th><th>Campus</th><th>Level</th><th>Forum Head</th><th>Active members</th><th>Applications</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
+              <thead><tr><th>Forum</th><th>Campus</th><th>Level</th><th>Family LC</th><th>Active members</th><th>Applications</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr></thead>
               <tbody>
                 {families.map((family) => {

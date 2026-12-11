@@ -264,7 +264,7 @@ export const UNITS = [
   { name: "Ushering", designation: "Ushering Cord", body: "Serves the fellowship through hospitality, order, welcome and practical care at gatherings, helping every person feel seen and at home." },
   { name: "Technical", designation: "Technical Cord", body: "Supports fellowship gatherings with sound, lighting and technical production, serving the message and the worshipping community." },
   { name: "Choir (The Lord's Habitation)", designation: "Music Director", body: "Leads the fellowship in worship through music. The Choir is also known as The Lord's Habitation (TLH)." },
-  { name: "Press", designation: "Press Cord", body: "Documents fellowship life, communicates through media and supports publicity, photography, design and media coverage of approved activities." },
+  { name: "Press/Media", designation: "Press/Media Cord", body: "Documents fellowship life, communicates through media and supports publicity, photography, design and media coverage of approved activities." },
   { name: "Evangelism", designation: "Evangelism Cord", body: "Mobilises students for campus evangelism, outreach and the joyful work of helping fellow students meet Christ." },
   { name: "Drama", designation: "Drama Cord", body: "Communicates the gospel and Christian truth through drama, storytelling and creative performance." },
   { name: "Academic", designation: "Academic Cord", body: "Encourages academic excellence, study support and vocational stewardship, helping students connect their disciplines with God's purposes." },
@@ -275,7 +275,7 @@ export const FAMILIES = [
   { level: "200L", name: "Parah", note: "A campus-specific forum for the 200L group." },
   { level: "300L", name: "Rehoboth", note: "A campus-specific forum for the 300L group." },
   { level: "400L", name: "Glory", note: "A campus-specific forum for the 400L group." },
-  { level: "500L", name: "Beacon", note: "The 500L Forum Head also carries the FYB Cord designation automatically." },
+  { level: "500L", name: "Beacon", note: "The 500L Family LC also carries the FYB Cord designation automatically." },
 ] as const;
 
 export const ACTIVITIES = [
@@ -310,7 +310,7 @@ export const FAQS = [
   },
   {
     q: "Does registration require approval?",
-    a: "General membership activates immediately when you create an account. Unit and forum membership are different: those require approval from the relevant Unit Head or Forum Head.",
+    a: "General membership activates immediately when you create an account. Unit and forum membership are different: those require approval from the relevant Unit Head or Family LC.",
   },
   {
     q: "What is the difference between a unit and a forum?",

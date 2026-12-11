@@ -4,6 +4,7 @@ import { getCurrentActor } from "@/lib/auth/server";
 import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
 import { isMainHouseExecutive, memberClassifications, memberPositions } from "@/modules/members/member-positions";
 import { getDirectoryMember } from "@/modules/members/member-directory.service";
+import { displayUserTag } from "@/lib/rbac/tag-display";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
@@ -38,7 +39,7 @@ export default async function DirectoryMemberPage({ params }: { params: Promise<
     classifications: memberClassifications(member),
     dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
     phone: executive ? member.phone : null,
-    tags: [],
+    tags: member.tags.map((tag) => displayUserTag(tag)),
     birthdayToday,
   };
 
