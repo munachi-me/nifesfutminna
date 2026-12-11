@@ -2,7 +2,7 @@
 
 ## Register
 
-Provide your name, email, password, phone, gender, campus (GK or Bosso), department, academic level, location and birthday (day and month only). Matric number is optional. A profile photo is required. Your general membership is active immediately and no administrator approval is required. Before the member dashboard opens, enter the 6-digit verification code sent to your email. If you do not see the email, check your spam or promotions folder, then request a new code from `/verify-email`.
+Provide your name, email, password, phone, gender, campus (GK or Bosso), department, academic level, location and birthday (day and month only). Matric number is optional. A profile photo is required. Your general membership is active immediately and no administrator approval is required. Email verification is optional; you can verify later from `/verify-email`. Unit and forum memberships still need the relevant head's approval.
 
 ## Light and dark mode
 

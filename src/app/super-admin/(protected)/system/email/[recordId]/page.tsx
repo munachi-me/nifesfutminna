@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { findFirstAcross } from "@/lib/db/cross-campus";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -26,7 +26,7 @@ export default async function EmailDeliveryDetail({
   const { campusKey } = await searchParams;
   const key = normalizeCampusKey(campusKey);
   const record = key
-    ? await getCampusPrisma(key).emailDeliveryRecord.findUnique({ where: { id: recordId } })
+    ? await prisma.emailDeliveryRecord.findUnique({ where: { id: recordId } })
     : await findFirstAcross((db) => db.emailDeliveryRecord.findUnique({ where: { id: recordId } }));
   if (!record) notFound();
 

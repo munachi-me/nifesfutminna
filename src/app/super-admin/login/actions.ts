@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { bossoPrisma, gkPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import {
   adminLoginRateLimitKey,
   checkAdminLoginRateLimit,
@@ -46,14 +46,9 @@ export async function superAdminLoginAction(form: FormData) {
     redirect("/super-admin/login?error=NOT_CONFIGURED");
   }
 
-  await Promise.allSettled([
-    gkPrisma.securityEvent.create({
-      data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
-    }),
-    bossoPrisma.securityEvent.create({
-      data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
-    }),
-  ]);
+  await prisma.securityEvent.create({
+    data: { eventType: "SUPER_ADMIN_LOGIN_SUCCESS", ipAddress: ip, detail: "environment-super-admin" },
+  }).catch(() => undefined);
   redirect("/super-admin?welcome=1");
 }
 

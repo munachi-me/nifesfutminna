@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authForCampus } from "@/lib/auth/auth";
 import { getAnyAuthSession } from "@/lib/auth/server";
-import { bossoPrisma, getCampusPrisma, gkPrisma } from "@/lib/db/client";
-import { clearActiveCampus, getActiveCampusKeyOrNull, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
+import { prisma } from "@/lib/db/client";
+import { clearActiveCampus, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
 import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
@@ -32,22 +32,11 @@ async function requestKey(prefix: string, email: string): Promise<string> {
 async function campusForEmail(email: string): Promise<CampusKey | null> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return null;
-  const [gkUser, bossoUser] = await Promise.all([
-    gkPrisma.user.findUnique({
-      where: { email: normalized },
-      select: { id: true, campus: { select: { key: true } } },
-    }),
-    bossoPrisma.user.findUnique({
-      where: { email: normalized },
-      select: { id: true, campus: { select: { key: true } } },
-    }),
-  ]);
-  const gkKey = normalizeCampusKey(gkUser?.campus?.key);
-  const bossoKey = normalizeCampusKey(bossoUser?.campus?.key);
-  if (gkUser && bossoUser && gkUser.id !== bossoUser.id) {
-    return (await getActiveCampusKeyOrNull()) ?? gkKey ?? bossoKey;
-  }
-  return gkKey ?? bossoKey;
+  const user = await prisma.user.findUnique({
+    where: { email: normalized },
+    select: { campus: { select: { key: true } } },
+  });
+  return normalizeCampusKey(user?.campus?.key);
 }
 export async function registerAction(form: FormData) {
   const existingSession = await getAnyAuthSession();
@@ -85,7 +74,7 @@ export async function registerAction(form: FormData) {
   if (existingCampus) return fail("REGISTRATION_FAILED");
 
   return runWithCampus(campusKey, async () => {
-    const db = getCampusPrisma(campusKey);
+    const db = prisma;
     const campus = await db.campus.findUnique({ where: { key: campusKey } });
     if (!campus) return fail("CAMPUS_REQUIRED");
 
@@ -132,7 +121,7 @@ export async function registerAction(form: FormData) {
           })
           .catch(() => undefined);
       }
-      redirect(`/verify-email?email=${encodeURIComponent(email)}&existing=1`);
+      redirect("/login?error=EMAIL_EXISTS");
     }
     userId = storedUser!.id;
     const registeredUserId = userId;
@@ -167,11 +156,16 @@ export async function registerAction(form: FormData) {
       await db.user.update({ where: { id: registeredUserId }, data: { photoFileId: uploaded.id } });
     } catch {
       await setActiveCampus(campusKey);
-      redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1&photoPending=1`);
+      redirect("/complete-profile?photoPending=1");
     }
 
+    await authForCampus(campusKey).api.signInEmail({
+      body: { email, password },
+      headers: requestHeaders,
+    }).catch(() => undefined);
     await setActiveCampus(campusKey);
-    redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
+    await clearAdminContext();
+    redirect("/dashboard?registered=1");
   });
 }
 
@@ -183,11 +177,7 @@ export async function loginAction(form: FormData) {
 
   try {
     await authForCampus(campusKey).api.signInEmail({ body: { email, password }, headers: await headers() });
-  } catch (error) {
-    if (authErrorCode(error) === "EMAIL_NOT_VERIFIED") {
-      await setActiveCampus(campusKey);
-      redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
-    }
+  } catch {
     redirect("/login?error=INVALID_CREDENTIALS");
   }
   await setActiveCampus(campusKey);
@@ -196,15 +186,12 @@ export async function loginAction(form: FormData) {
 }
 
 export async function logoutAction() {
-  const campusKey = await getActiveCampusKeyOrNull();
   await clearActiveCampus();
   await clearAdminContext();
-  if (campusKey) {
-    try {
-      await authForCampus(campusKey).api.signOut({ headers: await headers() });
-    } catch {
-      // ignore
-    }
+  try {
+    await authForCampus("GK").api.signOut({ headers: await headers() });
+  } catch {
+    // The session may already have expired.
   }
   redirect("/login?loggedout=1");
 }
@@ -265,7 +252,7 @@ export async function verifyEmailAction(form: FormData) {
   }
 
   await runWithCampus(campusKey, async () => {
-    const verified = await getCampusPrisma(campusKey).user.findUnique({
+    const verified = await prisma.user.findUnique({
       where: { email },
       select: { id: true, emailVerified: true },
     });
@@ -295,7 +282,7 @@ export async function resendVerificationAction(form: FormData) {
   const campusKey = await campusForEmail(email);
   if (!campusKey) redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
 
-  const user = await getCampusPrisma(campusKey).user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { email },
     select: { emailVerified: true },
   });
@@ -316,21 +303,13 @@ export async function resetPasswordAction(form: FormData) {
   const token = value(form, "token");
   if (password.length < 10) redirect(`/reset-password?token=${encodeURIComponent(token)}&error=PASSWORD_TOO_SHORT`);
 
-  const preferred = (await getActiveCampusKeyOrNull()) ?? "GK";
-  const order: CampusKey[] = preferred === "GK" ? ["GK", "BOSSO"] : ["BOSSO", "GK"];
-  for (const campusKey of order) {
-    try {
-      await runWithCampus(campusKey, async () =>
-        authForCampus(campusKey).api.resetPassword({
-          body: { newPassword: password, token },
-          headers: await headers(),
-        }),
-      );
-      await setActiveCampus(campusKey);
-      redirect("/login?reset=1");
-    } catch {
-      // Try the other campus. The token is opaque and only one DB owns it.
-    }
+  try {
+    await authForCampus("GK").api.resetPassword({
+      body: { newPassword: password, token },
+      headers: await headers(),
+    });
+  } catch {
+    redirect(`/reset-password?token=${encodeURIComponent(token)}&error=RESET_FAILED`);
   }
-  redirect(`/reset-password?token=${encodeURIComponent(token)}&error=RESET_FAILED`);
+  redirect("/login?reset=1");
 }

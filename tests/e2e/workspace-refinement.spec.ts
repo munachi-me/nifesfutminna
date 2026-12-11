@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL } } });
+const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const memberEmail = `e2e-refine-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";

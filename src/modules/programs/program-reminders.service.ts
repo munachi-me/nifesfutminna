@@ -26,7 +26,7 @@ async function eligibleUserIds(program: {
   familyId: string | null;
   dcgGroupId: string | null;
 }): Promise<string[]> {
-  const base = { status: "ACTIVE" as const, emailVerified: true, anonymizedAt: null };
+  const base = { status: "ACTIVE" as const, anonymizedAt: null };
   const users = await prisma.user.findMany({
     where: {
       ...base,

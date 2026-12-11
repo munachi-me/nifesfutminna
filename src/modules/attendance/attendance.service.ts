@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, programScope, type Actor, type ResourceScope } from "@/lib/rbac/authorize";
-import { isEligibleForProgram } from "@/modules/programs/programs.service";
+import { isEligibleForAttendance } from "@/modules/programs/programs.service";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import {
   buildCorrection,
@@ -22,7 +22,7 @@ function hash(value: string | null | undefined): string | null {
 async function sessionProgram(sessionId: string) {
   return prisma.attendanceSession.findUnique({
     where: { id: sessionId },
-    include: { program: { include: { unit: true, family: true, dcgGroup: true } }, qrToken: true },
+    include: { program: { include: { unit: true, family: true, dcgGroup: true } }, programSession: true, qrToken: true },
   });
 }
 
@@ -37,6 +37,8 @@ function canManageAttendance(actor: Actor, scope: ResourceScope, scopeType: stri
 export async function openSession(params: {
   actor: Actor;
   programId: string;
+  programSessionId?: string;
+  campusId?: string;
   windowStart: Date;
   windowEnd: Date;
   title?: string;
@@ -47,26 +49,41 @@ export async function openSession(params: {
   if (params.windowEnd <= params.windowStart) return { ok: false, reason: "INVALID_WINDOW" };
   const program = await prisma.program.findUnique({
     where: { id: params.programId },
-    include: { unit: true, family: true, dcgGroup: true },
+    include: { unit: true, family: true, dcgGroup: true, sessions: true },
   });
   if (!program) return { ok: false, reason: "PROGRAM_NOT_FOUND" };
   if (!programAcceptsAttendance(program.status)) return { ok: false, reason: "PROGRAM_NOT_ACTIVE" };
+  if (!program.attendanceEnabled) return { ok: false, reason: "ATTENDANCE_DISABLED" };
   const scope = programScope(program);
   if (!canManageAttendance(params.actor, scope, program.scope)) return { ok: false, reason: "FORBIDDEN" };
+
+  const programSession = params.programSessionId
+    ? program.sessions.find((session) => session.id === params.programSessionId)
+    : program.sessions.length === 1
+      ? program.sessions[0]
+      : undefined;
+  if (params.programSessionId && !programSession) return { ok: false, reason: "PROGRAM_SESSION_NOT_FOUND" };
+  if (!programSession && program.sessions.length > 1) return { ok: false, reason: "PROGRAM_SESSION_REQUIRED" };
+  if (programSession && !programSession.attendanceEnabled) return { ok: false, reason: "ATTENDANCE_DISABLED" };
+  const campusId = programSession?.campusId ?? program.campusId ?? params.campusId ?? null;
 
   const token = randomBytes(24).toString("base64url");
   let session: { id: string } | null = null;
   try {
     session = await prisma.$transaction(async (tx) => {
       const active = await tx.attendanceSession.findFirst({
-        where: { programId: params.programId, status: "OPEN" },
+        where: programSession
+          ? { programSessionId: programSession.id, status: "OPEN" }
+          : { programId: params.programId, programSessionId: null, status: "OPEN" },
         select: { id: true },
       });
       if (active) return null;
       return tx.attendanceSession.create({
         data: {
           programId: params.programId,
-          title: params.title,
+          programSessionId: programSession?.id ?? null,
+          campusId,
+          title: params.title ?? programSession?.title ?? null,
           windowStart: params.windowStart,
           windowEnd: params.windowEnd,
           openedById: actorUserId(params.actor),
@@ -190,7 +207,7 @@ export async function checkInByToken(params: {
     },
     now,
   );
-  const eligible = await isEligibleForProgram(params.actor.id, session.program);
+  const eligible = await isEligibleForAttendance(params.actor.id, session.program);
   const recentAttempts = await prisma.attendanceCheckInAttempt.count({
     where: {
       sessionId: session.id,
@@ -299,7 +316,7 @@ export async function markManually(params: {
     return { ok: false, reason: "FORBIDDEN" };
   }
   if (!programAcceptsAttendance(session.program.status)) return { ok: false, reason: "PROGRAM_NOT_ACTIVE" };
-  const eligible = await isEligibleForProgram(params.userId, session.program);
+  const eligible = await isEligibleForAttendance(params.userId, session.program);
   const existing = await prisma.attendanceRecord.findUnique({
     where: { sessionId_userId: { sessionId: session.id, userId: params.userId } },
   });
@@ -380,14 +397,19 @@ export function checkInUrl(token: string): string {
 export async function listSessionsForActor(actor: Actor, options: { campusId?: string | null } = {}) {
   const campusFilter = options.campusId
     ? {
-        program: {
-          OR: [
-            { campusId: options.campusId },
-            { unit: { campusId: options.campusId } },
-            { family: { campusId: options.campusId } },
-            { dcgGroup: { campusId: options.campusId } },
-          ],
-        },
+        OR: [
+          { campusId: options.campusId },
+          {
+            program: {
+              OR: [
+                { campusId: options.campusId },
+                { unit: { campusId: options.campusId } },
+                { family: { campusId: options.campusId } },
+                { dcgGroup: { campusId: options.campusId } },
+              ],
+            },
+          },
+        ],
       }
     : {};
   if (can(actor, "attendance:manage", {})) {
@@ -396,6 +418,8 @@ export async function listSessionsForActor(actor: Actor, options: { campusId?: s
       orderBy: { createdAt: "desc" },
       take: 100,
       include: {
+        campus: { select: { key: true } },
+        programSession: { include: { campus: { select: { key: true } } } },
         program: {
           include: {
             campus: { select: { key: true } },
@@ -434,6 +458,8 @@ export async function listSessionsForActor(actor: Actor, options: { campusId?: s
     orderBy: { createdAt: "desc" },
     take: 100,
     include: {
+      campus: { select: { key: true } },
+      programSession: { include: { campus: { select: { key: true } } } },
       program: {
         include: {
           campus: { select: { key: true } },

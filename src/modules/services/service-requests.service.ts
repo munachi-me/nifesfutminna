@@ -1,4 +1,4 @@
-import { allCampusPrismas, bossoPrisma, getCampusPrisma, gkPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -22,6 +22,7 @@ export interface ServiceRequestInput {
 export function validateServiceRequest(input: ServiceRequestInput): string | null {
   if (!input.requesterName.trim()) return "NAME_REQUIRED";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.requesterEmail)) return "INVALID_EMAIL";
+  if (!input.requesterPhone?.trim()) return "PHONE_REQUIRED";
   if (!input.details.trim()) return "DETAILS_REQUIRED";
   if (input.details.length > 5000) return "DETAILS_TOO_LONG";
   if (input.eventDateTime && Number.isNaN(input.eventDateTime.getTime())) return "INVALID_EVENT_DATE";
@@ -35,19 +36,15 @@ export async function submitServiceRequest(input: ServiceRequestInput) {
 
   let campusKey: CampusKey | null = null;
   if (input.campusId) {
-    const [gkCampus, bossoCampus] = await Promise.all([
-      gkPrisma.campus.findUnique({ where: { id: input.campusId }, select: { key: true } }),
-      bossoPrisma.campus.findUnique({ where: { id: input.campusId }, select: { key: true } }),
-    ]);
-    campusKey = normalizeCampusKey(gkCampus?.key) ?? normalizeCampusKey(bossoCampus?.key);
+    const campus = await prisma.campus.findUnique({ where: { id: input.campusId }, select: { key: true } });
+    campusKey = normalizeCampusKey(campus?.key);
   }
 
   if (input.serviceTypeId) {
-    const [gkService, bossoService] = await Promise.all([
-      gkPrisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, select: { id: true, unit: { select: { campus: { select: { key: true } } } } } }),
-      bossoPrisma.serviceType.findUnique({ where: { id: input.serviceTypeId }, select: { id: true, unit: { select: { campus: { select: { key: true } } } } } }),
-    ]);
-    const found = gkService ?? bossoService;
+    const found = await prisma.serviceType.findUnique({
+      where: { id: input.serviceTypeId },
+      select: { id: true, unit: { select: { campus: { select: { key: true } } } } },
+    });
     if (!found) return { ok: false as const, reason: "SERVICE_TYPE_NOT_FOUND" };
     campusKey = normalizeCampusKey(found.unit.campus.key) ?? campusKey;
   }
@@ -55,7 +52,7 @@ export async function submitServiceRequest(input: ServiceRequestInput) {
   if (!campusKey) return { ok: false as const, reason: "CAMPUS_REQUIRED" };
 
   return runWithCampus(campusKey, async () => {
-    const db = getCampusPrisma(campusKey);
+    const db = prisma;
     let serviceType = input.serviceTypeId
       ? await db.serviceType.findUnique({ where: { id: input.serviceTypeId }, include: { unit: true } })
       : null;
@@ -126,7 +123,7 @@ export async function reviewServiceRequest(params: {
   note?: string;
   campusKey?: CampusKey | null;
 }) {
-  const db = params.campusKey ? getCampusPrisma(params.campusKey) : prisma;
+  const db = prisma;
   const request = await db.serviceRequest.findUnique({
     where: { id: params.requestId },
     include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } } },
@@ -179,18 +176,17 @@ export async function reviewServiceRequest(params: {
 }
 
 export async function getServiceRequestForActor(actor: Actor, requestId: string, campusKey?: CampusKey | null) {
-  const databases = campusKey ? [{ key: campusKey, db: getCampusPrisma(campusKey) }] : allCampusPrismas();
-  for (const { key, db } of databases) {
-    const request = await db.serviceRequest.findUnique({
-      where: { id: requestId },
-      include: {
-        serviceType: { include: { unit: { include: { campus: { select: { key: true, name: true } } } } } },
-        history: { orderBy: { createdAt: "desc" } },
-      },
-    });
-    if (request && canReview(actor, request)) return { ...request, campusKey: key };
-  }
-  return null;
+  const request = await prisma.serviceRequest.findUnique({
+    where: { id: requestId },
+    include: {
+      serviceType: { include: { unit: { include: { campus: { select: { key: true, name: true } } } } } },
+      history: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!request || !canReview(actor, request)) return null;
+  const requestCampus = normalizeCampusKey(request.serviceType.unit.campus.key);
+  if (campusKey && requestCampus !== campusKey) return null;
+  return { ...request, campusKey: requestCampus };
 }
 
 export async function listServiceRequestsForActor(actor: Actor) {
@@ -211,14 +207,14 @@ export async function listServiceRequestsForActor(actor: Actor) {
         ],
       };
 
-  const rows = await Promise.all(allCampusPrismas().map(async ({ key, db }) => {
-    const items = await db.serviceRequest.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } }, history: true },
-    });
-    return items.map((item) => ({ ...item, campusKey: key }));
-  }));
-  return rows.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 200);
+  const items = await prisma.serviceRequest.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    include: { serviceType: { include: { unit: { include: { campus: { select: { key: true } } } } } }, history: true },
+  });
+  return items
+    .map((item) => ({ ...item, campusKey: normalizeCampusKey(item.serviceType.unit.campus.key) }))
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 200);
 }

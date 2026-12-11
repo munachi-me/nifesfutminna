@@ -1,44 +1,46 @@
 import { headers } from "next/headers";
-import { authForCampus } from "./auth";
-import { getCampusPrisma } from "@/lib/db/client";
+import { auth } from "./auth";
+import { prisma } from "@/lib/db/client";
+import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { getActiveCampusKeyOrNull } from "@/lib/db/campus-context";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 
-export async function getActiveAuthSession() {
-  const campusKey = await getActiveCampusKeyOrNull();
-  if (!campusKey) return null;
-  const session = await authForCampus(campusKey).api.getSession({ headers: await headers() });
+async function sessionWithCampus() {
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { campus: { select: { key: true } } },
+  });
+  const campusKey =
+    normalizeCampusKey(user?.campus?.key) ?? (await getActiveCampusKeyOrNull());
   return { session, campusKey };
 }
 
-/**
- * Checks both campus session cookies. Registration uses this so a browser
- * signed into one campus cannot silently create or activate another account.
- */
+export async function getActiveAuthSession() {
+  return sessionWithCampus();
+}
+
+/** One canonical session now serves both campuses. */
 export async function getAnyAuthSession() {
-  const requestHeaders = await headers();
-  for (const campusKey of ["GK", "BOSSO"] as const) {
-    const session = await authForCampus(campusKey).api.getSession({ headers: requestHeaders });
-    if (session?.user?.id) return { session, campusKey };
-  }
-  return null;
+  return sessionWithCampus();
 }
 
 /**
  * Resolves the server-side Actor for the current request through Better Auth.
- * The active campus selects both the session database and the profile database.
+ * The member's home campus is organisational attribution, not a database
+ * selector.
  */
 export async function getCurrentActor(): Promise<Actor | null> {
-  const active = await getActiveAuthSession();
+  const active = await sessionWithCampus();
   if (!active) return null;
-  const { session, campusKey } = active;
-  const db = getCampusPrisma(campusKey);
+  const { session } = active;
 
-  const user = await db.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {
+      campus: { select: { key: true } },
       roleAssignments: {
         include: { role: { include: { rolePerms: { include: { permission: true } } } } },
       },
@@ -74,7 +76,7 @@ export async function getCurrentActor(): Promise<Actor | null> {
     status: user.status,
     gender: user.gender,
     campusId: user.campusId,
-    campusKey,
+    campusKey: normalizeCampusKey(user.campus?.key) ?? active.campusKey,
     assignments,
     tags,
   };

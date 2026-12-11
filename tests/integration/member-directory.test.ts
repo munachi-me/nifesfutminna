@@ -59,12 +59,12 @@ suite("member directory privacy and scoping", () => {
     if (identityId) await prisma.familyIdentity.deleteMany({ where: { id: identityId } });
   });
 
-  it("returns only verified active student members", async () => {
+  it("returns active student members regardless of email verification", async () => {
     const { members } = await listDirectoryMembers({ q: `QA Directory` });
     const names = members.map((member) => member.name);
     expect(names).toContain(`QA Directory Visible ${suffix}`);
     expect(names).toContain(`QA Directory Bosso ${suffix}`);
-    expect(names).not.toContain(`QA Directory Unverified ${suffix}`);
+    expect(names).toContain(`QA Directory Unverified ${suffix}`);
     expect(names).not.toContain(`QA Directory Graduate ${suffix}`);
     expect(names).not.toContain(`QA Directory Suspended ${suffix}`);
   });
@@ -81,7 +81,7 @@ suite("member directory privacy and scoping", () => {
 
   it("isolates the directory by campus", async () => {
     const { members } = await listDirectoryMembers({ q: "QA Directory", campusId: gkId });
-    expect(members.map((member) => member.name)).toEqual([`QA Directory Visible ${suffix}`]);
+    expect(new Set(members.map((member) => member.name))).toEqual(new Set([`QA Directory Visible ${suffix}`, `QA Directory Unverified ${suffix}`]));
   });
 
   it("filters by family and unit within the directory", async () => {
@@ -91,12 +91,14 @@ suite("member directory privacy and scoping", () => {
     expect(byUnit.members.map((member) => member.id)).toEqual([visibleId]);
   });
 
-  it("returns a safe detail record and refuses an unverified account", async () => {
+  it("returns a safe detail record for an active unverified member", async () => {
     const detail = await getDirectoryMember(visibleId);
     expect(detail?.name).toBe(`QA Directory Visible ${suffix}`);
     expect(detail && "email" in detail).toBe(false);
     expect(detail && "phone" in detail).toBe(false);
     const unverified = await prisma.user.findFirstOrThrow({ where: { name: `QA Directory Unverified ${suffix}` } });
-    expect(await getDirectoryMember(unverified.id)).toBeNull();
+    const unverifiedDetail = await getDirectoryMember(unverified.id);
+    expect(unverifiedDetail?.name).toBe(`QA Directory Unverified ${suffix}`);
+    expect(unverifiedDetail && "email" in unverifiedDetail).toBe(false);
   });
 });

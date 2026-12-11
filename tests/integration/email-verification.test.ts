@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { authForCampus } from "@/lib/auth/auth";
-import { gkPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 
 const auth = authForCampus("GK");
-const prisma = gkPrisma;
-const suite = process.env.DATABASE_URL_POOLED_A ?? process.env.DATABASE_URL ? describe : describe.skip;
+
+const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const createdUserIds: string[] = [];
 const createdEmails: string[] = [];
@@ -34,7 +34,7 @@ suite("email verification codes", () => {
     }
   });
 
-  it("creates a new account unverified and without a session", async () => {
+  it("activates a new account without requiring email verification", async () => {
     const email = `qa-verify-signup-${suffix}@example.com`;
     createdEmails.push(email);
     const campus = await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } });
@@ -57,7 +57,7 @@ suite("email verification codes", () => {
       headers: new Headers({ origin: "http://localhost:3000" }),
     });
 
-    expect(result.token).toBeNull();
+    expect(result.user?.email).toBe(email);
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     createdUserIds.push(user.id);
     expect(user.emailVerified).toBe(false);
@@ -66,15 +66,13 @@ suite("email verification codes", () => {
       where: { toEmail: email, template: "email-verification" },
       orderBy: { createdAt: "desc" },
     });
-    expect(emailRecord?.subject).toContain("verification code");
-    expect(emailRecord?.textBody).toBeNull();
+    expect(emailRecord).toBeNull();
 
-    await expect(
-      auth.api.signInEmail({
-        body: { email, password: "CorrectHorseBattery1" },
-        headers: new Headers({ origin: "http://localhost:3000" }),
-      }),
-    ).rejects.toMatchObject({ body: { code: "EMAIL_NOT_VERIFIED" } });
+    const signedIn = await auth.api.signInEmail({
+      body: { email, password: "CorrectHorseBattery1" },
+      headers: new Headers({ origin: "http://localhost:3000" }),
+    });
+    expect(signedIn.user.email).toBe(email);
   });
 
   it("verifies an account with a valid six-digit code", async () => {

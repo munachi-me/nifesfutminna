@@ -56,7 +56,7 @@ export default async function ServiceRequestDetail({
       <Card title="Update status">
         <form action={reviewServiceRequestAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
           <input type="hidden" name="requestId" value={request.id} />
-          <input type="hidden" name="campusKey" value={request.campusKey} />
+          <input type="hidden" name="campusKey" value={request.campusKey ?? ""} />
           <input type="hidden" name="returnTo" value={`${base}/services/${request.id}?campus=${request.campusKey}`} />
           <label className="field-label text-xs">Status
             <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">

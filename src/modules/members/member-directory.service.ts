@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
-import { allCampusPrismas, getCampusPrisma } from "@/lib/db/client";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { isMainHouseExecutive } from "@/modules/members/member-positions";
 
@@ -74,15 +74,12 @@ async function attachExecutivePhones<T extends DirectoryBaseMember>(
   if (executiveIdsByCampus.size === 0) return members;
 
   const phoneById = new Map<string, string | null>();
-  await Promise.all(
-    [...executiveIdsByCampus.entries()].map(async ([key, ids]) => {
-      const phones = await getCampusPrisma(key).user.findMany({
-        where: { id: { in: ids } },
-        select: { id: true, phone: true },
-      });
-      for (const phone of phones) phoneById.set(phone.id, phone.phone);
-    }),
-  );
+  const executiveIds = [...executiveIdsByCampus.values()].flat();
+  const phones = await prisma.user.findMany({
+    where: { id: { in: executiveIds } },
+    select: { id: true, phone: true },
+  });
+  for (const phone of phones) phoneById.set(phone.id, phone.phone);
   return members.map((member) =>
     isMainHouseExecutive(member) ? { ...member, phone: phoneById.get(member.id) ?? null } : member,
   );
@@ -236,7 +233,6 @@ function directoryWhere(filters: DirectoryFilters, now: Date): Prisma.UserWhereI
   const classification = filters.classification ? classificationWhere(filters.classification, now) : null;
   return {
     status: "ACTIVE",
-    emailVerified: true,
     isGraduate: false,
     anonymizedAt: null,
     campusId: { not: null },
@@ -251,11 +247,6 @@ function directoryWhere(filters: DirectoryFilters, now: Date): Prisma.UserWhereI
     ...(search.length ? { OR: search } : {}),
     ...(classification ? { AND: [classification] } : {}),
   };
-}
-
-function databasesFor(filters: DirectoryFilters): ReadonlyArray<{ key: CampusKey; db: PrismaClient }> {
-  if (filters.campusKey) return [{ key: filters.campusKey, db: getCampusPrisma(filters.campusKey) }];
-  return allCampusPrismas();
 }
 
 export interface DirectoryResult {
@@ -274,125 +265,62 @@ export async function listDirectoryMembers(filters: DirectoryFilters): Promise<D
   const where: Prisma.UserWhereInput = filters.campusKey
     ? { AND: [baseWhere, { campus: { key: filters.campusKey } }] }
     : baseWhere;
-  const databases = databasesFor(filters);
   const skip = (page - 1) * DIRECTORY_PAGE_SIZE;
-  const databaseSkip = filters.campusKey ? skip : 0;
-  const databaseTake = filters.campusKey ? DIRECTORY_PAGE_SIZE : page * DIRECTORY_PAGE_SIZE;
-
-  const settled = await Promise.allSettled(
-    databases.map(async ({ key, db }) => {
-      const [members, total] = await Promise.all([
-        db.user.findMany({
-          where,
-          select: DIRECTORY_SELECT,
-          orderBy: [{ name: "asc" }],
-          skip: databaseSkip,
-          take: databaseTake,
-        }),
-        db.user.count({ where }),
-      ]);
-      return { key, members, total };
+  const [members, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: DIRECTORY_SELECT,
+      orderBy: [{ name: "asc" }],
+      skip,
+      take: DIRECTORY_PAGE_SIZE,
     }),
-  );
-
-  const failed = settled.filter((result): result is PromiseRejectedResult => result.status === "rejected");
-  if (failed.length > 0 && databases.length === 1) throw failed[0]!.reason;
-
-  const succeeded = settled
-    .filter((result): result is PromiseFulfilledResult<{ key: CampusKey; members: DirectoryBaseMember[]; total: number }> =>
-      result.status === "fulfilled",
-    )
-    .map((result) => result.value);
-
-  const seen = new Set<string>();
-  const members = succeeded
-    .flatMap((result) => result.members)
-    .filter((member) => {
-      if (seen.has(member.id)) return false;
-      seen.add(member.id);
-      return true;
-    })
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .slice(skip, skip + DIRECTORY_PAGE_SIZE);
-
-  const total = succeeded.reduce((sum, result) => sum + result.total, 0);
+    prisma.user.count({ where }),
+  ]);
   return {
     members: await attachExecutivePhones(members),
     total,
     page,
     pageCount: Math.max(1, Math.ceil(total / DIRECTORY_PAGE_SIZE)),
-    unavailableCampuses: databases
-      .filter((_, index) => settled[index]?.status === "rejected")
-      .map((entry) => entry.key),
+    unavailableCampuses: [],
   };
 }
 
 export async function getDirectoryMember(userId: string): Promise<DirectoryMember | null> {
-  const settled = await Promise.allSettled(
-    allCampusPrismas().map(({ db }) =>
-      db.user.findFirst({
-        where: {
-          id: userId,
-          status: "ACTIVE",
-          emailVerified: true,
-          isGraduate: false,
-          anonymizedAt: null,
-          campusId: { not: null },
-        },
-        select: DIRECTORY_SELECT,
-      }),
-    ),
-  );
-  const failed = settled.filter((result): result is PromiseRejectedResult => result.status === "rejected");
-  if (failed.length === settled.length) throw failed[0]!.reason;
-  const results = settled
-    .filter((result): result is PromiseFulfilledResult<DirectoryBaseMember | null> => result.status === "fulfilled")
-    .map((result) => result.value);
-  const member = results.find((result) => result !== null) ?? null;
+  const member = await prisma.user.findFirst({
+    where: {
+      id: userId,
+      status: "ACTIVE",
+        isGraduate: false,
+      anonymizedAt: null,
+      campusId: { not: null },
+    },
+    select: DIRECTORY_SELECT,
+  });
   if (!member) return null;
   return (await attachExecutivePhones([member]))[0] ?? null;
 }
 
 export async function directoryFilterOptions(campusId?: string) {
-  const databases = allCampusPrismas();
   const [campuses, units, families] = await Promise.all([
-    Promise.all(
-      databases.map(({ db }) =>
-        db.campus.findMany({
-          where: campusId ? { id: campusId } : undefined,
-          select: { id: true, key: true, name: true, sortOrder: true },
-        }),
-      ),
-    ),
-    Promise.all(
-      databases.map(({ db }) =>
-        db.unit.findMany({
-          where: { isActive: true, ...(campusId ? { campusId } : {}) },
-          select: { id: true, name: true, campus: { select: { key: true } } },
-        }),
-      ),
-    ),
-    Promise.all(
-      databases.map(({ db }) =>
-        db.campusFamily.findMany({
-          where: { isActive: true, ...(campusId ? { campusId } : {}) },
-          select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
-        }),
-      ),
-    ),
+    prisma.campus.findMany({
+      where: campusId ? { id: campusId } : undefined,
+      select: { id: true, key: true, name: true, sortOrder: true },
+      orderBy: { sortOrder: "asc" },
+    }),
+    prisma.unit.findMany({
+      where: { isActive: true, ...(campusId ? { campusId } : {}) },
+      select: { id: true, name: true, campus: { select: { key: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.campusFamily.findMany({
+      where: { isActive: true, ...(campusId ? { campusId } : {}) },
+      select: { id: true, academicLevel: true, identity: { select: { name: true } }, campus: { select: { key: true } } },
+      orderBy: { academicLevel: "asc" },
+    }),
   ]);
-
-  const byId = <T extends { id: string }>(groups: T[][]) => {
-    const map = new Map<string, T>();
-    for (const row of groups.flat()) map.set(row.id, row);
-    return [...map.values()];
-  };
-
   return {
-    campuses: byId(campuses)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((campus) => ({ id: campus.id, key: campus.key, name: campus.name })),
-    units: byId(units).sort((a, b) => a.name.localeCompare(b.name)),
-    families: byId(families).sort((a, b) => a.academicLevel.localeCompare(b.academicLevel)),
+    campuses: campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name })),
+    units,
+    families,
   };
 }

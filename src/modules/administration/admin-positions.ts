@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { bossoPrisma, gkPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import type { RoleKey, RoleScopeType } from "@/lib/rbac/permissions";
 
@@ -144,15 +144,8 @@ export async function lookupActiveAdminPositionsByEmail(email: string): Promise<
 export async function lookupActiveAdminPositionsByEmailAcrossCampuses(email: string): Promise<AdminPositionOption[]> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return [];
-  const [gkUser, bossoUser] = await Promise.all([
-    gkPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
-    bossoPrisma.user.findUnique({ where: { email: normalized }, select: { id: true } }),
-  ]);
-  const options = await Promise.all([
-    gkUser ? listActiveAdminPositionsForUser(gkUser.id, new Date(), gkPrisma) : Promise.resolve([]),
-    bossoUser ? listActiveAdminPositionsForUser(bossoUser.id, new Date(), bossoPrisma) : Promise.resolve([]),
-  ]);
-  return options.flat();
+  const user = await prisma.user.findUnique({ where: { email: normalized }, select: { id: true } });
+  return user ? listActiveAdminPositionsForUser(user.id) : [];
 }
 
 export async function getActiveAdminAssignment(

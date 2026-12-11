@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { getCampusPrisma, type CampusKey } from "@/lib/db/client";
+import { prisma, type CampusKey } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { notify } from "@/modules/notifications/services/notification.service";
 import {
@@ -99,7 +99,6 @@ async function activeMemberIds(db: PrismaClient, campusId: string, exclude: stri
     where: {
       campusId,
       status: "ACTIVE",
-      emailVerified: true,
       anonymizedAt: null,
       ...(exclude.length ? { id: { notIn: exclude } } : {}),
     },
@@ -110,7 +109,7 @@ async function activeMemberIds(db: PrismaClient, campusId: string, exclude: stri
 
 export async function sendBirthdayNotificationsForCampus(campusKey: CampusKey, now = new Date()) {
   return runWithCampus(campusKey, async () => {
-    const db = getCampusPrisma(campusKey);
+    const db = prisma;
     const campus = await db.campus.findUnique({ where: { key: campusKey }, select: { id: true, name: true } });
     if (!campus) return { campus: campusKey, self: 0, community: 0, admin: 0 };
 
@@ -119,8 +118,7 @@ export async function sendBirthdayNotificationsForCampus(campusKey: CampusKey, n
       where: {
         campusId: campus.id,
         status: "ACTIVE",
-        emailVerified: true,
-        anonymizedAt: null,
+          anonymizedAt: null,
         birthdayMonth: today.month,
         birthdayDay: { not: null },
       },
@@ -178,7 +176,7 @@ export async function sendBirthdayNotificationsForCampus(campusKey: CampusKey, n
       where: {
         effectiveFrom: { lte: now },
         OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
-        user: { status: "ACTIVE", emailVerified: true, anonymizedAt: null },
+        user: { status: "ACTIVE", anonymizedAt: null },
         role: {
           rolePerms: {
             some: { permission: { key: { in: ["members:read", "members:read.brothers", "members:read.sisters"] } } },

@@ -1,4 +1,4 @@
-import { getCampusPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { compareCampuses } from "@/lib/campuses";
 import { countAcross, findCampusRowsAcross } from "@/lib/db/cross-campus";
 import {
@@ -219,19 +219,9 @@ export async function buildAdminNavigation(actor: Actor) {
     getPrayerAccess(actor),
   ]);
 
-  const prayerPending = prayerAccess.all
-    ? await countAcross((db) => db.prayerRequest.count({ where: { status: { in: ["NEW", "RECEIVED"] } } }))
-    : (
-        await Promise.all(
-          prayerAccess.campusKeys.map(async (key) => {
-            const db = getCampusPrisma(key);
-            const campus = await db.campus.findUnique({ where: { key }, select: { id: true } });
-            return campus
-              ? db.prayerRequest.count({ where: { campusId: campus.id, status: { in: ["NEW", "RECEIVED"] } } })
-              : 0;
-          }),
-        )
-      ).reduce((total, value) => total + value, 0);
+  const prayerPending = prayerAccess.all || prayerAccess.campusKeys.length > 0
+    ? await prisma.prayerRequest.count({ where: { status: { in: ["NEW", "RECEIVED"] } } })
+    : 0;
 
   const organizationItems = [
     ...(hasPermissionAssignment(actor, MEMBER_PERMISSIONS)

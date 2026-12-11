@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { campusOwners, sumOwnerCounts } from "@/lib/db/campus-owner";
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
@@ -9,7 +9,6 @@ suite("owner-aware KPI counts", () => {
   let gkCampusId = "";
   let bossoCampusId = "";
   let gkIdentityId = "";
-  let bossoIdentityId = "";
   let archivedIdentityId = "";
   let gkFamilyId = "";
   let bossoFamilyId = "";
@@ -19,8 +18,8 @@ suite("owner-aware KPI counts", () => {
   let archivedUnitId = "";
 
   beforeAll(async () => {
-    const gk = getCampusPrisma("GK");
-    const bosso = getCampusPrisma("BOSSO");
+    const gk = prisma;
+    const bosso = prisma;
     const [gkCampus, bossoCampus] = await Promise.all([
       gk.campus.findUniqueOrThrow({ where: { key: "GK" } }),
       bosso.campus.findUniqueOrThrow({ where: { key: "BOSSO" } }),
@@ -28,17 +27,15 @@ suite("owner-aware KPI counts", () => {
     gkCampusId = gkCampus.id;
     bossoCampusId = bossoCampus.id;
 
-    const [gkIdentity, bossoIdentity, archivedIdentity] = await Promise.all([
+    const [gkIdentity, archivedIdentity] = await Promise.all([
       gk.familyIdentity.create({ data: { name: `QA KPI Forum ${suffix}` } }),
-      bosso.familyIdentity.create({ data: { name: `QA KPI Forum ${suffix}` } }),
       gk.familyIdentity.create({ data: { name: `QA KPI Archived Forum ${suffix}` } }),
     ]);
     gkIdentityId = gkIdentity.id;
-    bossoIdentityId = bossoIdentity.id;
     archivedIdentityId = archivedIdentity.id;
     const [gkFamily, bossoFamily, archivedFamily] = await Promise.all([
       gk.campusFamily.create({ data: { familyIdentityId: gkIdentity.id, campusId: gkCampus.id, academicLevel: "200", isActive: true } }),
-      bosso.campusFamily.create({ data: { familyIdentityId: bossoIdentity.id, campusId: bossoCampus.id, academicLevel: "200", isActive: true } }),
+      bosso.campusFamily.create({ data: { familyIdentityId: gkIdentity.id, campusId: bossoCampus.id, academicLevel: "200", isActive: true } }),
       gk.campusFamily.create({ data: { familyIdentityId: archivedIdentity.id, campusId: gkCampus.id, academicLevel: "300", isActive: false } }),
     ]);
     gkFamilyId = gkFamily.id;
@@ -56,8 +53,8 @@ suite("owner-aware KPI counts", () => {
   });
 
   afterAll(async () => {
-    const gk = getCampusPrisma("GK");
-    const bosso = getCampusPrisma("BOSSO");
+    const gk = prisma;
+    const bosso = prisma;
     await Promise.all([
       gk.campusFamily.deleteMany({ where: { id: { in: [gkFamilyId, archivedFamilyId] } } }),
       bosso.campusFamily.deleteMany({ where: { id: bossoFamilyId } }),
@@ -65,7 +62,6 @@ suite("owner-aware KPI counts", () => {
       bosso.unit.deleteMany({ where: { id: bossoUnitId } }),
     ]);
     if (gkIdentityId) await gk.familyIdentity.deleteMany({ where: { id: { in: [gkIdentityId, archivedIdentityId] } } });
-    if (bossoIdentityId) await bosso.familyIdentity.deleteMany({ where: { id: bossoIdentityId } });
   });
 
   it("counts each campus owner once and keeps same-name records distinct", async () => {
@@ -87,11 +83,11 @@ suite("owner-aware KPI counts", () => {
     expect(bossoForums).toBeGreaterThanOrEqual(1);
     expect(allForums).toBeGreaterThanOrEqual(2);
     // The archived GK forum is excluded, while the same-name Bosso forum is kept.
-    const activeGkWithName = await getCampusPrisma("GK").campusFamily.count({
+    const activeGkWithName = await prisma.campusFamily.count({
       where: { campusId: gkCampusId, familyIdentityId: gkIdentityId, isActive: true },
     });
-    const activeBossoWithName = await getCampusPrisma("BOSSO").campusFamily.count({
-      where: { campusId: bossoCampusId, familyIdentityId: bossoIdentityId, isActive: true },
+    const activeBossoWithName = await prisma.campusFamily.count({
+      where: { campusId: bossoCampusId, familyIdentityId: gkIdentityId, isActive: true },
     });
     expect(activeGkWithName).toBe(1);
     expect(activeBossoWithName).toBe(1);
@@ -107,8 +103,8 @@ suite("owner-aware KPI counts", () => {
     ));
     expect(total).toBe(perOwner.reduce((sum, count) => sum + count, 0));
     expect(total).toBeLessThan(
-      (await getCampusPrisma("GK").unit.count({ where: { isActive: true } })) +
-      (await getCampusPrisma("BOSSO").unit.count({ where: { isActive: true } })),
+      (await prisma.unit.count({ where: { isActive: true } })) +
+      (await prisma.unit.count({ where: { isActive: true } })),
     );
   });
 });

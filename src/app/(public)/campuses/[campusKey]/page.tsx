@@ -9,7 +9,7 @@ import { PublicProgramCard } from "@/components/public/PublicProgramCard";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
 import { ProfileCard } from "@/components/members/ProfileCard";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { phoneHref } from "@/modules/leadership/leadership.rules";
 import { getPublicPresidentContacts } from "@/modules/leadership/leadership.service";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ campusKey
   const { campusKey } = await params;
   const key = normalizeCampusKey(campusKey);
   if (!key) return {};
-  const campus = await getCampusPrisma(key).campus.findUnique({ where: { key } });
+  const campus = await prisma.campus.findUnique({ where: { key } });
   if (!campus) return {};
   return pageMetadata({
     title: campus.name,
@@ -40,7 +40,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
   const { campusKey } = await params;
   const key = normalizeCampusKey(campusKey);
   if (!key) notFound();
-  const db = getCampusPrisma(key);
+  const db = prisma;
   const campus = await db.campus.findUnique({
     where: { key },
     include: {

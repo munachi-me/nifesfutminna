@@ -10,10 +10,10 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 | Area | Evidence |
 |---|---|
 | Next.js App Router, strict TypeScript, Tailwind 4, modular monolith | `tsconfig.json`, `src/app`, `src/modules`, `postcss.config.mjs` |
-| Two campuses only, two isolated campus databases | `Campus`, `src/lib/db/client.ts`, `prisma/seed.ts` |
+| Two campuses only, one shared database | `Campus`, `src/lib/db/client.ts`, `prisma/seed.ts` |
 | Campus-scoped and resource-scoped authorization | `src/lib/rbac/authorize.ts`, `src/lib/rbac/permissions.ts` |
 | Designations separate from permissions | `Tag`, `UserTag`, `src/lib/rbac/designations.ts` |
-| Automatic general membership, email verification gate, no administrator approval | `src/modules/registration/registration.service.ts`, `src/lib/auth/auth.ts`, `User.status` default `ACTIVE`, `User.emailVerified` |
+| Automatic general membership, optional email verification, no administrator approval | `src/modules/registration/registration.service.ts`, `src/lib/auth/auth.ts`, `User.status` default `ACTIVE` |
 | Unit and family applications with head approval | `membership.service.ts`, `UnitMembershipApplication`, `FamilyMembershipApplication` |
 | Five forum families with separate campus groups | `FamilyIdentity`, `CampusFamily`, seed |
 | Nine units per campus, TLH alias, Cord designations | `Unit`, `src/lib/rbac/designations.ts`, seed |
@@ -95,8 +95,8 @@ This pass audited the Super Administrator portal, both campus admin portals, the
 
 | Finding | Resolution |
 |---|---|
-| KPI totals double-counted the same campus because legacy campus rows exist in both databases | Added `src/lib/db/campus-owner.ts`. Platform member, forum, unit, DCG, pending-application and upcoming-program counts now resolve each campus from its owning database and filter by that `campusId`. Notification/alert/email counts use distinct IDs. |
-| Global forum and unit pages merged records from both databases without a campus filter | `/super-admin/families` and `/super-admin/units` now have All campuses / GK / Bosso tabs. All-campus mode queries each owner database with its own campus ID; same-name records remain distinct. Archived records are excluded from active KPIs. |
+| KPI totals double-counted the same campus because legacy campus copies existed in both databases | Resolved by the single-database consolidation. `src/lib/db/campus-owner.ts` now resolves each campus from the shared database and filters by `campusId`; notification/alert/email counts use distinct IDs. |
+| Global forum and unit pages merged records without a campus filter | `/super-admin/families` and `/super-admin/units` have All campuses / GK / Bosso tabs. All-campus mode filters the shared database by campus; same-name records remain distinct. Archived records are excluded from active KPIs. |
 | KPI cards and list totals used different queries | List totals now come from the same owner-scoped `where` as the rows. Forum and unit member counts count active memberships only. |
 | Campus workspace navigation marked **Overview** active on nested campus pages | `canonicalNavPath()` no longer rewrites `/admin/campuses/*` or `/super-admin/campuses/*` to the workspace root, so the campus navigation item owns the active state. |
 | Member and administrative notifications shared one undifferentiated inbox | Added `Notification.recipientContext`, `recipientScopeType`, `recipientScopeId` and `scopeCampusId`. The inbox now has Member/Admin tabs, All/Unread/Read filters, per-record read toggles, category-scoped mark-all and unread counts. Admin queries are restricted by live campus/unit/family/DCG assignments on the server. |
@@ -112,7 +112,7 @@ Verification for this pass: `npm run typecheck`, `npm run lint`, `npm test`, ful
 
 | Finding | Resolution |
 |---|---|
-| Prayer-request management was limited to the Prayer Unit Head and Super Administrator | Added `prayer:manage` to the President, Vice-President and General Secretary campus role templates, and to the Unit Head template at unit scope. AGS remains excluded. `getPrayerAccess()` checks campus scope and the Prayer Unit scope, so only the Prayer Cord among Unit Heads passes. The migration backfills existing role assignments in both campus databases. |
+| Prayer-request management was limited to the Prayer Unit Head and Super Administrator | Added `prayer:manage` to the President, Vice-President and General Secretary campus role templates, and to the Unit Head template at unit scope. AGS remains excluded. `getPrayerAccess()` checks campus scope and the Prayer Unit scope, so only the Prayer Cord among Unit Heads passes. The migration backfills existing role assignments; both campuses now share one database. |
 | Campus services links could resolve to a missing route | The admin campus workspace used singular `/admin/campus/*` while the catch-all did not map services. The workspace is now `/admin/campuses/[campusKey]/*`; the catch-all maps services, prayer requests, reports, settings, training, audit, notifications, forum promotion, account deletion and DCG pages to their existing components. |
 | `/campus/GK/services?updated=1` returned 404 | Middleware now redirects legacy singular campus paths to the canonical plural workspace and preserves the query string. `/campus/GK/services?updated=1` becomes `/admin/campuses/gk/services?updated=1`, where the services page renders the success state. |
 | Campus URL naming mixed singular/plural and uppercase keys | Canonical structures are `/campuses/[campusKey]`, `/admin/campuses/[campusKey]` and `/super-admin/campuses/[campusKey]`; campus keys are lowercased by middleware. Legacy paths are permanent redirects documented in `docs/ROUTES.md`. |

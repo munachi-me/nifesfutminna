@@ -167,7 +167,7 @@ export default async function AdminPrograms({
       {canCreate ? (
         <ProgramComposer
           action={createProgramAction}
-          campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
+          campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
           units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
           families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
           dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}

@@ -1,6 +1,6 @@
 import { getAdminContext } from "./admin-context";
 import { getActiveAuthSession } from "./server";
-import { getCampusPrisma, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey, RoleAssignmentLike, TagLike } from "@/lib/rbac/permissions";
 import { getActiveAdminAssignment } from "@/modules/administration/admin-positions";
@@ -34,7 +34,7 @@ export async function getOrdinaryAdminActor(): Promise<AdminActor | null> {
 
   const activeSession = await getActiveAuthSession();
   if (!activeSession || activeSession.session.user.id !== context.userId) return null;
-  const db = getCampusPrisma(activeSession.campusKey);
+  const db = prisma;
 
   const [user, active] = await Promise.all([
     db.user.findUnique({

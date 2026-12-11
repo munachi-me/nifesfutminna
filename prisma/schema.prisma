@@ -273,6 +273,8 @@ model Campus {
   campusFamilies         CampusFamily[]
   dcgGroups              DcgGroup[]
   programs               Program[]
+  programSessions        ProgramSession[]
+  attendanceSessions     AttendanceSession[]
   announcements          Announcement[]
   leadershipPositions    CampusLeadershipPosition[]
   files                  StoredFile[]
@@ -740,10 +742,18 @@ model UserTag {
 // ---------------------------------------------------------------------------
 
 enum ProgramScope {
+  BOTH_CAMPUSES
   CAMPUS
   UNIT
   FAMILY
   DCG
+}
+
+enum ProgramSessionStatus {
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
 }
 
 enum ProgramStatus {
@@ -756,28 +766,30 @@ enum ProgramStatus {
 }
 
 model Program {
-  id                   String        @id @default(cuid())
+  id                   String               @id @default(cuid())
   title                String
   description          String?
   scope                ProgramScope
+  audience             AnnouncementAudience @default(ALL_MEMBERS)
   campusId             String?
   unitId               String?
   familyId             String?
   dcgGroupId           String?
-  status               ProgramStatus @default(DRAFT)
+  status               ProgramStatus        @default(DRAFT)
+  attendanceEnabled    Boolean              @default(true)
   startsAt             DateTime
   endsAt               DateTime?
   venue                String?
-  isRecurring          Boolean       @default(false)
+  isRecurring          Boolean              @default(false)
   recurrenceRule       String?
   capacity             Int?
-  requiresRegistration Boolean       @default(false)
-  visibility           String        @default("MEMBERS") // PUBLIC | MEMBERS
+  requiresRegistration Boolean              @default(false)
+  visibility           String               @default("MEMBERS") // PUBLIC | MEMBERS
   createdById          String?
   approvedById         String?
   approvedAt           DateTime?
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 
   campus              Campus?               @relation(fields: [campusId], references: [id])
   unit                Unit?                 @relation(fields: [unitId], references: [id])
@@ -786,12 +798,35 @@ model Program {
   registrations       ProgramRegistration[]
   reminders           ProgramReminder[]
   trainingCompletions TrainingCompletion[]
+  sessions            ProgramSession[]
   attendanceSessions  AttendanceSession[]
   files               StoredFile[]
   announcement        Announcement?
 
   @@index([campusId, startsAt])
   @@index([scope, status])
+}
+
+model ProgramSession {
+  id                String               @id @default(cuid())
+  programId         String
+  campusId          String?
+  title             String?
+  startsAt          DateTime
+  endsAt            DateTime?
+  venue             String?
+  status            ProgramSessionStatus @default(SCHEDULED)
+  attendanceEnabled Boolean              @default(true)
+  instructions      String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  program            Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  campus             Campus?             @relation(fields: [campusId], references: [id])
+  attendanceSessions AttendanceSession[]
+
+  @@index([programId, startsAt])
+  @@index([campusId, startsAt])
 }
 
 model ProgramRegistration {
@@ -900,24 +935,30 @@ enum AttendanceRecordStatus {
 }
 
 model AttendanceSession {
-  id          String                  @id @default(cuid())
-  programId   String
-  title       String?
-  status      AttendanceSessionStatus @default(OPEN)
-  windowStart DateTime
-  windowEnd   DateTime
-  openedById  String?
-  closedById  String?
-  closedAt    DateTime?
-  createdAt   DateTime                @default(now())
+  id               String                  @id @default(cuid())
+  programId        String
+  programSessionId String?
+  campusId         String?
+  title            String?
+  status           AttendanceSessionStatus @default(OPEN)
+  windowStart      DateTime
+  windowEnd        DateTime
+  openedById       String?
+  closedById       String?
+  closedAt         DateTime?
+  createdAt        DateTime                @default(now())
 
-  program     Program                    @relation(fields: [programId], references: [id], onDelete: Cascade)
-  qrToken     AttendanceQrToken?
-  records     AttendanceRecord[]
-  corrections AttendanceCorrection[]
-  attempts    AttendanceCheckInAttempt[]
+  program        Program                    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  programSession ProgramSession?            @relation(fields: [programSessionId], references: [id], onDelete: SetNull)
+  campus         Campus?                    @relation(fields: [campusId], references: [id])
+  qrToken        AttendanceQrToken?
+  records        AttendanceRecord[]
+  corrections    AttendanceCorrection[]
+  attempts       AttendanceCheckInAttempt[]
 
   @@index([programId])
+  @@index([programSessionId])
+  @@index([campusId])
 }
 
 model AttendanceQrToken {

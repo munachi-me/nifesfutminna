@@ -77,7 +77,7 @@ export default async function AdminServices({
                         <RowActionGroupLabel>Review request</RowActionGroupLabel>
                         <form action={reviewServiceRequestAction} className="space-y-2 p-1.5">
                           <input type="hidden" name="requestId" value={request.id} />
-                          <input type="hidden" name="campusKey" value={request.campusKey} />
+                          <input type="hidden" name="campusKey" value={request.campusKey ?? ""} />
                           <label className="field-label text-xs">Status
                             <select name="status" required defaultValue={request.status} className="field mt-1 text-xs">
                               {STATUSES.map((status) => <option key={status} value={status}>{status.toLowerCase().replaceAll("_", " ")}</option>)}

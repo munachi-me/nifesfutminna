@@ -7,9 +7,9 @@ export default async function DirectoryLayout({ children }: { children: React.Re
   if (!actor) redirect("/login");
   const viewer = await prisma.user.findUnique({
     where: { id: actor.id },
-    select: { status: true, isGraduate: true, emailVerified: true },
+    select: { status: true, isGraduate: true },
   });
-  if (!viewer || viewer.status !== "ACTIVE" || viewer.isGraduate || !viewer.emailVerified) {
+  if (!viewer || viewer.status !== "ACTIVE" || viewer.isGraduate) {
     redirect("/dashboard");
   }
   return children;

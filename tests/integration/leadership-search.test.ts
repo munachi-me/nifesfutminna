@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { listDirectoryMembers } from "@/modules/members/member-directory.service";
 import { memberClassifications, memberPositions } from "@/modules/members/member-positions";
 
-const suite = process.env.DATABASE_URL_POOLED_A || process.env.DATABASE_URL ? describe : describe.skip;
+const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 suite("position-based leadership search", () => {
-  const gk = getCampusPrisma("GK");
-  const bosso = getCampusPrisma("BOSSO");
+  const gk = prisma;
+  const bosso = prisma;
   const userIds: string[] = [];
   const unitIds: string[] = [];
   const familyIds: string[] = [];

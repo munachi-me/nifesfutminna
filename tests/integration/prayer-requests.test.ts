@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/rbac/authorize";
 import { DEFAULT_ROLE_PERMISSIONS, type RoleKey } from "@/lib/rbac/permissions";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import {
   addPrayerRequestNote,
   assignPrayerRequest,
@@ -15,8 +15,8 @@ import {
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const gk = getCampusPrisma("GK");
-const bosso = getCampusPrisma("BOSSO");
+const gk = prisma;
+const bosso = prisma;
 
 suite("private prayer requests", () => {
   let gkCampusId = "";

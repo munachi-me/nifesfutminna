@@ -72,6 +72,7 @@ export default async function ProgramDetailPage({
       dcgGroup: { include: { campus: true } },
       announcement: { include: { files: true } },
       files: true,
+      sessions: { include: { campus: true }, orderBy: { startsAt: "asc" } },
       attendanceSessions: {
         include: { qrToken: true, _count: { select: { records: true, corrections: true } } },
         orderBy: { createdAt: "desc" },
@@ -306,6 +307,31 @@ export default async function ProgramDetailPage({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
+          <Card title="Campus sessions" description="A shared programme can hold separate GK and Bosso sessions, or one joint session.">
+            {program.sessions.length === 0 ? (
+              <EmptyState message="No campus sessions have been configured." />
+            ) : (
+              <div className="app-table-wrap">
+                <table className="app-table min-w-[640px]">
+                  <thead>
+                    <tr><th>Campus</th><th>Session</th><th>Starts</th><th>Venue</th><th>Attendance</th></tr>
+                  </thead>
+                  <tbody>
+                    {program.sessions.map((session) => (
+                      <tr key={session.id}>
+                        <td><span className="font-semibold text-[var(--app-text)]">{session.campus?.key ?? "Joint"}</span></td>
+                        <td>{session.title ?? "Main session"}</td>
+                        <td className="whitespace-nowrap text-[var(--app-text-muted)]">{formatDateTimeWAT(session.startsAt)}</td>
+                        <td>{session.venue ?? "—"}</td>
+                        <td><StatusBadge status={session.attendanceEnabled ? "OPEN" : "CLOSED"} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
           <Card title="About this program" description="The event narrative and public-facing details.">
             {program.description ? <RichText value={program.description} /> : <EmptyState message="No program description has been added yet." />}
           </Card>
@@ -338,6 +364,17 @@ export default async function ProgramDetailPage({
                 <input type="hidden" name="programId" value={program.id} />
                 {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                 <input type="hidden" name="returnTo" value="program" />
+                {program.sessions.length > 0 ? (
+                  <label className="field-label">Session
+                    <select name="programSessionId" required className="field" defaultValue={program.sessions[0]?.id}>
+                      {program.sessions.map((session) => (
+                        <option key={session.id} value={session.id}>
+                          {session.campus?.key ?? "Joint"} · {session.title ?? formatDateTimeWAT(session.startsAt)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <label className="field-label">Window starts<input name="windowStart" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
                 <label className="field-label">Window ends<input name="windowEnd" type="datetime-local" required defaultValue={inputDate(program.endsAt ?? program.startsAt)} className="field" /></label>
                 <label className="field-label">Session title<input name="title" placeholder="Day 1" className="field" /></label>

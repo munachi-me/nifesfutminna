@@ -43,12 +43,10 @@ const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
 };
 
 async function main() {
-  const requestedCampus = process.env.SEED_CAMPUS?.trim().toUpperCase();
   const campusSeeds = [
     { key: "GK", name: "Gidan Kwano", sortOrder: 1 },
     { key: "BOSSO", name: "Bosso", sortOrder: 2 },
-  ].filter((campus) => !requestedCampus || campus.key === requestedCampus);
-  if (campusSeeds.length === 0) throw new Error(`Unknown SEED_CAMPUS: ${requestedCampus}`);
+  ];
   const campuses = await Promise.all(
     campusSeeds.map((c) => prisma.campus.upsert({ where: { key: c.key }, update: { name: c.name, sortOrder: c.sortOrder }, create: c })),
   );

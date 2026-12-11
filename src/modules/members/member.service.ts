@@ -1,6 +1,6 @@
-import { allCampusPrismas, prisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import type { Prisma } from "@prisma/client";
-import type { CampusKey } from "@/lib/db/campus-constants";
+import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { can, canReadMember, type Actor } from "@/lib/rbac/authorize";
 import { normalizeAcademicLevel } from "@/modules/registration/registration.service";
@@ -160,21 +160,6 @@ export async function listMembers(
     },
     tags: { include: { tag: true } },
   } satisfies Prisma.UserInclude;
-  if (actor.isSuperAdmin && !filters.campusId) {
-    const rows = await Promise.all(allCampusPrismas().map(({ db }) => db.user.findMany({
-      where,
-      include,
-      orderBy: { createdAt: "desc" },
-      take: filters.take ?? 100,
-    })));
-    const seen = new Set<string>();
-    return rows.flat().filter((member) => {
-      const key = `${member.campusId}:${member.id}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, filters.take ?? 100);
-  }
   return prisma.user.findMany({
     where,
     include,
@@ -413,16 +398,7 @@ function directoryValue(member: DirectoryMember, sortBy: DirectorySort): string 
  * caller never receives rows from a campus it cannot read.
  */
 export async function searchMembersDirectory(actor: Actor, filters: DirectoryFilters = {}): Promise<DirectoryResult> {
-  const campuses = allCampusPrismas();
   const requestedCampus = filters.campusKey?.toUpperCase();
-  const selectedCampuses = requestedCampus
-    ? campuses.filter(({ key }) => key === requestedCampus)
-    : actor.isSuperAdmin
-      ? campuses
-      : actor.campusKey
-        ? campuses.filter(({ key }) => key === actor.campusKey)
-        : campuses;
-
   const search = filters.search?.trim();
   const where: Prisma.UserWhereInput = {
     AND: [
@@ -476,49 +452,35 @@ export async function searchMembersDirectory(actor: Actor, filters: DirectoryFil
     ],
   };
 
-  const unavailableCampuses: CampusKey[] = [];
-  const rows = await Promise.all(selectedCampuses.map(async ({ key, db }) => {
-    try {
-      const members = await db.user.findMany({ where, include: DIRECTORY_INCLUDE });
-      return members.map((member) => {
-        if (can(actor, "members:read.contact", { campusId: member.campusId })) {
-          return { ...member, campusKey: key };
-        }
-        const safe: Record<string, unknown> = { ...member };
-        for (const field of ["email", "phone", "matricNumber", "location"] as const) delete safe[field];
-        return { ...safe, campusKey: key } as DirectoryMember;
-      });
-    } catch {
-      unavailableCampuses.push(key);
-      return [] as DirectoryMember[];
+  const rows = await prisma.user.findMany({ where, include: DIRECTORY_INCLUDE });
+  const members = rows.flatMap((member) => {
+    const campusKey = normalizeCampusKey(member.campus?.key);
+    if (!campusKey) return [];
+    if (can(actor, "members:read.contact", { campusId: member.campusId })) {
+      return [{ ...member, campusKey }];
     }
-  }));
-
-  const deduped = new Map<string, DirectoryMember>();
-  for (const member of rows.flat()) {
-    const key = `${member.campusKey}:${member.id}`;
-    if (!deduped.has(key)) deduped.set(key, member);
-  }
-  let members = [...deduped.values()];
+    const safe: Record<string, unknown> = { ...member };
+    for (const field of ["email", "phone", "matricNumber", "location"] as const) delete safe[field];
+    return [{ ...safe, campusKey } as DirectoryMember];
+  });
 
   const positionFilter = filters.position?.trim().toLowerCase();
-  if (positionFilter) {
-    members = members.filter((member) =>
-      memberPositions(member).some((position) => position.toLowerCase().includes(positionFilter)),
-    );
-  }
+  const filtered = positionFilter
+    ? members.filter((member) =>
+        memberPositions(member).some((position) => position.toLowerCase().includes(positionFilter)),
+      )
+    : members;
 
   const attendance = new Map<string, AttendanceKpi>();
-  await Promise.all(selectedCampuses.map(async ({ key, db }) => {
-    const ids = members.filter((member) => member.campusKey === key).map((member) => member.id);
-    if (ids.length === 0) return;
-    const kpis = await getAttendanceKpis(ids, {}, db);
-    for (const [id, kpi] of kpis) attendance.set(`${key}:${id}`, kpi);
-  }));
+  const kpis = await getAttendanceKpis(filtered.map((member) => member.id), {});
+  for (const [id, kpi] of kpis) {
+    const member = filtered.find((row) => row.id === id);
+    if (member?.campusKey) attendance.set(`${member.campusKey}:${id}`, kpi);
+  }
 
   const sortBy = filters.sortBy ?? "name";
   const direction = filters.sortDir === "desc" ? -1 : 1;
-  members.sort((a, b) => {
+  filtered.sort((a, b) => {
     if (sortBy === "attendance") {
       const av = attendance.get(`${a.campusKey}:${a.id}`)?.percentage;
       const bv = attendance.get(`${b.campusKey}:${b.id}`)?.percentage;
@@ -533,19 +495,25 @@ export async function searchMembersDirectory(actor: Actor, filters: DirectoryFil
     return (result || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)) * direction;
   });
 
-  const total = members.length;
+  const total = filtered.length;
   const pageSize = Math.min(100, Math.max(10, filters.pageSize ?? 25));
   const page = Math.max(1, Math.floor(filters.page ?? 1));
   const start = (page - 1) * pageSize;
-  members = members.slice(start, start + pageSize);
+  const paged = filtered.slice(start, start + pageSize);
+  const campuses = await prisma.campus.findMany({
+    select: { key: true },
+    orderBy: { sortOrder: "asc" },
+  });
 
   return {
-    members,
+    members: paged,
     total,
     page,
     pageSize,
     attendance,
-    unavailableCampuses,
-    campuses: selectedCampuses.map(({ key }) => key),
+    unavailableCampuses: [],
+    campuses: campuses
+      .map((campus) => normalizeCampusKey(campus.key))
+      .filter((key): key is CampusKey => key !== null && (!requestedCampus || key === requestedCampus)),
   };
 }

@@ -35,6 +35,8 @@ npm run build
 | Required profile-photo upload on registration and the `/complete-profile` gate | browser coverage in `tests/e2e/public-site.spec.ts` |
 | Workspace-specific notification destinations | `tests/unit/notification-destination.test.ts` |
 | Shared image fit and focal-point presets | `tests/unit/image-presentation.test.ts` |
+| Single database guard (no campus Prisma clients or campus connection URLs) | `tests/unit/single-database.test.ts` |
+| Unified program sessions and cross-campus attendance | `tests/integration/unified-programs.test.ts` |
 
 ## Integration verification
 
@@ -46,7 +48,7 @@ npx dotenv -e .env.local -- npx vitest run tests/integration
 
 Birthday coverage lives in `tests/unit/birthday-rules.test.ts` and `tests/integration/birthday-system.test.ts`. The integration suite checks campus isolation, hidden birthdays, unit and gender scope, profile capture/validation, and idempotent self, community and admin notifications.
 
-Some older suites (`administrative-assignments`, `bulk-cleanup`, `forum-promotion`, `member-directory` and `organization-crud`) assume both campus rows live in one test database. Against the split GK/Bosso databases they fail in `beforeAll` because the second campus is not in the first database. Run those suites against a combined test database, or convert their fixtures to `getCampusPrisma()` before relying on them as split-database coverage.
+All integration suites now run against the single application database. `tests/unit/single-database.test.ts` fails if a campus-specific Prisma client or campus connection variable is reintroduced.
 
 The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Forum Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
 
@@ -58,7 +60,7 @@ The Super Administrator write suite proves that audited actions and operational 
 
 The announcement delegation suite appoints a Unit announcement executive, proves they can delete only their own unit's announcement, revokes the appointment, proves removal from the unit ends the derived access, and covers the equivalent Family appointment.
 
-The email verification suite creates unverified users, generates a Better Auth email OTP, verifies the account with the valid code, and proves a wrong code leaves `emailVerified` false.
+The email verification suite proves registration activates an account without requiring email verification or sending a code automatically. It also generates a Better Auth email OTP, verifies the account with the valid code, and proves a wrong code leaves `emailVerified` false.
 
 The program-reminder suite proves reminder-window classification, ICS escaping, and idempotent dispatch through the database unique key. The training-certificate suite proves certificate-code generation, PDF creation, owner/administrator download rules and verifiable completion records.
 

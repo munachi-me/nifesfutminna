@@ -53,7 +53,7 @@ Profile photos are public member-facing identifiers. `/api/members/[userId]/phot
 
 ## Authentication screens
 
-`/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names. `/verify-email` asks for the single-use 6-digit code sent after registration and includes a resend action with spam-folder guidance. Verification emails contain no links; the code screen handles expired, invalid and rate-limited attempts. `/complete-profile` requires a profile photo before the member dashboard opens.
+`/login`, `/register`, `/verify-email`, `/complete-profile`, `/forgot-password` and `/reset-password` share `AuthShell`, a split-screen layout with a compact photo banner on small screens. The shell uses the same public typography and colour system as the public site, while the forms keep the existing Better Auth server actions and field names. `/verify-email` lets a member request and enter an optional single-use 6-digit code. Registration does not require it and does not send it automatically. `/complete-profile` requires a profile photo before the member dashboard opens.
 
 Passwords use an accessible show/hide control. Submit buttons report pending state through `useFormStatus`. Error and success notices use `role="alert"` or `role="status"` as appropriate. Auth pages are marked `noindex, nofollow`.
 

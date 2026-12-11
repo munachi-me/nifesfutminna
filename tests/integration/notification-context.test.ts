@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getCampusPrisma, prisma } from "@/lib/db/client";
+import {prisma} from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import {
@@ -77,15 +77,15 @@ suite("notification member/admin separation", () => {
     outsiderActor = actorWith(outsiderId, []);
     superActor = { ...actorWith(memberAdminId, []), isSuperAdmin: true };
 
-    const bossoDb = getCampusPrisma("BOSSO");
+    const bossoDb = prisma;
     const bossoCampus = await bossoDb.campus.findUniqueOrThrow({ where: { key: "BOSSO" } });
     const bossoUser = await bossoDb.user.create({
-      data: { id: memberAdminId, name: `QA Notify Bosso ${suffix}`, email: `qa-notify-bosso-${suffix}@example.com`, campusId: bossoCampus.id, status: "ACTIVE" },
+      data: { name: `QA Notify Bosso ${suffix}`, email: `qa-notify-bosso-${suffix}@example.com`, campusId: bossoCampus.id, status: "ACTIVE" },
     });
     bossoUserId = bossoUser.id;
     const bossoNotification = await bossoDb.notification.create({
       data: {
-        userId: memberAdminId,
+        userId: bossoUserId,
         title: "Bosso admin review",
         body: "A Bosso campus administrative review.",
         category: "SYSTEM",
@@ -168,7 +168,7 @@ suite("notification member/admin separation", () => {
     if (memberAdminId) await prisma.notification.deleteMany({ where: { userId: { in: [memberAdminId, unitHeadId, outsiderId] } } });
     if (memberAdminId) await prisma.user.deleteMany({ where: { id: { in: [memberAdminId, unitHeadId, outsiderId] } } });
     if (bossoUserId) {
-      const bossoDb = getCampusPrisma("BOSSO");
+      const bossoDb = prisma;
       await bossoDb.notification.deleteMany({ where: { id: bossoNotificationId } });
       await bossoDb.user.deleteMany({ where: { id: bossoUserId } });
     }

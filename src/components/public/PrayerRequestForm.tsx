@@ -50,7 +50,7 @@ export function PrayerRequestForm() {
           payload.error === "RATE_LIMITED"
             ? "Too many requests have been sent from this connection. Please wait a few minutes and try again."
             : payload.error === "INVALID_EMAIL"
-              ? "Check the email address, or leave it blank if you prefer not to share one."
+              ? "Check the email address and try again."
               : payload.error === "INVALID_PHONE"
                 ? PHONE_VALIDATION_MESSAGE
                 : "We could not send your request. Check the form and try again.",
@@ -112,8 +112,8 @@ export function PrayerRequestForm() {
           <input name="name" autoComplete="name" maxLength={120} className="field" />
         </label>
         <label className="field-label">
-          Email <span className="font-normal text-[#8a8175]">(optional)</span>
-          <input name="email" type="email" autoComplete="email" maxLength={254} className="field" />
+          Email
+          <input name="email" type="email" autoComplete="email" required maxLength={254} className="field" />
         </label>
         <label className="field-label sm:col-span-2">
           Phone number

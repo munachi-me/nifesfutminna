@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import { campusOwners } from "@/lib/db/campus-owner";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, campusIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
@@ -50,7 +50,7 @@ export default async function AdminUnitsPage({
     : selectedCampus
       ? [{
           key: selectedCampus.key as CampusKey,
-          db: getCampusPrisma(selectedCampus.key),
+          db: prisma,
           campusId: selectedCampus.id,
           campusName: selectedCampus.name,
         }]

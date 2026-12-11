@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getCampusPrisma } from "@/lib/db/client";
+import { prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import { searchMembersDirectory } from "@/modules/members/member.service";
 
@@ -7,8 +7,8 @@ const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 suite("global member directory", () => {
-  const gkDb = getCampusPrisma("GK");
-  const bossoDb = getCampusPrisma("BOSSO");
+  const gkDb = prisma;
+  const bossoDb = prisma;
   let gkCampusId = "";
   let bossoCampusId = "";
   let gkUserId = "";

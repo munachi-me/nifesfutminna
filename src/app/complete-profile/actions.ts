@@ -12,10 +12,9 @@ export async function uploadProfilePhotoAction(form: FormData) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, emailVerified: true, status: true },
+    select: { id: true, email: true, status: true },
   });
   if (!user) redirect("/login");
-  if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
   if (user.status !== "ACTIVE") redirect("/login");
 
   const photo = form.get("photo");
