@@ -64,14 +64,15 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - General membership activates automatically after registration. Email verification is optional and never blocks the member dashboard. No administrator approval is required. Unit and forum memberships still require the relevant head's approval.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
 - Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
-- Only President, Vice-President, General Secretary and AGS receive general campus administration. Prayer-request management is additionally limited to President, Vice-President, General Secretary, the campus Prayer Cord and the Super Administrator. Only President, Vice-President or Super Administrator may grant or revoke administrative positions.
+- Only President, Vice President, General Secretary and AGS receive general campus administration. Prayer-request management is additionally limited to President, Vice President, General Secretary, the campus Prayer Cord and the Super Administrator. Only President, Vice President or Super Administrator may grant or revoke administrative positions.
 - The Super Administrator uses `SAU`/`SAP` at `/super-admin/login`; all Super Administrator surfaces live under `/super-admin`. It is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
-- Unit Heads administer only their unit; Forum Heads administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives keep an official position and designation but get no administrative access.
-- Leadership classification is derived from the appointment record, not from profile tags: Unit Heads are also Campus Excos, every Forum Head is a Level Cord, and the 500L Forum Head is additionally an FYB Cord and Campus Exco. Official positions such as Prayer Cord, Music Director, Assistant Prayer Cord or a family executive title are shown separately from these classifications.
-- Brothers Cord is restricted to brothers' records; Sisters and Welfare Cord to sisters' records. Enforcement is server-side.
-- The FYB Cord is the 500L Forum Head, represented as a dual designation on one person. It is never a separate appointment.
-- The Sisters and Welfare Cord is one person with two designations.
+- Unit Heads administer only their unit; Family LCs administer only their family. They may appoint announcement-only executives for their own unit/family. Other unit/family executives keep an official position and designation but get no administrative access.
+- Leadership classification is derived from the appointment record, not from profile tags: Unit Heads are Main House members with a Unit Cord tag, every Family LC carries `FAMILY_HEAD`, and the 500L Family LC additionally carries `FYB_CORD`. Official positions such as Prayer Cord, Music Director or a family executive title are shown separately from these classifications.
+- Brothers Cord is restricted to brothers' records; Sister & Welfare Cord to sisters' records. Enforcement is server-side.
+- The FYB Cord is the 500L Family LC, represented as a dual designation on one person. It is never a separate appointment.
+- The Sister & Welfare Cord is one person with one combined designation.
+- The approved tag catalogue is flat: President, Vice President, General Secretary, Asst General Secretary, Financial Secretary, Treasurer, Sister & Welfare Cord, Brothers Cord, FYB Cord, Unit Cord, Family LC, Unit Exco and Family Exco. Campus-scoped tags append `GK` or `BOSSO`. Retired `Campus Exco`, `Level Cord`, `Sisters Cord` and `Welfare Cord` tags are removed by migration.
 - No central, sub-zonal or zonal structures exist.
 - Attendance uses one static, event-bound QR code per session. Duplicate check-ins are prevented in the database, and only one session may be open per program. Sessions cannot be opened for draft, cancelled or postponed programs. The attendance follow-up page ranks non-attendees by consecutive absences.
 - Member notifications and administrative notifications share one inbox but are separated into **Member** and **Admin** categories. Admin notifications are additionally scoped to the recipient's live campus, unit, family or DCG assignment, so a Unit Head never sees another unit's administrative notices.
@@ -80,11 +81,12 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - Forum promotion is preview-first, requires `PROMOTE FORUM`, and advances the forum record itself with its members. The forum keeps its identity, head and membership history. Each campus advances independently, and a new 100L Freshers forum is created when a campus has no 100L forum left.
 - Training completions issue verifiable certificate codes with member PDF downloads and a public verification page.
 - Programs and announcements use free-text titles. Cardinal Programs are reference data only.
-- The public `/leadership` page is generated from live campus council records, separates GK and Bosso with campus tabs, and renders compact person rows.
+- The public `/leadership` page and campus council sections are generated from live records, separate GK and Bosso with campus tabs, and render compact person cards. Each card exposes call, WhatsApp and email actions only when the stored contact value can produce a valid link; the phone number is not printed as visible text.
 - The member directory supports position-based discovery by name, official position, leadership classification, unit, family and level. Campus-specific searches filter the shared database by campus; all-campus searches return both campuses without merging campus identities.
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
 - Birthdays store day and month only, never a birth year. Registration asks for a birthday, members can update it and choose whether other members see it, and `/birthdays` shows today, this week, same-day and monthly birthdays inside the member's campus. Dashboard birthday cards use the shared compact member-card style. Administrative views at `/admin/birthdays` and `/super-admin/birthdays` obey the same campus, unit, forum and gender member-read scope. Birthday notifications are idempotent through a per-recipient `dedupeKey`; community notices omit members who hid their birthday, while the celebrant still receives a private greeting.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
+- Authentication pages use the public warm palette and a fixed image panel. The page itself does not scroll; only the form column scrolls, so long registration forms remain usable on small screens and with the on-screen keyboard.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 
 ## Documentation
@@ -93,7 +95,7 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 
 ## Single database architecture
 
-- `DATABASE_URL` is the canonical PostgreSQL connection. `DATABASE_URL_POOLED` is an optional runtime override for serverless poolers.
+- `DATABASE_URL_POOLED` is the normal application connection for serverless poolers. `DATABASE_URL` is the direct connection used by Prisma migrations, seeds and `pg_dump`.
 - `src/lib/db/client.ts` exports one `prisma` client. There are no `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` or `allCampusPrismas()` clients.
 - Campus identity lives on records (`Campus`, `User.campusId`, `Unit.campusId`, `CampusFamily.campusId`, `ProgramSession.campusId`, `AttendanceSession.campusId`). It is never encoded in a second connection.
 - `src/lib/db/campus-context.ts` still resolves the active campus for workspace routing and cookie continuity, but it no longer selects a database.

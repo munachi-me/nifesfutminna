@@ -42,7 +42,7 @@ suite("forum promotion", () => {
     gkFamilyId = gkFamily.id;
     bossoFamilyId = bossoFamily.id;
     const [head, bossoMember] = await Promise.all([
-      prisma.user.create({ data: { name: `QA Forum Head ${suffix}`, email: `qa-forum-head-${suffix}@example.com`, campusId: gk.id, academicLevel: "200", status: "ACTIVE" } }),
+      prisma.user.create({ data: { name: `QA Family LC ${suffix}`, email: `qa-forum-head-${suffix}@example.com`, campusId: gk.id, academicLevel: "200", status: "ACTIVE" } }),
       prisma.user.create({ data: { name: `QA Bosso Member ${suffix}`, email: `qa-bosso-forum-${suffix}@example.com`, campusId: bosso.id, academicLevel: "200", status: "ACTIVE" } }),
     ]);
     gkHeadId = head.id;

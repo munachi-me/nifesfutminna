@@ -38,7 +38,7 @@ describe("member position visibility", () => {
         { role: "EXECUTIVE", status: "ACTIVE", unit: { name: "Technical", headDesignation: "Technical Cord" } },
       ],
     });
-    expect(positions).toEqual(["Technical Executive"]);
+    expect(positions).toEqual(["Technical Unit Exco"]);
   });
 
   it("gives the 500L Family Head both Family Head and FYB Cord on the same record", () => {
@@ -47,7 +47,7 @@ describe("member position visibility", () => {
         { family: { academicLevel: "500", identity: { name: "Beacon" } } },
       ],
     });
-    expect(positions).toEqual(["500L Cord", "FYB Cord"]);
+    expect(positions).toEqual(["Beacon Family LC", "FYB Cord"]);
   });
 
   it("does not give FYB Cord to a family head below 500L", () => {
@@ -56,7 +56,7 @@ describe("member position visibility", () => {
         { family: { academicLevel: "400", identity: { name: "Glory" } } },
       ],
     });
-    expect(positions).toEqual(["400L Cord"]);
+    expect(positions).toEqual(["Glory Family LC"]);
   });
 
   it("uses the official position for family executives", () => {
@@ -85,44 +85,44 @@ describe("member position visibility", () => {
 });
 
 describe("leadership classification", () => {
-  it("classifies a Main House position holder as a Campus Exco", () => {
+  it("classifies a Main House position holder as Main House", () => {
     expect(
       memberClassifications({
         leadershipAssignments: [{ position: { key: "PRESIDENT", title: "President" } }],
       }),
-    ).toEqual(["Campus Exco"]);
+    ).toEqual(["Main House"]);
   });
 
-  it("classifies a unit head as both Unit Head and Campus Exco", () => {
+  it("classifies a unit head as both Main House and Unit Cord", () => {
     expect(
       memberClassifications({
         unitMemberships: [{ role: "HEAD", status: "ACTIVE", unit: { name: "Prayer", headDesignation: "Prayer Cord" } }],
       }),
-    ).toEqual(["Campus Exco", "Unit Head"]);
+    ).toEqual(["Main House", "Unit Cord"]);
   });
 
   it("classifies other unit executives as Unit Excos only", () => {
     expect(
       memberClassifications({
-        unitMemberships: [{ role: "EXECUTIVE", status: "ACTIVE", unit: { name: "Press", headDesignation: "Press Cord" } }],
+        unitMemberships: [{ role: "EXECUTIVE", status: "ACTIVE", unit: { name: "Press/Media", headDesignation: "Press/Media Cord" } }],
       }),
     ).toEqual(["Unit Exco"]);
   });
 
-  it("classifies family heads as Level Cords", () => {
+  it("classifies family heads as Family LCs", () => {
     expect(
       memberClassifications({
         familyHeadTerms: [{ family: { academicLevel: "300", identity: { name: "Rehoboth" } } }],
       }),
-    ).toEqual(["Level Cord"]);
+    ).toEqual(["Family LC"]);
   });
 
-  it("classifies the 500L family head as a Level Cord and Campus Exco", () => {
+  it("classifies the 500L family head as Main House and Family LC", () => {
     expect(
       memberClassifications({
         familyHeadTerms: [{ family: { academicLevel: "500", identity: { name: "Beacon" } } }],
       }),
-    ).toEqual(["Campus Exco", "Level Cord"]);
+    ).toEqual(["Main House", "Family LC"]);
   });
 
   it("classifies other family executives as Family Excos only", () => {

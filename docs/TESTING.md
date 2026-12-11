@@ -24,7 +24,7 @@ npm run build
 | Rate limiting | `tests/unit/rate-limit.test.ts` |
 | Super Administrator credentials, signed sessions and admin-context tokens | `tests/unit/admin-authentication.test.ts` |
 | Administrative assignment authority, self-assignment denial and FYB labels | `tests/unit/admin-authorization.test.ts` |
-| Official positions and leadership classifications for Unit Heads, Unit Excos, Level Cords, Family Excos and FYB Cord | `tests/unit/member-positions.test.ts` |
+| Approved tags and leadership classifications for Unit Cords, Unit Excos, Family LCs, Family Excos and FYB Cord | `tests/unit/member-positions.test.ts`, `tests/unit/tag-system.test.ts` |
 | Position-based search, classification filters and campus-scoped/all-campus discovery | `tests/integration/leadership-search.test.ts` |
 | Rich-text allow-list, XSS removal, legacy rendering, plain-text conversion | `tests/unit/rich-text.test.ts` |
 | CSV/XLSX/PDF rendering, quoting and spreadsheet formula injection | `tests/unit/exports.test.ts` |
@@ -50,7 +50,7 @@ Birthday coverage lives in `tests/unit/birthday-rules.test.ts` and `tests/integr
 
 All integration suites now run against the single application database. `tests/unit/single-database.test.ts` fails if a campus-specific Prisma client or campus connection variable is reintroduced.
 
-The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Forum Head approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
+The account deletion suite covers request, duplicate prevention, withdrawal, unauthorized review, self-review denial, rejection, approval, anonymisation and audit preservation. The membership flow is also exercised against PostgreSQL: automatic general membership, automatic forum family application, unit application and Unit Head approval, family application and Family LC approval, cross-campus decision denial, and gender-cord denial. Test records are removed afterwards.
 
 The administrative assignment suite covers assigning a Unit Head position to an existing member account, tag and role creation, the position list, revocation that keeps the member but ends the role, membership head role and tag, self-assignment denial, General Secretary denial, cross-campus denial, environment Super Administrator audit labels, and rejection of `SUPER_ADMIN` as a member role.
 

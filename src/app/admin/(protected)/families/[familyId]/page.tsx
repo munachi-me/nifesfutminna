@@ -144,7 +144,7 @@ export default async function FamilyAdmin({
       <PageHeader
         eyebrow="Family administration"
         title={`${family.identity.name} Family`}
-        description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Forum Head" : ""}`}
+        description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Family LC" : ""}`}
         actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
       />
       {updated ? <Notice tone="success">Forum record updated.</Notice> : null}
@@ -199,8 +199,8 @@ export default async function FamilyAdmin({
       ) : null}
 
       <Card
-        title="Forum Head"
-        description={family.academicLevel === "500" ? "The 500L Forum Head also holds the FYB Cord designation on this same person and appointment." : "The Forum Head receives scoped administrative access to this family only."}
+        title="Family LC"
+        description={family.academicLevel === "500" ? "The 500L Family LC also holds the FYB Cord designation on this same person and appointment." : "The Family LC receives scoped administrative access to this family only."}
       >
         {(() => {
           const head = family.headTerms[0];
@@ -219,16 +219,16 @@ export default async function FamilyAdmin({
                 <span className="app-assignment-meta">{family.campus.key}</span>
                 {canManage ? (
                   <div className="app-assignment-actions">
-                    <RowActionMenu label={`Manage ${family.identity.name} Forum Head`}>
+                    <RowActionMenu label={`Manage ${family.identity.name} Family LC`}>
                       <CrudDialogTrigger
                         className="app-menu-item app-menu-positive w-full justify-start"
                         icon="check"
                         dialog={{
                           kind: "form",
-                          title: head ? "Replace Forum Head" : "Set Forum Head",
-                          description: `Assign the Forum Head for ${family.identity.name}. The Forum Head receives scoped administrative access to this family only.`,
+                          title: head ? "Replace Family LC" : "Set Family LC",
+                          description: `Assign the Family LC for ${family.identity.name}. The Family LC receives scoped administrative access to this family only.`,
                           action: assignFamilyHeadAction,
-                          submitLabel: head ? "Replace Forum Head" : "Set Forum Head",
+                          submitLabel: head ? "Replace Family LC" : "Set Family LC",
                           pendingLabel: "Assigning…",
                           size: "lg",
                           content: (
@@ -238,14 +238,14 @@ export default async function FamilyAdmin({
                               {head ? <input type="hidden" name="replace" value="1" /> : null}
                               <FormGrid cols={1}>
                                 <div>
-                                  <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Forum Head" : "Forum Head"} placeholder="Search member in this level" required />
+                                  <MemberCombobox members={pickerMembers.filter((member) => member.id !== head?.user.id)} label={head ? "Replacement Family LC" : "Family LC"} placeholder="Search member in this level" required />
                                 </div>
                               </FormGrid>
                             </>
                           ),
                         }}
                       >
-                        {head ? "Replace Forum Head" : "Set Forum Head"}
+                        {head ? "Replace Family LC" : "Set Family LC"}
                       </CrudDialogTrigger>
                       {head ? (
                         <>
@@ -254,11 +254,11 @@ export default async function FamilyAdmin({
                             <input type="hidden" name="familyId" value={family.id} />
                             <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
                             <ConfirmSubmit
-                              label="End Forum Head appointment"
+                              label="End Family LC appointment"
                               pendingLabel="Ending…"
                               confirmLabel="End appointment"
-                              title="End this Forum Head appointment?"
-                              description={`${head.user.name} will remain a forum member but lose the Forum Head designation and administrative access.`}
+                              title="End this Family LC appointment?"
+                              description={`${head.user.name} will remain a forum member but lose the Family LC designation and administrative access.`}
                               className="app-menu-item app-menu-danger w-full justify-start"
                               icon="trash"
                             />
@@ -276,7 +276,7 @@ export default async function FamilyAdmin({
 
       <Card
         title="Family executives"
-        description="Official positions within this family. Family executives are classified as Family Excos, keep their actual position title, and receive no administrative access. Level Cord positions are derived from the family level."
+        description="Official positions within this family. Family executives are classified as Family Excos, keep their actual position title, and receive no administrative access. Family LC positions are derived from the family level."
         action={canManage && activeMemberships.some((membership) => membership.role !== "HEAD") ? (
           <CrudDialogTrigger
             className="btn-secondary text-xs"

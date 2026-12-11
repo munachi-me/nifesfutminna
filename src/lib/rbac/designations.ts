@@ -10,16 +10,13 @@ export const DESIGNATION = {
   ASSISTANT_GENERAL_SECRETARY: "ASSISTANT_GENERAL_SECRETARY",
   FINANCIAL_SECRETARY: "FINANCIAL_SECRETARY",
   TREASURER: "TREASURER",
-  SISTERS_CORD: "SISTERS_CORD",
-  WELFARE_CORD: "WELFARE_CORD",
+  SISTER_WELFARE_CORD: "SISTER_WELFARE_CORD",
   BROTHERS_CORD: "BROTHERS_CORD",
   FYB_CORD: "FYB_CORD",
   UNIT_HEAD: "UNIT_HEAD",
   FAMILY_HEAD: "FAMILY_HEAD",
   UNIT_EXECUTIVE: "UNIT_EXECUTIVE",
   FAMILY_EXECUTIVE: "FAMILY_EXECUTIVE",
-  LEVEL_CORD: "LEVEL_CORD",
-  CAMPUS_EXCO: "CAMPUS_EXCO",
 } as const;
 
 export type DesignationKey = (typeof DESIGNATION)[keyof typeof DESIGNATION];
@@ -28,41 +25,40 @@ export type DesignationKey = (typeof DESIGNATION)[keyof typeof DESIGNATION];
 export function designationsForPosition(positionKey: string): DesignationKey[] {
   switch (positionKey) {
     case "PRESIDENT":
-      return [DESIGNATION.PRESIDENT, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.PRESIDENT];
     case "VICE_PRESIDENT":
-      return [DESIGNATION.VICE_PRESIDENT, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.VICE_PRESIDENT];
     case "GENERAL_SECRETARY":
-      return [DESIGNATION.GENERAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.GENERAL_SECRETARY];
     case "AGS":
-      return [DESIGNATION.ASSISTANT_GENERAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.ASSISTANT_GENERAL_SECRETARY];
     case "FINANCIAL_SECRETARY":
-      return [DESIGNATION.FINANCIAL_SECRETARY, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.FINANCIAL_SECRETARY];
     case "TREASURER":
-      return [DESIGNATION.TREASURER, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.TREASURER];
     case "SISTERS_WELFARE_CORD":
-      // One person holds the Sisters and Welfare designations.
-      return [DESIGNATION.SISTERS_CORD, DESIGNATION.WELFARE_CORD, DESIGNATION.CAMPUS_EXCO];
+      // Sister and Welfare are one combined designation, never two tags.
+      return [DESIGNATION.SISTER_WELFARE_CORD];
     case "BROTHERS_CORD":
-      return [DESIGNATION.BROTHERS_CORD, DESIGNATION.CAMPUS_EXCO];
+      return [DESIGNATION.BROTHERS_CORD];
     default:
       return [];
   }
 }
 
-/** Every Unit Head is also a member of the Campus Main House Excos. */
+/** Unit Heads carry the unit-specific Unit Cord designation. */
 export function designationsForUnitHead(): DesignationKey[] {
-  return [DESIGNATION.UNIT_HEAD, DESIGNATION.CAMPUS_EXCO];
+  return [DESIGNATION.UNIT_HEAD];
 }
 
 /**
- * Family Heads are Level Cords. The FYB Cord follows the 500L forum's Family
- * Head, who also sits on the Campus Main House Excos.
+ * Family Heads carry the Family LC designation. The 500L Family Head also
+ * holds the FYB Cord on the same person and the same family-head record.
  */
 export function designationsForFamilyHead(familyLevel: string): DesignationKey[] {
-  if (familyLevel === "500") {
-    return [DESIGNATION.FAMILY_HEAD, DESIGNATION.LEVEL_CORD, DESIGNATION.FYB_CORD, DESIGNATION.CAMPUS_EXCO];
-  }
-  return [DESIGNATION.FAMILY_HEAD, DESIGNATION.LEVEL_CORD];
+  return familyLevel === "500"
+    ? [DESIGNATION.FAMILY_HEAD, DESIGNATION.FYB_CORD]
+    : [DESIGNATION.FAMILY_HEAD];
 }
 
 export function isFybCord(familyLevel: string, isActiveHead: boolean): boolean {
@@ -72,32 +68,29 @@ export function isFybCord(familyLevel: string, isActiveHead: boolean): boolean {
 /** Tag display names seeded in the database. */
 export const DESIGNATION_NAMES: Record<DesignationKey, string> = {
   PRESIDENT: "President",
-  VICE_PRESIDENT: "Vice-President",
+  VICE_PRESIDENT: "Vice President",
   GENERAL_SECRETARY: "General Secretary",
-  ASSISTANT_GENERAL_SECRETARY: "Assistant General Secretary",
+  ASSISTANT_GENERAL_SECRETARY: "Asst General Secretary",
   FINANCIAL_SECRETARY: "Financial Secretary",
   TREASURER: "Treasurer",
-  SISTERS_CORD: "Sisters Cord",
-  WELFARE_CORD: "Welfare Cord",
+  SISTER_WELFARE_CORD: "Sister & Welfare Cord",
   BROTHERS_CORD: "Brothers Cord",
   FYB_CORD: "FYB Cord",
-  UNIT_HEAD: "Unit Head",
-  FAMILY_HEAD: "Forum Head",
+  UNIT_HEAD: "Unit Cord",
+  FAMILY_HEAD: "Family LC",
   UNIT_EXECUTIVE: "Unit Exco",
   FAMILY_EXECUTIVE: "Family Exco",
-  LEVEL_CORD: "Level Cord",
-  CAMPUS_EXCO: "Campus Exco",
 };
 
 /** Positions that make up a campus Main House Executive Council (configurable). */
 export const MAIN_HOUSE_POSITIONS = [
   { key: "PRESIDENT", title: "President", sortOrder: 1 },
-  { key: "VICE_PRESIDENT", title: "Vice-President", sortOrder: 2 },
+  { key: "VICE_PRESIDENT", title: "Vice President", sortOrder: 2 },
   { key: "GENERAL_SECRETARY", title: "General Secretary", sortOrder: 3 },
-  { key: "AGS", title: "Assistant General Secretary", sortOrder: 4 },
+  { key: "AGS", title: "Asst General Secretary", sortOrder: 4 },
   { key: "FINANCIAL_SECRETARY", title: "Financial Secretary", sortOrder: 5 },
   { key: "TREASURER", title: "Treasurer", sortOrder: 6 },
-  { key: "SISTERS_WELFARE_CORD", title: "Sisters and Welfare Cord", sortOrder: 7 },
+  { key: "SISTERS_WELFARE_CORD", title: "Sister & Welfare Cord", sortOrder: 7 },
   { key: "BROTHERS_CORD", title: "Brothers Cord", sortOrder: 8 },
 ] as const;
 
@@ -108,7 +101,7 @@ export const UNITS = [
   { key: "USHERING", name: "Ushering", headDesignation: "Ushering Cord", alias: null },
   { key: "TECHNICAL", name: "Technical", headDesignation: "Technical Cord", alias: null },
   { key: "CHOIR", name: "Choir", headDesignation: "Music Director", alias: "The Lord's Habitation (TLH)" },
-  { key: "PRESS_MEDIA", name: "Press", headDesignation: "Press Cord", alias: null },
+  { key: "PRESS_MEDIA", name: "Press/Media", headDesignation: "Press/Media Cord", alias: null },
   { key: "EVANGELISM", name: "Evangelism", headDesignation: "Evangelism Cord", alias: null },
   { key: "DRAMA", name: "Drama", headDesignation: "Drama Cord", alias: null },
   { key: "ACADEMIC", name: "Academic", headDesignation: "Academic Cord", alias: null },

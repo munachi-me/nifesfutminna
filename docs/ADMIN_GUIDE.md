@@ -15,7 +15,7 @@ A member with no active position sees "No active administrative position is avai
 
 ## Assigning administrative positions
 
-Open `/admin/members`, choose a member, then open that member's administration page. Only the campus President, campus Vice-President or Super Administrator may assign or remove positions. Nobody can grant or remove their own position. The assignment adds the position tag and the scoped role assignment to the same member record.
+Open `/admin/members`, choose a member, then open that member's administration page. Only the campus President, campus Vice President or Super Administrator may assign or remove positions. Nobody can grant or remove their own position. The assignment adds the approved position tag and the scoped role assignment to the same member record.
 
 ## Super Administrator
 
@@ -27,7 +27,7 @@ Records the Super Administrator creates (for example a DCG group, program, annou
 
 ## General campus administrators
 
-President, Vice-President, General Secretary and AGS can manage their own campus:
+President, Vice President, General Secretary and AGS can manage their own campus:
 
 - member records and status, subject to audit;
 - Main House leadership records and tags;
@@ -38,7 +38,7 @@ President, Vice-President, General Secretary and AGS can manage their own campus
 - service requests and reports;
 - audit records for their campus.
 
-They cannot read another campus's restricted records. Prayer-request management is narrower: only the President, Vice-President and General Secretary receive it at campus scope. AGS does not.
+They cannot read another campus's restricted records. Prayer-request management is narrower: only the President, Vice President and General Secretary receive it at campus scope. AGS does not.
 
 
 ## Unit Heads
@@ -47,15 +47,15 @@ Open `/admin/units/[unitId]`. You can manage your unit's membership applications
 
 Use **Announcement executives** on the unit page to appoint an active unit member as a `UNIT_EXECUTIVE`. The appointment adds the unit tag and an announcement-only role: the person can create, update and delete that unit's announcements but receives no member, program, attendance or other unit administration. Remove the appointment from the same card; it also ends automatically when the member leaves or is removed from the unit.
 
-## Forum Heads
+## Family LCs
 
 Open `/admin/families/[familyId]`. You can manage your family's applications, member information, announcements, programs, attendance and reports. You cannot access another family.
 
 Use **Announcement executives** on the family page to appoint an active family member as a `FAMILY_EXECUTIVE`. The appointment is announcement-only. Remove it from the same card; it also ends when the member is removed from or reassigned away from the family.
 
-## Brothers Cord and Sisters and Welfare Cord
+## Brothers Cord and Sister & Welfare Cord
 
-Your access is limited by gender and campus. Brothers Cord handles brothers' records; Sisters and Welfare Cord handles sisters' records. The server rejects opposite-gender requests even if a URL is typed directly.
+Your access is limited by gender and campus. Brothers Cord handles brothers' records; Sister & Welfare Cord handles sisters' records. The server rejects opposite-gender requests even if a URL is typed directly.
 
 ## Attendance
 
@@ -67,9 +67,9 @@ Open **Attendance → Follow-up** to see active members who did not check in for
 
 Campus administrators with both `members:manage` and `families:reassign` can open **Forum promotion** at `/admin/forum-promotion`. Choose a campus, current level and target level, then optionally select one forum or preview all forums at that level.
 
-The preview shows each affected forum, its current level, its resulting level and its members. Forum Heads are not skipped: they advance with their forum, so a 500L Forum Head remains the Forum Head and automatically holds the FYB Cord designation.
+The preview shows each affected forum, its current level, its resulting level and its members. Family LCs are not skipped: they advance with their forum, so a 500L Family LC remains the Family LC and automatically holds the FYB Cord designation.
 
-Applying the promotion requires a reason and the exact phrase `PROMOTE FORUM`. The action updates the forum's `academicLevel` and each active member's academic level in one transaction. It does not rename, merge or duplicate a forum, and it does not create a new family membership. Forum identity, forum ID, Forum Head terms and membership history are preserved.
+Applying the promotion requires a reason and the exact phrase `PROMOTE FORUM`. The action updates the forum's `academicLevel` and each active member's academic level in one transaction. It does not rename, merge or duplicate a forum, and it does not create a new family membership. Forum identity, forum ID, Family LC terms and membership history are preserved.
 
 Each campus advances independently because the academic level belongs to the campus forum record, not the shared family identity. When a campus has no 100L forum left after promotion, the system creates the incoming 100L **Freshers** forum. The whole change is audited as `forum.promote`.
 
@@ -85,7 +85,7 @@ The scheduled maintenance cron sends in-app and email reminders for programs sta
 
 ### Notification inbox
 
-`/admin/notifications` and `/notifications` use the same inbox with two primary categories: **Member** and **Admin**. Admin is shown only when the signed-in member has a live administrative assignment. Admin notices are scoped on the server: a campus administrator sees campus-wide notices for their campus, a Unit Head sees only their unit, a Forum Head only their family and a DCG facilitator only their DCG. The All/Unread/Read filters and the mark-all action apply only to the selected category and authorized scope. Opening a record marks it read; the row action toggles read/unread. The Super Administrator history page at `/super-admin/system/notifications` exposes the same Member/Admin split for inspection, without changing another user's read state.
+`/admin/notifications` and `/notifications` use the same inbox with two primary categories: **Member** and **Admin**. Admin is shown only when the signed-in member has a live administrative assignment. Admin notices are scoped on the server: a campus administrator sees campus-wide notices for their campus, a Unit Head sees only their unit, a Family LC only their family and a DCG facilitator only their DCG. The All/Unread/Read filters and the mark-all action apply only to the selected category and authorized scope. Opening a record marks it read; the row action toggles read/unread. The Super Administrator history page at `/super-admin/system/notifications` exposes the same Member/Admin split for inspection, without changing another user's read state.
 
 Members can add a program to Google Calendar, Apple Calendar or another calendar app from the member programs page. The download is an `.ics` file and requires an authenticated member who is eligible for that program.
 
@@ -99,7 +99,7 @@ Public visitors submit private prayer requests at `/prayer-request`. The request
 
 Authorised prayer-request managers are:
 
-- the campus President, Vice-President and General Secretary, within their campus;
+- the campus President, Vice President and General Secretary, within their campus;
 - the campus Prayer Cord, through the Prayer Unit scope;
 - the Super Administrator, across both campuses.
 
@@ -127,7 +127,7 @@ Open `/admin/reports` or use the export links on list pages. CSV, XLSX and PDF e
 
 ## Permanent deletion
 
-Only the Super Administrator sees permanent delete controls for DCG cells, units, campus families, programs and individual member accounts. Announcements are the one scoped exception: a Unit Head, Forum Head or announcement executive can delete an announcement belonging to their own unit/family, while campus-wide, cross-campus and DCG announcements remain Super Administrator-only. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Deletion is irreversible; audit history is preserved.
+Only the Super Administrator sees permanent delete controls for DCG cells, units, campus families, programs and individual member accounts. Announcements are the one scoped exception: a Unit Head, Family LC or announcement executive can delete an announcement belonging to their own unit/family, while campus-wide, cross-campus and DCG announcements remain Super Administrator-only. Enter a reason and confirm the destructive dialog. Units, families and DCG cells that still have programs, announcements, service requests or files must be cleaned up or deactivated first. Deletion is irreversible; audit history is preserved.
 
 For bulk deletion, open **System → Bulk cleanup**. Filter by campus and creation date/time, preview matching counts, select data sets, enter a reason and type `DELETE SELECTED DATA`. This can clear users, sessions, audit logs, DCG groups, announcements, programs, in-app notifications, sent-email records and stored files. The audit log, email history and notification history pages also have focused clear buttons for their own records. Storage cleanup is queued through Cloudinary deletion jobs. See `docs/BULK_CLEANUP.md`.
 

@@ -43,15 +43,15 @@ export default function FamiliesPage() {
       <section className="border-y border-[#e0d6c6] bg-[#fbf7ef] py-12 sm:py-16">
         <Container className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           <div>
-            <p className="eyebrow">Forum Heads</p>
+            <p className="eyebrow">Family LCs</p>
             <h2 className="mt-2 font-display text-2xl text-[#17162e] sm:text-3xl">Care at a closer range.</h2>
             <p className="mt-3 text-sm leading-7 text-[#625b6d]">
-              Each forum has a Forum Head who provides care, encourages discipleship and oversees forum membership
-              applications. A Forum Head&apos;s administrative access is limited to their own forum; it does not
+              Each forum has a Family LC who provides care, encourages discipleship and oversees forum membership
+              applications. A Family LC&apos;s administrative access is limited to their own forum; it does not
               extend to another forum or to the whole campus.
             </p>
             <p className="mt-3 text-sm leading-7 text-[#625b6d]">
-              Forum membership is approved by the Forum Head. A pending or rejected forum application does not
+              Forum membership is approved by the Family LC. A pending or rejected forum application does not
               affect your general membership in NIFES FUTMinna.
             </p>
           </div>
@@ -59,9 +59,9 @@ export default function FamiliesPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff8fc4]">The FYB Cord rule</p>
             <h3 className="mt-2 font-display text-xl">One person. Two designations.</h3>
             <p className="mt-3 text-xs leading-6 text-indigo-100/80">
-              The FYB Cord is not a separate appointment from the 500L Forum Head. The current 500L Forum Head
-              automatically carries the FYB Cord designation, and every Forum Head becomes an FYB Cord when their
-              forum reaches 500L. The person remains the Forum Head.
+              The FYB Cord is not a separate appointment from the 500L Family LC. The current 500L Family LC
+              automatically carries the FYB Cord designation, and every Family LC becomes an FYB Cord when their
+              forum reaches 500L. The person remains the Family LC.
             </p>
             <p className="mt-3 text-xs leading-6 text-indigo-100/70">
               This is represented as a dual designation on the same person, not as a second identity or a separate
@@ -73,7 +73,7 @@ export default function FamiliesPage() {
 
       <Section className="py-12 sm:py-16" eyebrow="Join a forum" title="Forum membership is a deliberate step.">
         <p className="max-w-3xl text-sm leading-7 text-[#4a4558]">
-          If you are a registered member, apply to your forum from the member area. The Forum Head reviews the
+          If you are a registered member, apply to your forum from the member area. The Family LC reviews the
           application. If you need to change forum, that requires an authorised administrative process rather than a
           self-service switch.
         </p>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/rbac/permissions";
 
 describe("prayer request role permissions", () => {
-  it("grants campus prayer management to President, Vice-President and General Secretary", () => {
+  it("grants campus prayer management to President, Vice President and General Secretary", () => {
     for (const role of ["CAMPUS_PRESIDENT", "CAMPUS_VICE_PRESIDENT", "CAMPUS_GENERAL_SECRETARY"] as const) {
       expect(DEFAULT_ROLE_PERMISSIONS[role]).toContain("prayer:manage");
     }

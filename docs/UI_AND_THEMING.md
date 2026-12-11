@@ -19,6 +19,12 @@ The public website keeps a distinct visual system. Member, admin, and Super Admi
 
 `src/app/(member)/layout.tsx` and `src/app/admin/(protected)/layout.tsx` supply the shell's navigation, user summary, workspace context, and unread notification count.
 
+## Authentication surface
+
+`AuthShell` uses a fixed split composition: an image panel and a form panel. The page is locked to the viewport height (`100dvh`) and does not scroll. The form panel owns a single internal scroll region (`auth-form-scroll`), so a long registration form or an open on-screen keyboard never pushes the image panel or page chrome out of place. The form header and title remain in the form card; the card is centred when it is shorter than the viewport and scrolls when it is taller.
+
+Auth pages use the public warm palette (`#f3efe6` page, `#faf7f0` card, `#111016` primary action, `#c2186f` accent) and the same display/sans typography. Dark-theme overrides are scoped to `.auth-page`, so a saved dark preference keeps readable card, label, input, copy and link colours without changing the public site.
+
 ## Theme model
 
 Theme selection is stored in `localStorage` under `nifes-theme` and applied as `data-theme="light|dark"` on the `<html>` element by a small inline script in `src/app/layout.tsx`. The script runs before paint to avoid a saved-theme flash. With no saved preference, it follows `prefers-color-scheme`.

@@ -94,38 +94,13 @@ export async function removePositionTags(params: {
   positionKey: string;
 }): Promise<void> {
   for (const key of designationsForPosition(params.positionKey)) {
-    if (key === DESIGNATION.CAMPUS_EXCO) continue;
     await endTag({ userId: params.userId, key, scope: { campusId: params.campusId } });
-  }
-
-  // A person may hold more than one Main House position. Keep the shared
-  // Campus Exco tag while any Main House appointment remains active.
-  const [otherPosition, unitHead, familyHead] = await Promise.all([
-    prisma.leadershipAssignment.findFirst({
-      where: { userId: params.userId, effectiveUntil: null, position: { campusId: params.campusId } },
-      select: { id: true },
-    }),
-    prisma.unitMembership.findFirst({
-      where: { userId: params.userId, role: "HEAD", status: "ACTIVE", unit: { campusId: params.campusId } },
-      select: { id: true },
-    }),
-    prisma.familyHeadTerm.findFirst({
-      where: {
-        userId: params.userId,
-        endedAt: null,
-        family: { campusId: params.campusId, academicLevel: "500" },
-      },
-      select: { id: true },
-    }),
-  ]);
-  if (!otherPosition && !unitHead && !familyHead) {
-    await endTag({ userId: params.userId, key: DESIGNATION.CAMPUS_EXCO, scope: { campusId: params.campusId } });
   }
 }
 
 /**
- * Forum Head designations. The FYB Cord is the same person as the 500L
- * Forum Head: no second appointment, no second family-head record.
+ * Family LC designations. The FYB Cord is the same person as the 500L
+ * Family LC: no second appointment, no second family-head record.
  */
 export async function syncFamilyHeadTags(params: {
   userId: string;
@@ -146,11 +121,6 @@ export async function syncFamilyHeadTags(params: {
     await endTag({
       userId: params.userId,
       key: DESIGNATION.FYB_CORD,
-      scope: { campusId: params.campusId, familyId: params.familyId },
-    });
-    await endTag({
-      userId: params.userId,
-      key: DESIGNATION.CAMPUS_EXCO,
       scope: { campusId: params.campusId, familyId: params.familyId },
     });
   }

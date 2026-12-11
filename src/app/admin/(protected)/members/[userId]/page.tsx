@@ -12,6 +12,7 @@ import { can, canManageAdministrativeAssignments, canManageMember, canReadMember
 import { Card, Notice, StatusBadge } from "@/components/ui";
 import { MemberKpiOverview, MemberProfileDetails, MemberProfileHero, type MemberProfileData } from "@/components/members/MemberProfile";
 import { memberClassifications, memberPositions } from "@/modules/members/member-positions";
+import { displayUserTag } from "@/lib/rbac/tag-display";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
@@ -29,7 +30,7 @@ const ERROR_LABELS: Record<string, string> = {
   INACTIVE_MEMBER: "Administrative positions can only be assigned to an active member account.",
   SELF_ASSIGN_FORBIDDEN: "You cannot grant yourself an additional administrative position.",
   SELF_REVOKE_FORBIDDEN: "You cannot remove your own administrative position.",
-  ASSIGNMENT_FORBIDDEN: "That appointment requires campus President, Vice-President or Super Administrator authority.",
+  ASSIGNMENT_FORBIDDEN: "That appointment requires campus President, Vice President or Super Administrator authority.",
   FORUM_MISMATCH: "That family is not the member's current academic forum.",
   CAMPUS_MISMATCH: "The member and the position must belong to the same campus.",
   INVALID_POSITION: "Select a valid administrative position.",
@@ -74,7 +75,15 @@ export default async function MemberAdministrationPage({
         where: { status: "ACTIVE" },
         include: { dcgGroup: { select: { name: true, locationName: true } } },
       },
-      tags: { include: { tag: true } },
+      tags: {
+        where: { effectiveUntil: null },
+        include: {
+          tag: true,
+          campus: { select: { key: true } },
+          unit: { select: { name: true, headDesignation: true } },
+          family: { select: { academicLevel: true, identity: { select: { name: true } } } },
+        },
+      },
     },
   });
   if (!member || !member.campusId) notFound();
@@ -126,7 +135,7 @@ export default async function MemberAdministrationPage({
     positions: memberPositions(member),
     classifications: memberClassifications(member),
     dcgGroups: member.dcgMemberships.map((membership) => [membership.dcgGroup.name, membership.dcgGroup.locationName].filter(Boolean).join(" · ")),
-    tags: member.tags.map((tag) => tag.tag.name),
+    tags: member.tags.map((tag) => displayUserTag(tag)),
     birthdayToday,
   };
 

@@ -64,7 +64,7 @@ export default async function Dashboard({
         include: { family: { include: { identity: true, campus: true } } },
       },
       dcgMemberships: { include: { dcgGroup: true } },
-      tags: { include: { tag: true, unit: true, family: { include: { identity: true } } } },
+      tags: { include: { tag: true, campus: { select: { key: true } }, unit: true, family: { include: { identity: true } } } },
       familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
       unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
     },

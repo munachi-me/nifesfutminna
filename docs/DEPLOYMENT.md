@@ -20,8 +20,8 @@ If Netlify reports a Prisma type error after a schema change, clear the site's b
 ## Database
 
 1. Provision one PostgreSQL database shared by GK and Bosso.
-2. Set `DATABASE_URL` in Netlify. Optionally set `DATABASE_URL_POOLED` to the provider's pooled URL for serverless connections.
-3. Run `npx prisma migrate deploy` against the production database before the release.
+2. Set `DATABASE_URL_POOLED` in Netlify for normal application connections. Set `DATABASE_URL` to the direct provider connection for migrations and backups.
+3. Run `npx prisma migrate deploy` against `DATABASE_URL` before the release.
 4. Seed once with `npm run db:seed`. The seed creates both campus rows and is idempotent.
 5. Do not run `prisma migrate dev` in production.
 6. `prisma migrate status` must be clean before release.
@@ -32,7 +32,7 @@ The current schema does not require `DIRECT_URL`.
 
 Set every required variable from `.env.example` in Netlify. Keep production secrets separate from development. At minimum:
 
-- `DATABASE_URL` (and optional `DATABASE_URL_POOLED`)
+- `DATABASE_URL_POOLED` (runtime) and `DATABASE_URL` (direct migrations/backups)
 - `BETTER_AUTH_URL` (production HTTPS origin)
 - `BETTER_AUTH_SECRET`
 - `SAU`, `SAP` (optional Super Administrator bootstrap; leave unset to disable)

@@ -5,12 +5,12 @@ import type { RoleKey, RoleScopeType } from "@/lib/rbac/permissions";
 
 const CAMPUS_ROLE_TITLES: Partial<Record<RoleKey, string>> = {
   CAMPUS_PRESIDENT: "President",
-  CAMPUS_VICE_PRESIDENT: "Vice-President",
+  CAMPUS_VICE_PRESIDENT: "Vice President",
   CAMPUS_GENERAL_SECRETARY: "General Secretary",
-  CAMPUS_AGS: "Assistant General Secretary",
+  CAMPUS_AGS: "Asst General Secretary",
   CAMPUS_FINANCIAL_SECRETARY: "Financial Secretary",
   CAMPUS_TREASURER: "Treasurer",
-  CAMPUS_SISTERS_WELFARE_CORD: "Sisters and Welfare Cord",
+  CAMPUS_SISTERS_WELFARE_CORD: "Sister & Welfare Cord",
   CAMPUS_BROTHERS_CORD: "Brothers Cord",
 };
 
@@ -56,11 +56,12 @@ export function adminPositionLabel(assignment: AssignmentWithScope): string {
   const campusTitle = CAMPUS_ROLE_TITLES[assignment.role.key as RoleKey];
   if (campusTitle) return `${campusTitle} — ${campus}`;
   if (assignment.role.key === "UNIT_HEAD" && assignment.unit) {
-    return `${assignment.unit.headDesignation} — ${assignment.unit.name}, ${campus}`;
+    const campusKey = assignment.campus?.key ? ` ${assignment.campus.key}` : "";
+    return `${assignment.unit.headDesignation}${campusKey} — ${assignment.unit.name}`;
   }
   if (assignment.role.key === "FAMILY_HEAD" && assignment.family) {
-    const fyb = assignment.family.academicLevel === "500" ? " (FYB Cord)" : "";
-    return `${assignment.family.identity.name} Forum Head${fyb} — ${campus}`;
+    const fyb = assignment.family.academicLevel === "500" ? " · FYB Cord" : "";
+    return `${assignment.family.identity.name} Family LC${fyb} — ${campus}`;
   }
   if (assignment.role.key === "UNIT_ANNOUNCEMENTS_EXECUTIVE" && assignment.unit) {
     return `${assignment.unit.name} Announcement Executive — ${campus}`;

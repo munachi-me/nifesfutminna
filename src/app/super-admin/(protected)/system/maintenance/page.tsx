@@ -38,13 +38,13 @@ export default async function MaintenancePage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Forums" value={familyForums} hint="Each has a GK and Bosso group" />
-        <Stat label="500L forum groups" value={fybFamilies.length} hint="GK and Bosso; the Forum Head carries FYB Cord" />
+        <Stat label="500L forum groups" value={fybFamilies.length} hint="GK and Bosso; the Family LC carries FYB Cord" />
         <Stat label="Storage snapshots" value={storageSnapshots} />
         <Stat label="Photo fallback records" value={orphanedFamilyPhotos} hint="Legacy image field without file metadata" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="FYB Cord reconciliation" description="Ensures the 500L Forum Head carries the FYB Cord dual designation without creating a second person or appointment.">
+        <Card title="FYB Cord reconciliation" description="Ensures the 500L Family LC carries the FYB Cord dual designation without creating a second person or appointment.">
           <p className="text-sm leading-6 text-[var(--app-text-muted)]">
             {fybFamilies.length === 0
               ? "No active 500L families were found."

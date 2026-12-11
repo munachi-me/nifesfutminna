@@ -110,7 +110,7 @@ describe("gender cord restrictions", () => {
     expect(canReadMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(false);
     expect(canManageMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(false);
   });
-  it("Sisters and Welfare Cord reads and manages sisters only", () => {
+  it("Sister & Welfare Cord reads and manages sisters only", () => {
     const cord = actorWith([sistersCord]);
     expect(canReadMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(true);
     expect(canManageMember(cord, { campusId: "gk", gender: "FEMALE" })).toBe(true);
@@ -160,10 +160,9 @@ describe("dual designations", () => {
     expect(designationsForFamilyHead("400")).toContain("FAMILY_HEAD");
     expect(designationsForFamilyHead("400")).not.toContain("FYB_CORD");
   });
-  it("Sisters and Welfare Cord holds both designations", () => {
+  it("Sister & Welfare Cord is one combined designation", () => {
     const designations = designationsForPosition("SISTERS_WELFARE_CORD");
-    expect(designations).toContain("SISTERS_CORD");
-    expect(designations).toContain("WELFARE_CORD");
+    expect(designations).toEqual(["SISTER_WELFARE_CORD"]);
   });
 });
 

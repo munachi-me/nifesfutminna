@@ -6,7 +6,7 @@ It is separate from normal archive, deactivate and single-record delete actions.
 
 ## Access
 
-The page and the server action both require `canPurge`: an active environment-backed Super Administrator session or an active `system:manage` assignment. Campus Presidents, Unit Heads and Forum Heads cannot use bulk cleanup, even when they can manage records in their own scope.
+The page and the server action both require `canPurge`: an active environment-backed Super Administrator session or an active `system:manage` assignment. Campus Presidents, Unit Heads and Family LCs cannot use bulk cleanup, even when they can manage records in their own scope.
 
 ## Filters
 

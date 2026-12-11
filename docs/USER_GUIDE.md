@@ -17,7 +17,7 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 - Public programs and announcements: `/programs` and `/announcements`.
 - Member programs and announcements: `/dashboard/programs` and `/dashboard/announcements`.
 - Units: `/units`. You may belong to multiple units. Apply to a unit and wait for the Unit Head's decision. You can withdraw a pending application or leave a unit.
-- Family: `/families`. Your family follows your forum. Family membership requires the Forum Head's approval. Family reassignment is handled by an authorized administrator, not self-service.
+- Family: `/families`. Your family follows your forum. Family membership requires the Family LC's approval. Family reassignment is handled by an authorized administrator, not self-service.
 - Attendance: scan the event's static QR code during the active window, or ask an authorized officer to mark you. Duplicate check-ins are rejected. Your attendance is private.
 - Birthdays: `/birthdays` shows today's birthdays, the rest of the week, members who share your birthday and everyone in your campus with a birthday this month. Only day and month are stored; no birth year is collected. Use the visibility option under Settings to stay out of other members' birthday lists. Your own birthday greeting still appears privately.
 - Notifications: `/notifications` separates **Member** notices from **Admin** notices when you hold an active administrative position. Use the All/Unread/Read filters, mark one record read or unread, or mark the selected category read. Administrative notices are limited to the campus, unit, family or DCG you are authorized to manage.

@@ -1,4 +1,5 @@
 export interface MemberPositionSource {
+  campus?: { key?: string | null } | null;
   leadershipAssignments?: Array<{
     position?: { key?: string; title?: string | null } | null;
   }> | null;
@@ -26,10 +27,10 @@ export interface MemberPositionSource {
 }
 
 export const LEADERSHIP_CLASSIFICATION = {
-  CAMPUS_EXCO: "Campus Exco",
-  UNIT_HEAD: "Unit Head",
+  MAIN_HOUSE: "Main House",
+  UNIT_HEAD: "Unit Cord",
   UNIT_EXCO: "Unit Exco",
-  LEVEL_CORD: "Level Cord",
+  FAMILY_LC: "Family LC",
   FAMILY_EXCO: "Family Exco",
 } as const;
 
@@ -39,19 +40,20 @@ export type LeadershipClassification =
 /** Current organizational positions from authoritative assignment records. */
 export function memberPositions(member: MemberPositionSource): string[] {
   const positions: string[] = [];
+  const campus = member.campus?.key ? ` ${member.campus.key}` : "";
 
   for (const assignment of member.leadershipAssignments ?? []) {
-    if (assignment.position?.title) positions.push(assignment.position.title);
+    if (assignment.position?.title) positions.push(`${assignment.position.title}${campus}`);
   }
 
   for (const membership of member.unitMemberships ?? []) {
     if (membership.status !== "ACTIVE" || !membership.unit) continue;
     if (membership.role === "HEAD" && membership.unit.headDesignation) {
-      positions.push(membership.unit.headDesignation);
+      positions.push(`${membership.unit.headDesignation}${campus}`);
     } else if (membership.role === "EXECUTIVE") {
       positions.push(
         membership.positionTitle?.trim() ||
-          (membership.unit.name ? `${membership.unit.name} Executive` : "Unit Executive"),
+          (membership.unit.name ? `${membership.unit.name} Unit Exco${campus}` : `Unit Exco${campus}`),
       );
     }
   }
@@ -61,16 +63,16 @@ export function memberPositions(member: MemberPositionSource): string[] {
     positions.push(
       membership.positionTitle?.trim() ||
         (membership.family?.identity?.name
-          ? `${membership.family.identity.name} Family Executive`
-          : "Family Executive"),
+          ? `${membership.family.identity.name} Family Exco${campus}`
+          : `Family Exco${campus}`),
     );
   }
 
   for (const term of member.familyHeadTerms ?? []) {
     const family = term.family;
     if (!family) continue;
-    positions.push(family.academicLevel ? `${family.academicLevel}L Cord` : "Level Cord");
-    if (family.academicLevel === "500") positions.push("FYB Cord");
+    positions.push(family.identity?.name ? `${family.identity.name} Family LC${campus}` : `Family LC${campus}`);
+    if (family.academicLevel === "500") positions.push(`FYB Cord${campus}`);
   }
 
   return [...new Set(positions.filter(Boolean))];
@@ -83,7 +85,7 @@ export function primaryPosition(member: MemberPositionSource): string | null {
 /**
  * Leadership classification is derived from the appointment record, never
  * from profile tags. A Unit Head is both a Unit Head and a Campus Main House
- * Exco; the 500L Family Head is both a Level Cord and a Campus Exco (FYB Cord).
+ * Exco; the 500L Family Head is both a Family LC and the FYB Cord.
  */
 export function memberClassifications(member: MemberPositionSource): LeadershipClassification[] {
   const classifications = new Set<LeadershipClassification>();
@@ -103,7 +105,7 @@ export function memberClassifications(member: MemberPositionSource): LeadershipC
     activeUnitMemberships.some((membership) => membership.role === "HEAD") ||
     activeFamilyHeads.some((term) => term.family?.academicLevel === "500")
   ) {
-    classifications.add(LEADERSHIP_CLASSIFICATION.CAMPUS_EXCO);
+    classifications.add(LEADERSHIP_CLASSIFICATION.MAIN_HOUSE);
   }
   if (activeUnitMemberships.some((membership) => membership.role === "HEAD")) {
     classifications.add(LEADERSHIP_CLASSIFICATION.UNIT_HEAD);
@@ -115,7 +117,7 @@ export function memberClassifications(member: MemberPositionSource): LeadershipC
     activeFamilyHeads.length > 0 ||
     activeFamilyMemberships.some((membership) => membership.role === "HEAD")
   ) {
-    classifications.add(LEADERSHIP_CLASSIFICATION.LEVEL_CORD);
+    classifications.add(LEADERSHIP_CLASSIFICATION.FAMILY_LC);
   }
   if (activeFamilyMemberships.some((membership) => membership.role === "EXECUTIVE")) {
     classifications.add(LEADERSHIP_CLASSIFICATION.FAMILY_EXCO);

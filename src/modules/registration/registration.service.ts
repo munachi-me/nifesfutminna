@@ -78,7 +78,7 @@ export async function completeRegistration(params: {
   }
 
   // The member belongs to the family of their forum. Membership still needs
-  // Forum Head approval, so a pending application is created automatically.
+  // Family LC approval, so a pending application is created automatically.
   let familyApplicationCreated = false;
   if (campus && level) {
     const family = await prisma.campusFamily.findFirst({

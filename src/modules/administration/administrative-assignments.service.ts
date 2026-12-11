@@ -122,7 +122,7 @@ export async function listAssignablePositions(actor: Actor, campusId: string): P
     ...families.map((family) => ({
       key: `FAMILY:${family.id}`,
       kind: "FAMILY" as const,
-      label: `${family.identity.name} Forum Head${family.academicLevel === "500" ? " (FYB Cord)" : ""}`,
+      label: `${family.identity.name} Family LC${family.academicLevel === "500" ? " · FYB Cord" : ""}`,
       roleKey: "FAMILY_HEAD" as const,
       campusId,
       familyId: family.id,
@@ -189,7 +189,7 @@ export async function assignAdministrativePosition(
     result = assigned.ok
       ? {
           ok: true,
-          label: `${family.identity.name} Forum Head${family.academicLevel === "500" ? " (FYB Cord)" : ""}`,
+          label: `${family.identity.name} Family LC${family.academicLevel === "500" ? " · FYB Cord" : ""}`,
           roleKey: "FAMILY_HEAD",
         }
       : assigned;
@@ -336,9 +336,9 @@ export async function listMemberAdministrativeAssignments(userId: string): Promi
     roleKey: row.role.key as RoleKey,
     label:
       row.role.key === "UNIT_HEAD"
-        ? `${row.unit?.name ?? "Unit"} Unit Head`
+        ? `${row.unit?.name ?? "Unit"} Unit Cord`
         : row.role.key === "FAMILY_HEAD"
-          ? `${row.family?.identity.name ?? "Forum"} Forum Head`
+          ? `${row.family?.identity.name ?? "Family"} Family LC`
           : row.role.name,
     scopeType: row.scopeType,
     campusId: row.campusId,

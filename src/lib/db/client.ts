@@ -15,7 +15,7 @@ export class DatabaseConfigurationError extends Error {
 
 function createClient(): PrismaClient {
   const url = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL;
-  if (!url) throw new DatabaseConfigurationError("DATABASE_URL");
+  if (!url) throw new DatabaseConfigurationError("DATABASE_URL_POOLED or DATABASE_URL");
   return new PrismaClient({
     datasources: { db: { url } },
     transactionOptions: { maxWait: 10_000, timeout: 15_000 },

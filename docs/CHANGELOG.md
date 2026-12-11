@@ -1,5 +1,16 @@
 # Changelog
 
+## Approved tag system, public contact cards, auth surface and database URLs — 2026-12-17
+
+- Replaced the tag catalogue with the approved flat set: President, Vice President, General Secretary, Asst General Secretary, Financial Secretary, Treasurer, Sister & Welfare Cord, Brothers Cord, FYB Cord, Unit Cord, Family LC, Unit Exco and Family Exco. Campus-scoped tags append `GK` or `BOSSO`.
+- Retired `Campus Exco`, `Level Cord`, `Sisters Cord` and `Welfare Cord`. The Sister & Welfare Cord is now one combined `SISTER_WELFARE_CORD` tag. The FYB Cord remains a dual designation on the same 500L Family LC person and family-head record.
+- Added migration `20261217100000_approved_designation_tags`, which renames retained tags, merges Sister/Welfare assignments, removes obsolete/custom tags and updates existing campus position and Press/Media unit labels.
+- Updated leadership cards, member directory filters, admin leadership tables, assignment dialogs, public council cards and member profile tags to the approved labels.
+- Added call, WhatsApp and email actions to public executive cards. Actions render only when the stored phone or email can produce a valid link; phone numbers are not printed as visible text.
+- Reworked `AuthShell` into a fixed split image/form composition. The page no longer scrolls; only the form column scrolls. Auth pages use the public warm palette and dark-theme overrides, with the title and form header kept inside the scrolling card.
+- Updated the database configuration: `DATABASE_URL_POOLED` is the normal runtime connection and `DATABASE_URL` is the direct connection for Prisma migrations, seeds and `pg_dump`. Updated `.env.example`, environment, deployment and README guidance.
+- Added tests for approved tag labels, retired-tag absence, contact action helpers, auth surface source and pooled database configuration.
+
 ## Unified architecture and database consolidation — 2026-12-16
 
 - Consolidated GK and Bosso into one PostgreSQL database with one Prisma client. Removed `gkPrisma`, `bossoPrisma`, `getCampusPrisma()`, `allCampusPrismas()` and the campus-specific connection variables.
@@ -56,7 +67,7 @@
 ## 0.5.1 — 2026-12-11 (leadership classification and position-based discovery)
 
 - Added `positionTitle` to unit and family memberships for official non-head executive positions.
-- Added `Unit Exco`, `Family Exco`, `Level Cord` and `Campus Exco` classification tags. Unit Heads are Campus Excos; every Forum Head is a Level Cord; the 500L Forum Head also holds FYB Cord and Campus Exco on the same person.
+- Added `Unit Exco`, `Family Exco`, `Level Cord` and `Campus Exco` classification tags. Unit Heads are Campus Excos; every Forum Head is a Level Cord; the 500L Forum Head also holds FYB Cord and Campus Exco on the same person. *(Superseded by the 2026-12-17 approved tag catalogue.)*
 - Added unit and family executive management with position-title validation, audit records and no automatic administrative access.
 - Extended `/directory` with position, classification, unit, family and level searches, classification filters and campus-aware all-campus merging.
 - Added a campus leadership directory covering Unit Heads, Unit Excos, Level Cords and Family Excos.
@@ -158,7 +169,7 @@
 ## 0.3.1 — 2026-12-05 (reference data update)
 
 - Named the 100L family, replacing its temporary placeholder; the current name is **Shalom** (renamed in 0.4.8) across seed data, public content and documentation.
-- Renamed the **Press/Media** unit to **Press** while retaining the Press Cord head designation and the internal `PRESS_MEDIA` key.
+- Renamed the **Press/Media** unit to **Press** while retaining the Press Cord head designation and the internal `PRESS_MEDIA` key. *(Superseded by the 2026-12-17 approved tag catalogue, which restores **Press/Media** and **Press/Media Cord**.)*
 - Reset operational data while preserving campuses, units, families, leadership positions, roles, permissions, tags, service types and system settings.
 
 ## 0.3.0 — 2026-12-05 (platform management, publishing, cleanup and reporting)

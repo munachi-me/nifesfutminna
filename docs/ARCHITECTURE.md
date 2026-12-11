@@ -25,9 +25,9 @@ prisma         schema, migrations, idempotent reference-data seed
 ## Authorization model
 
 - `RoleAssignment` grants a role and permission set in a scope. Assignments may be campus, unit, family, DCG or system scoped, and may carry a gender scope for cords.
-- `UserTag` records designations such as President, FYB Cord or Unit Head. Tags are display/identification only. `can()` never reads tags.
-- General campus administration belongs only to President, Vice-President, General Secretary and AGS.
-- Unit Head and Forum Head permissions are resource-scoped. `members:read` and `files:read.private` understand unit/family scopes.
+- `UserTag` records designations such as `President GK`, `FYB Cord GK`, `Prayer Cord GK` or `Parah Family LC GK`. Tags are display/identification only. `can()` never reads tags. `src/lib/rbac/tag-display.ts` resolves the approved compact label from the tag key plus campus/unit/family scope.
+- General campus administration belongs only to President, Vice President, General Secretary and AGS.
+- Unit Head and Family LC permissions are resource-scoped. `members:read` and `files:read.private` understand unit/family scopes.
 - Cords hold gender-specific permissions (`members:read.brothers`, `members:manage.sisters`, etc.) and a matching `genderScope`. Server checks reject opposite-gender records.
 - Super Administrator holds `system:manage` in SYSTEM scope.
 
@@ -39,7 +39,7 @@ Prisma schema and committed SQL migrations are the source of truth. Use `prisma 
 
 ## Family progression
 
-`FamilyIdentity.level` is the forum level. Campus families are separate rows pointing at the same identity. `FamilyHeadTerm` records the active head. The 500L Forum Head also receives the FYB Cord designation; the leadership service reconciles this dual designation instead of creating a second appointment.
+`FamilyIdentity.level` is the forum level. Campus families are separate rows pointing at the same identity. `FamilyHeadTerm` records the active head. The 500L Family LC also receives the FYB Cord designation; the leadership service reconciles this dual designation instead of creating a second appointment.
 
 ## Attendance
 
@@ -65,7 +65,7 @@ Super Administrator forums and units use `campusOwners()` to resolve each campus
 
 ## Authenticated UI
 
-`src/components/dashboard/DashboardShell.tsx` is the single shell for member and admin pages. It owns the sidebar, top bar, mobile drawer, collapse state and profile menu. `ThemeToggle` writes `data-theme` on `<html>` and stores the choice in `localStorage`; an inline script applies it before paint. Theme tokens live in `globals.css` under `.app-theme`, so public and auth pages are unaffected. See `docs/UI_AND_THEMING.md`.
+`src/components/dashboard/DashboardShell.tsx` is the single shell for member and admin pages. It owns the sidebar, top bar, mobile drawer, collapse state and profile menu. `ThemeToggle` writes `data-theme` on `<html>` and stores the choice in `localStorage`; an inline script applies it before paint. Theme tokens live in `globals.css` under `.app-theme`. Public pages use the warm light palette; auth pages use the same public palette and also provide dark-theme overrides. See `docs/UI_AND_THEMING.md`.
 
 ## Development rules
 

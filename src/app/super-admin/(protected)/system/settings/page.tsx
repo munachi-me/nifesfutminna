@@ -17,7 +17,7 @@ export default async function SystemSettingsPage() {
     { label: "Application URL", value: Boolean(process.env.NEXT_PUBLIC_APP_URL), hint: "NEXT_PUBLIC_APP_URL" },
     { label: "Authentication URL", value: Boolean(process.env.BETTER_AUTH_URL), hint: "BETTER_AUTH_URL" },
     { label: "Authentication secret", value: Boolean(process.env.BETTER_AUTH_SECRET), hint: "BETTER_AUTH_SECRET" },
-    { label: "Database", value: Boolean(process.env.DATABASE_URL), hint: "DATABASE_URL" },
+    { label: "Database", value: Boolean(process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL), hint: "DATABASE_URL_POOLED (runtime) · DATABASE_URL (direct)" },
     { label: "Cloudinary", value: isStorageConfigured(), hint: "CLOUDINARY_CLOUD_NAME · CLOUDINARY_API_KEY · CLOUDINARY_API_SECRET" },
     { label: "Gmail SMTP", value: isEmailConfigured(), hint: "SMTP_HOST · SMTP_PORT · SMTP_USER · SMTP_PASSWORD · EMAIL_FROM" },
   ];
@@ -54,7 +54,7 @@ export default async function SystemSettingsPage() {
             <li>Every mutation rechecks the active assignment, campus, forum or unit scope and gender restriction.</li>
             <li>Private files require authenticated, scoped access; provider URLs are not authorization.</li>
             <li>The environment Super Administrator is not a member account and cannot be granted through the member UI.</li>
-            <li>Only the Super Administrator, campus President and campus Vice-President may manage administrative assignments.</li>
+            <li>Only the Super Administrator, campus President and campus Vice President may manage administrative assignments.</li>
           </ul>
         </Card>
 

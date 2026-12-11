@@ -16,11 +16,11 @@ import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.
 
 const LEVELS = ["100", "200", "300", "400", "500"];
 const CLASSIFICATIONS: Array<{ key: DirectoryClassification; label: string }> = [
-  { key: "CAMPUS_EXCO", label: "Campus Executives" },
-  { key: "UNIT_HEAD", label: "Unit Heads" },
-  { key: "UNIT_EXCO", label: "Unit Executives" },
-  { key: "LEVEL_CORD", label: "Level Cords" },
-  { key: "FAMILY_EXCO", label: "Family Executives" },
+  { key: "MAIN_HOUSE", label: "Main House" },
+  { key: "UNIT_HEAD", label: "Unit Cords" },
+  { key: "UNIT_EXCO", label: "Unit Exco" },
+  { key: "FAMILY_LC", label: "Family LC" },
+  { key: "FAMILY_EXCO", label: "Family Exco" },
 ];
 
 export default async function MemberDirectoryPage({

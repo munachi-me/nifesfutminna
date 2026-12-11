@@ -11,8 +11,8 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 | `BETTER_AUTH_SECRET` | Yes | Long random secret used by Better Auth and signed administrator sessions |
 | `SAU` | No | Super Administrator username; set with `SAP` to enable environment login |
 | `SAP` | No | Super Administrator password; set with `SAU` to enable environment login |
-| `DATABASE_URL` | Yes | Single PostgreSQL connection used by Prisma CLI, migrations, seed and the application |
-| `DATABASE_URL_POOLED` | No | Optional pooled runtime override for serverless hosts; falls back to `DATABASE_URL` |
+| `DATABASE_URL` | Yes | Direct PostgreSQL connection used by Prisma CLI, migrations, seed and `pg_dump` |
+| `DATABASE_URL_POOLED` | Yes for runtime | Normal pooled application connection; the Prisma client prefers it and falls back to `DATABASE_URL` when empty |
 | `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary server-side API key |
 | `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary server-side API secret |

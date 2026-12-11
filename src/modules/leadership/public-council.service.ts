@@ -134,7 +134,7 @@ export async function getPublicCampusCouncil(campusId: string, db = prisma) {
   for (const position of campus.leadershipPositions) {
     for (const assignment of position.assignments) {
       if (assignment.user.status !== "ACTIVE") continue;
-      addMember(members, assignment.user, position.title, position.sortOrder);
+      addMember(members, assignment.user, `${position.title} ${campus.key}`, position.sortOrder);
     }
   }
 
@@ -142,23 +142,19 @@ export async function getPublicCampusCouncil(campusId: string, db = prisma) {
   for (const unit of campus.units) {
     for (const membership of unit.memberships) {
       if (membership.user.status !== "ACTIVE") continue;
-      addMember(members, membership.user, `${unit.headDesignation} · ${unit.name}`, unitOrder);
+      addMember(members, membership.user, `${unit.headDesignation} ${campus.key}`, unitOrder);
     }
     unitOrder += 1;
   }
 
   if (fybTerm && fybTerm.user.status === "ACTIVE") {
-    addMember(
-      members,
-      fybTerm.user,
-      `FYB Cord · ${fybTerm.family.identity.name} Forum Head`,
-      90,
-    );
+    addMember(members, fybTerm.user, `${fybTerm.family.identity.name} Family LC ${campus.key}`, 90);
+    addMember(members, fybTerm.user, `FYB Cord ${campus.key}`, 91);
   }
 
   const vacantPositions = campus.leadershipPositions
     .filter((position) => position.assignments.every((assignment) => assignment.user.status !== "ACTIVE"))
-    .map((position) => position.title);
+    .map((position) => `${position.title} ${campus.key}`);
 
   return {
     campus: { id: campus.id, key: campus.key, name: campus.name },
