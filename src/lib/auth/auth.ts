@@ -117,7 +117,27 @@ function createAuth(db: PrismaClient) {
   });
 }
 
-export const auth = createAuth(prisma);
+type Auth = ReturnType<typeof createAuth>;
+
+let authInstance: Auth | undefined;
+
+function getAuth(): Auth {
+  if (!authInstance) authInstance = createAuth(prisma);
+  return authInstance;
+}
+
+/**
+ * Better Auth's Prisma adapter reads the generated runtime data model when it
+ * is constructed. Defer construction so route modules can be imported during
+ * Next.js build-time data collection without a database URL.
+ */
+export const auth = new Proxy({} as Auth, {
+  get(_target, property) {
+    const instance = getAuth();
+    const value = Reflect.get(instance, property);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
 
 /** @deprecated Authentication is no longer campus-database specific. */
 export const gkAuth = auth;
