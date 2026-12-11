@@ -38,16 +38,25 @@ export function ProfileCard({
   const meta = [member.campus, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
   const primaryPosition = member.positions?.[0];
 
-  const card = (
+  const cardHref = href ?? member.href;
+
+  return (
     <article
       data-person-row={member.personRowVariant}
       data-compact={compact ? "true" : undefined}
-      className={`group flex h-full min-w-0 max-w-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
+      className={`group relative flex h-full min-w-0 max-w-full flex-col overflow-hidden border shadow-[0_1px_2px_rgba(17,16,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,16,22,0.08)] ${
         compact ? "rounded-xl" : "rounded-2xl"
       } ${
         publicTone ? "border-[#111016]/12 bg-[#faf7f0]" : "border-[var(--app-border)] bg-[var(--app-surface)]"
       }`}
     >
+      {cardHref ? (
+        <Link
+          href={cardHref}
+          aria-label={`View ${member.name}`}
+          className="absolute inset-0 z-10 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--app-brand-solid)]"
+        />
+      ) : null}
       <div data-profile-image className={`relative aspect-square w-full overflow-hidden bg-[var(--app-surface-muted)] ${compact ? "rounded-t-xl" : "rounded-t-2xl"}`}>
         <ProfileImage
           name={member.name}
@@ -88,11 +97,4 @@ export function ProfileCard({
       </div>
     </article>
   );
-
-  const cardHref = href ?? member.href;
-  return cardHref ? (
-    <Link href={cardHref} className="block h-full min-w-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]">
-      {card}
-    </Link>
-  ) : card;
 }
