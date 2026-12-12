@@ -204,12 +204,21 @@ function dedupe<T extends { id: string; campusKey: CampusKey }>(items: T[]): T[]
 }
 
 async function ownerFor(actor: Actor): Promise<Array<{ key: CampusKey; db: PrismaClient; campusId: string; campusName: string }>> {
-  if (actor.campusKey) {
-    const db = prisma;
-    const campus = await db.campus.findUnique({ where: { key: actor.campusKey }, select: { id: true, name: true } });
-    return campus ? [{ key: actor.campusKey, db, campusId: campus.id, campusName: campus.name }] : [];
+  if (actor.isSuperAdmin) return campusOwners();
+
+  // An administrator's selected position decides the campus, not their home
+  // campus: a Bosso member may hold a GK campus assignment.
+  const assignmentCampusId = actor.assignments.find((assignment) => assignment.campusId)?.campusId ?? null;
+  if (assignmentCampusId) {
+    const campus = await prisma.campus.findUnique({ where: { id: assignmentCampusId }, select: { key: true, id: true, name: true } });
+    return campus ? [{ key: campus.key as CampusKey, db: prisma, campusId: campus.id, campusName: campus.name }] : [];
   }
-  return actor.isSuperAdmin ? campusOwners() : [];
+
+  if (actor.campusKey) {
+    const campus = await prisma.campus.findUnique({ where: { key: actor.campusKey }, select: { id: true, name: true } });
+    return campus ? [{ key: actor.campusKey, db: prisma, campusId: campus.id, campusName: campus.name }] : [];
+  }
+  return [];
 }
 
 /** Member birthday view is always limited to the member's own campus. */
@@ -293,7 +302,6 @@ export async function getAdminBirthdayView(actor: Actor, now = new Date()): Prom
   const ownBirthday = perCampus.map((campus) => (campus.own ? birthdayOf(campus.own) : null)).find(Boolean) ?? null;
   const todayMembers: BirthdayMember[] = [];
   const weekMembers: BirthdayWeekMember[] = [];
-  const sharingMembers: BirthdayMember[] = [];
   const monthMembers: BirthdayMember[] = [];
 
   for (const { owner, todayRows, weekRows, monthRows } of perCampus) {
@@ -305,20 +313,6 @@ export async function getAdminBirthdayView(actor: Actor, now = new Date()): Prom
     monthMembers.push(...buildMonth(filteredMonth, owner.key, today.month));
   }
 
-  if (ownBirthday) {
-    const sharingRows = await Promise.all(
-      owners.map(async (owner) => {
-        const rows = await queryBirthdayRows(
-          owner.db,
-          owner.campusId,
-          [{ month: ownBirthday.month, day: ownBirthday.day }],
-        );
-        return buildSharing(rows.filter((row) => visibleToAdmin(actor, row)), owner.key, ownBirthday, actor.id);
-      }),
-    );
-    sharingMembers.push(...sharingRows.flat());
-  }
-
   return {
     ownName: perCampus.map((campus) => campus.own?.name).find(Boolean) ?? null,
     ownBirthday,
@@ -326,7 +320,8 @@ export async function getAdminBirthdayView(actor: Actor, now = new Date()): Prom
     ownIsToday: ownBirthday ? birthdayMatchesDate(ownBirthday, today) : false,
     today: dedupe(todayMembers).sort((a, b) => a.name.localeCompare(b.name)),
     week: dedupe(weekMembers).sort((a, b) => compareDates(a.occurrence, b.occurrence) || a.name.localeCompare(b.name)),
-    sharing: dedupe(sharingMembers).sort((a, b) => a.name.localeCompare(b.name)),
+    // Personal birthday sharing belongs to the member portal only.
+    sharing: [],
     month: dedupe(monthMembers).sort((a, b) => a.birthday.day - b.birthday.day || a.name.localeCompare(b.name)),
     campusKeys: owners.map((owner) => owner.key),
     scopeLabel: actor.isSuperAdmin

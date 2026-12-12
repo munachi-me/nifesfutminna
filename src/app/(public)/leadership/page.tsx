@@ -52,7 +52,7 @@ export default async function LeadershipPage({
             <p className="eyebrow">Need to reach a leader?</p>
             <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">Use the official channels.</h2>
             <p className="mt-2 max-w-xl text-xs leading-5 text-[#5c5661]">
-              Contact details on this page are published for official fellowship enquiries. For general questions, use the contact page.
+              Personal contact details are not published here. Use the contact page for official fellowship enquiries.
             </p>
           </div>
           <Link href="/contact" className="public-btn public-btn-dark">Contact the fellowship</Link>

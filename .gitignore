@@ -9,3 +9,7 @@ test-results/
 .env*.local
 *.tsbuildinfo
 .DS_Store
+
+# Local sandbox tooling (not part of the app)
+.pgdata/
+.prisma-stub/

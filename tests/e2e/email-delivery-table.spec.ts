@@ -42,6 +42,9 @@ test("email delivery records scroll inside the table container", async ({ page }
   await expect(scroller.locator("table")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 900 });
+  await expect
+    .poll(() => scroller.evaluate((element) => element.scrollWidth > element.clientWidth), { timeout: 5_000 })
+    .toBe(true);
   const metrics = await scroller.evaluate((element) => ({
     scrollWidth: element.scrollWidth,
     clientWidth: element.clientWidth,

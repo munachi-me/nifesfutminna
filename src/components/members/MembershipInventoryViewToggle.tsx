@@ -26,7 +26,7 @@ export function MembershipInventoryViewToggle({
           return (
             <a
               key={option.key}
-              href={filterHref(basePath, params, { view: option.key === "grid" ? undefined : "list" })}
+              href={filterHref(basePath, params, { view: option.key === "grid" ? "grid" : undefined })}
               aria-current={selected ? "page" : undefined}
               aria-label={option.label}
               title={option.label}

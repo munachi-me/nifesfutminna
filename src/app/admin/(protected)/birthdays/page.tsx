@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState, Notice, PageHeader } from "@/components/ui";
+import { FilterBar, FilterResultCount, FilterSearch, FilterSubmit } from "@/components/app/FilterBar";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
-import { formatBirthday } from "@/modules/birthdays/birthday.rules";
 
 export default async function AdminBirthdaysPage({
   searchParams,
@@ -22,9 +21,14 @@ export default async function AdminBirthdaysPage({
   const view = await getAdminBirthdayView(actor);
   const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
   const hrefFor = (member: { id: string }) => `${base}/members/${member.id}`;
-  const upcoming = view.week.filter((member) => member.occurrenceLabel !== "Today");
   const query = q?.trim().toLowerCase() ?? "";
-  const sharing = query ? view.sharing.filter((member) => member.name.toLowerCase().includes(query)) : view.sharing;
+  const matches = (member: { name: string }) => !query || member.name.toLowerCase().includes(query);
+  const today = view.today.filter(matches);
+  const week = view.week.filter(matches);
+  const upcoming = week.filter((member) => member.occurrenceLabel !== "Today");
+  const weekKeys = new Set(week.map((member) => `${member.campusKey}:${member.id}`));
+  const month = view.month.filter(matches);
+  const laterThisMonth = month.filter((member) => !weekKeys.has(`${member.campusKey}:${member.id}`));
 
   return (
     <div className="space-y-5">
@@ -39,55 +43,46 @@ export default async function AdminBirthdaysPage({
         }
       />
 
-      {!view.ownBirthday ? (
-        <Notice tone="info">
-          {actor.isSuperAdmin
-            ? "The Super Administrator account is not a member profile, so it has no birthday to match. Birthday lists below still follow the selected campus context."
-            : <>Your own birthday is not set. Add it in <Link href="/settings" className="font-semibold underline">Settings</Link> to use “Who shares my birthday?”.</>}
-        </Notice>
-      ) : null}
+      <FilterBar action={`${base}/birthdays`}>
+        <FilterSearch defaultValue={q ?? ""} placeholder="Search members by name" label="Search birthday list" />
+        <FilterSubmit />
+        <FilterResultCount count={month.length} noun="matches" />
+      </FilterBar>
 
       <section className="grid gap-2.5 sm:grid-cols-3" aria-label="Birthday summary">
         <div className="app-panel p-3">
           <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Today</p>
-          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{view.today.length}</p>
+          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{today.length}</p>
         </div>
         <div className="app-panel p-3">
           <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">This week</p>
-          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{view.week.length}</p>
+          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{week.length}</p>
         </div>
         <div className="app-panel p-3">
-          <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">Share your birthday</p>
-          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{view.sharing.length}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">This month</p>
+          <p className="mt-1 text-xl font-bold text-[var(--app-text)]">{month.length}</p>
         </div>
       </section>
 
-      <BirthdayTodayStrip members={view.today} hrefFor={hrefFor} showCampus={view.campusKeys.length > 1} />
+      <BirthdayTodayStrip members={today} hrefFor={hrefFor} showCampus={view.campusKeys.length > 1} />
       <BirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref={`${base}/birthdays`} showCampus={view.campusKeys.length > 1} />
 
-      <section className="app-panel overflow-hidden" aria-labelledby="admin-sharing-birthday-heading">
+      <section className="app-panel overflow-hidden" aria-labelledby="admin-month-birthday-heading">
         <div className="app-panel-header">
           <div>
-            <h2 id="admin-sharing-birthday-heading" className="app-panel-title">Who shares my birthday?</h2>
+            <h2 id="admin-month-birthday-heading" className="app-panel-title">Later this month</h2>
             <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">
-              {view.ownBirthday ? `Members born on ${formatBirthday(view.ownBirthday)} within your scope.` : "Set your birthday to use this section."}
+              Birthdays this month that are not already in today&apos;s or this week&apos;s list.
             </p>
           </div>
-          {view.sharing.length > 0 ? (
-            <form action={`${base}/birthdays`} className="flex items-center gap-1.5">
-              <input name="q" defaultValue={q ?? ""} placeholder="Search name" aria-label="Search members who share your birthday" className="field h-8 w-36 py-1 text-xs sm:w-44" />
-              <button type="submit" className="btn-secondary h-8 px-2.5 py-1 text-[10px]">Search</button>
-            </form>
-          ) : null}
+          <FilterResultCount count={laterThisMonth.length} noun="members" />
         </div>
-        {!view.ownBirthday ? (
-          <p className="px-4 py-4 text-xs text-[var(--app-text-muted)]">No birthday is set for your member profile.</p>
-        ) : sharing.length === 0 ? (
-          <EmptyState message={query ? "No member in your scope matches that name." : "No other visible member shares your birthday in your scope yet."} />
+        {laterThisMonth.length === 0 ? (
+          <EmptyState message={query ? "No member in your scope matches that name." : "No more birthdays later this month."} />
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 p-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
-            {sharing.map((member) => (
-              <BirthdayMemberCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="Same day" showCampus={view.campusKeys.length > 1} />
+          <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 2xl:grid-cols-3">
+            {laterThisMonth.map((member) => (
+              <BirthdayMemberCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="This month" showCampus={view.campusKeys.length > 1} />
             ))}
           </div>
         )}

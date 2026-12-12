@@ -5,7 +5,11 @@
 // Designations (tags) and permissions are separate concepts.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // driverAdapters lets the runtime use Prisma's bundled WASM query engine
+  // through @prisma/adapter-pg instead of the native engine binary. The client
+  // still uses the native engine unless PRISMA_USE_WASM_ENGINE=1 is set.
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
