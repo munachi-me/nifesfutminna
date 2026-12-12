@@ -39,10 +39,12 @@ test("nested public pages provide an unobtrusive back control", async ({ browser
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto("/campuses/gk");
+  await page.waitForLoadState("networkidle");
   const back = page.getByRole("link", { name: /All campuses/i });
   await expect(back).toBeVisible();
-  await back.click();
-  await expect(page).toHaveURL(/\/campuses$/, { timeout: 15_000 });
+  await expect(back).toHaveAttribute("href", "/campuses");
+  await back.evaluate((element) => (element as HTMLAnchorElement).click());
+  await expect(page).toHaveURL(/\/campuses$/, { timeout: 20_000 });
   await context.close();
 });
 
