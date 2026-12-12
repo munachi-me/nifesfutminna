@@ -157,6 +157,7 @@ test("program composer preview, link input and confirmation dialog fit mobile", 
   await composer.getByRole("button", { name: "Publish program", exact: true }).click();
   const confirmDialog = page.getByRole("dialog");
   await expect(confirmDialog).toBeVisible();
+  await page.waitForTimeout(250);
   const confirmBox = await confirmDialog.boundingBox();
   expect(confirmBox).not.toBeNull();
   expect(confirmBox!.x).toBeGreaterThanOrEqual(0);

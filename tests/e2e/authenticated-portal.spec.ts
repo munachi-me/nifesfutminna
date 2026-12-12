@@ -138,10 +138,10 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
   await page.goto("/super-admin/birthdays");
   await expect(page.getByRole("heading", { level: 1, name: "Birthdays" })).toBeVisible();
-  await expect(page.getByText("Who shares my birthday?")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Later this month" })).toBeVisible();
   await page.goto("/super-admin");
   await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
-  const sidebar = page.getByRole("navigation", { name: "Administration navigation" });
+  const sidebar = page.getByRole("navigation", { name: "Super Administration navigation" });
   await expect(sidebar.getByText("Control centre", { exact: true }).first()).toBeVisible();
   await expect(sidebar.getByText("People & organization")).toBeVisible();
   await expect(sidebar.getByText("Programs & operations")).toBeVisible();

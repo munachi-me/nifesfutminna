@@ -169,7 +169,7 @@ export function AppDialog({
   const panelClass =
     variant === "drawer"
       ? `relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden border-l border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl ${DRAWER_SIZE_CLASSES[size]}`
-      : `relative z-10 flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl sm:max-h-[min(92dvh,calc(100dvh-2rem))] sm:rounded-2xl ${SIZE_CLASSES[size]}`;
+      : `relative z-10 flex max-h-[calc(100dvh-0.5rem)] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl sm:max-h-[min(92dvh,calc(100dvh-2rem))] sm:rounded-2xl ${SIZE_CLASSES[size]}`;
 
   return createPortal(
     <div className={themeClass}>

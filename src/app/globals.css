@@ -2668,7 +2668,7 @@ a.app-metric:hover {
 
 @media (max-width: 639px) {
   .app-dialog-panel[data-variant="modal"] {
-    max-height: calc(100dvh - env(safe-area-inset-top));
+    max-height: calc(100dvh - env(safe-area-inset-top) - 0.5rem);
     border-radius: 1rem 1rem 0 0;
   }
 }
