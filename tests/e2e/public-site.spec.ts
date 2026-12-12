@@ -96,9 +96,27 @@ test("auth pages render with accessible password controls", async ({ page }) => 
 
   await page.goto("/register");
   await expect(page.getByRole("heading", { level: 1, name: "Create your account." })).toBeVisible();
-  await expect(page.getByLabel("Full name")).toBeVisible();
-  await expect(page.getByLabel("Campus")).toBeVisible();
-  await expect(page.getByLabel(/Upload a photo/)).toHaveAttribute("required", "");
+  await expect(page.locator("#register-name")).toBeVisible();
+  await page.locator("#register-name").fill("Test Applicant");
+  await page.locator("#register-email").fill(`auth-check-${Date.now()}@example.com`);
+  await page.locator('input[name="password"]').fill("TestPassword123!");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.locator("#register-phone")).toBeVisible();
+  await page.locator("#register-phone").fill("08000000000");
+  await page.locator("#register-gender").selectOption("FEMALE");
+  await page.locator('select[name="birthdayMonth"]').selectOption("12");
+  await page.locator('select[name="birthdayDay"]').selectOption("12");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.locator("#register-campus")).toBeVisible();
+  await page.locator("#register-campus").selectOption("GK");
+  await page.locator("#register-level").selectOption("200");
+  await page.locator("#register-department").fill("Computer Science");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.locator("#register-photo")).toBeVisible();
+  await expect(page.locator("#register-photo")).toHaveAttribute("required", "");
 
   await page.goto("/complete-profile");
   await expect(page).toHaveURL(/\/login$/);

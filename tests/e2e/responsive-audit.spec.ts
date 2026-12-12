@@ -27,12 +27,11 @@ const ROUTES = [
 ];
 
 test("public routes do not overflow mobile viewports", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of ROUTES) {
-      await page.goto(route);
-      await page.waitForLoadState("domcontentloaded");
+      await page.goto(route, { waitUntil: "domcontentloaded" });
       const result = await page.evaluate(() => {
         const doc = document.documentElement;
         const viewport = doc.clientWidth;

@@ -286,6 +286,7 @@ export function ProgressiveRegistrationForm({
               name="photo"
               profile="PROFILE_PHOTO"
               accept="image/jpeg,image/png,image/webp"
+              required
               className="block w-full rounded-lg border border-dashed border-[#111016]/25 bg-white/70 px-3 py-2.5 text-sm text-[#5c5661] file:mr-3 file:rounded-full file:border-0 file:bg-[#111016] file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white hover:border-[#c2186f]"
             />
             <p className="mt-1.5 text-[11px] leading-5 text-[#6c6570]">JPG, PNG or WebP; maximum 5 MB.</p>

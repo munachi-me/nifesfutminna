@@ -329,10 +329,10 @@ async function loginAsMember(page: import("@playwright/test").Page) {
   await loginAs(page, memberEmail);
 }
 
-test("authentication uses a focused centred layout", async ({ page }) => {
+test("authentication uses a focused split layout", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.locator('[data-auth-layout="centered"]')).toBeVisible();
-  await expect(page.locator(".auth-card")).toBeVisible();
+  await expect(page.locator('[data-auth-layout="split"]')).toBeVisible();
+  await expect(page.locator(".auth-form")).toBeVisible();
   await expect(page.getByRole("button", { name: "Show password" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to site" })).toBeVisible();
 });
