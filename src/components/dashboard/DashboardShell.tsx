@@ -558,7 +558,8 @@ export function DashboardShell({
 }
 
 function Avatar({ user, size = 32 }: { user: DashboardUser; size?: number }) {
-  if (user.imageUrl) {
+  const [failed, setFailed] = useState(false);
+  if (user.imageUrl && !failed) {
     return (
       <Image
         src={user.imageUrl}
@@ -568,6 +569,7 @@ function Avatar({ user, size = 32 }: { user: DashboardUser; size?: number }) {
         unoptimized
         className="shrink-0 rounded-full object-cover ring-1 ring-[var(--app-border)]"
         style={{ width: size, height: size }}
+        onError={() => setFailed(true)}
       />
     );
   }
