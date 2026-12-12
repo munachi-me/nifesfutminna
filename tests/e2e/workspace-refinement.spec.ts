@@ -600,8 +600,9 @@ test("row action menu floats without shifting rows and closes accessibly", async
   const trigger = page.getByRole("button", { name: /Actions for E2E Prayer/ }).first();
   await expect(trigger).toBeVisible();
   const row = trigger.locator("xpath=ancestor::tr");
-  const before = await row.boundingBox();
-  expect(before).not.toBeNull();
+  await row.scrollIntoViewIfNeeded();
+  const beforeHeight = await row.evaluate((element) => element.getBoundingClientRect().height);
+  expect(beforeHeight).toBeGreaterThan(0);
 
   await trigger.click();
   const menu = page.getByRole("menu", { name: /Actions for E2E Prayer/ }).first();
@@ -616,8 +617,8 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(surface.background).not.toBe(appBackground);
   expect(surface.border).not.toBe("0px");
   expect(surface.shadow).not.toBe("none");
-  const after = await row.boundingBox();
-  expect(after?.height).toBe(before?.height);
+  const afterHeight = await row.evaluate((element) => element.getBoundingClientRect().height);
+  expect(afterHeight).toBe(beforeHeight);
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
@@ -637,7 +638,8 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(box!.x + box!.width).toBeLessThanOrEqual(375);
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(812);
-  expect((await row.boundingBox())?.height).toBe(before?.height);
+  const mobileRowHeight = await row.evaluate((element) => element.getBoundingClientRect().height);
+  expect(mobileRowHeight).toBe(beforeHeight);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 

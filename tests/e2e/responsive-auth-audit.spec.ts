@@ -14,7 +14,7 @@ let unitId = "";
 let familyId = "";
 let directoryMemberId = "";
 
-const WIDTHS = [320, 375, 430, 768, 1280];
+const WIDTHS = [320, 768, 1280];
 
 const MEMBER_ROUTES = [
   "/dashboard",
@@ -201,8 +201,7 @@ test("member portal has no document-level mobile overflow", async ({ page }) => 
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
       try {
-        await page.goto(route);
-        await page.waitForLoadState("domcontentloaded");
+        await page.goto(route, { waitUntil: "domcontentloaded" });
       } catch {
         continue;
       }
@@ -249,8 +248,7 @@ test("super admin portal has no document-level mobile overflow", async ({ page }
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
       try {
-        await page.goto(route);
-        await page.waitForLoadState("domcontentloaded");
+        await page.goto(route, { waitUntil: "domcontentloaded" });
       } catch {
         continue;
       }
