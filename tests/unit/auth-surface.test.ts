@@ -30,11 +30,11 @@ describe("authentication surface", () => {
     expect(shell).not.toContain("auth-card");
   });
 
-  it("passes contact details to public executive cards", () => {
-    expect(read("src/components/public/CampusLeadershipTabs.tsx")).toContain(
+  it("keeps personal contact details off public executive cards", () => {
+    expect(read("src/components/public/CampusLeadershipTabs.tsx")).not.toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
-    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).toContain(
+    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).not.toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
     const card = read("src/components/members/ProfileCard.tsx");
