@@ -1311,9 +1311,13 @@ export async function transferMemberCampusAction(form: FormData) {
   if (!actor) redirect("/admin/login");
   const userId = value(form, "userId");
   const campusKey = value(form, "campusKey");
-  const result = await transferMemberCampus(actor, userId, campusKey);
+  const result = await transferMemberCampus(actor, userId, campusKey, optional(form, "reason"));
   revalidatePath("/admin/members");
-  if (result.ok) revalidatePath(`/admin/members/${userId}`);
+  revalidatePath("/super-admin/members");
+  if (result.ok) {
+    revalidatePath(`/admin/members/${userId}`);
+    revalidatePath(`/super-admin/members/${userId}`);
+  }
   workspaceRedirect(
     actor,
     `/admin/members/${userId}?${result.ok ? (result.changed ? "transferred=1" : "updated=1") : `error=${result.reason}`}`,

@@ -26,6 +26,7 @@ export async function transferMemberCampus(
   actor: Actor,
   userId: string,
   targetCampusKey: string,
+  reason?: string | null,
 ): Promise<CampusTransferResult> {
   const key = normalizeCampusKey(targetCampusKey);
   if (!key) return { ok: false, reason: "INVALID_CAMPUS" };
@@ -76,7 +77,7 @@ export async function transferMemberCampus(
     entityId: userId,
     before: { campusId: member.campusId },
     after: { campusId: target.id },
-    reason: `Campus transfer to ${target.name}`,
+    reason: reason?.trim() || `Campus transfer to ${target.name}`,
   });
 
   return { ok: true, changed: true, fromCampusId: member.campusId, toCampusId: target.id };

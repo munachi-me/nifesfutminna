@@ -5,6 +5,7 @@ import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
+import { findPotentialDuplicateMembers } from "@/modules/members/member-identity.service";
 
 export default async function SystemOverviewPage() {
   await requireSuperAdmin();
@@ -26,6 +27,7 @@ export default async function SystemOverviewPage() {
     recentAudit,
     failedCleanup,
     anonymisedAccounts,
+    duplicateIdentityGroups,
   ] = await Promise.all([
     scopedCount(scope, (db, campusId) => db.user.count({ where: { campusId, status: "ACTIVE" } })),
     findCampusRowsAcross((db) =>
@@ -70,6 +72,7 @@ export default async function SystemOverviewPage() {
     ),
     scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
     scopedCount(scope, (db) => db.user.count({ where: { anonymizedAt: { not: null } } })),
+    findPotentialDuplicateMembers(),
   ]);
 
   const scopedCampuses = scope.key ? campuses.filter((campus) => campus.key === scope.key) : campuses;
@@ -90,6 +93,7 @@ export default async function SystemOverviewPage() {
         <Stat label="Pending deletions" value={pendingDeletion} hint="Awaiting review" />
         <Stat label="Cleanup failures" value={failedCleanup} hint="Cloudinary deletions requiring retry" />
         <Stat label="Anonymised accounts" value={anonymisedAccounts} hint="Retained only for historical references" />
+        <Stat label="Duplicate identities" value={duplicateIdentityGroups.length} hint="Case-insensitive email matches" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -140,6 +144,35 @@ export default async function SystemOverviewPage() {
               </div>
             </Card>
           </div>
+
+          <Card
+            title="Member identity integrity"
+            description="Duplicate detection uses normalized email evidence only. Similar names are never merged automatically."
+          >
+            {duplicateIdentityGroups.length === 0 ? (
+              <EmptyState message="No duplicate member emails found. Campus changes keep the existing member id." />
+            ) : (
+              <div className="space-y-3">
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                  These records need manual review. The platform does not merge or delete ambiguous identities automatically.
+                </p>
+                <ul className="divide-y divide-[var(--app-border)]">
+                  {duplicateIdentityGroups.map((group) => (
+                    <li key={group.normalizedEmail} className="py-3 first:pt-0 last:pb-0">
+                      <p className="font-mono text-[11px] font-semibold text-[var(--app-text)]">{group.normalizedEmail}</p>
+                      <ul className="mt-1.5 space-y-1">
+                        {group.members.map((member) => (
+                          <li key={member.id} className="text-xs text-[var(--app-text-muted)]">
+                            {member.name} · {member.campusKey ?? "No campus"} · {member.id}
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
 
           <Card title="Recent audit activity" description="Latest sensitive administrative changes." action={<Link href="/super-admin/audit" className="text-sm font-semibold text-[var(--app-link)] hover:underline">Open audit log</Link>}>
             {recentAudit.length === 0 ? <EmptyState message="No audit activity yet." /> : (

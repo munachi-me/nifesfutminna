@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db/client";
 import { transferMemberCampus } from "@/modules/members/campus-transfer.service";
+import {
+  findMemberByNormalizedEmail,
+  findPotentialDuplicateMembers,
+  normalizeMemberEmail,
+} from "@/modules/members/member-identity.service";
 import { findAccountByEmail } from "@/modules/registration/registration.service";
 import type { Actor } from "@/lib/rbac/authorize";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
@@ -237,5 +242,35 @@ suite("registration email uniqueness is case-insensitive", () => {
     expect(missing).toBeNull();
     const empty = await findAccountByEmail("   ");
     expect(empty).toBeNull();
+  });
+
+  it("normalizes member emails before lookup", () => {
+    expect(normalizeMemberEmail("  QA-Identity@Example.COM ")).toBe("qa-identity@example.com");
+    expect(normalizeMemberEmail("   ")).toBe("");
+  });
+
+  it("exposes the same identity through the normalized lookup service", async () => {
+    const found = await findMemberByNormalizedEmail(` ${mixedCaseEmail.toUpperCase()} `);
+    expect(found?.id).toBe(userId);
+    expect(found?.campus?.key).toBe("GK");
+  });
+
+  it("enforces case-insensitive uniqueness at the database", async () => {
+    await expect(
+      prisma.user.create({
+        data: {
+          name: `QA Duplicate ${suffix}`,
+          email: mixedCaseEmail.toUpperCase(),
+          emailVerified: true,
+          campusId: (await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } })).id,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("reports duplicate groups as evidence without merging identities", async () => {
+    const groups = await findPotentialDuplicateMembers();
+    expect(groups.find((group) => group.normalizedEmail === mixedCaseEmail.toLowerCase())).toBeUndefined();
+    for (const group of groups) expect(group.members.length).toBeGreaterThan(1);
   });
 });

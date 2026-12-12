@@ -98,7 +98,7 @@ export default async function SuperAdminOverview() {
         actions={<Link href="/super-admin/system" className="btn-secondary">System overview</Link>}
       />
 
-      <KpiGrid>
+      <KpiGrid columns={5}>
         <KpiCard label="Active members" value={members} detail={scope.key ? `${scope.key} campus` : `${scopedCampuses.length} campuses`} href="/super-admin/members" icon="members" tone="brand" />
         <KpiCard label="Pending requests" value={pendingApplications} detail={`${exitPending} exit requests`} href="/super-admin/applications" icon="list" tone={pendingApplications > 0 ? "warning" : "neutral"} />
         <KpiCard label="Upcoming programs" value={upcomingPrograms} detail={`${units} active units · ${forums} forums`} href="/super-admin/programs" icon="programs" />

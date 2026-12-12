@@ -30,6 +30,7 @@ suite("birthday visibility, campus isolation and notifications", () => {
   let visibleCelebrantId = "";
   let hiddenCelebrantId = "";
   let sharingId = "";
+  let bossoCelebrantId = "";
   let otherUnitId = "";
   let campusAdminId = "";
   let nonCelebrantId = "";
@@ -144,6 +145,7 @@ suite("birthday visibility, campus isolation and notifications", () => {
       day: today.day,
       month: today.month,
     });
+    bossoCelebrantId = bossoCelebrant.id;
 
     await Promise.all([
       prisma.unitMembership.create({ data: { unitId: unitOneId, userId: visibleCelebrantId, status: "ACTIVE" } }),
@@ -228,7 +230,21 @@ suite("birthday visibility, campus isolation and notifications", () => {
     expect(campusView.today.map((member) => member.id)).toContain(visibleCelebrantId);
     expect(campusView.today.map((member) => member.id)).not.toContain(hiddenCelebrantId);
     expect(campusView.today.every((member) => member.campusKey === "GK")).toBe(true);
-    expect(campusView.sharing.map((member) => member.id)).toContain(sharingId);
+    // Personal birthday sharing belongs to the member portal, not admin tools.
+    expect(campusView.sharing).toEqual([]);
+    expect(campusView.month.every((member) => member.campusKey === "GK")).toBe(true);
+
+    const crossCampusActor = actor(campusAdminId, bossoCampusId, [{
+      roleId: campusAdminActor.assignments[0]!.roleId,
+      roleKey: "CAMPUS_PRESIDENT",
+      scopeType: "CAMPUS",
+      campusId: gkCampusId,
+      permissions: ["members:read"] as PermissionKey[],
+    }], "BOSSO");
+    const crossCampusView = await getAdminBirthdayView(crossCampusActor, now);
+    expect(crossCampusView.today.map((member) => member.id)).toContain(visibleCelebrantId);
+    expect(crossCampusView.today.map((member) => member.id)).not.toContain(bossoCelebrantId);
+    expect(crossCampusView.scopeLabel).toContain("Gidan Kwano");
 
     const unitView = await getAdminBirthdayView(unitHeadActor, now);
     expect(unitView.today.map((member) => member.id)).toContain(visibleCelebrantId);

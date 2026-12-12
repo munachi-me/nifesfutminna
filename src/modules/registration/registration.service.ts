@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
+import { findMemberByNormalizedEmail } from "@/modules/members/member-identity.service";
 
 export const ACADEMIC_LEVELS = ["100", "200", "300", "400", "500"] as const;
 export type AcademicLevel = (typeof ACADEMIC_LEVELS)[number];
@@ -25,12 +26,7 @@ export function normalizeGender(value: string | null | undefined): "MALE" | "FEM
  * identities through case variants.
  */
 export async function findAccountByEmail(email: string) {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return null;
-  return prisma.user.findFirst({
-    where: { email: { equals: normalized, mode: "insensitive" } },
-    include: { campus: { select: { key: true } } },
-  });
+  return findMemberByNormalizedEmail(email);
 }
 
 /**

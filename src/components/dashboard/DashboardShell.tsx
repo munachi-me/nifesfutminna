@@ -16,6 +16,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { canonicalNavPath, getActiveHref } from "@/lib/navigation/active-path";
 import { notificationDestination } from "@/lib/dashboard/notification-destination";
 import { SessionGuard } from "@/components/auth/SessionGuard";
+import { TableSelectionLayer } from "@/components/tables/TableSelectionLayer";
 
 export interface DashboardNavItem {
   label: string;
@@ -538,6 +539,7 @@ export function DashboardShell({
           </main>
 
           <QueryToasts />
+          <TableSelectionLayer />
 
           <footer className="app-footer border-t">
             <div className={`mx-auto flex w-full flex-col gap-1.5 px-4 py-3 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>

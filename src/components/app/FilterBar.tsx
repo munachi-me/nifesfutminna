@@ -112,5 +112,8 @@ export function FilterChips({
 }
 
 export function FilterResultCount({ count, noun = "records" }: { count: number; noun?: string }) {
-  return <span className="app-filter-result">{count} {count === 1 ? noun.replace(/s$/, "") : noun}</span>;
+  const singular = /(?:ch|sh|ss|x|z)es$/.test(noun)
+    ? noun.slice(0, -2)
+    : noun.replace(/s$/, "");
+  return <span className="app-filter-result">{count} {count === 1 ? singular : noun}</span>;
 }

@@ -329,6 +329,9 @@ export default async function MemberAdministrationPage({
                   ))}
                 </select>
               </FormField>
+              <FormField label="Reason" hint="Recorded in the audit trail. The member id and all relationships are preserved.">
+                <input name="reason" className="field" placeholder="Why is the home campus changing?" />
+              </FormField>
             </FormGrid>
           </EntityFormDialog>
         }
