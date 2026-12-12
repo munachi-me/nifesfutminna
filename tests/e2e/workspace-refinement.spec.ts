@@ -597,9 +597,11 @@ test("row action menu floats without shifting rows and closes accessibly", async
   await page.waitForURL(/\/admin\/units\//);
   await page.goto("/admin/units");
 
-  const trigger = page.locator("table.app-table").getByRole("button", { name: /Actions for E2E Prayer/ }).first();
+  const table = page.locator("table.app-table").first();
+  const trigger = table.getByRole("button", { name: /Actions for E2E Prayer/ }).first();
   await expect(trigger).toBeVisible();
-  const beforeHeight = await trigger.evaluate((element) => element.closest("tr")?.getBoundingClientRect().height ?? 0);
+  await page.evaluate(() => document.fonts.ready);
+  const beforeHeight = await table.evaluate((element) => element.getBoundingClientRect().height);
   expect(beforeHeight).toBeGreaterThan(0);
 
   await trigger.click();
@@ -615,7 +617,7 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(surface.background).not.toBe(appBackground);
   expect(surface.border).not.toBe("0px");
   expect(surface.shadow).not.toBe("none");
-  const afterHeight = await trigger.evaluate((element) => element.closest("tr")?.getBoundingClientRect().height ?? 0);
+  const afterHeight = await table.evaluate((element) => element.getBoundingClientRect().height);
   expect(afterHeight).toBe(beforeHeight);
 
   await page.keyboard.press("Escape");
@@ -628,6 +630,7 @@ test("row action menu floats without shifting rows and closes accessibly", async
   await expect(menu).toBeHidden();
 
   await page.setViewportSize({ width: 375, height: 812 });
+  const mobileBeforeHeight = await table.evaluate((element) => element.getBoundingClientRect().height);
   await trigger.click();
   await expect(menu).toBeVisible();
   const box = await menu.boundingBox();
@@ -636,8 +639,8 @@ test("row action menu floats without shifting rows and closes accessibly", async
   expect(box!.x + box!.width).toBeLessThanOrEqual(375);
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(812);
-  const mobileRowHeight = await trigger.evaluate((element) => element.closest("tr")?.getBoundingClientRect().height ?? 0);
-  expect(mobileRowHeight).toBe(beforeHeight);
+  const mobileAfterHeight = await table.evaluate((element) => element.getBoundingClientRect().height);
+  expect(mobileAfterHeight).toBe(mobileBeforeHeight);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
