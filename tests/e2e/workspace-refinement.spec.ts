@@ -601,9 +601,9 @@ test("row action menu floats without shifting rows and closes accessibly", async
   const trigger = table.getByRole("button", { name: /Actions for E2E Prayer/ }).first();
   await expect(trigger).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
   const beforeHeight = await table.evaluate((element) => element.getBoundingClientRect().height);
   expect(beforeHeight).toBeGreaterThan(0);
-
   await trigger.click();
   const menu = page.getByRole("menu", { name: /Actions for E2E Prayer/ }).first();
   await expect(menu).toBeVisible();
