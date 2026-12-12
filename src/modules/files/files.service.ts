@@ -224,7 +224,10 @@ async function streamFile(
   if (!isStorageConfigured()) return new Response("Storage not configured", { status: 503 });
 
   const upstream = await fetch(provider.privateDownloadUrl(file.storageKey, file.resourceType as "image" | "raw"));
-  if (!upstream.ok || !upstream.body) return new Response("Storage error", { status: 502 });
+  if (!upstream.ok || !upstream.body) {
+    if (file.visibility === "PUBLIC" && file.secureUrl) return Response.redirect(file.secureUrl, 302);
+    return new Response("Storage error", { status: 502 });
+  }
   return new Response(upstream.body, {
     headers: {
       "Content-Type": file.mimeType,

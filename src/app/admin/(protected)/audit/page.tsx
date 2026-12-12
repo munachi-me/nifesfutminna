@@ -8,11 +8,12 @@ import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
 
 export default async function AuditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cleared?: string; deleted?: string; clearError?: string }>;
+  searchParams: Promise<{ q?: string; action?: string; cleared?: string; deleted?: string; clearError?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) return null;
@@ -25,24 +26,49 @@ export default async function AuditPage({
     return <p className="rounded-md bg-red-50 p-4 text-sm text-red-700">You do not have audit access.</p>;
   }
 
-  const auditWhere = system ? {} : { actor: { campusId: { in: campusIds.length ? campusIds : ["none"] } } };
-  const logs = actor.isSuperAdmin
-    ? await scopedFindMany(
-        await superAdminCampusScope(),
-        (db, _campusId, key) => db.auditLog.findMany({
+  const base = actor.workspaceBase ?? (actor.isSuperAdmin ? "/super-admin" : "/admin");
+  const search = query.q?.trim() ?? "";
+  const selectedAction = query.action?.trim() ?? "";
+  const scopeWhere = system ? {} : { actor: { campusId: { in: campusIds.length ? campusIds : ["none"] } } };
+  const auditWhere = {
+    AND: [
+      scopeWhere,
+      ...(search
+        ? [
+            {
+              OR: [
+                { action: { contains: search, mode: "insensitive" as const } },
+                { entityType: { contains: search, mode: "insensitive" as const } },
+                { reason: { contains: search, mode: "insensitive" as const } },
+                { actorLabel: { contains: search, mode: "insensitive" as const } },
+                { actor: { name: { contains: search, mode: "insensitive" as const } } },
+              ],
+            },
+          ]
+        : []),
+      ...(selectedAction ? [{ action: selectedAction }] : []),
+    ],
+  };
+  const [actionOptions, logs] = await Promise.all([
+    prisma.auditLog.findMany({ distinct: ["action"], select: { action: true }, orderBy: { action: "asc" }, take: 60 }),
+    actor.isSuperAdmin
+      ? scopedFindMany(
+          await superAdminCampusScope(),
+          (db, _campusId, key) => db.auditLog.findMany({
+            where: auditWhere,
+            include: { actor: { select: { name: true, email: true } } },
+            orderBy: { createdAt: "desc" },
+            take: 200,
+          }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+          { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
+        )
+      : (await prisma.auditLog.findMany({
           where: auditWhere,
           include: { actor: { select: { name: true, email: true } } },
           orderBy: { createdAt: "desc" },
           take: 200,
-        }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-        { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
-      )
-    : (await prisma.auditLog.findMany({
-        where: auditWhere,
-        include: { actor: { select: { name: true, email: true } } },
-        orderBy: { createdAt: "desc" },
-        take: 200,
-      })).map((row) => ({ ...row, campusKey: actor.campusKey ?? "GK" }));
+        })).map((row) => ({ ...row, campusKey: actor.campusKey ?? "GK" })),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -58,6 +84,27 @@ export default async function AuditPage({
         </Notice>
       ) : null}
       {query.clearError ? <Notice tone="error">Audit history could not be cleared ({query.clearError}).</Notice> : null}
+
+      <FilterBar action={`${base}/audit`}>
+        <FilterSearch defaultValue={search} placeholder="Search action, entity, actor or reason" label="Search audit log" />
+        <FilterSelect name="action" label="Filter by action" defaultValue={selectedAction}>
+          <option value="">All actions</option>
+          {actionOptions.map((option) => (
+            <option key={option.action} value={option.action}>{option.action}</option>
+          ))}
+        </FilterSelect>
+        <FilterSubmit />
+        <FilterResultCount count={logs.length} noun="entries" />
+      </FilterBar>
+      <FilterChips
+        clearHref={`${base}/audit`}
+        items={[
+          ...(search ? [{ key: "q", label: `Search: ${search}`, href: `${base}/audit?action=${encodeURIComponent(selectedAction)}` }] : []),
+          ...(selectedAction
+            ? [{ key: "action", label: `Action: ${selectedAction}`, href: `${base}/audit${search ? `?q=${encodeURIComponent(search)}` : ""}` }]
+            : []),
+        ]}
+      />
 
       {canPurge(actor) ? (
         <details className="surface-card rounded-xl p-4">

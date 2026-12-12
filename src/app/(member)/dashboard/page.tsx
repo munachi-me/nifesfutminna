@@ -145,7 +145,7 @@ export default async function Dashboard({
         </div>
       </header>
 
-      <KpiGrid>
+      <KpiGrid columns={5}>
         <KpiCard label="Forum" value={family?.identity.name ?? "Not set"} detail={family ? `${family.academicLevel}L family` : "Apply to your forum"} href="/families" icon="families" tone="brand" />
         <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />

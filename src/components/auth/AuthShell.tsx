@@ -72,7 +72,9 @@ export function AuthShell({
           <div className="auth-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="flex min-h-full items-center justify-center py-1 sm:py-3">
               <section className={wide ? "w-full max-w-2xl" : "w-full max-w-[26rem]"}>
-                <div className="auth-card">
+                {/* The form is part of the page surface: no card border, shadow
+                    or panel background. */}
+                <div className="auth-form">
                   <div className="mb-5">
                     <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b01360]">{eyebrow}</p>
                     <h1 className="mt-2 font-display text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] text-[#111016] sm:text-[1.9rem]">{title}</h1>

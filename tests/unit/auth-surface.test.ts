@@ -15,20 +15,26 @@ describe("authentication surface", () => {
     expect(shell).not.toContain("auth-shell");
   });
 
-  it("styles the auth surface with the public warm palette and dark-theme overrides", () => {
+  it("keeps the auth surface permanently light with a borderless, shadowless form", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".auth-page");
     expect(css).toContain(".auth-form-panel");
     expect(css).toContain(".auth-form-scroll");
     expect(css).toContain("background: #f3efe6");
-    expect(css).toContain('html[data-theme="dark"] .auth-page');
+    // Authentication never follows the dark theme.
+    expect(css).not.toContain('html[data-theme="dark"] .auth-page');
+    // The form container is part of the page: no card box, border or shadow.
+    expect(css).not.toContain(".auth-card");
+    const shell = read("src/components/auth/AuthShell.tsx");
+    expect(shell).toContain("auth-form");
+    expect(shell).not.toContain("auth-card");
   });
 
-  it("passes contact details to public executive cards", () => {
-    expect(read("src/components/public/CampusLeadershipTabs.tsx")).toContain(
+  it("keeps personal contact details off public executive cards", () => {
+    expect(read("src/components/public/CampusLeadershipTabs.tsx")).not.toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
-    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).toContain(
+    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).not.toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
     const card = read("src/components/members/ProfileCard.tsx");

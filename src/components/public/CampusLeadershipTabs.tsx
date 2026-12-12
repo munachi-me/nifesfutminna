@@ -104,7 +104,6 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                     academicLevel: member.academicLevel,
                     personRowVariant: "leadership",
                   }}
-                  contact={{ phone: member.phone, email: member.email }}
                 />
               ))}
             </div>

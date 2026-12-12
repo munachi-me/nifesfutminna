@@ -99,7 +99,9 @@ export function SelectionActionPane({
           </button>
         </div>
 
-        <span className="mx-0.5 hidden h-5 w-px bg-[var(--app-border)] sm:block" aria-hidden />
+        {content.actions.length > 0 ? (
+          <span className="mx-0.5 hidden h-5 w-px bg-[var(--app-border)] sm:block" aria-hidden />
+        ) : null}
 
         {content.actions.map((action) => (
           <button

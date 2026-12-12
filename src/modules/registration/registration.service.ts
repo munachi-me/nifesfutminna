@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
+import { findMemberByNormalizedEmail } from "@/modules/members/member-identity.service";
 
 export const ACADEMIC_LEVELS = ["100", "200", "300", "400", "500"] as const;
 export type AcademicLevel = (typeof ACADEMIC_LEVELS)[number];
@@ -16,6 +17,16 @@ export function normalizeGender(value: string | null | undefined): "MALE" | "FEM
   if (upper === "MALE" || upper === "M") return "MALE";
   if (upper === "FEMALE" || upper === "F") return "FEMALE";
   return null;
+}
+
+/**
+ * Case-insensitive account lookup — the single guard used by sign-up and
+ * sign-in campus routing. Email uniqueness is normalized at every write and
+ * checked without case sensitivity so one person can never hold two member
+ * identities through case variants.
+ */
+export async function findAccountByEmail(email: string) {
+  return findMemberByNormalizedEmail(email);
 }
 
 /**

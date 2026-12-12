@@ -7,7 +7,7 @@ import { getAnyAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { clearActiveCampus, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
-import { completeRegistration, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
+import { completeRegistration, findAccountByEmail, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
 import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
 import { uploadFile, validateUpload } from "@/modules/files/files.service";
 import { clearAdminContext } from "@/lib/auth/admin-context";
@@ -30,12 +30,9 @@ async function requestKey(prefix: string, email: string): Promise<string> {
 }
 
 async function campusForEmail(email: string): Promise<CampusKey | null> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) return null;
-  const user = await prisma.user.findUnique({
-    where: { email: normalized },
-    select: { campus: { select: { key: true } } },
-  });
+  // Case-insensitive so a legacy mixed-case row still resolves the right
+  // campus at sign-in.
+  const user = await findAccountByEmail(email);
   return normalizeCampusKey(user?.campus?.key);
 }
 export async function registerAction(form: FormData) {
@@ -70,8 +67,11 @@ export async function registerAction(form: FormData) {
   const photoValidation = validateUpload(photo.type, photo.size);
   if (!photoValidation.ok) return fail("PHOTO_INVALID");
 
-  const existingCampus = await campusForEmail(email);
-  if (existingCampus) return fail("REGISTRATION_FAILED");
+  // Case-insensitive uniqueness: a legacy "Ada@School.com" row must block a
+  // new "ada@school.com" sign-up (and vice versa) so one person can never
+  // hold two member identities.
+  const existingAccount = await findAccountByEmail(email);
+  if (existingAccount) return fail("REGISTRATION_FAILED");
 
   return runWithCampus(campusKey, async () => {
     const db = prisma;

@@ -228,7 +228,6 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                       academicLevel: member.academicLevel,
                       personRowVariant: "leadership",
                     }}
-                    contact={{ phone: member.phone, email: member.email }}
                   />
                 ))}
               </div>

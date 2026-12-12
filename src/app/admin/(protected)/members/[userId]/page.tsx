@@ -5,6 +5,7 @@ import {
   deleteMemberAction,
   revokeAdministrativeAssignmentAction,
   setAccountStatusAction,
+  transferMemberCampusAction,
 } from "@/app/admin/actions";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -40,6 +41,8 @@ const ERROR_LABELS: Record<string, string> = {
   ALREADY_INACTIVE: "That administrative assignment is already inactive.",
   ROLE_NOT_REVOCABLE_HERE: "That assignment cannot be removed from this page.",
   POSITION_OCCUPIED: "That position already has an active holder. End the current appointment before assigning another person.",
+  NOT_FOUND: "That member no longer exists.",
+  INVALID_CAMPUS: "Select a valid campus.",
 };
 
 function formatDate(value: Date | null | undefined): string {
@@ -51,7 +54,7 @@ export default async function MemberAdministrationPage({
   searchParams,
 }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ assigned?: string; revoked?: string; error?: string }>;
+  searchParams: Promise<{ assigned?: string; revoked?: string; transferred?: string; error?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) notFound();
@@ -93,11 +96,12 @@ export default async function MemberAdministrationPage({
   const canManage = canManageMember(actor, member);
   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
   const canDelete = can(actor, "system:manage", {}) && (actor.isSuperAdmin || actor.id !== member.id);
-  const [assignable, assignments, history, attendance] = await Promise.all([
+  const [assignable, assignments, history, attendance, campuses] = await Promise.all([
     canManageAssignments ? listAssignablePositions(actor, member.campusId) : Promise.resolve([]),
     canManageAssignments ? listMemberAdministrativeAssignments(member.id) : Promise.resolve([]),
     canManageAssignments ? listAssignmentHistory(member.id) : Promise.resolve([]),
     getAttendanceKpi(member.id, member.campusId ? { campusId: member.campusId } : {}),
+    prisma.campus.findMany({ select: { key: true, name: true }, orderBy: { sortOrder: "asc" } }),
   ]);
 
   const now = new Date();
@@ -154,6 +158,11 @@ export default async function MemberAdministrationPage({
 
       {query.error ? (
         <Notice tone="error">{ERROR_LABELS[query.error] ?? "The administrative change could not be completed."}</Notice>
+      ) : null}
+      {query.transferred ? (
+        <Notice tone="success">
+          Campus updated on the same member record — no duplicate was created and all memberships, roles and attendance history were kept.
+        </Notice>
       ) : null}
 
       <MemberKpiOverview member={profile} attendance={attendance} />
@@ -286,6 +295,48 @@ export default async function MemberAdministrationPage({
         }
       >
         <p className="text-xs leading-5 text-[var(--app-text-muted)]">Current status: <StatusBadge status={member.status} /></p>
+      </Card>
+      ) : null}
+
+      {canManage ? (
+      <Card
+        id="campus"
+        title="Campus"
+        description="Campus is an attribute of this member, not part of their identity. A transfer updates this same record in place — memberships, roles, tags and attendance history stay attached."
+        action={
+          <EntityFormDialog
+            triggerLabel="Transfer campus"
+            triggerIcon="workspace"
+            triggerVariant="secondary"
+            title={`Move ${member.name} to another campus`}
+            description="This updates the existing member record. It never creates a second member."
+            action={transferMemberCampusAction}
+            submitLabel="Transfer campus"
+            pendingLabel="Transferring…"
+            size="md"
+          >
+            <input type="hidden" name="userId" value={member.id} />
+            <FormGrid cols={1}>
+              <FormField label="New campus" required hint={`Current campus: ${member.campus?.name ?? "Unassigned"}`}>
+                <select name="campusKey" required defaultValue={member.campus?.key ?? ""} className="field">
+                  <option value="" disabled>
+                    Select a campus
+                  </option>
+                  {campuses.map((campus) => (
+                    <option key={campus.key} value={campus.key}>
+                      {campus.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Reason" hint="Recorded in the audit trail. The member id and all relationships are preserved.">
+                <input name="reason" className="field" placeholder="Why is the home campus changing?" />
+              </FormField>
+            </FormGrid>
+          </EntityFormDialog>
+        }
+      >
+        <p className="text-xs leading-5 text-[var(--app-text-muted)]">Current campus: <strong>{member.campus?.name ?? "Unassigned"}</strong></p>
       </Card>
       ) : null}
 
