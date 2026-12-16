@@ -29,6 +29,7 @@ export interface KpiUser {
 
 export interface KpiSession {
   id: string;
+  campusId?: string | null;
   program: {
     scope: string;
     campusId: string | null;
@@ -53,9 +54,12 @@ function programCampusId(program: KpiSession["program"]): string | null {
   return program.campusId ?? program.unit?.campusId ?? program.family?.campusId ?? program.dcgGroup?.campusId ?? null;
 }
 
-function eligibleForProgram(user: KpiUser, program: KpiSession["program"]): boolean {
+function eligibleForProgram(user: KpiUser, session: KpiSession): boolean {
   if (user.status !== "ACTIVE") return false;
+  const program = session.program;
   switch (program.scope) {
+    case "BOTH_CAMPUSES":
+      return session.campusId ? user.campusId === session.campusId : true;
     case "CAMPUS":
       return Boolean(program.campusId) && user.campusId === program.campusId;
     case "UNIT":
@@ -88,7 +92,7 @@ export function computeAttendanceKpis(
     let exempted = 0;
     let eligible = 0;
     for (const session of sessions) {
-      if (!eligibleForProgram(user, session.program)) continue;
+      if (!eligibleForProgram(user, session)) continue;
       const status = recordByUserSession.get(`${user.id}:${session.id}`);
       if (status === "EXCUSED") {
         exempted += 1;
@@ -163,6 +167,7 @@ export async function getAttendanceKpis(
     },
     select: {
       id: true,
+      campusId: true,
       program: {
         select: {
           scope: true,

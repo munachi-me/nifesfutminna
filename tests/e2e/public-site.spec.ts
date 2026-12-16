@@ -99,26 +99,15 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   await page.goto("/register");
   await expect(page.getByRole("heading", { level: 1, name: "Create your account." })).toBeVisible();
   await expect(page.locator("#register-name")).toBeVisible();
+  const stamp = Date.now();
   await page.locator("#register-name").fill("Test Applicant");
-  await page.locator("#register-email").fill(`auth-check-${Date.now()}@example.com`);
+  await page.locator("#register-email").fill(`auth-check-${stamp}@example.com`);
+  await page.locator("#register-username").fill(`auth_check_${stamp}`);
   await page.locator('input[name="password"]').fill("TestPassword123!");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("#register-username")).toBeVisible();
+  await page.getByRole("button", { name: "Create account" }).click();
 
-  await expect(page.locator("#register-phone")).toBeVisible();
-  await page.locator("#register-phone").fill("08000000000");
-  await page.locator("#register-gender").selectOption("FEMALE");
-  await page.locator('select[name="birthdayMonth"]').selectOption("12");
-  await page.locator('select[name="birthdayDay"]').selectOption("12");
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(page.locator("#register-campus")).toBeVisible();
-  await page.locator("#register-campus").selectOption("GK");
-  await page.locator("#register-level").selectOption("200");
-  await page.locator("#register-department").fill("Computer Science");
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(page.locator("#register-photo")).toBeVisible();
-  await expect(page.locator("#register-photo")).toHaveAttribute("required", "");
+  await expect(page).toHaveURL(/\/verify-email/, { timeout: 20_000 });
 
   await page.goto("/complete-profile");
   await expect(page).toHaveURL(/\/login$/);
@@ -204,6 +193,7 @@ test("prayer request page explains privacy and exposes an accessible form", asyn
 test("gallery uses a bento grid with an accessible lightbox", async ({ page }) => {
   await page.goto("/gallery");
   const images = page.getByRole("button", { name: /Open image:/i });
+  await expect(images.first()).toBeVisible();
   expect(await images.count()).toBeGreaterThan(4);
   await images.first().click();
   const dialog = page.getByRole("dialog");

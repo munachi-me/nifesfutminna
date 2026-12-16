@@ -4,7 +4,7 @@ test("protected administration redirects to the dedicated admin login", async ({
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole("heading", { level: 1, name: "Enter your admin context." })).toBeVisible();
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByLabel("Email or username")).toBeVisible();
   await expect(page.getByLabel("Administrative position")).toBeVisible();
   await expect(page.getByLabel("Member account password")).toBeVisible();
 });

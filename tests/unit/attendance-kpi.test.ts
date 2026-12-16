@@ -68,6 +68,27 @@ describe("attendance KPI calculation", () => {
     expect(result.eligible).toBe(0);
   });
 
+  it("counts a joint campus programme once per member session", () => {
+    const joint = (id: string, campusId: string | null): KpiSession => ({
+      id,
+      campusId,
+      program: { scope: "BOTH_CAMPUSES", campusId: null, unitId: null, familyId: null, dcgGroupId: null, unit: null, family: null, dcgGroup: null },
+    });
+    const records: KpiRecord[] = [
+      { sessionId: "joint-gk", userId: user.id, status: "PRESENT" },
+      { sessionId: "joint-bosso", userId: user.id, status: "PRESENT" },
+    ];
+    const result = computeAttendanceKpis([user], [joint("joint-gk", "campus-gk"), joint("joint-bosso", "campus-bosso")], records).get(user.id)!;
+    expect(result).toEqual({ percentage: 100, attended: 1, eligible: 1, exempted: 0 });
+
+    const shared = computeAttendanceKpis(
+      [user],
+      [joint("joint-shared", null)],
+      [{ sessionId: "joint-shared", userId: user.id, status: "PRESENT" }],
+    ).get(user.id)!;
+    expect(shared).toEqual({ percentage: 100, attended: 1, eligible: 1, exempted: 0 });
+  });
+
   it("counts a session once even if duplicate records are supplied", () => {
     const records: KpiRecord[] = [
       { sessionId: "session-campus", userId: user.id, status: "PRESENT" },

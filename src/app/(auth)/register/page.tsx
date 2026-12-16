@@ -1,21 +1,21 @@
 import Link from "next/link";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
 import { getAnyAuthSession } from "@/lib/auth/server";
-import { ProgressiveRegistrationForm } from "@/components/auth/ProgressiveRegistrationForm";
+import { RegistrationForm } from "@/components/auth/RegistrationForm";
 import { logoutAction, registerAction } from "../actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
   REQUIRED_FIELDS: "Please complete every required field.",
   PASSWORD_TOO_SHORT: "Password must be at least 10 characters.",
   INVALID_EMAIL: "Enter a valid email address.",
-  GENDER_REQUIRED: "Select your gender.",
-  BIRTHDAY_REQUIRED: "Select your birth day and month.",
-  BIRTHDAY_INVALID: "Select a valid birth day for the chosen month.",
-  LEVEL_REQUIRED: "Select your academic level.",
-  CAMPUS_REQUIRED: "Select your campus.",
-  REGISTRATION_FAILED: "Registration failed. The email may already be in use.",
-  PHOTO_REQUIRED: "Upload a profile picture. It is required before you can join.",
-  PHOTO_INVALID: "That profile picture is not valid. Use a JPG, PNG or WebP image under 5 MB.",
+  USERNAME_REQUIRED: "Choose a username.",
+  USERNAME_TOO_SHORT: "Username must be at least 3 characters.",
+  USERNAME_TOO_LONG: "Username must be at most 30 characters.",
+  USERNAME_INVALID: "Start with a letter and use only letters, numbers or underscores.",
+  USERNAME_TAKEN: "That username is already taken. Choose another.",
+  EMAIL_EXISTS: "An account with that email already exists. Log in or reset your password.",
+  RATE_LIMITED: "Too many registration attempts. Wait a few minutes and try again.",
+  REGISTRATION_FAILED: "Registration failed. Please try again.",
   ALREADY_SIGNED_IN: "This browser is already signed in. Sign out before creating another account.",
 };
 
@@ -61,10 +61,9 @@ export default async function Register({
 
   return (
     <AuthShell
-      wide
       eyebrow="Join the fellowship"
       title="Create your account."
-      intro="Join NIFES FUTMinna at GK or Bosso."
+      intro="Start with your name, email, username and password. You will complete your member profile after verifying your email."
       footer={
         <p>
           Already registered?{" "}
@@ -76,7 +75,7 @@ export default async function Register({
     >
       {error ? <AuthNotice tone="error">{ERROR_MESSAGES[error] ?? "Something went wrong. Please try again."}</AuthNotice> : null}
 
-      <ProgressiveRegistrationForm action={registerAction} />
+      <RegistrationForm action={registerAction} />
     </AuthShell>
   );
 }

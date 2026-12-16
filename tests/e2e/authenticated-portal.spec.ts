@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 const memberEmail = `e2e-member-${Date.now()}@example.com`;
 const memberPassword = "E2ePassword123!";
+const memberUsername = `e2e_member_${Date.now()}`;
 let memberId = "";
 let photoId = "";
 const notificationTitle = "E2E notification detail";
@@ -16,7 +17,7 @@ test.beforeAll(async ({ request, baseURL }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL ?? "http://localhost:3000" },
-    data: { name: "E2E Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
+    data: { name: "E2E Member", email: memberEmail, username: memberUsername, usernameNormalized: memberUsername, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
 
@@ -60,6 +61,7 @@ test.beforeAll(async ({ request, baseURL }) => {
     where: { id: user.id },
     data: {
       emailVerified: true,
+      onboardingCompletedAt: new Date(),
       campusId: campus.id,
       department: "Computer Engineering",
       academicLevel: "400",
@@ -77,7 +79,7 @@ test.afterAll(async () => {
 
 async function loginAsMember(page: import("@playwright/test").Page) {
   await page.goto("/login");
-  await page.fill("#login-email", memberEmail);
+  await page.fill("#login-identifier", memberEmail);
   await page.fill("input[name=password]", memberPassword);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");

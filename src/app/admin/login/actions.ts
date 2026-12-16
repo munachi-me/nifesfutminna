@@ -12,6 +12,8 @@ import {
   recordAdminLoginFailure,
 } from "@/lib/auth/admin-login-rate-limit";
 import { clearAdminContext, setAdminContext } from "@/lib/auth/admin-context";
+import { findAccountByIdentifier } from "@/modules/members/member-identity.service";
+import { validateUsername } from "@/modules/registration/username";
 import {
   adminLandingPath,
   getActiveAdminAssignment,
@@ -28,35 +30,50 @@ async function requestIp(): Promise<string> {
   return headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() || headerStore.get("x-real-ip") || "unknown";
 }
 
+function isValidIdentifier(identifier: string): boolean {
+  return identifier.includes("@")
+    ? /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(identifier)
+    : validateUsername(identifier).ok;
+}
+
 export async function lookupAdminPositionsAction(
-  emailInput: string,
-): Promise<{ ok: true; positions: AdminPositionOption[] } | { ok: false; reason: "RATE_LIMITED" | "INVALID_EMAIL" }> {
-  const email = emailInput.trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, reason: "INVALID_EMAIL" };
+  identifierInput: string,
+): Promise<{ ok: true; positions: AdminPositionOption[] } | { ok: false; reason: "RATE_LIMITED" | "INVALID_IDENTIFIER" }> {
+  const identifier = identifierInput.trim();
+  if (!isValidIdentifier(identifier)) return { ok: false, reason: "INVALID_IDENTIFIER" };
   const ip = await requestIp();
   const limit = checkRateLimit({
-    key: rateLimitKey("admin-position-lookup", ip, email),
+    key: rateLimitKey("admin-position-lookup", ip, identifier.toLowerCase()),
     maxAttempts: 30,
     windowMs: 60_000,
   });
   if (!limit.allowed) return { ok: false, reason: "RATE_LIMITED" };
-  return { ok: true, positions: await lookupActiveAdminPositionsByEmailAcrossCampuses(email) };
+  const account = await findAccountByIdentifier(identifier);
+  if (!account) return { ok: true, positions: [] };
+  return { ok: true, positions: await lookupActiveAdminPositionsByEmailAcrossCampuses(account.email) };
 }
 
 export async function adminLoginAction(form: FormData) {
-  const email = value(form, "email").toLowerCase();
+  const identifier = value(form, "identifier");
   const password = String(form.get("password") ?? "");
   const assignmentId = value(form, "assignmentId");
   const ip = await requestIp();
-  const rateKey = adminLoginRateLimitKey("member", email || "unknown", ip);
+  const rateKey = adminLoginRateLimitKey("member", identifier.toLowerCase() || "unknown", ip);
 
   const limit = await checkAdminLoginRateLimit(rateKey);
   if (!limit.allowed) redirect("/admin/login?error=RATE_LIMITED");
 
-  if (!email || !password || !assignmentId) {
+  if (!identifier || !password || !assignmentId) {
     await recordAdminLoginFailure(rateKey, ip);
     redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
   }
+
+  const account = await findAccountByIdentifier(identifier);
+  if (!account) {
+    await recordAdminLoginFailure(rateKey, ip);
+    redirect("/admin/login?error=INVALID_ADMIN_LOGIN");
+  }
+  const email = account.email;
 
   const options = await lookupActiveAdminPositionsByEmailAcrossCampuses(email);
   const selected = options.find((option) => option.assignmentId === assignmentId);

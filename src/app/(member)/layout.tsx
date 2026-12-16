@@ -22,17 +22,22 @@ export default async function MemberLayout({ children }: { children: React.React
         id: true,
         name: true,
         email: true,
+        username: true,
+        emailVerified: true,
+        onboardingCompletedAt: true,
         photoFileId: true,
-        campus: { select: { name: true } },
+        campus: { select: { key: true, name: true } },
       },
     }),
     getUnreadNotificationCount(actor, "MEMBER"),
   ]);
   if (!user) redirect("/login");
-  if (!user.photoFileId) redirect("/complete-profile");
+  if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
+  if (!user.onboardingCompletedAt || !user.photoFileId) redirect("/onboarding");
 
   const showAdmin = hasAdministrativeAssignment(actor);
   const adminOptions = showAdmin ? await listActiveAdminPositionsForUser(actor.id) : [];
+  const campusLabel = user.campus?.key ? `${user.campus.key} campus` : "Member account";
 
   return (
     <DashboardShell
@@ -43,15 +48,16 @@ export default async function MemberLayout({ children }: { children: React.React
       workspace={{
         mode: "member",
         label: "Member portal",
-        contextLabel: user.campus?.name ? `${user.campus.name} campus` : "Member account",
+        contextLabel: campusLabel,
         adminOptions: adminOptions.map((option) => ({ assignmentId: option.assignmentId, label: option.label })),
         showMemberPortal: false,
       }}
       user={{
         name: user.name,
         email: user.email,
+        username: user.username,
         roleLabel: showAdmin ? "Member · Administrator" : "Member",
-        contextLabel: user.campus?.name ? `${user.campus.name} campus` : "Member account",
+        contextLabel: campusLabel,
         campus: user.campus?.name,
         imageUrl: user.photoFileId ? `/api/files/${user.photoFileId}` : null,
       }}

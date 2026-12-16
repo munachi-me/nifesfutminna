@@ -15,6 +15,7 @@ export function FilterBar({ action, children }: { action: string; children: Reac
     <form action={action} className="app-filter-bar">
       {campus === "gk" || campus === "bosso" ? <input type="hidden" name="campus" value={campus} /> : null}
       {children}
+      <FilterSubmit label="Apply filters" />
     </form>
   );
 }
@@ -77,10 +78,7 @@ export function FilterPopover({
         {label}
         {activeCount > 0 ? <span className="app-filter-count">{activeCount}</span> : null}
       </summary>
-      <div className="app-filter-panel">
-        {children}
-        <PendingButton label="Apply filters" pendingLabel="Applying…" className="mt-1 w-full px-3 py-2 text-xs" />
-      </div>
+      <div className="app-filter-panel">{children}</div>
     </details>
   );
 }

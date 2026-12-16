@@ -4,7 +4,7 @@
 
 ## Identity and access
 
-- `User` — profile, campus, gender, academic level, birthday day/month, birthday visibility, status (`ACTIVE`, `SUSPENDED`, `GRADUATED`, `DEACTIVATED`). A database check constraint requires both birthday fields or neither and never stores a birth year.
+- `User` — profile, campus, gender, academic level, birthday day/month, birthday visibility, status (`ACTIVE`, `SUSPENDED`, `GRADUATED`, `DEACTIVATED`). `username` stores the display handle, while `usernameNormalized` stores its lowercase form and enforces case-insensitive uniqueness. `onboardingCompletedAt` marks the end of progressive onboarding. A database check constraint requires both birthday fields or neither and never stores a birth year.
 - Better Auth tables — `Session`, `Account`, `Verification`.
 - `Role`, `Permission`, `RolePermission` — role templates and permission catalog.
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/client";
+import { normalizeUsername } from "@/modules/registration/username";
 
 export function normalizeMemberEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -18,6 +19,34 @@ export async function findMemberByNormalizedEmail(email: string) {
       name: true,
       email: true,
       emailVerified: true,
+      username: true,
+      usernameNormalized: true,
+      onboardingCompletedAt: true,
+      campusId: true,
+      campus: { select: { key: true } },
+    },
+  });
+}
+
+/**
+ * Single sign-in identifier: email addresses use the normalized email lookup,
+ * everything else is treated as a case-insensitive username. The returned
+ * account is always the canonical Better Auth user.
+ */
+export async function findAccountByIdentifier(identifier: string) {
+  const value = identifier.trim();
+  if (!value) return null;
+  if (value.includes("@")) return findMemberByNormalizedEmail(value);
+  return prisma.user.findUnique({
+    where: { usernameNormalized: normalizeUsername(value) },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      emailVerified: true,
+      username: true,
+      usernameNormalized: true,
+      onboardingCompletedAt: true,
       campusId: true,
       campus: { select: { key: true } },
     },

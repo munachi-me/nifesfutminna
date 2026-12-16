@@ -16,7 +16,7 @@ import { FormField, FormGrid } from "@/components/crud/FormField";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import { CampusTabs } from "@/components/app/CampusTabs";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
@@ -138,7 +138,6 @@ export default async function AdminAnnouncements({
           <option value="DRAFT">Draft</option>
           <option value="ARCHIVED">Archived</option>
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={announcements.length} noun="announcements" />
       </FilterBar>
       <FilterChips

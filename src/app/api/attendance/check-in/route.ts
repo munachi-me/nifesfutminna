@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentActor } from "@/lib/auth/server";
+import { getCurrentActor, getMemberPortalAccess } from "@/lib/auth/server";
 import { checkInByToken } from "@/modules/attendance/attendance.service";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 
@@ -7,6 +7,9 @@ export async function POST(request: NextRequest) {
   const actor = await getCurrentActor();
   if (!actor) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
   if (actor.status !== "ACTIVE") return NextResponse.json({ error: "INACTIVE_ACCOUNT" }, { status: 403 });
+  const access = await getMemberPortalAccess(actor.id);
+  if (!access?.emailVerified) return NextResponse.json({ error: "EMAIL_VERIFICATION_REQUIRED" }, { status: 403 });
+  if (!access.onboardingCompletedAt) return NextResponse.json({ error: "ONBOARDING_REQUIRED" }, { status: 403 });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const limit = checkRateLimit({ key: rateLimitKey("checkin", actor.id, ip), maxAttempts: 20, windowMs: 60_000 });

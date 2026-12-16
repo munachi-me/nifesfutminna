@@ -11,7 +11,7 @@ import { RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/R
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { CampusTabs } from "@/components/app/CampusTabs";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
 import { adminCampusSectionPath } from "@/lib/routes";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
@@ -170,7 +170,6 @@ export default async function AdminFamiliesPage({
           <option value="asc">Ascending</option>
           <option value="desc">Descending</option>
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={total} noun="forums" />
       </FilterBar>
       <FilterChips

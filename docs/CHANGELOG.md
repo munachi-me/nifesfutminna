@@ -1,5 +1,26 @@
 # Changelog
 
+## Username identity, verification and member portal refinements — 2026-12-19
+
+- Restored required email verification. Registration creates one unverified account, sends a single-use six-digit code, blocks sign-in until it is accepted, and signs the member in so verification leads straight into onboarding. Resend is rate-limited and reused codes are rejected.
+- `/register` now collects only full name, email, username and password. Campus, department, level, phone, gender, location, birthday and photograph move to the five-step `/onboarding` flow.
+- Usernames are normalized and unique at the database level. Login accepts one identifier field for either email or username; redirects follow the account state (verify, onboarding, dashboard).
+- Member Directory defaults to compact one-line rows; the card grid is an explicit `?view=grid` choice. `/directory/[memberId]` keeps the Members Directory navigation item active, and the legacy `/member/:memberId` path redirects there.
+- Member header shows only the profile-photo account trigger; the expanded sidebar bottom shows the signed-in member. Member tables no longer expose bulk-selection controls.
+- Settings exposes read-only username, email, campus and gender alongside editable phone, department, level, location, birthday and profile photo. Password changes remain under Security.
+- Attendance is a dashboard with shared KPI cards, upcoming sessions, recent activity, programme breakdown and date filters. A joint-campus programme counts once per member session in the KPI totals. DCG adds loading and retryable error states.
+- Filter toolbars keep a visible Apply filters button outside More Filters. The Grid/List switcher is unboxed, right aligned and defaults to List. The directory Forum column shows the family name only.
+
+## Username identity and progressive onboarding — 2026-12-19
+
+- Added `User.username`, `User.usernameNormalized` and `User.onboardingCompletedAt` through migration `20261219000000_username_and_onboarding`. Usernames are case-insensitive, format-checked in PostgreSQL and unique through the normalized value.
+- Registration now creates an unverified account with a username and sends a single-use email code. The member portal stays gated until the code is accepted and progressive onboarding is complete; general membership still activates automatically and no administrator approval is required.
+- Member login accepts either the email address or the username. Administrator login resolves the same identifier before showing the member's active positions.
+- Replaced the multi-step registration form with a dedicated registration form and a separate `/onboarding` profile form. Existing verified, complete profiles are marked as onboarded by the migration.
+- Check-in success now lands on `/attendance/check-in?checkedin=1` so the confirmation is visible after both the attendance form and the QR check-in form. Duplicate check-ins and audit records are unchanged.
+- Made the directory card overlay clickable and kept the explicit "View member" action reliable for keyboard and test use.
+- Added unit tests for username validation and integration coverage for identifier login and required email verification, plus E2E onboarding coverage. Playwright disables login rate limiting for its own web server so the serial journeys can sign in repeatedly.
+
 ## Approved tag system, public contact cards, auth surface and database URLs — 2026-12-17
 
 - Replaced the tag catalogue with the approved flat set: President, Vice President, General Secretary, Asst General Secretary, Financial Secretary, Treasurer, Sister & Welfare Cord, Brothers Cord, FYB Cord, Unit Cord, Family LC, Unit Exco and Family Exco. Campus-scoped tags append `GK` or `BOSSO`.

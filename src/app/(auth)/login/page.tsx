@@ -58,23 +58,30 @@ export default async function Login({
     >
       {error ? (
         <AuthNotice tone="error">
-          {error === "INVALID_CREDENTIALS" ? "Email or password is incorrect." : "Login failed. Please try again."}
+          {error === "INVALID_CREDENTIALS"
+            ? "Email, username or password is incorrect."
+            : error === "RATE_LIMITED"
+              ? "Too many login attempts. Wait a few minutes and try again."
+              : "Login failed. Please try again."}
         </AuthNotice>
       ) : null}
       {reset ? <AuthNotice tone="success">Password updated. Log in with your new password.</AuthNotice> : null}
 
       <form action={loginAction} className="space-y-5">
         <div>
-          <label htmlFor="login-email" className="auth-label">
-            Email
+          <label htmlFor="login-identifier" className="auth-label">
+            Email or username
           </label>
           <input
-            id="login-email"
-            name="email"
-            type="email"
+            id="login-identifier"
+            name="identifier"
+            type="text"
             required
-            autoComplete="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             autoFocus
+            placeholder="Email or username"
             className="auth-input"
           />
         </div>

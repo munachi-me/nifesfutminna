@@ -8,7 +8,7 @@ import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 
 export default async function AuditPage({
   searchParams,
@@ -93,7 +93,6 @@ export default async function AuditPage({
             <option key={option.action} value={option.action}>{option.action}</option>
           ))}
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={logs.length} noun="entries" />
       </FilterBar>
       <FilterChips

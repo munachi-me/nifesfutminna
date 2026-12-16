@@ -8,7 +8,7 @@ import { RowActionExternalLink, RowActionMenu, RowActionSeparator } from "@/comp
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { storageUsageAction, deleteStoredFileAction } from "@/app/admin/actions";
 import { getAssetCleanupSummary, listOrphanAssetCandidates } from "@/modules/files/asset-cleanup.service";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
 
 export default async function StoragePage({
@@ -180,7 +180,6 @@ export default async function StoragePage({
           <option value="">All visibility</option>
           {["PUBLIC", "PRIVATE", "QUARANTINED"].map((value) => <option key={value} value={value}>{value}</option>)}
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={recent.length} noun="files" />
       </FilterBar>
       <FilterChips

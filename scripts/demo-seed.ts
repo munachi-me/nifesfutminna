@@ -132,6 +132,7 @@ async function main() {
     const last = LAST[index % LAST.length]!;
     const name = `${first} ${last}`;
     const email = `${first.toLowerCase()}.${last.toLowerCase()}@${suffix}.test`;
+    const username = `${first.toLowerCase()}${index}`;
     const campus = index % 3 === 0 ? bosso : gk;
     const gender = index % 2 === 0 ? "MALE" : "FEMALE";
     const level = ["100", "200", "300", "400"][index % 4]!;
@@ -140,6 +141,8 @@ async function main() {
       body: {
         name,
         email,
+        username,
+        usernameNormalized: username,
         password: PASSWORD,
         phone: `080${String(10000000 + index)}`,
         gender,
@@ -157,7 +160,12 @@ async function main() {
 
     await prisma.user.update({
       where: { id: userId },
-      data: { emailVerified: true, status: "ACTIVE", matricNumber: `DEMO/${2024}${String(index + 1).padStart(3, "0")}` },
+      data: {
+        emailVerified: true,
+        status: "ACTIVE",
+        onboardingCompletedAt: new Date(),
+        matricNumber: `DEMO/${2024}${String(index + 1).padStart(3, "0")}`,
+      },
     });
     await prisma.roleAssignment.upsert({
       where: { id: `member-${userId}` },
