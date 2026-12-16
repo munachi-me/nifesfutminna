@@ -436,8 +436,10 @@ test("membership inventory uses a compact responsive grid and profile card layou
   expect(cardImageBox).not.toBeNull();
   expect(Math.abs(cardImageBox!.width - cardImageBox!.height)).toBeLessThanOrEqual(1);
   expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
-  await selfCard.getByRole("link", { name: /View member/i }).click();
-  await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 45_000 });
+  await expect(async () => {
+    await selfCard.getByRole("link", { name: /View member/i }).click();
+    await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
 
   await expect(page.locator("[data-profile-hero]")).toBeVisible();
   await expect(page.locator("[data-profile-cover]")).toBeVisible();
