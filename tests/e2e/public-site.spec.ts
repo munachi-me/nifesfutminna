@@ -193,6 +193,7 @@ test("prayer request page explains privacy and exposes an accessible form", asyn
 test("gallery uses a bento grid with an accessible lightbox", async ({ page }) => {
   await page.goto("/gallery");
   const images = page.getByRole("button", { name: /Open image:/i });
+  await expect(images.first()).toBeVisible();
   expect(await images.count()).toBeGreaterThan(4);
   await images.first().click();
   const dialog = page.getByRole("dialog");
