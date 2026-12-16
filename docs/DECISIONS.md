@@ -5,7 +5,7 @@
 - One platform, **one PostgreSQL database shared by GK and Bosso**, one member identity and one login. Campus is a record attribute, not a separate database or account. This supersedes the earlier two-isolated-databases decision. DCG remains GK-only.
 - Programs may be shared across both campuses with one session per campus. Attendance is bound to the session a member checks into, not to the member's home campus.
 - No central, sub-zonal or zonal structures.
-- Better Auth email/password with automatic general membership. Email verification is optional and never blocks the member dashboard. Password reset remains link-based.
+- Better Auth email/password with automatic general membership. Accounts are created with a case-insensitive username and remain gated until the email code is accepted and onboarding is complete. Password reset remains link-based.
 - Designations/tags are identification only; permissions come from scoped role assignments.
 - General campus administration only for President, Vice President, General Secretary and AGS.
 - Unit Head and Family LC access is resource-scoped; other executives get no administrative access except an announcement-only role explicitly appointed by that Unit Head or Family LC.

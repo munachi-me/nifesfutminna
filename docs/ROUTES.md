@@ -80,7 +80,7 @@ Super Administrator global routes mirror these under `/super-admin`, plus `/supe
 
 ## Public and member routes
 
-- Public: `/`, `/about`, `/campuses`, `/campuses/[campusKey]`, `/programs`, `/programs/[programId]`, `/announcements`, `/announcements/[announcementId]`, `/services`, `/services/request`, `/prayer-request`, `/fellowship`, `/fellowship/units`, `/fellowship/families`, `/fellowship/dcg`, `/leadership`, `/gallery`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/certificates/[code]`.
+- Public: `/`, `/about`, `/campuses`, `/campuses/[campusKey]`, `/programs`, `/programs/[programId]`, `/announcements`, `/announcements/[announcementId]`, `/services`, `/services/request`, `/prayer-request`, `/fellowship`, `/fellowship/units`, `/fellowship/families`, `/fellowship/dcg`, `/leadership`, `/gallery`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/verify-email`, `/onboarding`, `/forgot-password`, `/reset-password`, `/certificates/[code]`.
 - Member: `/dashboard`, `/dashboard/programs`, `/dashboard/programs/[programId]`, `/dashboard/announcements`, `/dashboard/announcements/[announcementId]`, `/dashboard/certificates`, `/dashboard/memberships`, `/directory`, `/directory/[userId]`, `/families`, `/units`, `/dcg`, `/dcg/[groupId]`, `/dcg/find`, `/dcg/manage`, `/dcg/attendance/[sessionId]`, `/birthdays`, `/attendance`, `/attendance/check-in`, `/notifications`, `/settings`, `/settings/security`, `/profile`.
 
 ## Legacy redirects

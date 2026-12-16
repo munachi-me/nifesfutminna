@@ -23,6 +23,7 @@ let attendeeId = "";
 let manualAttendeeId = "";
 let manualAttendeeName = "";
 const fileIds: string[] = [];
+const usernameFor = (value: string) => value.split("@")[0]!.replace(/[^a-z0-9_]/gi, "_").slice(0, 30);
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
@@ -30,7 +31,7 @@ test.beforeAll(async ({ request }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Refinement Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
+    data: { name: "E2E Refinement Member", email: memberEmail, username: usernameFor(memberEmail), usernameNormalized: usernameFor(memberEmail), password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
 
@@ -51,6 +52,7 @@ test.beforeAll(async ({ request }) => {
     where: { id: memberId },
     data: {
       emailVerified: true,
+      onboardingCompletedAt: new Date(),
       campusId: campus.id,
       department: "Computer Engineering",
       academicLevel: "400",
@@ -81,7 +83,7 @@ test.beforeAll(async ({ request }) => {
   for (const [email, name] of [[attendeeEmail, "E2E Attendance Member"], [manualAttendeeEmail, "E2E Manual Attendance Member"]] as const) {
     const signup = await request.post("/api/auth/sign-up/email", {
       headers: { origin: baseURL },
-      data: { name, email, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
+      data: { name, email, username: usernameFor(email), usernameNormalized: usernameFor(email), password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
     });
     expect(signup.ok()).toBeTruthy();
     const attendee = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -89,6 +91,7 @@ test.beforeAll(async ({ request }) => {
       where: { id: attendee.id },
       data: {
         emailVerified: true,
+        onboardingCompletedAt: new Date(),
         campusId: campus.id,
         department: "Computer Engineering",
         academicLevel: "400",
@@ -288,6 +291,7 @@ test.beforeAll(async ({ request }) => {
       name: "E2E Council Leader",
       email: councilEmail,
       emailVerified: true,
+      onboardingCompletedAt: new Date(),
       campusId: campus.id,
       department: "Electrical Engineering",
       academicLevel: "500",
@@ -319,7 +323,7 @@ test.afterAll(async () => {
 
 async function loginAs(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", memberPassword);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
@@ -361,24 +365,22 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
 
   await page.goto("/directory?q=E2E");
-  // One-line rows are the default; the card grid is an explicit choice.
+  // The one-line table is the default; grid cards are an explicit choice.
   await expect(page.locator("table.app-table").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "List view" })).toHaveAttribute("aria-current", "page");
   const gridView = page.getByRole("link", { name: "Grid view" });
-  await expect(gridView).toHaveAttribute("href", /q=E2E/);
+  await expect(gridView).toHaveAttribute("href", /view=grid/);
   await gridView.click();
   await expect(page).toHaveURL(/view=grid/);
   await expect(page).toHaveURL(/q=E2E/);
-  await expect(page.locator('[data-person-row="directory"]').first()).toBeVisible();
-  await expect(page.locator("table")).toHaveCount(0);
+  await expect(page.locator('[data-inventory-grid="grid"]')).toBeVisible();
+  await expect(page.locator("table.app-table")).toHaveCount(0);
 
   await page.goto("/dashboard/programs");
   const program = page.locator(`a[href="/dashboard/programs/${programId}"]`).first();
   await expect(program).toBeVisible();
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
-  // The program card has a full-bleed image link on top. Trigger the card
-  // link directly so the test does not depend on which overlay receives the click.
-  await program.evaluate((element) => (element as HTMLAnchorElement).click());
+  await page.getByRole("link", { name: "View details" }).first().click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
@@ -399,7 +401,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
 
   const firstCard = page.locator('[data-person-row="directory"]').first();
   const profileHref = await firstCard.getByRole("link", { name: /View member/i }).getAttribute("href");
-  expect(profileHref).toMatch(/\/member\/[^/]+$/);
+  expect(profileHref).toMatch(/\/directory\/[^/]+$/);
 
   await page.goto(`/directory?q=${encodeURIComponent("E2E Refinement Member")}&view=grid`);
   const selfCard = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
@@ -423,8 +425,8 @@ test("membership inventory uses a compact responsive grid and profile card layou
   expect(cardImageBox).not.toBeNull();
   expect(Math.abs(cardImageBox!.width - cardImageBox!.height)).toBeLessThanOrEqual(1);
   expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
-  await selfCard.click({ position: { x: 6, y: 6 } });
-  await expect(page).toHaveURL(new RegExp(`/member/${memberId}$`), { timeout: 20_000 });
+  await selfCard.getByRole("link", { name: /View member/i }).click();
+  await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 45_000 });
 
   await expect(page.locator("[data-profile-hero]")).toBeVisible();
   await expect(page.locator("[data-profile-cover]")).toBeVisible();
@@ -444,6 +446,49 @@ test("membership inventory uses a compact responsive grid and profile card layou
   const profileImageBox = await profileImageFrame.boundingBox();
   expect(profileImageBox).not.toBeNull();
   expect(Math.abs(profileImageBox!.width - profileImageBox!.height)).toBeLessThanOrEqual(1);
+});
+
+test("member header, sidebar identity and filter toolbar use the compact presentation", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+
+  const account = page.locator('summary[aria-label="Account menu"]');
+  await expect(account).toBeVisible();
+  await expect(account).not.toContainText("E2E Refinement Member");
+  await expect(account.locator("img")).toHaveCount(1);
+
+  const sidebarIdentity = page.locator('#app-navigation a[href="/profile"]');
+  await expect(sidebarIdentity).toBeVisible();
+  await expect(sidebarIdentity).toContainText("E2E Refinement Member");
+  await expect(sidebarIdentity).toContainText("@");
+
+  await page.goto("/directory?q=E2E");
+  const filterBar = page.locator("form.app-filter-bar").first();
+  await expect(filterBar).toBeVisible();
+  await expect(filterBar.getByRole("button", { name: "Apply filters" })).toBeVisible();
+  await expect(filterBar.locator("details.app-filter-popover").getByRole("button", { name: "Apply filters" })).toHaveCount(0);
+
+  const viewGroup = page.getByRole("group", { name: "Membership inventory view" });
+  await expect(viewGroup).toBeVisible();
+  expect(await viewGroup.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await viewGroup.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe("0px");
+  await expect(page.getByRole("link", { name: "List view" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Grid view" })).not.toHaveAttribute("aria-current", "page");
+});
+
+test("member attendance is a dashboard and DCG resolves without a false empty state", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+
+  await page.goto("/attendance");
+  await expect(page.getByText("Attendance rate", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Services attended", { exact: true })).toBeVisible();
+  await expect(page.getByText("Services missed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Upcoming sessions", { exact: true })).toBeVisible();
+
+  await page.goto("/dcg");
+  await expect(page.getByText(/Loading your DCG workspace/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Discipleship Care Group|My DCG/ })).toBeVisible({ timeout: 20_000 });
 });
 
 test("member tables use the requested column order and percentage-only attendance", async ({ page }) => {
@@ -481,8 +526,8 @@ test("member self check-in records attendance from the member portal", async ({ 
   await page.locator('button[data-hydrated="true"]', { hasText: "Check in" }).waitFor();
   await page.fill('input[name="token"]', attendanceToken);
   await page.getByRole("button", { name: "Check in" }).click();
-  await page.waitForURL(/\/attendance\?checkedin=1$/, { timeout: 45_000 });
-  await expect(page.getByText("Check-in complete")).toBeVisible({ timeout: 20_000 });
+  await page.waitForURL(/\/attendance\/check-in\?checkedin=1$/, { timeout: 45_000 });
+  await expect(page.getByText("Check-in complete. Your attendance has been recorded.")).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => prisma.attendanceRecord.count({ where: { sessionId: attendanceSessionId, userId: attendeeId } })).toBe(1);
 });
 
@@ -705,6 +750,11 @@ test("navigation highlights only the most specific route", async ({ page }) => {
   await expect(memberOverview).toHaveAttribute("aria-current", "page");
   expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
+  await page.goto(`/directory/${memberId}`);
+  const directoryLink = memberNav.getByRole("link", { name: "Members Directory", exact: true }).first();
+  await expect(directoryLink).toHaveAttribute("aria-current", "page");
+  expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
+
   await page.locator('summary[aria-label="Workspace switcher"]').click();
   await page.getByRole("button", { name: /Prayer Cord GK — E2E Prayer/ }).click();
   await page.waitForURL(/\/admin\/units\//);
@@ -768,7 +818,7 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
   const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council Leader" }).first();
   await expect(profile).toBeVisible();
-  await expect(profile.locator("a").first()).toHaveAttribute("href", `/member/${councilUserId}`);
+  await expect(profile.locator("a").first()).toHaveAttribute("href", `/directory/${councilUserId}`);
   await expect(profile.locator('a[href^="tel:"]')).toHaveCount(0);
   await expect(profile.locator('a[href^="mailto:"]')).toHaveCount(0);
   await expect(profile.locator('a[href*="wa.me"]')).toHaveCount(0);
@@ -806,11 +856,11 @@ test("Main House executive phones stay off profile cards and appear on member de
   await expect(campusCouncilCard.getByText("+2348111111111")).toHaveCount(0);
 
   await loginAsMember(page);
-  await page.goto(`/member/${councilUserId}`);
+  await page.goto(`/directory/${councilUserId}`);
   await expect(page.getByText("+2348111111111").first()).toBeVisible();
   await expect(page.getByText(/Main House executive phone numbers are public/i).first()).toBeVisible();
 
-  await page.goto(`/member/${attendeeId}`);
+  await page.goto(`/directory/${attendeeId}`);
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
   await expect(page.getByText("+2348000000000")).toHaveCount(0);
   await expect(page.getByText(/Contact details, attendance records and administrative information are private/i)).toBeVisible();

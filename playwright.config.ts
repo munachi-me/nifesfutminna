@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+process.env.E2E_DISABLE_RATE_LIMIT = "1";
+process.env.AUTH_RATE_LIMIT_DISABLED = "1";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,

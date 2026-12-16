@@ -3,7 +3,7 @@ import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
 
 export default async function DeletedAccountsPage({
@@ -64,7 +64,6 @@ export default async function DeletedAccountsPage({
           <option value="">All campuses</option>
           {campuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={users.length} noun="records" />
       </FilterBar>
       <FilterChips

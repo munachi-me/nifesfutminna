@@ -31,7 +31,6 @@ export default async function MemberDirectoryPage({
   const actor = await getCurrentActor();
   if (!actor) return null;
   const params = await searchParams;
-  // One-line rows are the default; the grid of cards stays an explicit choice.
   const view: InventoryView = params.view === "grid" ? "grid" : "list";
   const today = todayInLagos();
   const isBirthdayToday = (member: { id: string; birthdayDay: number | null; birthdayMonth: number | null; birthdayVisible: boolean }) =>
@@ -157,7 +156,7 @@ export default async function MemberDirectoryPage({
             return (
               <DirectoryMemberCard
                 key={member.id}
-                href={`/member/${member.id}`}
+                href={`/directory/${member.id}`}
                 member={{
                   id: member.id,
                   name: member.name,
@@ -190,15 +189,15 @@ export default async function MemberDirectoryPage({
               <tbody>
                 {members.map((member) => {
                   const positions = memberPositions(member);
-                  const families = member.familyMemberships.map((membership) => `${membership.family.identity.name} (${membership.family.academicLevel}L)`);
+                  const families = member.familyMemberships.map((membership) => membership.family.identity.name);
                   const units = member.unitMemberships.map((membership) => membership.unit.name);
                   return (
-                    <ClickableTableRow key={member.id} href={`/member/${member.id}`}>
+                    <ClickableTableRow key={member.id} href={`/directory/${member.id}`}>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar name={member.name} src={member.photoFileId ? `/api/members/${member.id}/photo` : null} size="xs" />
                           <div className="min-w-0">
-                            <Link href={`/member/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
+                            <Link href={`/directory/${member.id}`} className="font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                             {isBirthdayToday(member) ? <span className="ml-2 rounded-full bg-[var(--app-brand-soft)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">Birthday</span> : null}
                           </div>
                         </div>
@@ -211,7 +210,7 @@ export default async function MemberDirectoryPage({
                       <td className="max-w-[150px] truncate text-[11px] text-[var(--app-text-secondary)]">{member.department ?? "—"}</td>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${member.name}`}>
-                          <RowActionLink href={`/member/${member.id}`} icon="eye">View profile</RowActionLink>
+                          <RowActionLink href={`/directory/${member.id}`} icon="eye">View profile</RowActionLink>
                         </RowActionMenu>
                       </td>
                     </ClickableTableRow>

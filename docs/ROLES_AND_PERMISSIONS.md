@@ -4,7 +4,7 @@ Designations and tags identify people. They never grant permissions. Permissions
 
 ## Administrator authentication
 
-Administrators do not receive separate accounts. A person registers through the normal member flow, signs in at `/admin/login` with that member email and password, then selects one active administrative position. The selected position is stored in a signed, HTTP-only admin-context cookie and revalidated against the live `RoleAssignment` on every admin request. Revoking or ending the assignment invalidates that admin context.
+Administrators do not receive separate accounts. A person registers through the normal member flow, signs in at `/admin/login` with that member email or username and password, then selects one active administrative position. The selected position is stored in a signed, HTTP-only admin-context cookie and revalidated against the live `RoleAssignment` on every admin request. Revoking or ending the assignment invalidates that admin context.
 
 Only the campus President, campus Vice President and the environment Super Administrator may grant or revoke administrative positions. A person cannot grant or remove their own administrative position. Assignments add a tag and a scoped role assignment to the same member record.
 

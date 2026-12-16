@@ -91,13 +91,17 @@ export default async function SettingsPage({
         <div className="space-y-5">
           <Card
             title="Profile details"
-            description="These details help leaders and members know you. Your email and campus are managed separately."
+            description="These details help leaders and members know you. Your username, email and campus are managed separately."
           >
             <form action={updateProfileAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="returnTo" value="/settings" />
               <label className="field-label sm:col-span-2">
                 Full name
                 <input name="name" required minLength={2} maxLength={120} defaultValue={user.name} className="field" />
+              </label>
+              <label className="field-label">
+                Username
+                <input value={user.username ? `@${user.username}` : "Not set"} readOnly disabled className="field bg-slate-50 text-slate-500" />
               </label>
               <label className="field-label">
                 Email
@@ -110,6 +114,10 @@ export default async function SettingsPage({
               <label className="field-label">
                 Phone
                 <input name="phone" type="tel" defaultValue={user.phone ?? ""} className="field" />
+              </label>
+              <label className="field-label">
+                Gender
+                <input value={user.gender === "MALE" ? "Male" : user.gender === "FEMALE" ? "Female" : "Not set"} readOnly disabled className="field bg-slate-50 text-slate-500" />
               </label>
               <label className="field-label">
                 Department

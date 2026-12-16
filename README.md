@@ -61,9 +61,9 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 
 ## Product rules that must not regress
 
-- General membership activates automatically after registration. Email verification is optional and never blocks the member dashboard. No administrator approval is required. Unit and forum memberships still require the relevant head's approval.
+- Registration creates an unverified account with a case-insensitive username and email. The member portal stays gated until the email code is accepted and the onboarding profile is complete. No administrator approval is required. Unit and forum memberships still require the relevant head's approval.
 - A designation/tag is identification only. It never grants permission. Permissions come from role assignments with a scope.
-- Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email and password, then selects an active position.
+- Administrators are members. There is no separate administrator account. A member signs in at `/admin/login` with their existing email or username and password, then selects an active position.
 - Only President, Vice President, General Secretary and AGS receive general campus administration. Prayer-request management is additionally limited to President, Vice President, General Secretary, the campus Prayer Cord and the Super Administrator. Only President, Vice President or Super Administrator may grant or revoke administrative positions.
 - The Super Administrator uses `SAU`/`SAP` at `/super-admin/login`; all Super Administrator surfaces live under `/super-admin`. It is an environment identity, not a database user, and cannot be granted to a member.
 - The selected admin position is revalidated on every admin request. Removing the assignment removes the admin context.
@@ -86,7 +86,7 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - Directory surfaces are list-first. Members, forums, units, applications, leadership and attendance use one record per row with compact row action menus; the former grid views are removed.
 - Birthdays store day and month only, never a birth year. Registration asks for a birthday, members can update it and choose whether other members see it, and `/birthdays` shows today, this week, same-day and monthly birthdays inside the member's campus. Dashboard birthday cards use the shared compact member-card style. Administrative views at `/admin/birthdays` and `/super-admin/birthdays` obey the same campus, unit, forum and gender member-read scope. Birthday notifications are idempotent through a per-recipient `dedupeKey`; community notices omit members who hid their birthday, while the celebrant still receives a private greeting.
 - Cloudinary credentials and SMTP credentials are server-only. Private files are streamed through an authorized route; executive portraits use a leadership-scoped public route.
-- Authentication pages use the public warm palette and a fixed image panel. The page itself does not scroll; only the form column scrolls, so long registration forms remain usable on small screens and with the on-screen keyboard.
+- Authentication pages use the public warm palette and a fixed image panel. The page itself does not scroll; only the form column scrolls, so the multi-step onboarding form remains usable on small screens and with the on-screen keyboard.
 - PDFs may be larger than 1 MB; limits are configurable and audio/video uploads are rejected.
 
 ## Documentation
@@ -99,7 +99,7 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - `src/lib/db/client.ts` exports one `prisma` client. There are no `gkPrisma`, `bossoPrisma`, `getCampusPrisma()` or `allCampusPrismas()` clients.
 - Campus identity lives on records (`Campus`, `User.campusId`, `Unit.campusId`, `CampusFamily.campusId`, `ProgramSession.campusId`, `AttendanceSession.campusId`). It is never encoded in a second connection.
 - `src/lib/db/campus-context.ts` still resolves the active campus for workspace routing and cookie continuity, but it no longer selects a database.
-- Better Auth uses one user table and one session store. Login, registration and password reset resolve the member's campus from the shared user record.
+- Better Auth uses one user table and one session store. Login accepts either the case-insensitive username or email and resolves the member's campus from the shared user record. Registration, password reset and onboarding all update the same account.
 - `src/lib/db/cross-campus.ts` helpers are compatibility shims that run once against `prisma`.
 - Cross-campus references use database IDs from the same database. No ID is assumed to exist in a second database.
 

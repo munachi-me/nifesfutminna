@@ -121,7 +121,7 @@ test.beforeAll(async ({ request }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
-    data: { name: "E2E Responsive Member", email: memberEmail, password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
+    data: { name: "E2E Responsive Member", email: memberEmail, username: memberEmail.split("@")[0]!.replace(/[^a-z0-9_]/gi, "_").slice(0, 30), usernameNormalized: memberEmail.split("@")[0]!.replace(/[^a-z0-9_]/gi, "_").slice(0, 30), password: memberPassword, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
@@ -147,6 +147,7 @@ test.beforeAll(async ({ request }) => {
     where: { id: memberId },
     data: {
       emailVerified: true,
+      onboardingCompletedAt: new Date(),
       campusId: campus.id,
       department: "Computer Engineering",
       academicLevel: "400",

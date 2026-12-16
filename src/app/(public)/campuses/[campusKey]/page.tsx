@@ -215,7 +215,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
                     key={member.userId}
                     tone="public"
                     compact
-                    href={`/member/${member.userId}`}
+                    href={`/directory/${member.userId}`}
                     imageFit="cover"
                     imagePosition="center 18%"
                     member={{

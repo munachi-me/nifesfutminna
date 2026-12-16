@@ -18,9 +18,8 @@ export function MembershipInventoryViewToggle({
   ];
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2">
-      <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">View</span>
-      <div className="inline-flex rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-0.5" role="group" aria-label="Membership inventory view">
+    <div className="flex justify-end">
+      <div className="inline-flex items-center gap-0.5" role="group" aria-label="Membership inventory view">
         {options.map((option) => {
           const selected = view === option.key;
           return (
@@ -30,9 +29,9 @@ export function MembershipInventoryViewToggle({
               aria-current={selected ? "page" : undefined}
               aria-label={option.label}
               title={option.label}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                 selected
-                  ? "bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm"
+                  ? "bg-[var(--app-surface-muted)] text-[var(--app-text)]"
                   : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
               }`}
             >

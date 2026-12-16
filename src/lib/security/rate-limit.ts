@@ -18,6 +18,10 @@ export interface RateLimitDecision {
 }
 
 export function checkRateLimit(input: RateLimitInput): RateLimitDecision {
+  // E2E suites sign in repeatedly from one IP; never enable this in production.
+  if (process.env.E2E_DISABLE_RATE_LIMIT === "1") {
+    return { allowed: true, remaining: input.maxAttempts, retryAfterMs: 0 };
+  }
   const now = input.now ?? Date.now();
   const recent = (buckets.get(input.key) ?? []).filter((timestamp) => now - timestamp < input.windowMs);
   if (recent.length >= input.maxAttempts) {

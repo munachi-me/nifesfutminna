@@ -90,3 +90,17 @@ export async function requireActor(): Promise<Actor> {
   if (!actor) throw new Error("UNAUTHENTICATED");
   return actor;
 }
+
+/** Server-side gate for member-only endpoints and server actions. */
+export async function getMemberPortalAccess(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      emailVerified: true,
+      onboardingCompletedAt: true,
+      photoFileId: true,
+    },
+  });
+}

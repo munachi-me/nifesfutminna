@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP } from "better-auth/plugins";
+import { emailOTP, username } from "better-auth/plugins";
 import type { PrismaClient } from "@prisma/client";
 import { normalizeCampusKey, prisma, type CampusKey } from "@/lib/db/client";
 
@@ -19,10 +19,10 @@ const primaryDomain = process.env.PRIMARY_DOMAIN;
 
 /**
  * Better Auth — email/password with a single-use six-digit email verification
- * code. Verification emails never contain links. General membership is still
- * created on registration, but the member dashboard is gated until the code
- * is accepted. Password reset stays a link-based flow. Cookies stay host-only;
- * do not add a domain attribute.
+ * code. Accounts are created unverified; the member portal is gated until the
+ * code is accepted and progressive onboarding is complete. Password reset
+ * stays a link-based flow. Cookies stay host-only; do not add a domain
+ * attribute.
  */
 export const MEMBER_SESSION_SECONDS = 7 * 24 * 60 * 60;
 
@@ -39,7 +39,7 @@ function createAuth(db: PrismaClient) {
     ],
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: false,
+      requireEmailVerification: true,
       minPasswordLength: 10,
       autoSignIn: false,
       async sendResetPassword({ user, url }) {
@@ -60,6 +60,8 @@ function createAuth(db: PrismaClient) {
     },
     user: {
       additionalFields: {
+        username: { type: "string", required: true },
+        usernameNormalized: { type: "string", required: true },
         phone: { type: "string", required: false },
         gender: { type: "string", required: false },
         campusId: { type: "string", required: false },
@@ -67,8 +69,8 @@ function createAuth(db: PrismaClient) {
         academicLevel: { type: "string", required: false },
         location: { type: "string", required: false },
         matricNumber: { type: "string", required: false },
-        birthdayDay: { type: "number", required: true },
-        birthdayMonth: { type: "number", required: true },
+        birthdayDay: { type: "number", required: false },
+        birthdayMonth: { type: "number", required: false },
       },
     },
     session: {
@@ -85,6 +87,12 @@ function createAuth(db: PrismaClient) {
       cookiePrefix: "better-auth",
     },
     plugins: [
+      username({
+        minUsernameLength: 3,
+        maxUsernameLength: 30,
+        displayUsername: false,
+        usernameValidator: (value) => /^[A-Za-z][A-Za-z0-9_]{2,29}$/.test(value),
+      }),
       emailOTP({
         overrideDefaultEmailVerification: true,
         otpLength: 6,

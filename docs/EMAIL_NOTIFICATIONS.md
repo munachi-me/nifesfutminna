@@ -36,7 +36,7 @@ src/modules/notifications/
 
 ## Behaviour
 
-- Registration does not require email verification and does not send a verification code automatically. Members can still request a single-use 6-digit code from `/verify-email` if they want to verify their address. Password reset remains a link-based flow.
+- Registration creates an unverified account and sends a single-use 6-digit verification code. The member portal stays closed until the code is accepted and onboarding is complete. Members can request a new code from `/verify-email`, subject to resend cooldowns and rate limiting. Password reset remains a link-based flow.
 - Notification audiences respect campus, unit, family and permission restrictions. Birthday notices use a per-recipient `dedupeKey`, so repeated cron runs do not duplicate them. Community birthday notices omit members who set their birthday to private; the celebrant still receives a private greeting. Administrative birthday notices are limited to recipients with a matching member-read scope and gender permission.
 - Delivery failures are recorded with a safe error message; credentials and full message bodies are not logged.
 - Gmail sending limits and deliverability limitations apply. High-volume announcements should be batched or deferred.

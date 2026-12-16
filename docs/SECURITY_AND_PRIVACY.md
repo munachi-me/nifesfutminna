@@ -2,8 +2,8 @@
 
 ## Authentication
 
-- Better Auth email/password only. No social or phone login.
-- Registration creates general membership automatically. Email verification is optional and does not gate the member dashboard. Account activation is immediate; unit and forum memberships remain approval-based.
+- Better Auth email-or-username/password only. No social or phone login.
+- Registration creates general membership automatically with a case-insensitive username and email. The member portal is gated until the email code is accepted and onboarding is complete; unit and forum memberships remain approval-based.
 - Password reset uses a single-use, time-limited email link. It is deliberately separate from email verification.
 - Sessions are HTTP-only, SameSite=Lax, Secure in production and host-only.
 - Login rate limiting uses a sliding window with progressive delay; the current store is in-memory and should be replaced with a shared store before multi-instance deployment.

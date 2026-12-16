@@ -33,6 +33,7 @@ export interface DashboardNavGroup {
 export interface DashboardUser {
   name: string;
   email: string;
+  username?: string | null;
   roleLabel: string;
   contextLabel?: string | null;
   campus?: string | null;
@@ -387,10 +388,29 @@ export function DashboardShell({
             ))}
           </nav>
 
-          <div className="shrink-0 border-t border-[var(--app-sidebar-border)] px-3 py-2.5">
-            <p className={`app-sidebar-kicker truncate text-[9px] font-semibold uppercase tracking-[0.14em] ${collapsed ? "lg:hidden" : ""}`}>
-              {user.contextLabel ?? user.roleLabel}
-            </p>
+          <div className={`shrink-0 border-t border-[var(--app-sidebar-border)] py-2.5 ${collapsed ? "px-1.5" : "px-3"}`}>
+            {variant === "member" ? (
+              <Link
+                href="/profile"
+                title={collapsed ? `${user.name} · ${user.roleLabel}` : undefined}
+                aria-label={collapsed ? `${user.name}, ${user.roleLabel}. Open profile` : undefined}
+                className={`flex min-w-0 items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-[var(--app-sidebar-hover)] ${collapsed ? "lg:justify-center" : ""}`}
+                onClick={closeMobileNavigation}
+              >
+                <Avatar user={user} size={collapsed ? 28 : 32} />
+                <span className={`min-w-0 leading-tight ${collapsed ? "lg:hidden" : ""}`}>
+                  <span className="block truncate text-[11px] font-semibold text-[var(--app-sidebar-text)]">{user.name}</span>
+                  <span className="block truncate text-[9px] text-[var(--app-sidebar-muted)]">
+                    {user.username ? `@${user.username}` : user.roleLabel}
+                    {user.contextLabel ? ` · ${user.contextLabel}` : ""}
+                  </span>
+                </span>
+              </Link>
+            ) : (
+              <p className={`app-sidebar-kicker truncate text-[9px] font-semibold uppercase tracking-[0.14em] ${collapsed ? "lg:hidden" : ""}`}>
+                {user.contextLabel ?? user.roleLabel}
+              </p>
+            )}
           </div>
         </aside>
 
@@ -490,16 +510,21 @@ export function DashboardShell({
                   className="app-account-summary flex cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-[var(--app-surface-muted)] [&::-webkit-details-marker]:hidden"
                 >
                   <Avatar user={user} size={28} />
-                  <span className="hidden min-w-0 leading-tight lg:block">
-                    <span className="block max-w-[9rem] truncate text-[12px] font-semibold text-[var(--app-text)]">{user.name}</span>
-                    <span className="block max-w-[9rem] truncate text-[10px] text-[var(--app-text-muted)]">{user.roleLabel}</span>
-                  </span>
-                  <Icon name="chevron" className="hidden h-3 w-3 shrink-0 -rotate-90 text-[var(--app-text-subtle)] lg:block" />
+                  {variant === "admin" ? (
+                    <span className="hidden min-w-0 leading-tight lg:block">
+                      <span className="block max-w-[9rem] truncate text-[12px] font-semibold text-[var(--app-text)]">{user.name}</span>
+                      <span className="block max-w-[9rem] truncate text-[10px] text-[var(--app-text-muted)]">{user.roleLabel}</span>
+                    </span>
+                  ) : null}
+                  {variant === "admin" ? (
+                    <Icon name="chevron" className="hidden h-3 w-3 shrink-0 -rotate-90 text-[var(--app-text-subtle)] lg:block" />
+                  ) : null}
                 </summary>
                 <div className="app-account-menu absolute right-0 top-[calc(100%+0.45rem)] z-50 w-64 overflow-hidden rounded-xl border border-[var(--app-menu-border)] bg-[var(--app-menu-bg)] p-1 shadow-[var(--app-menu-shadow)]">
                   <div className="border-b border-[var(--app-border)] px-3 py-2.5">
                     <p className="truncate text-xs font-semibold text-[var(--app-text)]">{user.name}</p>
-                    <p className="truncate text-[11px] text-[var(--app-text-muted)]">{user.email}</p>
+                    <p className="truncate text-[11px] text-[var(--app-text-muted)]">{user.username ? `@${user.username}` : user.email}</p>
+                    {user.username ? <p className="truncate text-[10px] text-[var(--app-text-subtle)]">{user.email}</p> : null}
                     <p className="mt-1 truncate text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">
                       {user.contextLabel ?? user.roleLabel}
                     </p>
@@ -539,7 +564,7 @@ export function DashboardShell({
           </main>
 
           <QueryToasts />
-          <TableSelectionLayer />
+          {variant === "admin" ? <TableSelectionLayer /> : null}
 
           <footer className="app-footer border-t">
             <div className={`mx-auto flex w-full flex-col gap-1.5 px-4 py-3 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>

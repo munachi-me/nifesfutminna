@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { FilterBar, FilterResultCount, FilterSearch, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterResultCount, FilterSearch } from "@/components/app/FilterBar";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
@@ -45,7 +45,6 @@ export default async function AdminBirthdaysPage({
 
       <FilterBar action={`${base}/birthdays`}>
         <FilterSearch defaultValue={q ?? ""} placeholder="Search members by name" label="Search birthday list" />
-        <FilterSubmit />
         <FilterResultCount count={month.length} noun="matches" />
       </FilterBar>
 

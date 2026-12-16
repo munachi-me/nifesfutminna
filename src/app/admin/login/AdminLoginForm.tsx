@@ -10,7 +10,7 @@ interface Position {
 }
 
 export function AdminLoginForm() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [positions, setPositions] = useState<Position[]>([]);
   const [selected, setSelected] = useState("");
   const [lookupMessage, setLookupMessage] = useState("");
@@ -20,17 +20,17 @@ export function AdminLoginForm() {
     setLookupMessage("");
     setPositions([]);
     setSelected("");
-    if (!email.trim()) {
-      setLookupMessage("Enter the email address on your member account.");
+    if (!identifier.trim()) {
+      setLookupMessage("Enter the email or username on your member account.");
       return;
     }
     startTransition(async () => {
-      const result = await lookupAdminPositionsAction(email);
+      const result = await lookupAdminPositionsAction(identifier);
       if (!result.ok) {
         setLookupMessage(
           result.reason === "RATE_LIMITED"
             ? "Too many lookups. Wait a minute and try again."
-            : "Enter a valid email address.",
+            : "Enter a valid email address or username.",
         );
         return;
       }
@@ -45,20 +45,20 @@ export function AdminLoginForm() {
 
   return (
     <form action={adminLoginAction} className="space-y-5">
-      <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="identifier" value={identifier} />
       <div>
         <label htmlFor="admin-email" className="auth-label">
-          Email address
+          Email or username
         </label>
         <div className="mt-1 flex gap-2">
           <input
             id="admin-email"
-            type="email"
+            type="text"
             required
-            autoComplete="email"
-            value={email}
+            autoComplete="username"
+            value={identifier}
             onChange={(event) => {
-              setEmail(event.target.value);
+              setIdentifier(event.target.value);
               setPositions([]);
               setSelected("");
               setLookupMessage("");
@@ -89,7 +89,7 @@ export function AdminLoginForm() {
           className="auth-input mt-1"
           disabled={positions.length === 0}
         >
-          <option value="">{positions.length === 0 ? "Enter your email first" : "Select a position"}</option>
+          <option value="">{positions.length === 0 ? "Enter your email or username first" : "Select a position"}</option>
           {positions.map((position) => (
             <option key={position.assignmentId} value={position.assignmentId}>
               {position.label}
@@ -109,7 +109,7 @@ export function AdminLoginForm() {
         {pending ? "Checking…" : "Enter administration"}
       </button>
       <p className="text-xs leading-5 text-slate-500">
-        This page uses your existing member email and password. It does not create a second administrator account.
+        This page uses your existing member email or username and password. It does not create a second administrator account.
       </p>
     </form>
   );

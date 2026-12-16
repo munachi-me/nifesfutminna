@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
       { source: "/admin/system", destination: "/admin", permanent: true },
       { source: "/admin/system/:path*", destination: "/admin", permanent: true },
       { source: "/admin/deleted-accounts", destination: "/admin", permanent: true },
+      { source: "/member/:memberId", destination: "/directory/:memberId", permanent: true },
     ];
   },
   async headers() {

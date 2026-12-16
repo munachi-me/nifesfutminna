@@ -10,7 +10,7 @@ import { ExportLinks } from "@/components/reports/ExportLinks";
 import { clearEmailRecordsAction, retryEmailAction } from "@/app/admin/actions";
 import { canPurge } from "@/lib/rbac/authorize";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
-import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect, FilterSubmit } from "@/components/app/FilterBar";
+import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { filterHref } from "@/lib/filters";
 
 function maskEmail(email: string): string {
@@ -106,7 +106,6 @@ export default async function EmailDeliveryPage({
           <option value="">All statuses</option>
           {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
         </FilterSelect>
-        <FilterSubmit />
         <FilterResultCount count={recent.length} noun="records" />
       </FilterBar>
 

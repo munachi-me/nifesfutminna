@@ -91,7 +91,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                   key={member.userId}
                   tone="public"
                   compact
-                  href={`/member/${member.userId}`}
+                  href={`/directory/${member.userId}`}
                   imageFit="cover"
                   imagePosition="center 18%"
                   member={{

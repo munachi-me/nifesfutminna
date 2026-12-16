@@ -7,9 +7,10 @@ import { getAnyAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import { clearActiveCampus, runWithCampus, setActiveCampus } from "@/lib/db/campus-context";
 import { normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
-import { completeRegistration, findAccountByEmail, normalizeAcademicLevel, normalizeGender } from "@/modules/registration/registration.service";
-import { parseBirthdayInput } from "@/modules/birthdays/birthday.rules";
-import { uploadFile, validateUpload } from "@/modules/files/files.service";
+import { findAccountByEmail } from "@/modules/registration/registration.service";
+import { findAccountByIdentifier } from "@/modules/members/member-identity.service";
+import { validateUsername } from "@/modules/registration/username";
+import { isUsernameTaken } from "@/modules/registration/username.server";
 import { clearAdminContext } from "@/lib/auth/admin-context";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { sendVerifiedWelcome } from "@/modules/notifications/services/notification.service";
@@ -35,154 +36,132 @@ async function campusForEmail(email: string): Promise<CampusKey | null> {
   const user = await findAccountByEmail(email);
   return normalizeCampusKey(user?.campus?.key);
 }
+
+async function sendVerificationCode(email: string): Promise<void> {
+  await authForCampus("GK").api
+    .sendVerificationOTP({
+      body: { email, type: "email-verification" },
+      headers: await headers(),
+    })
+    .catch(() => undefined);
+}
+
 export async function registerAction(form: FormData) {
   const existingSession = await getAnyAuthSession();
   if (existingSession) redirect("/register?error=ALREADY_SIGNED_IN");
 
   const name = value(form, "name");
   const email = value(form, "email").toLowerCase();
+  const usernameValue = validateUsername(value(form, "username"));
   const password = value(form, "password");
-  const phone = value(form, "phone");
-  const gender = normalizeGender(value(form, "gender"));
-  const campusKey = normalizeCampusKey(value(form, "campus"));
-  const academicLevel = normalizeAcademicLevel(value(form, "level"));
-  const department = value(form, "department");
-  const location = value(form, "location");
-  const matricNumber = value(form, "matricNumber") || null;
-  const birthday = parseBirthdayInput(value(form, "birthdayDay"), value(form, "birthdayMonth"));
-  const photo = form.get("photo");
-
   const fail = (code: string): never => redirect(`/register?error=${encodeURIComponent(code)}`);
 
   if (!name || !email || !password) fail("REQUIRED_FIELDS");
   if (password.length < 10) fail("PASSWORD_TOO_SHORT");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail("INVALID_EMAIL");
-  if (!gender) fail("GENDER_REQUIRED");
-  if (!academicLevel) fail("LEVEL_REQUIRED");
-  if (!phone || !department || !location) fail("REQUIRED_FIELDS");
-  const birthdayValue = birthday.ok ? birthday.birthday : null;
-  if (!birthdayValue) return fail(birthday.ok ? "BIRTHDAY_REQUIRED" : "BIRTHDAY_INVALID");
-  if (!campusKey) return fail("CAMPUS_REQUIRED");
-  if (!(photo instanceof File) || photo.size === 0) return fail("PHOTO_REQUIRED");
-  const photoValidation = validateUpload(photo.type, photo.size);
-  if (!photoValidation.ok) return fail("PHOTO_INVALID");
+  if (!usernameValue.ok) {
+    const code =
+      usernameValue.reason === "TOO_SHORT"
+        ? "USERNAME_TOO_SHORT"
+        : usernameValue.reason === "TOO_LONG"
+          ? "USERNAME_TOO_LONG"
+          : usernameValue.reason === "INVALID_CHARACTERS"
+            ? "USERNAME_INVALID"
+            : "USERNAME_REQUIRED";
+    return fail(code);
+  }
 
-  // Case-insensitive uniqueness: a legacy "Ada@School.com" row must block a
-  // new "ada@school.com" sign-up (and vice versa) so one person can never
-  // hold two member identities.
-  const existingAccount = await findAccountByEmail(email);
-  if (existingAccount) return fail("REGISTRATION_FAILED");
-
-  return runWithCampus(campusKey, async () => {
-    const db = prisma;
-    const campus = await db.campus.findUnique({ where: { key: campusKey } });
-    if (!campus) return fail("CAMPUS_REQUIRED");
-
-    const requestHeaders = await headers();
-    let userId: string | null = null;
-    try {
-      const result = await authForCampus(campusKey).api.signUpEmail({
-        body: {
-          name,
-          email,
-          password,
-          phone,
-          gender,
-          campusId: campus!.id,
-          academicLevel,
-          department,
-          location,
-          matricNumber,
-          birthdayDay: birthdayValue.day,
-          birthdayMonth: birthdayValue.month,
-        },
-        headers: requestHeaders,
-      });
-      userId = result.user?.id ?? null;
-    } catch {
-      fail("REGISTRATION_FAILED");
-    }
-    if (!userId) return fail("REGISTRATION_FAILED");
-
-    const storedUser = await db.user.findUnique({
-      where: { email },
-      select: { id: true, emailVerified: true },
-    });
-    if (!storedUser) return fail("REGISTRATION_FAILED");
-
-    // Better Auth returns a synthetic user for an existing address when email
-    // verification is required. Do not run completion for that synthetic id.
-    if (storedUser!.id !== userId) {
-      if (!storedUser!.emailVerified) {
-        await authForCampus(campusKey).api
-          .sendVerificationOTP({
-            body: { email, type: "email-verification" },
-            headers: requestHeaders,
-          })
-          .catch(() => undefined);
-      }
-      redirect("/login?error=EMAIL_EXISTS");
-    }
-    userId = storedUser!.id;
-    const registeredUserId = userId;
-
-    await completeRegistration({
-      userId,
-      name,
-      email,
-      campusKey,
-      gender,
-      phone,
-      department,
-      academicLevel,
-      location,
-      matricNumber,
-      birthdayDay: birthdayValue.day,
-      birthdayMonth: birthdayValue.month,
-    });
-
-    // The profile picture is required. If storage is temporarily unavailable,
-    // verification still succeeds and the member is sent to /complete-profile.
-    try {
-      const uploaded = await uploadFile({
-        actor: { id: registeredUserId, status: "ACTIVE", campusKey, assignments: [] },
-        name: photo.name,
-        mimeType: photo.type,
-        content: Buffer.from(await photo.arrayBuffer()),
-        category: "PROFILE_PHOTO",
-        visibility: "PRIVATE",
-        personal: true,
-      });
-      await db.user.update({ where: { id: registeredUserId }, data: { photoFileId: uploaded.id } });
-    } catch {
-      await setActiveCampus(campusKey);
-      redirect("/complete-profile?photoPending=1");
-    }
-
-    await authForCampus(campusKey).api.signInEmail({
-      body: { email, password },
-      headers: requestHeaders,
-    }).catch(() => undefined);
-    await setActiveCampus(campusKey);
-    await clearAdminContext();
-    redirect("/dashboard?registered=1");
+  const registerLimit = checkRateLimit({
+    key: await requestKey("register", email),
+    maxAttempts: 5,
+    windowMs: 15 * 60_000,
   });
+  if (!registerLimit.allowed) return fail("RATE_LIMITED");
+
+  // Normalized uniqueness: legacy mixed-case emails and usernames cannot be
+  // used to create a second identity.
+  if (await findAccountByEmail(email)) return fail("EMAIL_EXISTS");
+  if (await isUsernameTaken(usernameValue.normalized)) return fail("USERNAME_TAKEN");
+
+  const requestHeaders = await headers();
+  let userId: string | null = null;
+  try {
+    const result = await authForCampus("GK").api.signUpEmail({
+      body: {
+        name,
+        email,
+        password,
+        username: usernameValue.username,
+        usernameNormalized: usernameValue.normalized,
+      },
+      headers: requestHeaders,
+    });
+    userId = result.user?.id ?? null;
+  } catch {
+    if (await isUsernameTaken(usernameValue.normalized)) return fail("USERNAME_TAKEN");
+    if (await findAccountByEmail(email)) return fail("EMAIL_EXISTS");
+    return fail("REGISTRATION_FAILED");
+  }
+  if (!userId) return fail("REGISTRATION_FAILED");
+
+  const storedUser = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, emailVerified: true },
+  });
+  if (!storedUser || storedUser.id !== userId) return fail("REGISTRATION_FAILED");
+
+  const memberRole = await prisma.role.findUnique({ where: { key: "MEMBER" }, select: { id: true } });
+  if (memberRole) {
+    await prisma.roleAssignment.upsert({
+      where: { id: `member-${userId}` },
+      update: {},
+      create: {
+        id: `member-${userId}`,
+        userId,
+        roleId: memberRole.id,
+        scopeType: "CAMPUS",
+        campusId: null,
+      },
+    });
+  }
+
+  await sendVerificationCode(email);
+  redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
 }
 
 export async function loginAction(form: FormData) {
-  const email = value(form, "email").toLowerCase();
+  const identifier = value(form, "identifier");
   const password = value(form, "password");
-  const campusKey = await campusForEmail(email);
-  if (!campusKey) redirect("/login?error=INVALID_CREDENTIALS");
+  const fail = (code: string): never => redirect(`/login?error=${encodeURIComponent(code)}`);
+  if (!identifier || !password) return fail("INVALID_CREDENTIALS");
 
+  const loginLimit = checkRateLimit({
+    key: await requestKey("login", identifier.toLowerCase()),
+    maxAttempts: 10,
+    windowMs: 15 * 60_000,
+  });
+  if (!loginLimit.allowed) return fail("RATE_LIMITED");
+
+  const account = await findAccountByIdentifier(identifier);
+  if (!account) return fail("INVALID_CREDENTIALS");
+
+  const campusKey = normalizeCampusKey(account.campus?.key) ?? "GK";
   try {
-    await authForCampus(campusKey).api.signInEmail({ body: { email, password }, headers: await headers() });
-  } catch {
-    redirect("/login?error=INVALID_CREDENTIALS");
+    await authForCampus(campusKey).api.signInEmail({
+      body: { email: account.email, password },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (authErrorCode(error) === "EMAIL_NOT_VERIFIED") {
+      await sendVerificationCode(account.email);
+      redirect(`/verify-email?email=${encodeURIComponent(account.email)}&sent=1`);
+    }
+    return fail("INVALID_CREDENTIALS");
   }
+
   await setActiveCampus(campusKey);
   await clearAdminContext();
-  redirect("/dashboard?welcome=1");
+  redirect(account.onboardingCompletedAt ? "/dashboard?welcome=1" : "/onboarding");
 }
 
 export async function logoutAction() {
@@ -230,10 +209,11 @@ export async function verifyEmailAction(form: FormData) {
     redirect(`/verify-email?email=${encodeURIComponent(email)}&error=RATE_LIMITED`);
   }
 
-  const campusKey = await campusForEmail(email);
-  if (!campusKey) {
+  const account = await findAccountByEmail(email);
+  if (!account) {
     redirect(`/verify-email?email=${encodeURIComponent(email)}&error=INVALID_CODE`);
   }
+  const campusKey = normalizeCampusKey(account.campus?.key) ?? "GK";
 
   try {
     await authForCampus(campusKey).api.verifyEmailOTP({
@@ -251,19 +231,20 @@ export async function verifyEmailAction(form: FormData) {
     redirect(`/verify-email?email=${encodeURIComponent(email)}&error=${reason}`);
   }
 
-  await runWithCampus(campusKey, async () => {
-    const verified = await prisma.user.findUnique({
+  const verified = await runWithCampus(campusKey, async () => {
+    const user = await prisma.user.findUnique({
       where: { email },
-      select: { id: true, emailVerified: true },
+      select: { id: true, emailVerified: true, onboardingCompletedAt: true },
     });
-    if (verified?.emailVerified) {
-      await sendVerifiedWelcome({ userId: verified.id }).catch(() => undefined);
+    if (user?.emailVerified) {
+      await sendVerifiedWelcome({ userId: user.id }).catch(() => undefined);
     }
+    return user;
   });
 
   await setActiveCampus(campusKey);
   await clearAdminContext();
-  redirect("/dashboard?verified=1");
+  redirect(verified?.onboardingCompletedAt ? "/dashboard?verified=1" : "/onboarding?verified=1");
 }
 
 export async function resendVerificationAction(form: FormData) {
@@ -279,17 +260,12 @@ export async function resendVerificationAction(form: FormData) {
     redirect(`/verify-email?email=${encodeURIComponent(email)}&error=RATE_LIMITED`);
   }
 
-  const campusKey = await campusForEmail(email);
-  if (!campusKey) redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
-
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { emailVerified: true },
-  });
-  if (user?.emailVerified) {
+  const account = await findAccountByEmail(email);
+  if (!account) redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
+  if (account.emailVerified) {
     redirect(`/verify-email?email=${encodeURIComponent(email)}&already=1`);
   }
-  await authForCampus(campusKey).api
+  await authForCampus(normalizeCampusKey(account.campus?.key) ?? "GK").api
     .sendVerificationOTP({
       body: { email, type: "email-verification" },
       headers: await headers(),

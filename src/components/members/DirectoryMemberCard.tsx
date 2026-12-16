@@ -21,7 +21,7 @@ export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberC
       <Link
         href={href}
         aria-label={`View member ${member.name}`}
-        className="absolute inset-0 z-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
+        className="absolute inset-0 z-20 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
       />
       <div data-profile-image className="relative aspect-square w-full overflow-hidden rounded-lg bg-[var(--app-surface-muted)]">
         <ProfileImage

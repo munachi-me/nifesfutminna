@@ -34,13 +34,22 @@ enum Gender {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  name          String
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  image         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                    String    @id @default(cuid())
+  name                  String
+  email                 String    @unique
+  emailVerified         Boolean   @default(false)
+  username              String?
+  /**
+   * Lower-cased username used for case-insensitive uniqueness and login.
+   */
+  usernameNormalized    String?   @unique
+  image                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  /**
+   * Set only after email verification and the profile-completion flow.
+   */
+  onboardingCompletedAt DateTime?
 
   // Member profile — general membership activates on registration.
   phone           String?

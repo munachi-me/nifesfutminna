@@ -34,15 +34,18 @@ suite("email verification codes", () => {
     }
   });
 
-  it("activates a new account without requiring email verification", async () => {
+  it("creates an unverified account and blocks sign-in until the code is accepted", async () => {
     const email = `qa-verify-signup-${suffix}@example.com`;
     createdEmails.push(email);
     const campus = await prisma.campus.findUniqueOrThrow({ where: { key: "GK" } });
+    const username = `qa_signup_${Date.now().toString(36)}`;
 
     const result = await auth.api.signUpEmail({
       body: {
         name: "QA Verify Signup",
         email,
+        username,
+        usernameNormalized: username,
         password: "CorrectHorseBattery1",
         phone: "08000000000",
         gender: "MALE",
@@ -62,11 +65,20 @@ suite("email verification codes", () => {
     createdUserIds.push(user.id);
     expect(user.emailVerified).toBe(false);
 
-    const emailRecord = await prisma.emailDeliveryRecord.findFirst({
-      where: { toEmail: email, template: "email-verification" },
-      orderBy: { createdAt: "desc" },
+    await expect(
+      auth.api.signInEmail({
+        body: { email, password: "CorrectHorseBattery1" },
+        headers: new Headers({ origin: "http://localhost:3000" }),
+      }),
+    ).rejects.toBeTruthy();
+
+    const otp = await auth.api.createVerificationOTP({
+      body: { email, type: "email-verification" },
     });
-    expect(emailRecord).toBeNull();
+    await auth.api.verifyEmailOTP({
+      body: { email, otp },
+      headers: new Headers({ origin: "http://localhost:3000" }),
+    });
 
     const signedIn = await auth.api.signInEmail({
       body: { email, password: "CorrectHorseBattery1" },
@@ -88,8 +100,16 @@ suite("email verification codes", () => {
     });
 
     expect(result.status).toBe(true);
+    expect(result.token).toBeTruthy();
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(updated.emailVerified).toBe(true);
+
+    await expect(
+      auth.api.verifyEmailOTP({
+        body: { email, otp },
+        headers: new Headers({ origin: "http://localhost:3000" }),
+      }),
+    ).rejects.toBeTruthy();
   });
 
   it("rejects a wrong code and leaves the account unverified", async () => {

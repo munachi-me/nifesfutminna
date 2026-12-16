@@ -8,11 +8,11 @@ import { displayUserTag } from "@/lib/rbac/tag-display";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
-export default async function DirectoryMemberPage({ params }: { params: Promise<{ userId: string }> }) {
+export default async function DirectoryMemberPage({ params }: { params: Promise<{ memberId: string }> }) {
   const actor = await getCurrentActor();
   if (!actor) return null;
-  const { userId } = await params;
-  const member = await getDirectoryMember(userId);
+  const { memberId } = await params;
+  const member = await getDirectoryMember(memberId);
   if (!member) notFound();
   const attendance = actor.id === member.id ? await getAttendanceKpi(member.id) : null;
   const executive = isMainHouseExecutive(member);

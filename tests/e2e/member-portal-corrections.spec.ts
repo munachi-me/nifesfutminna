@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 const email = `e2e-corrections-${Date.now()}@example.com`;
 const password = "E2ePassword123!";
+const username = `e2e_corrections_${Date.now()}`;
 let userId = "";
 let photoId = "";
 
@@ -13,7 +14,7 @@ test.beforeAll(async ({ request, baseURL }) => {
   const campus = await prisma.campus.findFirstOrThrow({ where: { key: "GK" } });
   const response = await request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL ?? "http://localhost:3000" },
-    data: { name: "E2E Corrections", email, password, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
+    data: { name: "E2E Corrections", email, username, usernameNormalized: username, password, campusId: campus.id, birthdayDay: 14, birthdayMonth: 6 },
   });
   expect(response.ok()).toBeTruthy();
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -37,6 +38,7 @@ test.beforeAll(async ({ request, baseURL }) => {
     where: { id: user.id },
     data: {
       emailVerified: true,
+      onboardingCompletedAt: new Date(),
       department: "Computer Engineering",
       academicLevel: "300",
       gender: "MALE",
@@ -53,7 +55,7 @@ test.afterAll(async () => {
 
 test("an active session blocks registration instead of replacing the account", async ({ page }) => {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
@@ -66,7 +68,7 @@ test("an active session blocks registration instead of replacing the account", a
 
 test("My DCG opens discovery when the member has no active cell", async ({ page }) => {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
@@ -78,7 +80,7 @@ test("My DCG opens discovery when the member has no active cell", async ({ page 
 
 test("member navigation exposes direct group workspaces before the directory", async ({ page }) => {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
@@ -92,7 +94,7 @@ test("member navigation exposes direct group workspaces before the directory", a
 
 test("member routes do not expose DCG administration", async ({ page }) => {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");
@@ -104,7 +106,7 @@ test("member routes do not expose DCG administration", async ({ page }) => {
 
 test("another tab follows an explicit sign-out", async ({ context, page }) => {
   await page.goto("/login");
-  await page.fill("#login-email", email);
+  await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard*");

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentActor } from "@/lib/auth/server";
+import { getCurrentActor, getMemberPortalAccess } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import {
   applyToFamily,
@@ -25,26 +25,33 @@ function value(form: FormData, key: string): string {
   return String(form.get(key) ?? "").trim();
 }
 
-
-export async function applyToUnitAction(form: FormData) {
+async function memberActor() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const access = await getMemberPortalAccess(actor.id);
+  if (!access) redirect("/login");
+  if (!access.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(access.email)}`);
+  if (!access.onboardingCompletedAt) redirect("/onboarding");
+  return actor;
+}
+
+
+export async function applyToUnitAction(form: FormData) {
+  const actor = await memberActor();
   const result = await applyToUnit(actor, value(form, "unitId"), value(form, "note") || undefined);
   revalidatePath("/units");
   redirect(`/units?${result.ok ? "applied=1" : `error=${result.reason}`}`);
 }
 
 export async function withdrawUnitApplicationAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await withdrawUnitApplication(actor, value(form, "applicationId"));
   revalidatePath("/units");
   redirect(`/units?${result.ok ? "withdrawn=1" : `error=${result.reason}`}`);
 }
 
 export async function leaveUnitAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const membershipId = value(form, "membershipId") || (await prisma.unitMembership.findUnique({
     where: { unitId_userId: { unitId: value(form, "unitId"), userId: actor.id } },
     select: { id: true },
@@ -60,8 +67,7 @@ export async function leaveUnitAction(form: FormData) {
 }
 
 export async function leaveFamilyAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const membershipId = value(form, "membershipId");
   if (!membershipId) redirect("/families?error=NOT_FOUND");
   const result = await requestMembershipExit(actor, {
@@ -74,8 +80,7 @@ export async function leaveFamilyAction(form: FormData) {
 }
 
 export async function withdrawExitRequestAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await withdrawMembershipExit(actor, value(form, "requestId"));
   const returnTo = value(form, "returnTo");
   const safeReturn = ["/units", "/families", "/dcg", "/dashboard/memberships"].includes(returnTo) || /^\/dcg\/[A-Za-z0-9_-]+$/.test(returnTo)
@@ -89,24 +94,21 @@ export async function withdrawExitRequestAction(form: FormData) {
 }
 
 export async function applyToFamilyAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await applyToFamily(actor, value(form, "familyId"), value(form, "note") || undefined);
   revalidatePath("/families");
   redirect(`/families?${result.ok ? "applied=1" : `error=${result.reason}`}`);
 }
 
 export async function joinDcgAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await joinDcgGroup(actor, value(form, "groupId"));
   revalidatePath("/dcg");
   redirect(`/dcg?${result.ok ? "requested=1" : `error=${result.reason}`}`);
 }
 
 export async function leaveDcgAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const groupId = value(form, "groupId");
   const membershipId = value(form, "membershipId") || (await prisma.dcgMembership.findUnique({
     where: { dcgGroupId_userId: { dcgGroupId: groupId, userId: actor.id } },
@@ -124,16 +126,14 @@ export async function leaveDcgAction(form: FormData) {
 }
 
 export async function registerProgramAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await registerForProgram(actor, value(form, "programId"));
   revalidatePath("/dashboard/programs");
   redirect(`/dashboard/programs?${result.ok ? "registered=1" : `error=${result.reason}`}`);
 }
 
 export async function updateProfileAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await updateOwnProfile(actor, {
     name: value(form, "name") || undefined,
     phone: value(form, "phone"),
@@ -151,8 +151,7 @@ export async function updateProfileAction(form: FormData) {
 }
 
 export async function uploadProfilePhotoAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const returnTo = value(form, "returnTo") === "/settings" ? "/settings" : "/profile";
   const photo = form.get("photo");
   if (!(photo instanceof File) || photo.size === 0) redirect(`${returnTo}?error=NO_FILE`);
@@ -176,8 +175,7 @@ export async function uploadProfilePhotoAction(form: FormData) {
 }
 
 export async function markNotificationReadAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   await prisma.notification.updateMany({
     where: { id: value(form, "notificationId"), userId: actor.id, recipientContext: "MEMBER" },
     data: { readAt: new Date() },
@@ -212,8 +210,7 @@ export async function markNotificationUnreadSilentAction(notificationId: string,
 }
 
 export async function markAllNotificationsReadAction() {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const { markAllNotificationsRead } = await import("@/modules/notifications/services/notification-inbox.service");
   await markAllNotificationsRead(actor, "MEMBER");
   revalidatePath("/notifications");
@@ -222,8 +219,7 @@ export async function markAllNotificationsReadAction() {
 }
 
 export async function checkInAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const { headers } = await import("next/headers");
   const headerStore = await headers();
   const { checkInByToken } = await import("@/modules/attendance/attendance.service");
@@ -233,13 +229,11 @@ export async function checkInAction(form: FormData) {
     ip: headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
     userAgent: headerStore.get("user-agent"),
   });
-  revalidatePath("/attendance");
-  redirect(`/attendance?${result.ok ? "checkedin=1" : `error=${result.reason}`}`);
+  redirect(`/attendance/check-in?${result.ok ? "checkedin=1" : `error=${result.reason}`}`);
 }
 
 export async function changePasswordAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const currentPassword = value(form, "currentPassword");
   const newPassword = value(form, "newPassword");
   if (newPassword.length < 10) redirect("/settings/security?error=PASSWORD_TOO_SHORT");
@@ -259,8 +253,7 @@ export async function changePasswordAction(form: FormData) {
 
 
 export async function updateNotificationPreferencesAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   await updateNotificationPreferences(actor.id, {
     emailEnabled: form.get("emailEnabled") === "on",
     inAppEnabled: form.get("inAppEnabled") === "on",
@@ -276,8 +269,7 @@ export async function updateNotificationPreferencesAction(form: FormData) {
 }
 
 export async function requestAccountDeletionAction(form: FormData) {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   if (form.get("confirm") !== "on") redirect("/settings?error=CONFIRM_REQUIRED#account-deletion");
   const result = await requestAccountDeletion(actor, value(form, "reason") || undefined);
   revalidatePath("/settings");
@@ -285,8 +277,7 @@ export async function requestAccountDeletionAction(form: FormData) {
 }
 
 export async function withdrawAccountDeletionAction() {
-  const actor = await getCurrentActor();
-  if (!actor) redirect("/login");
+  const actor = await memberActor();
   const result = await withdrawAccountDeletionRequest(actor);
   revalidatePath("/settings");
   redirect(`/settings?${result.ok ? "deletion=withdrawn" : `error=${result.reason}`}#account-deletion`);
