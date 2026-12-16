@@ -333,6 +333,15 @@ async function loginAsMember(page: import("@playwright/test").Page) {
   await loginAs(page, memberEmail);
 }
 
+async function expectCompactRow(row: import("@playwright/test").Locator) {
+  await expect(async () => {
+    await row.scrollIntoViewIfNeeded();
+    const height = await row.evaluate((element) => element.getBoundingClientRect().height);
+    expect(height).toBeGreaterThan(0);
+    expect(height).toBeLessThan(80);
+  }).toPass({ timeout: 20_000 });
+}
+
 test("authentication uses a focused split layout", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator('[data-auth-layout="split"]')).toBeVisible();
@@ -377,10 +386,12 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.locator("table.app-table")).toHaveCount(0);
 
   await page.goto("/dashboard/programs");
-  const program = page.locator(`a[href="/dashboard/programs/${programId}"]`).first();
-  await expect(program).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
-  await page.getByRole("link", { name: "View details" }).first().click();
+  const programCard = page.locator("article", {
+    has: page.locator(`a[href="/dashboard/programs/${programId}"]`),
+  });
+  await expect(programCard).toBeVisible();
+  await expect(programCard.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
+  await programCard.getByRole("link", { name: "View details" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/programs/${programId}$`), { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Open image E2E program image.png" }).first()).toBeVisible();
   await expect(page.getByText("E2E program brief.pdf").first()).toBeVisible();
@@ -698,10 +709,7 @@ test("admin record lists use compact rows with floating actions", async ({ page 
   await page.goto("/admin/programs");
   const programRow = page.getByRole("row", { name: /E2E attendance program/ }).first();
   await expect(programRow).toBeVisible();
-  await programRow.scrollIntoViewIfNeeded();
-  const programRowHeight = await programRow.evaluate((element) => element.getBoundingClientRect().height);
-  expect(programRowHeight).toBeGreaterThan(0);
-  expect(programRowHeight).toBeLessThan(80);
+  await expectCompactRow(programRow);
   const programTrigger = programRow.getByRole("button", { name: /^Actions for / });
   await programTrigger.click();
   const programMenu = page.getByRole("menu", { name: /^Actions for / }).first();
@@ -714,10 +722,7 @@ test("admin record lists use compact rows with floating actions", async ({ page 
   await page.goto("/admin/attendance");
   const sessionRow = page.getByRole("row", { name: /E2E attendance program/ }).first();
   await expect(sessionRow).toBeVisible();
-  await sessionRow.scrollIntoViewIfNeeded();
-  const sessionRowHeight = await sessionRow.evaluate((element) => element.getBoundingClientRect().height);
-  expect(sessionRowHeight).toBeGreaterThan(0);
-  expect(sessionRowHeight).toBeLessThan(80);
+  await expectCompactRow(sessionRow);
   const sessionTrigger = sessionRow.getByRole("button", { name: /^Actions for / });
   await sessionTrigger.click();
   const sessionMenu = page.getByRole("menu", { name: /^Actions for / }).first();
@@ -728,10 +733,7 @@ test("admin record lists use compact rows with floating actions", async ({ page 
   await page.goto("/admin/members");
   const memberRow = page.getByRole("row", { name: /E2E Attendance Member/ }).first();
   await expect(memberRow).toBeVisible();
-  await memberRow.scrollIntoViewIfNeeded();
-  const memberRowHeight = await memberRow.evaluate((element) => element.getBoundingClientRect().height);
-  expect(memberRowHeight).toBeGreaterThan(0);
-  expect(memberRowHeight).toBeLessThan(80);
+  await expectCompactRow(memberRow);
   await expect(memberRow.getByRole("button", { name: /^Actions for / })).toBeVisible();
 });
 
