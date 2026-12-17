@@ -145,7 +145,28 @@ export default async function FamilyAdmin({
         eyebrow="Family administration"
         title={`${family.identity.name} Family`}
         description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Family LC" : ""}`}
-        actions={<StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {canManage && addCandidates.length > 0 ? (
+              <EntityFormDialog
+                triggerLabel="Add member"
+                triggerIcon="plus"
+                triggerVariant="primary"
+                title="Add an existing member"
+                description="Add a member directly to this forum. The member must match the forum's academic level and campus."
+                action={addFamilyMemberAction}
+                submitLabel="Add member"
+                pendingLabel="Adding…"
+                size="md"
+              >
+                <input type="hidden" name="familyId" value={family.id} />
+                <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
+                <MemberCombobox members={addCandidates} label="Member" placeholder="Search member by name" required />
+              </EntityFormDialog>
+            ) : null}
+            <StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} />
+          </div>
+        }
       />
       {updated ? <Notice tone="success">Forum record updated.</Notice> : null}
       {memberAdded ? <Notice tone="success">Member added to the forum.</Notice> : null}
@@ -448,23 +469,6 @@ export default async function FamilyAdmin({
           </table>
         </div>
       </Card>
-
-      {canManage ? (
-        <Card title="Add an existing member" description="Add a member directly to this forum. The member must match the forum's academic level and campus.">
-          {addCandidates.length === 0 ? (
-            <p className="text-sm text-[var(--app-text-muted)]">Every eligible member is already active in this forum.</p>
-          ) : (
-            <form action={addFamilyMemberAction} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="familyId" value={family.id} />
-              <input type="hidden" name="returnTo" value={`${base}/families/${family.id}`} />
-              <div className="min-w-56 flex-1">
-                <MemberCombobox members={addCandidates} label="Member" placeholder="Search member by name" required />
-              </div>
-              <PendingButton label="Add member" pendingLabel="Adding…" className="text-xs" />
-            </form>
-          )}
-        </Card>
-      ) : null}
 
       {formerMemberships.length > 0 ? (
         <Card title={`Former and suspended members (${formerMemberships.length})`} description="Historical memberships are retained. Restore a member only when their forum membership should become active again.">

@@ -22,6 +22,8 @@ export function AnnouncementComposer({
   allowedAudiences = ["CAMPUS", "UNIT", "FAMILY", "DCG", "DCG_ALL", "PUBLIC", "ALL_MEMBERS", "BOTH_CAMPUSES"],
   defaultAudience = "CAMPUS",
   defaultCampusId,
+  embedded = false,
+  onCancel,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   campuses: ScopeOption[];
@@ -33,6 +35,8 @@ export function AnnouncementComposer({
   allowedAudiences?: string[];
   defaultAudience?: string;
   defaultCampusId?: string;
+  embedded?: boolean;
+  onCancel?: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -50,7 +54,7 @@ export function AnnouncementComposer({
   const [preview, setPreview] = useState(false);
 
   return (
-    <div className="surface-card overflow-hidden rounded-2xl">
+    <div className={embedded ? "overflow-hidden" : "surface-card overflow-hidden rounded-2xl"}>
       <div className="border-b border-[var(--app-border)] bg-[var(--app-surface-muted)]/55 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -157,7 +161,10 @@ export function AnnouncementComposer({
             <p className="max-w-xl text-xs leading-5 text-[var(--app-text-muted)]">
               Cross-campus audiences require a system administrator. Forum and unit administrators can only publish inside their assigned scope.
             </p>
-            <PendingButton label="Create announcement" pendingLabel="Publishing…" className="btn-primary" />
+            <div className="flex flex-wrap items-center gap-2">
+              {onCancel ? <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button> : null}
+              <PendingButton label="Create announcement" pendingLabel="Publishing…" className="btn-primary" />
+            </div>
           </div>
         </form>
       )}

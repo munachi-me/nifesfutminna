@@ -168,7 +168,7 @@ export default async function AdminDcg({
       {selectedCampus === null || selectedCampus.key === "GK" ? (
         <Card title={`DCG cells (${groups.length})`} description="Only GK cells are shown because DCG currently operates at GK campus only.">
           {groups.length === 0 ? <EmptyState message="No DCG cells configured." /> : (
-            <div className="overflow-x-auto">
+            <div className="app-table-wrap">
               <table className="app-table min-w-[980px]">
                 <thead>
                   <tr>

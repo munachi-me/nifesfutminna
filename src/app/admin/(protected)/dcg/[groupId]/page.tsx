@@ -4,6 +4,7 @@ import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
 import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 import { FormField, FormGrid } from "@/components/crud/FormField";
@@ -170,6 +171,32 @@ export default async function AdminDcgGroupPage({
         description={[group.location, group.cellType === "OFF_CAMPUS" ? "Off campus" : "On campus", group.genderComposition.toLowerCase().replaceAll("_", " ")].filter(Boolean).join(" · ")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {addCandidates.length > 0 ? (
+              <EntityFormDialog
+                triggerLabel="Add member"
+                triggerIcon="plus"
+                triggerVariant="primary"
+                title="Add or move a member"
+                description="Adding a member records an approved DCG membership. Moving a member from another cell ends the previous membership transactionally."
+                action={addDcgMemberAction}
+                submitLabel="Add / move member"
+                pendingLabel="Saving…"
+                size="md"
+              >
+                <input type="hidden" name="groupId" value={group.id} />
+                <label className="field-label">
+                  Member
+                  <select name="userId" required className="field">
+                    <option value="">Select a member</option>
+                    {addCandidates.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name}{currentCellByUser.get(user.id) ? ` · currently in ${currentCellByUser.get(user.id)}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </EntityFormDialog>
+            ) : null}
             <Link href={`${base}/dcg`} className="btn-secondary text-xs">All DCG cells</Link>
             <Link href={`/dcg/${group.id}`} className="btn-secondary text-xs">Open member view</Link>
             <StatusBadge status={group.isActive ? "ACTIVE" : "ARCHIVED"} />
@@ -222,32 +249,11 @@ export default async function AdminDcgGroupPage({
             <PendingButton label="Assign" pendingLabel="Saving…" className="text-xs" />
           </form> : null}
         </Card>
-
-        <Card title="Add or move a member" description="Adding a member records an approved DCG membership. Campus-wide DCG administrators can move a member from another cell; the previous membership is ended transactionally.">
-          <form action={addDcgMemberAction} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="groupId" value={group.id} />
-            <label className="field-label min-w-56 flex-1">
-              Member
-              <select name="userId" required className="field text-xs">
-                <option value="">Select a member</option>
-                {addCandidates.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}{currentCellByUser.get(user.id) ? ` · currently in ${currentCellByUser.get(user.id)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <PendingButton label="Add / move member" pendingLabel="Saving…" className="text-xs" />
-          </form>
-          <p className="mt-2 text-[11px] text-[var(--app-text-muted)]">
-            Only active {group.campus.key} members matching this cell&apos;s composition are listed.
-          </p>
-        </Card>
       </div>
 
       <Card title={`Membership decisions (${pendingMemberships.length})`} description="Pending requests do not grant DCG access until approved.">
         {pendingMemberships.length === 0 ? <EmptyState message="No pending membership requests." /> : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="app-table min-w-[760px]">
               <thead><tr><th>Member</th><th>Requested</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
@@ -289,7 +295,7 @@ export default async function AdminDcgGroupPage({
 
       <Card title={`Active members (${activeMemberships.length})`}>
         {activeMemberships.length === 0 ? <EmptyState message="No active members yet." /> : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="app-table min-w-[760px]">
               <thead><tr><th>Member</th><th>Department</th><th>Level</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
@@ -310,7 +316,15 @@ export default async function AdminDcgGroupPage({
                         <form action={removeDcgMemberAction} data-row-menu-keep-open>
                           <input type="hidden" name="groupId" value={group.id} />
                           <input type="hidden" name="membershipId" value={membership.id} />
-                          <PendingButton label="Remove" pendingLabel="Saving…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start" />
+                          <ConfirmSubmit
+                            label="Remove"
+                            pendingLabel="Saving…"
+                            confirmLabel="Remove member"
+                            title="Remove this member from the DCG cell?"
+                            description={`${membership.user.name} will lose active membership in ${group.name}. Historical membership records are retained.`}
+                            className="app-menu-item app-menu-danger w-full justify-start"
+                            icon="trash"
+                          />
                         </form>
                       </RowActionMenu>
                     </td>
@@ -443,17 +457,37 @@ export default async function AdminDcgGroupPage({
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card title="Announcements" description="Cell announcements are visible to active cell members. Campus DCG announcements are managed from the DCG content page.">
-          <form action={createDcgAnnouncementAction} className="space-y-2">
-            <input type="hidden" name="groupId" value={group.id} />
-            <input name="title" required placeholder="Announcement title" className="field text-xs" />
-            <textarea name="body" required rows={3} placeholder="Write the announcement" className="field text-xs" />
-            <input name="expiresAt" type="datetime-local" className="field text-xs" aria-label="Expiry date and time" />
-            <OptimizedFileInput name="attachments" profile="ATTACHMENT_IMAGE" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" aria-label="Attachments" />
-            <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
-            <PendingButton label="Publish announcement" pendingLabel="Publishing…" className="text-xs" />
-          </form>
-          <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">
+        <Card
+          title="Announcements"
+          description="Cell announcements are visible to active cell members. Campus DCG announcements are managed from the DCG content page."
+          action={
+            <CrudDialogTrigger
+              className="btn-primary text-xs"
+              dialog={{
+                kind: "form",
+                title: "Publish a cell announcement",
+                description: "Visible to active members of this DCG cell.",
+                action: createDcgAnnouncementAction,
+                submitLabel: "Publish announcement",
+                pendingLabel: "Publishing…",
+                size: "lg",
+                content: (
+                  <>
+                    <input type="hidden" name="groupId" value={group.id} />
+                    <input name="title" required placeholder="Announcement title" className="field" />
+                    <textarea name="body" required rows={3} placeholder="Write the announcement" className="field" />
+                    <input name="expiresAt" type="datetime-local" className="field" aria-label="Expiry date and time" />
+                    <OptimizedFileInput name="attachments" profile="ATTACHMENT_IMAGE" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="field" aria-label="Attachments" />
+                    <label className="flex items-center gap-2 text-xs text-[var(--app-text-secondary)]"><input name="isPinned" type="checkbox" /> Pin this announcement</label>
+                  </>
+                ),
+              }}
+            >
+              Publish announcement
+            </CrudDialogTrigger>
+          }
+        >
+          <div className="space-y-2">
             {group.announcements.length === 0 ? <EmptyState message="No announcements yet." /> : group.announcements.map((announcement) => (
               <div key={announcement.id} className="rounded-md border border-[var(--app-border)] p-2">
                 <p className="text-xs font-semibold text-[var(--app-text)]">{announcement.title}</p>
@@ -464,22 +498,42 @@ export default async function AdminDcgGroupPage({
           </div>
         </Card>
 
-        <Card title="Resources" description="Resources are private. Only cell members and authorized administrators can access them.">
-          <form action={uploadDcgResourceAction} className="space-y-2">
-            <input type="hidden" name="groupId" value={group.id} />
-            <input name="title" placeholder="Resource title" className="field text-xs" />
-            <textarea name="description" rows={2} placeholder="Description (optional)" className="field text-xs" />
-            <select name="category" className="field text-xs" defaultValue="GUIDE">
-              <option value="GUIDE">Guide</option>
-              <option value="CURRICULUM">Curriculum</option>
-              <option value="MANUAL">Manual</option>
-              <option value="TEMPLATE">Template</option>
-              <option value="OTHER">Other</option>
-            </select>
-            <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field text-xs" />
-            <PendingButton label="Upload resource" pendingLabel="Uploading…" className="text-xs" />
-          </form>
-          <div className="mt-4 space-y-2 border-t border-[var(--app-border)] pt-4">
+        <Card
+          title="Resources"
+          description="Resources are private. Only cell members and authorized administrators can access them."
+          action={
+            <CrudDialogTrigger
+              className="btn-secondary text-xs"
+              dialog={{
+                kind: "form",
+                title: "Upload a cell resource",
+                description: "Private files available to active members of this DCG cell.",
+                action: uploadDcgResourceAction,
+                submitLabel: "Upload resource",
+                pendingLabel: "Uploading…",
+                size: "lg",
+                content: (
+                  <>
+                    <input type="hidden" name="groupId" value={group.id} />
+                    <input name="title" placeholder="Resource title" className="field" />
+                    <textarea name="description" rows={2} placeholder="Description (optional)" className="field" />
+                    <select name="category" className="field" defaultValue="GUIDE">
+                      <option value="GUIDE">Guide</option>
+                      <option value="CURRICULUM">Curriculum</option>
+                      <option value="MANUAL">Manual</option>
+                      <option value="TEMPLATE">Template</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                    <OptimizedFileInput name="file" profile="ATTACHMENT_IMAGE" required accept="image/jpeg,image/png,image/webp,application/pdf" className="field" />
+                  </>
+                ),
+              }}
+            >
+              Upload resource
+            </CrudDialogTrigger>
+          }
+        >
+          <div className="space-y-2">
             {group.files.length === 0 ? <EmptyState message="No resources yet." /> : group.files.map((file) => (
               <div key={file.id} className="rounded-md border border-[var(--app-border)] p-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -529,7 +583,15 @@ export default async function AdminDcgGroupPage({
                 <form action={deleteDcgResourceAction} className="mt-2">
                   <input type="hidden" name="groupId" value={group.id} />
                   <input type="hidden" name="fileId" value={file.id} />
-                  <PendingButton label="Remove resource" pendingLabel="Removing…" variant="secondary" className="text-xs" />
+                  <ConfirmSubmit
+                    label="Remove resource"
+                    pendingLabel="Removing…"
+                    confirmLabel="Remove resource"
+                    title="Remove this DCG resource?"
+                    description={`“${file.description ?? file.originalName}” will be removed from the shared DCG library. This cannot be undone.`}
+                    variant="danger"
+                    className="text-xs"
+                  />
                 </form>
               </div>
             ))}

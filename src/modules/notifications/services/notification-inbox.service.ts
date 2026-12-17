@@ -137,13 +137,11 @@ export async function markNotificationRead(
   context: NotificationContext,
   campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
+  // Recipient scope already proves ownership. A member notification may have no
+  // campus id, so adding the display campus here made read updates silently miss.
+  void campusKey;
   const result = await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      ...notificationRecipientWhere(actor, context),
-      ...(campusKey ? { scopeCampusId: (await prisma.campus.findUnique({ where: { key: campusKey }, select: { id: true } }))?.id ?? "none" } : {}),
-      readAt: null,
-    },
+    where: { id: notificationId, ...notificationRecipientWhere(actor, context), readAt: null },
     data: { readAt: new Date() },
   });
   return { updated: result.count };
@@ -155,12 +153,9 @@ export async function markNotificationUnread(
   context: NotificationContext,
   campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
+  void campusKey;
   const result = await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      ...notificationRecipientWhere(actor, context),
-      ...(campusKey ? { scopeCampusId: (await prisma.campus.findUnique({ where: { key: campusKey }, select: { id: true } }))?.id ?? "none" } : {}),
-    },
+    where: { id: notificationId, ...notificationRecipientWhere(actor, context) },
     data: { readAt: null },
   });
   return { updated: result.count };
@@ -171,12 +166,9 @@ export async function markAllNotificationsRead(
   context: NotificationContext,
   campusKey?: CampusKey | null,
 ): Promise<{ updated: number }> {
+  void campusKey;
   const result = await prisma.notification.updateMany({
-    where: {
-      ...notificationRecipientWhere(actor, context),
-      ...(campusKey ? { scopeCampusId: (await prisma.campus.findUnique({ where: { key: campusKey }, select: { id: true } }))?.id ?? "none" } : {}),
-      readAt: null,
-    },
+    where: { ...notificationRecipientWhere(actor, context), readAt: null },
     data: { readAt: new Date() },
   });
   return { updated: result.count };

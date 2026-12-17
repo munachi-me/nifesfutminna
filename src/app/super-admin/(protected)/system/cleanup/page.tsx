@@ -110,7 +110,7 @@ export default async function CleanupHealthPage({
         }
       >
         {jobs.length === 0 ? <EmptyState message="No cleanup jobs match this filter." /> : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="min-w-full text-sm">
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
                 <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Attempts</th><th className="px-3 py-3">Error</th><th className="px-3 py-3">Requested</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>

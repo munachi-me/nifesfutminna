@@ -66,7 +66,7 @@ test("an active session blocks registration instead of replacing the account", a
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
-test("My DCG opens discovery when the member has no active cell", async ({ page }) => {
+test("My DCG shows the current state and opens discovery from Join DCG", async ({ page }) => {
   await page.goto("/login");
   await page.fill("#login-identifier", email);
   await page.fill("input[name=password]", password);
@@ -74,6 +74,8 @@ test("My DCG opens discovery when the member has no active cell", async ({ page 
   await page.waitForURL("**/dashboard*");
 
   await page.goto("/dcg");
+  await expect(page.getByRole("heading", { name: "My DCG" })).toBeVisible();
+  await page.getByRole("link", { name: "Join DCG" }).click();
   await page.waitForURL("**/dcg/find");
   await expect(page.getByRole("heading", { name: "Discipleship Care Group" })).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, canPurge } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
-import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
@@ -105,50 +105,6 @@ export default async function AuditPage({
         ]}
       />
 
-      {canPurge(actor) ? (
-        <details className="surface-card rounded-xl p-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-            <span>
-              <span className="text-sm font-semibold text-[var(--app-text)]">Clear audit history</span>
-              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
-                Super Administrator only. Select rows below, use a date range, or leave both empty to clear every entry.
-              </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
-              Destructive
-            </span>
-          </summary>
-          <form
-            id="audit-cleanup-form"
-            action={clearAuditLogsAction}
-            className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end"
-          >
-            <label className="field-label">
-              From
-              <input type="datetime-local" name="from" className="field" />
-            </label>
-            <label className="field-label">
-              Until
-              <input type="datetime-local" name="to" className="field" />
-            </label>
-            <label className="field-label">
-              Reason
-              <input name="reason" required placeholder="Why is audit history being cleared?" className="field" />
-            </label>
-            <label className="field-label">
-              Type {BULK_CLEANUP_CONFIRMATION}
-              <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
-            </label>
-            <div className="flex items-end xl:col-span-4">
-              <PendingButton label="Delete matching audit logs" pendingLabel="Clearing…" variant="danger" />
-            </div>
-            <p className="text-xs leading-5 text-[var(--app-text-muted)] sm:col-span-2 xl:col-span-4">
-              Checked rows take precedence over the date range. With no checked rows and no dates, every audit entry is removed.
-            </p>
-          </form>
-        </details>
-      ) : null}
-
       {logs.length === 0 ? <EmptyState message="No audit entries in your scope." /> : (
         <Card title={`Recent entries (${logs.length})`}>
           <div className="app-table-wrap">
@@ -189,6 +145,58 @@ export default async function AuditPage({
           </div>
         </Card>
       )}
+      {canPurge(actor) ? (
+        <details className="surface-card rounded-xl p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="text-sm font-semibold text-[var(--app-text)]">Clear audit history</span>
+              <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
+                Super Administrator only. Select rows below, use a date range, or leave both empty to clear every entry.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+              Destructive
+            </span>
+          </summary>
+          <form
+            id="audit-cleanup-form"
+            action={clearAuditLogsAction}
+            className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end"
+          >
+            <label className="field-label">
+              From
+              <input type="datetime-local" name="from" className="field" />
+            </label>
+            <label className="field-label">
+              Until
+              <input type="datetime-local" name="to" className="field" />
+            </label>
+            <label className="field-label">
+              Reason
+              <input name="reason" required placeholder="Why is audit history being cleared?" className="field" />
+            </label>
+            <label className="field-label">
+              Type {BULK_CLEANUP_CONFIRMATION}
+              <input name="confirmation" required autoComplete="off" spellCheck={false} placeholder={BULK_CLEANUP_CONFIRMATION} className="field font-mono" />
+            </label>
+            <div className="flex items-end xl:col-span-4">
+              <ConfirmSubmit
+                label="Delete matching audit logs"
+                pendingLabel="Clearing…"
+                confirmLabel="Delete audit logs"
+                title="Permanently delete matching audit logs?"
+                description="This removes audit history for the selected rows or date range. It cannot be undone and may affect later investigations. Export anything you need first."
+                variant="danger"
+                className="btn-danger px-3 py-2 text-xs"
+              />
+            </div>
+            <p className="text-xs leading-5 text-[var(--app-text-muted)] sm:col-span-2 xl:col-span-4">
+              Checked rows take precedence over the date range. With no checked rows and no dates, every audit entry is removed.
+            </p>
+          </form>
+        </details>
+      ) : null}
+
     </div>
   );
 }

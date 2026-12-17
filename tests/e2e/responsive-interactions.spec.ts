@@ -98,6 +98,8 @@ test("member notification dialog and directory grid stay inside mobile viewports
 
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible({ timeout: 30_000 });
+  const notificationRow = page.locator("[data-notification-row]").first();
+  await expect(notificationRow).toHaveAttribute("data-unread", "true");
   await page.getByRole("button", { name: "A very long notification title that should wrap safely inside the mobile dialog without pushing the page sideways", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -108,7 +110,11 @@ test("member notification dialog and directory grid stay inside mobile viewports
   expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(321);
   expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(601);
   expect((await documentOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
+  await expect(notificationRow).toHaveAttribute("data-unread", "false");
+  await expect.poll(async () => (await prisma.notification.findFirstOrThrow({ where: { userId: memberId } })).readAt).not.toBeNull();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.reload();
+  await expect(page.locator("[data-notification-row]").first()).toHaveAttribute("data-unread", "false");
 
   for (const [width, columns] of [[320, 2], [430, 2], [480, 3], [768, 4]] as const) {
     await page.setViewportSize({ width, height: 900 });
@@ -128,6 +134,7 @@ test("program composer preview, link input and confirmation dialog fit mobile", 
   await page.setViewportSize({ width: 320, height: 640 });
   await loginSuperAdmin(page);
   await page.goto("/super-admin/programs");
+  await page.getByRole("button", { name: "Create program", exact: true }).click();
   const composer = page.locator("#create-program");
   await expect(composer).toBeVisible();
 
@@ -156,7 +163,7 @@ test("program composer preview, link input and confirmation dialog fit mobile", 
   const titleInput = composer.locator('input[name="title"]');
   await titleInput.fill("AnExtremelyLongUnbrokenProgramTitleThatMustWrapInsideTheConfirmationDialogOnMobile");
   await composer.getByRole("button", { name: "Publish program", exact: true }).click();
-  const confirmDialog = page.getByRole("dialog");
+  const confirmDialog = page.getByRole("dialog", { name: "Publish this program?" });
   await expect(confirmDialog).toBeVisible();
   await page.waitForTimeout(250);
   const confirmBox = await confirmDialog.boundingBox();
@@ -166,7 +173,7 @@ test("program composer preview, link input and confirmation dialog fit mobile", 
   expect(confirmBox!.x + confirmBox!.width).toBeLessThanOrEqual(321);
   expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(641);
   expect((await documentOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await confirmDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 });
 
 test("row action menus and mobile navigation stay inside the viewport", async ({ page }) => {

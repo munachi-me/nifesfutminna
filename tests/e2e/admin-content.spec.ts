@@ -65,9 +65,25 @@ test("super administrator content editors open without document replacement erro
   await expect(page.getByRole("checkbox", { name: /Select every data set/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Permanently delete selected data", exact: true })).toBeVisible();
   await expect(page.getByLabel(/Type DELETE SELECTED DATA to confirm/)).toBeVisible();
+  await page.getByRole("button", { name: "Permanently delete selected data", exact: true }).click();
+  const cleanupDialog = page.getByRole("dialog", { name: "Permanently delete the selected data?" });
+  await expect(cleanupDialog).toContainText("cannot be undone");
+  await cleanupDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(cleanupDialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/super-admin\/system\/data-cleanup$/);
+
+  await page.goto("/super-admin/members");
+  await expect(page.getByRole("columnheader", { name: /Email/ })).toHaveCount(1);
+  await expect(page.getByRole("columnheader", { name: /Phone number/ })).toHaveCount(1);
 
   await page.goto("/super-admin/programs");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Create program" }).click();
+  const programDialog = page.getByRole("dialog", { name: "Create a program" });
+  await expect(programDialog).toBeVisible();
+  await expect(programDialog.getByText("Program title", { exact: true })).toBeVisible();
+  await programDialog.getByRole("button", { name: "Close dialog" }).click();
+  await expect(programDialog).toHaveCount(0);
   const emptyPrograms = page.getByText("No programs in this campus context.");
   if (await emptyPrograms.count()) {
     await expect(emptyPrograms).toBeVisible();
@@ -137,10 +153,12 @@ test("super administrator content editors open without document replacement erro
 
   await page.goto("/super-admin/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const createAnnouncement = page.locator("#app-main").getByRole("button", { name: "Create announcement", exact: true });
+  await expect(createAnnouncement).toBeVisible();
+  await createAnnouncement.click();
   await page.getByRole("button", { name: "Preview post", exact: true }).click();
   await page.getByRole("button", { name: "Back to editor", exact: true }).click();
-
-  await expect(page.getByRole("button", { name: "Create announcement", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Create announcement", exact: true })).toBeVisible();
 
   const favicon = await request.get("/favicon.ico");
   expect(favicon.status()).toBe(200);

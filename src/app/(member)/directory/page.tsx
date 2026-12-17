@@ -31,7 +31,7 @@ export default async function MemberDirectoryPage({
   const actor = await getCurrentActor();
   if (!actor) return null;
   const params = await searchParams;
-  const view: InventoryView = params.view === "grid" ? "grid" : "list";
+  const view: InventoryView = params.view === "list" ? "list" : "grid";
   const today = todayInLagos();
   const isBirthdayToday = (member: { id: string; birthdayDay: number | null; birthdayMonth: number | null; birthdayVisible: boolean }) =>
     Boolean(

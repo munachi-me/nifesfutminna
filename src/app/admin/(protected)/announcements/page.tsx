@@ -8,7 +8,7 @@ import { announcementStatusAction, createAnnouncementAction, deleteAnnouncementA
 import { listAnnouncementsForAdmin } from "@/modules/announcements/announcement.service";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { canDeleteAnnouncement } from "@/modules/announcements/announcement.rules";
-import { AnnouncementComposer } from "@/components/content/AnnouncementComposer";
+import { CreateAnnouncementDialog } from "@/components/content/CreateAnnouncementDialog";
 import { RichTextEditor } from "@/components/content/RichTextEditor";
 import { formatDateTimeInput } from "@/lib/datetime";
 import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
@@ -121,6 +121,18 @@ export default async function AdminAnnouncements({
           <div className="flex flex-wrap items-center gap-3">
             <ExportLinks type="announcements" />
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{announcements.length} in scope</span>
+            <CreateAnnouncementDialog
+              action={createAnnouncementAction}
+              allowedAudiences={allowedAudiences}
+              defaultAudience={defaultAudience}
+              campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
+              units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
+              families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
+              dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
+              programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
+              defaultCampusId={selectedCampus?.id}
+              created={Boolean(created)}
+            />
           </div>
         }
       />
@@ -169,18 +181,6 @@ export default async function AdminAnnouncements({
           { label: "Archive", value: "archive", confirmTitle: "Archive selected announcements?", confirmDescription: "Selected announcements will stop appearing to their audiences. Records are retained." },
           ...(canDelete ? [{ label: "Delete", value: "delete", tone: "danger" as const, confirmTitle: "Delete selected announcements?", confirmDescription: "Selected announcements and their attachments will be queued for permanent removal." }] : []),
         ]}
-      />
-
-      <AnnouncementComposer
-        action={createAnnouncementAction}
-        allowedAudiences={allowedAudiences}
-        defaultAudience={defaultAudience}
-        campuses={campuses.map((campus) => ({ id: campus.id, name: campus.name }))}
-        units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
-        families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
-        dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
-        programs={programs.map((program) => ({ id: program.id, name: `${program.title} · ${program.startsAt.toLocaleDateString("en-NG")}` }))}
-        defaultCampusId={selectedCampus?.id}
       />
 
       <Card title="Announcements in this campus context">

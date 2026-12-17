@@ -137,7 +137,28 @@ export default async function UnitAdmin({
         eyebrow="Unit administration"
         title={unit.name}
         description={`${unit.campus.name} campus · ${unit.headDesignation}${unit.alias ? ` · ${unit.alias}` : ""}`}
-        actions={<StatusBadge status={unit.isActive ? "ACTIVE" : "ARCHIVED"} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {canManage && addCandidates.length > 0 ? (
+              <EntityFormDialog
+                triggerLabel="Add member"
+                triggerIcon="plus"
+                triggerVariant="primary"
+                title="Add an existing member"
+                description="Add a member directly. Members can belong to multiple units; existing history is preserved."
+                action={addUnitMemberAction}
+                submitLabel="Add member"
+                pendingLabel="Adding…"
+                size="md"
+              >
+                <input type="hidden" name="unitId" value={unit.id} />
+                <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
+                <MemberCombobox members={addCandidates} label="Member" placeholder="Search member by name" required />
+              </EntityFormDialog>
+            ) : null}
+            <StatusBadge status={unit.isActive ? "ACTIVE" : "ARCHIVED"} />
+          </div>
+        }
       />
       {updated ? <Notice tone="success">Unit record updated.</Notice> : null}
       {memberAdded ? <Notice tone="success">Member added to the unit.</Notice> : null}
@@ -453,23 +474,6 @@ export default async function UnitAdmin({
           </table>
         </div>
       </Card>
-
-      {canManage ? (
-        <Card title="Add an existing member" description="Add a member directly. Members can belong to multiple units; existing history is preserved.">
-          {addCandidates.length === 0 ? (
-            <p className="text-sm text-[var(--app-text-muted)]">Every eligible member is already active in this unit.</p>
-          ) : (
-            <form action={addUnitMemberAction} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="unitId" value={unit.id} />
-              <input type="hidden" name="returnTo" value={`${base}/units/${unit.id}`} />
-              <div className="min-w-56 flex-1">
-                <MemberCombobox members={addCandidates} label="Member" placeholder="Search member by name" required />
-              </div>
-              <PendingButton label="Add member" pendingLabel="Adding…" className="text-xs" />
-            </form>
-          )}
-        </Card>
-      ) : null}
 
       {formerMemberships.length > 0 ? (
         <Card title={`Former and suspended members (${formerMemberships.length})`} description="Historical memberships are retained. Restore a member only when their membership should become active again.">

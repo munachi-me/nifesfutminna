@@ -4,6 +4,7 @@ import { findCampusRowsAcross } from "@/lib/db/cross-campus";
 import { canPurge } from "@/lib/rbac/authorize";
 import { Card, Notice, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { bulkCleanupAction } from "@/app/admin/actions";
 import {
   BULK_CLEANUP_CONFIRMATION,
@@ -238,7 +239,15 @@ export default async function BulkCleanupPage({
               </label>
 
               <div className="flex flex-wrap items-center gap-3">
-                <PendingButton label="Permanently delete selected data" pendingLabel="Deleting…" variant="danger" />
+                <ConfirmSubmit
+                  label="Permanently delete selected data"
+                  pendingLabel="Deleting…"
+                  confirmLabel="Permanently delete"
+                  title="Permanently delete the selected data?"
+                  description="This cannot be undone. The server re-checks your Super Administrator authority, the filters and the confirmation phrase before deleting. Export anything you need first."
+                  variant="danger"
+                  className="btn-danger px-3.5 py-2 text-sm"
+                />
                 <span className="text-xs text-[var(--app-text-muted)]">Requires the exact confirmation phrase.</span>
               </div>
             </form>

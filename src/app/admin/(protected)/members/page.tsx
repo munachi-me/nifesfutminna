@@ -306,11 +306,13 @@ export default async function MembersPage({
       ) : (
         <div className="app-panel overflow-hidden">
           <div className="app-table-wrap">
-            <table className="app-table min-w-[1180px]">
+            <table className="app-table min-w-[1500px]">
               <thead>
                 <tr>
                   {canBulkManage ? <th className="w-8"><SelectAllCheckbox name="memberId" label="Select all members on this page" /></th> : null}
                   <SortHeader label="Member" field="name" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
+                  <th>Email</th>
+                  <th>Phone number</th>
                   <SortHeader label="Position" field="position" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Campus" field="campus" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
                   <SortHeader label="Forum" field="family" sortBy={sortBy} sortDir={sortDir} href={sortHref} />
@@ -353,14 +355,20 @@ export default async function MembersPage({
                               <Link href={memberHref} className="truncate font-semibold text-[var(--app-text)] hover:text-[var(--app-link)]">{member.name}</Link>
                               <StatusBadge status={member.status} />
                             </div>
-                            {contact ? (
-                              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--app-text-subtle)]">
-                                <span className="max-w-[15rem] truncate" title={member.email}>{member.email}</span>
-                                {phone ? <a href={phoneHref(phone)} className="font-medium text-[var(--app-link)] hover:underline">{phone}</a> : <span>Phone not provided</span>}
-                              </div>
-                            ) : null}
                           </div>
                         </div>
+                      </td>
+                      <td className="max-w-[18rem]">
+                        <span className="block truncate text-xs text-[var(--app-text-secondary)]" title={contact ? member.email : undefined}>
+                          {contact ? member.email : "Restricted"}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap text-xs">
+                        {contact ? (
+                          phone ? <a href={phoneHref(phone)} className="font-medium text-[var(--app-link)] hover:underline">{phone}</a> : <span className="text-[var(--app-text-subtle)]">—</span>
+                        ) : (
+                          <span className="text-[var(--app-text-subtle)]">Restricted</span>
+                        )}
                       </td>
                       <td className="max-w-[220px]"><PositionBadges positions={memberPositions(member)} /></td>
                       <td className="text-[var(--app-text-secondary)]">{member.campus?.key ?? "—"}</td>

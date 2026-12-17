@@ -7,7 +7,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { can, campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
 import { approveProgramAction, cancelProgramAction, createProgramAction, deleteProgramAction } from "@/app/admin/actions";
-import { ProgramComposer } from "@/components/content/ProgramComposer";
+import { CreateProgramDialog } from "@/components/content/CreateProgramDialog";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { CampusTabs } from "@/components/app/CampusTabs";
@@ -119,9 +119,14 @@ export default async function AdminPrograms({
             <ExportLinks type="programs" />
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">{programs.length} in scope</span>
             {canCreate ? (
-              <a href="#create-program" className="btn-primary text-xs">
-                <Icon name="plus" className="h-3.5 w-3.5" /> Create program
-              </a>
+              <CreateProgramDialog
+                action={createProgramAction}
+                campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
+                units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
+                families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
+                dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
+                defaultCampusId={selectedCampus?.id}
+              />
             ) : null}
           </div>
         }
@@ -163,17 +168,6 @@ export default async function AdminPrograms({
           ...(hasPermissionAssignment(actor, ["programs:manage"]) ? [{ label: "Cancel", value: "cancel", confirmTitle: "Cancel selected programs?", confirmDescription: "Selected programs will be marked cancelled. Registrations and attendance history are retained." }] : []),
         ]}
       />
-
-      {canCreate ? (
-        <ProgramComposer
-          action={createProgramAction}
-          campuses={campuses.map((campus) => ({ id: campus.id, key: campus.key, name: campus.name }))}
-          units={units.map((unit) => ({ id: unit.id, name: `${unit.name} (${unit.campus.key})` }))}
-          families={families.map((family) => ({ id: family.id, name: `${family.identity.name} (${family.campus.key})` }))}
-          dcgGroups={dcgGroups.map((group) => ({ id: group.id, name: group.name }))}
-          defaultCampusId={selectedCampus?.id}
-        />
-      ) : null}
 
       <Card title="Programs in this campus context">
         <form action={`${base}/programs`} className="app-toolbar" role="search">

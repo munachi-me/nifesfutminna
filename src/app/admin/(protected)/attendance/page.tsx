@@ -16,6 +16,7 @@ import { formatDateTimeWAT } from "@/lib/datetime";
 import { aggregateAttendanceKpis, EMPTY_ATTENDANCE_KPI, getAttendanceKpis } from "@/modules/attendance/attendance-kpi.service";
 import { RowActionExternalLink, RowActionGroupLabel, RowActionLink, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
 import { Icon } from "@/components/dashboard/Icon";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 
 export default async function AdminAttendance({
   searchParams,
@@ -91,7 +92,47 @@ export default async function AdminAttendance({
         title="Attendance"
         description="Static event QR, manual marking and audited corrections."
         actions={
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <EntityFormDialog
+              triggerLabel="Open attendance session"
+              triggerIcon="plus"
+              triggerVariant="primary"
+              title="Open an attendance session"
+              description="Bind a check-in window to a program. The event QR code stays static for the whole session."
+              action={openSessionAction}
+              submitLabel="Open session"
+              pendingLabel="Opening…"
+              size="lg"
+            >
+              <label className="field-label">
+                Program
+                <select name="programId" required defaultValue={program ?? ""} className="field">
+                  <option value="">Select program</option>
+                  {programs.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title} ({item.campus?.key ?? item.unit?.campus.key ?? item.family?.campus.key ?? "Both campuses"} · {item.scope.toLowerCase()})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="field-label">
+                  Window starts
+                  <input name="windowStart" type="datetime-local" required className="field" />
+                </label>
+                <label className="field-label">
+                  Window ends
+                  <input name="windowEnd" type="datetime-local" required className="field" />
+                </label>
+              </div>
+              <label className="field-label">
+                Session title (optional)
+                <input name="title" className="field" />
+              </label>
+              <p className="text-xs leading-5 text-[var(--app-text-muted)]">
+                QR check-in reduces paperwork but does not by itself prove physical presence. Shared-IP anomalies are flagged for review.
+              </p>
+            </EntityFormDialog>
             <Link className="text-sm font-semibold text-[var(--app-link)] hover:underline" href={`${base}/attendance/follow-up`}>Follow-up</Link>
             <ExportLinks type="attendance" params={{ program }} />
           </div>
@@ -112,40 +153,6 @@ export default async function AdminAttendance({
         <Stat label="Corrections" value={sessionStats.corrections} hint="Audited changes" />
         <Stat label="Attendance" value={campusAttendance.percentage === null ? "N/A" : `${campusAttendance.percentage}%`} hint="Campus consistency" />
       </div>
-
-      <Card title="Open an attendance session">
-        <form action={openSessionAction} className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm sm:col-span-2">
-            Program
-            <select name="programId" required defaultValue={program ?? ""} className="mt-1 w-full rounded-md border border-slate-300 p-2">
-              <option value="">Select program</option>
-              {programs.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title} ({item.campus?.key ?? item.unit?.campus.key ?? item.family?.campus.key ?? "Both campuses"} · {item.scope.toLowerCase()})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            Window starts
-            <input name="windowStart" type="datetime-local" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <label className="block text-sm">
-            Window ends
-            <input name="windowEnd" type="datetime-local" required className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <label className="block text-sm sm:col-span-2">
-            Session title (optional)
-            <input name="title" className="mt-1 w-full rounded-md border border-slate-300 p-2" />
-          </label>
-          <div className="sm:col-span-2">
-            <PendingButton label="Open session" pendingLabel="Opening…" className="px-4 py-2 text-sm" />
-          </div>
-        </form>
-        <p className="mt-2 text-xs text-slate-400">
-          QR check-in reduces paperwork but does not by itself prove physical presence. Shared-IP anomalies are flagged for review.
-        </p>
-      </Card>
 
       <Card title="Sessions">
         <form action={`${base}/attendance`} className="app-toolbar" role="search">
@@ -169,7 +176,7 @@ export default async function AdminAttendance({
           {search || sessionStatus ? <Link href={`${base}/attendance`} className="btn-ghost text-xs">Clear</Link> : null}
         </form>
         {filteredSessions.length === 0 ? <EmptyState message={sessions.length === 0 ? "No attendance sessions in this campus context." : "No sessions match these filters."} /> : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="app-table min-w-[900px]">
               <thead><tr><th>Session</th><th>Program</th><th>Campus</th><th>Window</th><th>Status</th><th>Check-ins</th>  <th className="app-action-col"><span className="sr-only">Actions</span></th>
                 </tr></thead>
