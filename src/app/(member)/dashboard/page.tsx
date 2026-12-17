@@ -12,7 +12,7 @@ import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { AnnouncementRow } from "@/components/announcements/AnnouncementRow";
 import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
-import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
+import { MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
 import { todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
@@ -153,8 +153,8 @@ export default async function Dashboard({
         <KpiCard label="Birthdays today" value={birthdayCount} detail={birthdayCount ? "Celebrating today" : "No birthdays today"} href="/birthdays" icon="birthday" tone="brand" />
       </KpiGrid>
 
-      <BirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
-      <BirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
+      <MemberBirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
+      <MemberBirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">

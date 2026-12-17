@@ -5,6 +5,8 @@ import { BrandMark } from "@/components/Brand";
 import { QueryToasts } from "@/components/ToastProvider";
 import { AUTH_PHOTO, type FellowshipPhoto } from "@/content/media";
 
+const CAMPUS_NOTES = ["GK Campus", "Bosso Campus"];
+
 export function AuthShell({
   eyebrow,
   title,
@@ -27,66 +29,72 @@ export function AuthShell({
   return (
     <main className="auth-page fixed inset-0 overflow-hidden" data-auth-layout="split">
       <QueryToasts />
-      <div className="grid h-[100dvh] w-full grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[1.02fr_0.98fr] lg:grid-rows-1">
-        <section className="relative isolate flex min-h-[10.5rem] flex-col justify-between overflow-hidden bg-[#111016] p-5 text-white sm:min-h-[13rem] lg:min-h-0 lg:p-10">
+      <div className="auth-layout grid h-[100dvh] w-full grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-1">
+        <section className="auth-visual relative isolate flex min-h-[10.5rem] flex-col justify-between overflow-hidden p-5 text-white sm:min-h-[13rem] lg:min-h-0 lg:p-10 xl:p-12">
           <Image
             src={image.src}
             alt={image.alt}
             fill
             priority
             quality={88}
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover object-[center_38%] opacity-70"
+            sizes="(min-width: 1024px) 48vw, 100vw"
+            className="auth-visual-image object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/35 to-black/90" aria-hidden />
+          <div className="auth-visual-overlay" aria-hidden />
+          <div className="auth-visual-grid" aria-hidden />
 
           <div className="relative flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-3" aria-label="NIFES FUTMinna home">
+            <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="NIFES FUTMinna home">
               <BrandMark size={42} />
-              <span>
-                <span className="block font-display text-lg font-extrabold tracking-[-0.04em] text-white">NIFES FUTMinna</span>
-                <span className="mt-1 block text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/60">GK · BOSSO</span>
+              <span className="min-w-0">
+                <span className="block truncate font-display text-lg font-extrabold tracking-[-0.04em] text-white">NIFES FUTMinna</span>
+                <span className="mt-1 hidden text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/60 sm:block">Gidan Kwano · Bosso</span>
               </span>
             </Link>
-            <Link href="/" className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/70 transition hover:text-white">
-              Back to site ↗
+            <Link href="/" className="auth-back-link" aria-label="Back to site">
+              <span className="hidden sm:inline">Back to site</span><span className="sm:hidden">Back</span> <span aria-hidden>↗</span>
             </Link>
           </div>
 
-          <div className="relative mt-6 hidden max-w-md sm:block lg:mt-8">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">One fellowship · two campuses</p>
-            <p className="mt-3 font-display text-3xl font-extrabold leading-[0.95] tracking-[-0.05em] sm:text-4xl lg:text-5xl">
-              Come as you are. Grow as you go.
+          <div className="relative mt-6 hidden max-w-md sm:block lg:mt-10">
+            <p className="auth-kicker">One fellowship · two campuses</p>
+            <p className="auth-visual-title mt-3 font-display text-4xl font-extrabold leading-[0.92] tracking-[-0.055em] sm:text-5xl lg:text-[3.5rem]">
+              Come as you are.<br />Grow as you go.
             </p>
             <p className="mt-4 hidden max-w-sm text-sm leading-7 text-white/75 lg:block">
               Worship, friendship, study and service at FUT Minna. Your account connects you to the life of the fellowship.
             </p>
+            <div className="mt-5 hidden flex-wrap gap-2 lg:flex">
+              {CAMPUS_NOTES.map((campus) => (
+                <span key={campus} className="auth-campus-chip">{campus}</span>
+              ))}
+            </div>
           </div>
 
-          <p className="relative mt-5 text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">
-            NIFES FUTMinna · {image.credit}
-          </p>
+          <div className="relative mt-5 flex items-end justify-between gap-4">
+            <p className="auth-credit">NIFES FUTMinna</p>
+            <p className="hidden text-right text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45 lg:block">Students reaching students for Christ</p>
+          </div>
         </section>
 
-        <section className="auth-form-panel flex min-h-0 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-8 lg:px-12 lg:py-10">
+        <section className="auth-form-panel flex min-h-0 flex-col overflow-hidden">
           <div className="auth-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="flex min-h-full items-center justify-center py-1 sm:py-3">
-              <section className={wide ? "w-full max-w-2xl" : "w-full max-w-[26rem]"}>
-                {/* The form is part of the page surface: no card border, shadow
-                    or panel background. */}
-                <div className="auth-form">
-                  <div className="mb-5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b01360]">{eyebrow}</p>
-                    <h1 className="mt-2 font-display text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] text-[#111016] sm:text-[1.9rem]">{title}</h1>
-                    <p className="auth-copy mt-1.5 text-sm leading-6 text-[#5c5661]">{intro}</p>
+            <div className={`auth-form-wrap ${wide ? "auth-form-wrap-wide" : ""}`}>
+              <div className={`auth-form ${wide ? "auth-form-wide" : ""}`}>
+                <div className="auth-form-heading">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="auth-eyebrow">{eyebrow}</p>
+                    <span className="auth-secure-pill"><span aria-hidden className="auth-secure-dot" />Secure member access</span>
                   </div>
-                  {children}
-                  {footer ? <div className="auth-footer mt-6 border-t border-[#111016]/10 pt-4 text-sm text-[#5c5661]">{footer}</div> : null}
+                  <h1 className="auth-title">{title}</h1>
+                  <p className="auth-copy">{intro}</p>
                 </div>
-                <p className="mt-4 pb-1 text-center text-[10px] leading-5 text-[#8b8490]">
-                  One fellowship · two campuses · NIFES FUTMinna
-                </p>
-              </section>
+                {children}
+                {footer ? <div className="auth-footer">{footer}</div> : null}
+              </div>
+              <p className="auth-footnote">
+                One fellowship · two campuses · NIFES FUTMinna
+              </p>
             </div>
           </div>
         </section>
@@ -102,16 +110,19 @@ export function AuthNotice({
   tone: "error" | "success" | "info";
   children: ReactNode;
 }) {
-  const styles =
-    tone === "error"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : tone === "info"
-        ? "border-sky-200 bg-sky-50 text-sky-800"
-        : "border-emerald-200 bg-emerald-50 text-emerald-700";
+  const label = tone === "error" ? "Attention" : tone === "success" ? "Done" : "Note";
 
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`mb-5 rounded-lg border px-3 py-2.5 text-sm leading-6 ${styles}`}>
-      {children}
-    </p>
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      data-tone={tone}
+      className="auth-notice"
+    >
+      <span aria-hidden className="auth-notice-mark">{tone === "success" ? "✓" : tone === "error" ? "!" : "i"}</span>
+      <div className="min-w-0">
+        <p className="auth-notice-label">{label}</p>
+        <div className="auth-notice-body">{children}</div>
+      </div>
+    </div>
   );
 }

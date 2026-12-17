@@ -421,8 +421,8 @@ test("membership inventory uses a compact responsive grid and profile card layou
   await page.goto(`/directory?q=${encodeURIComponent("E2E Refinement Member")}&view=grid`);
   const selfCard = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
   await expect(selfCard).toBeVisible({ timeout: 20_000 });
-  await expect(selfCard).toContainText("Forum:");
-  await expect(selfCard).toContainText(/Unit:\s*E2E Prayer/);
+  await expect(selfCard).toContainText("Family");
+  await expect(selfCard).toContainText(/Unit\s*E2E Prayer/);
   await expect(selfCard).toContainText("Prayer Cord");
   await expect(selfCard.locator('a[aria-label^="Call "]')).toHaveCount(0);
   await expect(selfCard.getByText("+2348111111111")).toHaveCount(0);
@@ -438,8 +438,11 @@ test("membership inventory uses a compact responsive grid and profile card layou
   }
   const cardImageBox = await cardImageFrame.boundingBox();
   expect(cardImageBox).not.toBeNull();
-  expect(Math.abs(cardImageBox!.width - cardImageBox!.height)).toBeLessThanOrEqual(1);
-  expect(await selfCard.innerText()).not.toMatch(/Campus|Department|Level|Attendance|%/);
+  expect(cardImageBox!.width / cardImageBox!.height).toBeGreaterThan(0.75);
+  expect(cardImageBox!.width / cardImageBox!.height).toBeLessThan(0.85);
+  const cardText = await selfCard.innerText();
+  expect(cardText).toContain("GK Campus");
+  expect(cardText).not.toMatch(/Department|Level|Attendance|%/);
   await expect(async () => {
     await selfCard.getByRole("link", { name: /View member/i }).click();
     await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 5_000 });
@@ -760,7 +763,7 @@ test("navigation highlights only the most specific route", async ({ page }) => {
   expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
   await page.goto(`/directory/${memberId}`);
-  const directoryLink = memberNav.getByRole("link", { name: "Members Directory", exact: true }).first();
+  const directoryLink = memberNav.getByRole("link", { name: "Member Directory", exact: true }).first();
   await expect(directoryLink).toHaveAttribute("aria-current", "page");
   expect(await memberNav.locator('a[aria-current="page"]').count()).toBe(1);
 
@@ -828,9 +831,9 @@ test("public content cards show uploaded media and compact leadership profiles",
   const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council Leader" }).first();
   await expect(profile).toBeVisible();
   await expect(profile.locator("a").first()).toHaveAttribute("href", `/directory/${councilUserId}`);
-  await expect(profile.locator('a[href^="tel:"]')).toHaveCount(0);
-  await expect(profile.locator('a[href^="mailto:"]')).toHaveCount(0);
-  await expect(profile.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(profile.locator('a[href^="tel:"]')).toHaveCount(1);
+  await expect(profile.locator('a[href^="mailto:"]')).toHaveCount(1);
+  await expect(profile.locator('a[href*="wa.me"]')).toHaveCount(1);
   await expect(profile.getByText("+2348111111111")).toHaveCount(0);
   await page.getByRole("tab", { name: "Bosso Campus" }).click();
   await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council Leader");
@@ -854,14 +857,14 @@ test("administration surfaces uploaded media for content managers", async ({ pag
 });
 
 
-test("Main House executive phones stay off profile cards and appear on member details", async ({ page }) => {
+test("public executive cards expose contact actions without printing phone numbers", async ({ page }) => {
   await page.goto("/leadership");
-  await expect(page.locator('a[href="tel:+2348111111111"]')).toHaveCount(0);
+  await expect(page.locator('a[href="tel:+2348111111111"]')).toHaveCount(1);
   await expect(page.getByText("+2348111111111")).toHaveCount(0);
 
   await page.goto("/campuses/gk");
   const campusCouncilCard = page.locator('[data-person-row]').filter({ hasText: "E2E Council Leader" }).first();
-  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toHaveCount(0);
+  await expect(campusCouncilCard.locator('a[href="tel:+2348111111111"]')).toHaveCount(1);
   await expect(campusCouncilCard.getByText("+2348111111111")).toHaveCount(0);
 
   await loginAsMember(page);

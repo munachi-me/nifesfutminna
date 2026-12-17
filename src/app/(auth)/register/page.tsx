@@ -42,7 +42,7 @@ export default async function Register({
         footer={
           <p>
             Return to your{" "}
-            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/dashboard">
+            <Link className="auth-link" href="/dashboard">
               member dashboard
             </Link>
             .
@@ -63,11 +63,11 @@ export default async function Register({
     <AuthShell
       eyebrow="Join the fellowship"
       title="Create your account."
-      intro="Start with your name, email, username and password. You will complete your member profile after verifying your email."
+      intro="Two short steps: choose your account details, then protect it with a password. You will complete your member profile after verifying your email."
       footer={
         <p>
           Already registered?{" "}
-          <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/login">
+          <Link className="auth-link" href="/login">
             Log in
           </Link>
         </p>

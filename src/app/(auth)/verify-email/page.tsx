@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthNotice, AuthShell } from "@/components/auth/AuthShell";
-import { SubmitButton } from "@/components/auth/AuthFields";
+import { AuthField, AuthInput, SubmitButton } from "@/components/auth/AuthFields";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { getActiveAuthSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
@@ -49,24 +49,20 @@ export default async function VerifyEmail({
 
   return (
     <AuthShell
-      eyebrow="One last step"
+      eyebrow="Verify your account"
       title="Verify your email"
       intro="Enter the 6-digit code we sent you. Verification confirms the account before profile completion."
       footer={
-        <>
+        <div className="space-y-2">
           <p>
             Already verified?{" "}
-            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/login">
-              Log in
-            </Link>
+            <Link className="auth-link" href="/login">Log in</Link>
           </p>
-          <p className="mt-3">
+          <p>
             Wrong email?{" "}
-            <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/register">
-              Create an account
-            </Link>
+            <Link className="auth-link" href="/register">Create an account</Link>
           </p>
-        </>
+        </div>
       }
     >
       {sent ? (
@@ -75,9 +71,9 @@ export default async function VerifyEmail({
         </AuthNotice>
       ) : null}
       {existing ? (
-        <p className="mb-5 rounded-xl border border-[#111016]/15 bg-white/70 p-3 text-sm leading-6 text-[#5c5661]">
+        <AuthNotice tone="info">
           If this email already has an account, log in. Otherwise we have sent a new code.
-        </p>
+        </AuthNotice>
       ) : null}
       {already ? <AuthNotice tone="success">This email is already verified. Log in to continue.</AuthNotice> : null}
       {error ? <AuthNotice tone="error">{ERROR_MESSAGES[error] ?? "Verification failed. Please try again."}</AuthNotice> : null}
@@ -87,26 +83,33 @@ export default async function VerifyEmail({
         </AuthNotice>
       ) : null}
 
-      <form action={verifyEmailAction} className="space-y-5">
+      <div className="auth-section-label">
+        <span>Email confirmation</span>
+        <span>Step 2 of 2</span>
+      </div>
+
+      <form action={verifyEmailAction} className="space-y-3.5">
         {email ? (
-          <div className="rounded-xl border border-[#111016]/15 bg-white/55 px-3 py-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#6c6570]">Verification sent to</p>
-            <p className="mt-0.5 text-sm font-semibold text-[#111016]">{masked}</p>
+          <div className="auth-context-box">
+            <div className="min-w-0">
+              <p className="auth-context-label">Verification sent to</p>
+              <p className="auth-context-value" title={email}>{masked}</p>
+            </div>
+            <span className="auth-context-status">Sent</span>
             <input type="hidden" name="email" value={email} />
           </div>
         ) : (
-          <div>
-            <label htmlFor="verify-email" className="auth-label">
-              Email
-            </label>
-            <input id="verify-email" name="email" type="email" required autoComplete="email" className="auth-input" />
-          </div>
+          <AuthField id="verify-email" label="Email" hint="Use the email address you registered with.">
+            <AuthInput id="verify-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" aria-describedby="verify-email-help" />
+          </AuthField>
         )}
-        <div>
-          <label htmlFor="verify-code" className="auth-label">
-            Verification code
-          </label>
-          <input
+
+        <AuthField
+          id="verify-code"
+          label="Verification code"
+          hint="Single-use code. Check spam or promotions if needed."
+        >
+          <AuthInput
             id="verify-code"
             name="otp"
             type="text"
@@ -115,28 +118,28 @@ export default async function VerifyEmail({
             pattern="[0-9]{6}"
             maxLength={6}
             required
+            autoFocus
             placeholder="000000"
-            className="auth-input text-center text-2xl font-bold tracking-[0.35em]"
+            className="auth-code-input"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="verify-code-help"
           />
-          <p className="mt-2 text-xs leading-5 text-[#6c6570]">Single-use code. Check spam or promotions if needed.</p>
-        </div>
-        <SubmitButton label="Verify email" pendingLabel="Verifying…" />
+        </AuthField>
+
+        <SubmitButton label="Verify email" pendingLabel="Verifying…" icon="check" />
       </form>
 
-      <div className="mt-7 rounded-xl border border-[#111016]/15 bg-white/55 p-4">
-        <p className="text-sm font-semibold text-[#111016]">Didn&apos;t get the code?</p>
-        <p className="mt-1 text-xs leading-5 text-[#6c6570]">Request a new code. Sending is rate-limited and the countdown prevents accidental repeats.</p>
+      <div className="auth-resend-panel">
+        <p className="auth-resend-title">Didn&apos;t get the code?</p>
+        <p className="auth-resend-copy">Request a new code. Sending is rate-limited and the countdown prevents accidental repeats.</p>
         {email ? (
           <ResendVerificationForm action={resendVerificationAction} email={email} sent={Boolean(sent)} />
         ) : (
-          <form action={resendVerificationAction} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1">
-              <label htmlFor="resend-email" className="auth-label">
-                Email
-              </label>
-              <input id="resend-email" name="email" type="email" required autoComplete="email" className="auth-input" />
-            </div>
-            <SubmitButton label="Send new code" pendingLabel="Sending…" />
+          <form action={resendVerificationAction} className="mt-3 space-y-2.5">
+            <AuthField id="resend-email" label="Email" hint="Use the email address you registered with.">
+              <AuthInput id="resend-email" name="email" type="email" required autoComplete="email" aria-describedby="resend-email-help" />
+            </AuthField>
+            <SubmitButton label="Send new code" pendingLabel="Sending…" className="auth-submit-inline" />
           </form>
         )}
       </div>

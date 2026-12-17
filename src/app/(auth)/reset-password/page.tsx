@@ -25,7 +25,7 @@ export default async function ResetPassword({
       footer={
         <p>
           Need a new link?{" "}
-          <Link className="font-semibold text-[#c2186f] hover:text-[#111016]" href="/forgot-password">
+          <Link className="auth-link" href="/forgot-password">
             Request another reset email
           </Link>
         </p>
@@ -37,16 +37,21 @@ export default async function ResetPassword({
       ) : null}
 
       {hasToken ? (
-        <form action={resetPasswordAction} className="space-y-5">
+        <form action={resetPasswordAction} className="space-y-3.5">
           <input type="hidden" name="token" value={token ?? ""} />
           <PasswordField
             name="password"
             label="New password"
             autoComplete="new-password"
             minLength={10}
-            hint="At least 10 characters."
+            placeholder="At least 10 characters"
+            hint="Use at least 10 characters. A longer, unique password is safer."
           />
-          <SubmitButton label="Update password" pendingLabel="Updating…" />
+          <div className="auth-password-notes">
+            <p>Choose a password you do not use on another site.</p>
+            <p>You will use it the next time you sign in.</p>
+          </div>
+          <SubmitButton label="Update password" pendingLabel="Updating…" icon="check" />
         </form>
       ) : (
         <Link href="/forgot-password" className="auth-submit">

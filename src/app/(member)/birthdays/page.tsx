@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
-import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
+import { MemberBirthdayCard, MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
 import { getCurrentActor } from "@/lib/auth/server";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
 import { MONTH_NAMES, formatBirthday, todayInLagos } from "@/modules/birthdays/birthday.rules";
@@ -39,9 +39,9 @@ export default async function MemberBirthdaysPage() {
         </Notice>
       ) : null}
 
-      <BirthdayTodayStrip members={view.today} hrefFor={hrefFor} />
+      <MemberBirthdayTodayStrip members={view.today} hrefFor={hrefFor} />
 
-      <BirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref="/birthdays" />
+      <MemberBirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref="/birthdays" />
 
       <section className="app-panel overflow-hidden" aria-labelledby="sharing-birthday-heading">
         <div className="app-panel-header">
@@ -59,7 +59,7 @@ export default async function MemberBirthdaysPage() {
         ) : (
           <div className="grid grid-cols-2 gap-2.5 p-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
             {view.sharing.map((member) => (
-              <BirthdayMemberCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="Same day" />
+              <MemberBirthdayCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="Same day" />
             ))}
           </div>
         )}
@@ -76,21 +76,16 @@ export default async function MemberBirthdaysPage() {
         {view.month.length === 0 ? (
           <EmptyState message={`No visible birthdays in ${monthName} yet.`} />
         ) : (
-          <ul className="divide-y divide-[var(--app-border)]">
+          <div className="grid grid-cols-2 gap-2.5 p-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5">
             {view.month.map((member) => (
-              <li key={`${member.campusKey}:${member.id}`}>
-                <Link href={hrefFor(member)} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-[var(--app-surface-muted)]">
-                  <span className="w-12 shrink-0 text-[10px] font-bold uppercase tracking-wide text-[var(--app-brand-text)]">{member.birthdayLabel}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-semibold text-[var(--app-text)]">{member.name}{member.id === actor.id ? " (you)" : ""}</span>
-                    <span className="block truncate text-[10px] text-[var(--app-text-muted)]">
-                      {[member.academicLevel ? `${member.academicLevel}L` : null, member.familyName].filter(Boolean).join(" · ") || "Member"}
-                    </span>
-                  </span>
-                </Link>
-              </li>
+              <MemberBirthdayCard
+                key={`${member.campusKey}:${member.id}`}
+                member={member}
+                href={hrefFor(member)}
+                label={member.id === actor.id ? "You" : "This month"}
+              />
             ))}
-          </ul>
+          </div>
         )}
       </section>
 

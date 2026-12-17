@@ -30,16 +30,31 @@ describe("authentication surface", () => {
     expect(shell).not.toContain("auth-card");
   });
 
-  it("keeps personal contact details off public executive cards", () => {
-    expect(read("src/components/public/CampusLeadershipTabs.tsx")).not.toContain(
+  it("keeps registration progressive and onboarding stepped", () => {
+    const register = read("src/components/auth/RegistrationForm.tsx");
+    expect(register).toContain("auth-onboarding");
+    expect(register).toContain("auth-progress-meter");
+    expect(register).toContain("Create account");
+    expect(register).toContain("Security");
+    expect(register).toContain("auth-steps--two");
+
+    const onboarding = read("src/components/auth/ProfileOnboardingForm.tsx");
+    expect(onboarding).toContain("auth-onboarding");
+    expect(onboarding).toContain("Personal information");
+    expect(onboarding).toContain("Review and finish");
+  });
+
+  it("offers contact actions on public executive cards without printing phone numbers", () => {
+    expect(read("src/components/public/CampusLeadershipTabs.tsx")).toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
-    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).not.toContain(
+    expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).toContain(
       "contact={{ phone: member.phone, email: member.email }}",
     );
     const card = read("src/components/members/ProfileCard.tsx");
     expect(card).toContain("whatsappHref");
     expect(card).toContain("phoneHref");
     expect(card).toContain("mailto:");
+    expect(card).not.toContain("member.phone");
   });
 });

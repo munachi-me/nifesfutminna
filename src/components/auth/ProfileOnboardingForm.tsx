@@ -179,25 +179,33 @@ export function ProfileOnboardingForm({
   const current = STEPS[step - 1] ?? STEPS[0];
 
   return (
-    <form ref={formRef} action={action} onSubmit={guardSubmit} noValidate className="space-y-5">
-      <ol className="auth-steps" aria-label="Profile completion steps">
-        {STEPS.map((item, index) => {
-          const number = (index + 1) as Step;
-          const state = number < step ? "done" : number === step ? "current" : "todo";
-          return (
-            <li key={item.title} className={`auth-step auth-step--${state}`} aria-current={state === "current" ? "step" : undefined}>
-              <span className="auth-step-number" aria-hidden>{state === "done" ? "✓" : number}</span>
-              <span className="auth-step-label">{item.title}</span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="auth-step-heading">
-        <p className="auth-eyebrow">Step {step} of {STEPS.length}</p>
-        <h2 ref={headingRef} tabIndex={-1} className="auth-step-title">{current.title}</h2>
-        <p className="auth-step-hint">{current.hint}</p>
+    <form ref={formRef} action={action} onSubmit={guardSubmit} noValidate className="auth-onboarding">
+      <div className="auth-onboarding-progress">
+        <div className="auth-onboarding-progress-head">
+          <p className="auth-section-label"><span>Profile setup</span><span>Step {step} of {STEPS.length}</span></p>
+          <span className="auth-progress-value">{Math.round((step / STEPS.length) * 100)}%</span>
+        </div>
+        <ol className="auth-steps" aria-label="Profile completion steps">
+          {STEPS.map((item, index) => {
+            const number = (index + 1) as Step;
+            const state = number < step ? "done" : number === step ? "current" : "todo";
+            return (
+              <li key={item.title} className={`auth-step auth-step--${state}`} aria-current={state === "current" ? "step" : undefined}>
+                <span className="auth-step-number" aria-hidden>{state === "done" ? "✓" : number}</span>
+                <span className="auth-step-label">{item.title}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="auth-progress-meter" aria-hidden><span style={{ width: `${(step / STEPS.length) * 100}%` }} /></div>
       </div>
+
+      <div className="auth-onboarding-main">
+        <div className="auth-step-heading">
+          <p className="auth-eyebrow">Step {step} of {STEPS.length}</p>
+          <h2 ref={headingRef} tabIndex={-1} className="auth-step-title">{current.title}</h2>
+          <p className="auth-step-hint">{current.hint}</p>
+        </div>
 
       <div hidden={step !== 1} className="auth-step-panel">
         <div className="mb-4 rounded-lg border border-[#111016]/10 bg-white/55 px-3 py-2 text-[11px] leading-5 text-[#6c6570]">
@@ -311,15 +319,16 @@ export function ProfileOnboardingForm({
         </p>
       </div>
 
-      <div className="auth-step-actions">
-        {step > 1 ? (
-          <button type="button" onClick={previous} className="auth-secondary">Back</button>
-        ) : <span />}
-        {step < 5 ? (
-          <button type="button" onClick={next} className="auth-submit auth-submit-inline">Continue</button>
-        ) : (
-          <FinishButton />
-        )}
+        <div className="auth-step-actions">
+          {step > 1 ? (
+            <button type="button" onClick={previous} className="auth-secondary">Back</button>
+          ) : <span />}
+          {step < 5 ? (
+            <button type="button" onClick={next} className="auth-submit auth-submit-inline">Continue</button>
+          ) : (
+            <FinishButton />
+          )}
+        </div>
       </div>
     </form>
   );

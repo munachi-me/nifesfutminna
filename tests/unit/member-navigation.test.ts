@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { memberNavigation } from "@/lib/dashboard/navigation";
 
 describe("member portal group navigation", () => {
-  it("places the member's forum, unit and DCG before the directory", () => {
+  it("places birthdays before the member directory", () => {
     const community = memberNavigation().find((group) => group.label === "Community");
     expect(community?.items.map((item) => item.href)).toEqual([
       "/families",
       "/units",
       "/dcg",
-      "/directory",
       "/birthdays",
+      "/directory",
     ]);
   });
 
@@ -19,8 +19,8 @@ describe("member portal group navigation", () => {
       "My Forum",
       "My Unit",
       "My DCG",
-      "Members Directory",
       "Birthdays",
+      "Member Directory",
     ]);
   });
 });
