@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CAMPUS_PHOTOS } from "@/content/media";
 import { Section } from "./Section";
+import { PublicReveal } from "./PublicReveal";
 
 type CampusSummary = {
   id: string;
@@ -25,13 +26,13 @@ export function CampusesSection({ campuses }: { campuses: CampusSummary[] }) {
       intro="One fellowship, two campus communities. Each has its own leadership, units, families and weekly rhythm."
     >
       <div className="grid gap-4 lg:grid-cols-2">
-        {ordered.map((campus) => {
+        {ordered.map((campus, index) => {
           const photo = campus.key === "GK" ? CAMPUS_PHOTOS.GK : CAMPUS_PHOTOS.BOSSO;
           return (
+            <PublicReveal key={campus.id} delay={index * 90} className="h-full">
             <Link
-              key={campus.id}
               href={`/campuses/${campus.key.toLowerCase()}`}
-              className="group relative block min-h-[22rem] overflow-hidden rounded-[1.4rem] bg-[#111016] text-white sm:min-h-[27rem]"
+              className="group relative block min-h-[22rem] overflow-hidden rounded-[1.4rem] bg-[#111016] text-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_28px_60px_-38px_rgba(17,16,22,0.6)] sm:min-h-[27rem]"
             >
               <Image
                 src={photo.src}
@@ -66,6 +67,7 @@ export function CampusesSection({ campuses }: { campuses: CampusSummary[] }) {
                 </div>
               </div>
             </Link>
+            </PublicReveal>
           );
         })}
       </div>

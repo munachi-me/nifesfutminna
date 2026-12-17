@@ -576,6 +576,170 @@ html[data-theme="dark"] .public-site ::-moz-selection {
 .public-rise-delay-4 { animation-delay: 400ms; }
 .public-rise-delay-5 { animation-delay: 500ms; }
 
+/* Public navigation and scroll motion */
+.public-site .public-nav-link {
+  @apply relative rounded-full px-2.5 py-2 text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#3d3942] transition xl:px-3 xl:text-[10px] xl:tracking-[0.18em];
+}
+
+.public-site .public-nav-link::after {
+  content: "";
+  position: absolute;
+  bottom: 0.28rem;
+  left: 50%;
+  width: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: #c2186f;
+  transform: translateX(-50%);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.public-site .public-nav-link:hover,
+.public-site .public-nav-link.is-active {
+  color: #c2186f;
+}
+
+.public-site .public-nav-link:hover::after,
+.public-site .public-nav-link.is-active::after {
+  width: 1rem;
+}
+
+.public-site .public-nav-link.is-active {
+  color: #111016;
+}
+
+.public-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.public-reveal.is-revealed {
+  animation: public-reveal-in 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--public-reveal-delay, 0ms);
+}
+
+@keyframes public-reveal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Branded pre-auth loading mark */
+.public-loader {
+  position: relative;
+  display: inline-grid;
+  width: 3.4rem;
+  height: 3.4rem;
+  place-items: center;
+}
+
+.public-loader-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(233 30 140 / 0.22);
+  border-radius: 999px;
+  animation: public-loader-spin 1.7s linear infinite;
+}
+
+.public-loader-dot {
+  position: absolute;
+  top: -2.5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 999px;
+  background: #e91e8c;
+  box-shadow: 0 0 0 4px rgb(233 30 140 / 0.12);
+}
+
+.public-loader-mark {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 8px 24px -12px rgb(17 16 22 / 0.5);
+}
+
+.public-loader--dark .public-loader-orbit {
+  border-color: rgb(255 255 255 / 0.24);
+}
+
+.public-loader--dark .public-loader-mark {
+  background: rgb(255 255 255 / 0.96);
+}
+
+@keyframes public-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Content-shaped public skeletons */
+.public-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: #e8e0d2;
+}
+
+.public-skeleton--dark {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.public-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.42), transparent);
+  transform: translateX(-100%);
+  animation: public-shimmer 1.7s ease-in-out infinite;
+}
+
+.public-skeleton--dark::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+}
+
+@keyframes public-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Hero carousel */
+.public-hero-slide {
+  animation: public-hero-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes public-hero-in {
+  from { opacity: 0; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.public-hero-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.42);
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease;
+}
+
+.public-hero-dot.is-active {
+  width: 18px;
+  background: #ff9bce;
+}
+
+.public-site > header {
+  transition: box-shadow 250ms ease, background-color 250ms ease;
+}
+
+.public-site > header:has(+ main) {
+  box-shadow: 0 10px 30px -26px rgb(17 16 22 / 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .public-rise,
@@ -590,8 +754,24 @@ html[data-theme="dark"] .public-site ::-moz-selection {
   .slide-up,
   .slide-down,
   .scale-in,
-  .pulse-soft {
+  .pulse-soft,
+  .public-hero-slide,
+  .public-loader-orbit,
+  .public-skeleton::after {
     animation: none !important;
+  }
+
+  .public-reveal,
+  .public-reveal.is-revealed {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .public-hero-dot,
+  .public-site .public-nav-link::after {
+    transition: none !important;
   }
 }
 

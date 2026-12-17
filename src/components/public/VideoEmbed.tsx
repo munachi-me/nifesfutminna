@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { PublicLoader } from "./PublicLoader";
 
 export function VideoEmbed({
   title,
@@ -15,20 +16,29 @@ export function VideoEmbed({
   thumbnail: string;
 }) {
   const [playing, setPlaying] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <div className="overflow-hidden rounded-xl bg-black">
       <div className="relative aspect-video">
         {playing ? (
-          <iframe
-            src={`${embed}?autoplay=1`}
-            title={title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="absolute inset-0 h-full w-full"
-          />
+          <>
+            {!loaded ? (
+              <span className="absolute inset-0 z-10 grid place-items-center bg-[#111016]">
+                <PublicLoader label="Loading video" tone="dark" />
+              </span>
+            ) : null}
+            <iframe
+              src={`${embed}?autoplay=1`}
+              title={title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              onLoad={() => setLoaded(true)}
+              className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+            />
+          </>
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 h-full w-full" aria-label={`Play ${title}`}>
+          <button type="button" onClick={() => { setLoaded(false); setPlaying(true); }} className="group absolute inset-0 h-full w-full" aria-label={`Play ${title}`}>
             <Image src={thumbnail} alt="" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover" />
             <span className="absolute inset-0 bg-black/25 transition group-hover:bg-black/15" />
             <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#e91e8c] text-white shadow-xl transition group-hover:scale-105">

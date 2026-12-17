@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { FellowshipPhoto } from "@/content/media";
 import { photoDateLabel } from "./FellowshipMedia";
+import { PublicReveal } from "./PublicReveal";
 
 const SPANS = [
   "col-span-2 row-span-2",
@@ -47,9 +48,9 @@ export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
         {photos.map((photo, index) => {
           const isFailed = failed.has(photo.key);
           return (
+            <PublicReveal key={photo.key} delay={(index % 4) * 55} className={`min-w-0 ${SPANS[index % SPANS.length]}`}>
             <figure
-              key={photo.key}
-              className={`group relative min-w-0 overflow-hidden rounded-xl bg-[#111016] sm:rounded-2xl ${SPANS[index % SPANS.length]}`}
+              className="group relative h-full overflow-hidden rounded-xl bg-[#111016] sm:rounded-2xl"
             >
               <button
                 type="button"
@@ -79,6 +80,7 @@ export function GalleryBento({ photos }: { photos: FellowshipPhoto[] }) {
                 </span>
               </button>
             </figure>
+            </PublicReveal>
           );
         })}
       </div>

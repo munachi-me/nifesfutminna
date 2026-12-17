@@ -3,6 +3,7 @@ import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
 import { PublicAnnouncementCard } from "@/components/public/PublicAnnouncementCard";
+import { PublicReveal } from "@/components/public/PublicReveal";
 import { PHOTOS } from "@/content/media";
 import { findManyAcross } from "@/lib/db/cross-campus";
 import { pageMetadata } from "@/lib/seo";
@@ -56,8 +57,10 @@ export default async function PublicAnnouncements() {
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {announcements.map((announcement) => (
-                <PublicAnnouncementCard key={announcement.id} announcement={announcement} />
+              {announcements.map((announcement, index) => (
+                <PublicReveal key={announcement.id} delay={(index % 3) * 70} className="h-full">
+                  <PublicAnnouncementCard announcement={announcement} />
+                </PublicReveal>
               ))}
             </div>
           )}

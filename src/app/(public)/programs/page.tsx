@@ -1,6 +1,7 @@
 import { richTextToPlainText } from "@/lib/content/rich-text";
 import Link from "next/link";
 import { PublicProgramCard } from "@/components/public/PublicProgramCard";
+import { PublicReveal } from "@/components/public/PublicReveal";
 import { Container } from "@/components/public/Container";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
@@ -65,8 +66,10 @@ export default async function PublicPrograms() {
             />
           ) : (
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {programs.map((program) => (
-                <PublicProgramCard key={program.id} program={program} />
+              {programs.map((program, index) => (
+                <PublicReveal key={program.id} delay={(index % 3) * 70} className="h-full">
+                  <PublicProgramCard program={program} />
+                </PublicReveal>
               ))}
             </div>
           )}
