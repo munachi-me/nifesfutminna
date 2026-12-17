@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "./Container";
 import { PhotoCard, PhotoCredit } from "./FellowshipMedia";
 import { PHOTOS } from "@/content/media";
+import { PublicReveal } from "./PublicReveal";
 
 const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 
@@ -13,18 +14,21 @@ export function HomeStory() {
   return (
     <section className="bg-[#111016] py-12 text-white sm:py-16 lg:py-20">
       <Container>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">Fellowship life</p>
-            <h2 className="display-tight mt-3 max-w-2xl text-3xl sm:text-4xl lg:text-[3.2rem]">This is the fellowship.</h2>
+        <PublicReveal>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">Fellowship life</p>
+              <h2 className="display-tight mt-3 max-w-2xl text-3xl sm:text-4xl lg:text-[3.2rem]">This is the fellowship.</h2>
+            </div>
+            <Link href="/gallery" className="text-sm font-bold text-[#ff9bce] transition hover:text-white">
+              See the gallery →
+            </Link>
           </div>
-          <Link href="/gallery" className="text-sm font-bold text-[#ff9bce] transition hover:text-white">
-            See the gallery →
-          </Link>
-        </div>
+        </PublicReveal>
 
         <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <div className="relative col-span-2 min-h-[22rem] overflow-hidden rounded-[1.2rem] sm:row-span-2 sm:min-h-[28rem] lg:min-h-full">
+          <PublicReveal className="col-span-2 sm:row-span-2" delay={40}>
+          <div className="relative h-full min-h-[22rem] overflow-hidden rounded-[1.2rem] sm:min-h-[28rem]">
             <Image
               src={community.src}
               alt={community.alt}
@@ -43,9 +47,12 @@ export function HomeStory() {
               </div>
             </div>
           </div>
+          </PublicReveal>
 
-          {small.map((photo) => (
-            <PhotoCard key={photo.key} photo={photo} />
+          {small.map((photo, index) => (
+            <PublicReveal key={photo.key} delay={90 + index * 60} className="h-full">
+              <PhotoCard photo={photo} />
+            </PublicReveal>
           ))}
         </div>
       </Container>

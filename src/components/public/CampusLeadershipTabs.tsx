@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ProfileCard } from "@/components/members/ProfileCard";
+import { PublicReveal } from "./PublicReveal";
 
 export interface LeadershipTabMember {
   userId: string;
@@ -86,25 +87,26 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-              {active.members.map((member) => (
-                <ProfileCard
-                  key={member.userId}
-                  tone="public"
-                  compact
-                  href={`/directory/${member.userId}`}
-                  imageFit="cover"
-                  imagePosition="center 18%"
-                  member={{
-                    id: member.userId,
-                    name: member.name,
-                    photoUrl: member.photoUrl,
-                    positions: member.positions,
-                    campus: `${active.campus.key} Campus`,
-                    department: member.department,
-                    academicLevel: member.academicLevel,
-                    personRowVariant: "leadership",
-                  }}
-                />
+              {active.members.map((member, index) => (
+                <PublicReveal key={member.userId} delay={(index % 4) * 60} className="h-full">
+                  <ProfileCard
+                    tone="public"
+                    compact
+                    href={`/directory/${member.userId}`}
+                    imageFit="cover"
+                    imagePosition="center 18%"
+                    member={{
+                      id: member.userId,
+                      name: member.name,
+                      photoUrl: member.photoUrl,
+                      positions: member.positions,
+                      campus: `${active.campus.key} Campus`,
+                      department: member.department,
+                      academicLevel: member.academicLevel,
+                      personRowVariant: "leadership",
+                    }}
+                  />
+                </PublicReveal>
               ))}
             </div>
           )}

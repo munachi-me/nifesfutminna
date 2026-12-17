@@ -472,6 +472,15 @@ const byKey = (key: string) => PHOTOS.find((photo) => photo.key === key)!;
 export const HERO_PHOTO = byKey("social-prayer-man");
 export const AUTH_PHOTO = byKey("social-prayer");
 
+/** Approved existing NIFES photography used by the public homepage hero carousel. */
+export const HERO_SLIDES = [
+  { photo: byKey("social-prayer-man"), position: "center 28%" },
+  { photo: byKey("social-freshers-worship"), position: "center 34%" },
+  { photo: byKey("social-freshers-choir"), position: "center 30%" },
+  { photo: byKey("website-life26"), position: "center 38%" },
+  { photo: byKey("social-prayer"), position: "center 32%" },
+] as const;
+
 /**
  * Authentic NIFES FUTMinna photography for the authentication experience.
  * Portrait-orientation originals are preferred because the auth panel is tall.

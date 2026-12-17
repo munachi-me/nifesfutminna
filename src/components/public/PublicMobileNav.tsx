@@ -70,53 +70,56 @@ export function PublicMobileNav() {
         )}
       </button>
 
-      {open ? (
-        <>
-          <button
-            type="button"
-            aria-label="Close navigation menu"
-            tabIndex={-1}
-            onClick={() => closeMenu(true)}
-            className="fixed inset-0 z-40 cursor-default bg-[#111016]/35 backdrop-blur-[2px]"
-          />
-          <div
-            id="public-mobile-menu"
-            ref={panelRef}
-            className="absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2.5rem))] overflow-y-auto overscroll-contain rounded-3xl border border-[#111016]/15 bg-[#f3efe6] p-3 shadow-[0_30px_80px_-30px_rgba(17,16,22,0.65)]"
-          >
-            <nav
-              aria-label="Mobile navigation"
-              className="grid"
-              onClick={(event) => {
-                const target = event.target as HTMLElement;
-                if (target.closest("a, button")) setOpen(false);
-              }}
+      <button
+        type="button"
+        aria-label="Close navigation menu"
+        aria-hidden={!open}
+        tabIndex={-1}
+        onClick={() => closeMenu(true)}
+        className={`fixed inset-0 z-40 cursor-default bg-[#111016]/35 backdrop-blur-[2px] transition duration-300 ${
+          open ? "visible opacity-100" : "invisible opacity-0"
+        }`}
+      />
+      <div
+        id="public-mobile-menu"
+        ref={panelRef}
+        aria-hidden={!open}
+        inert={!open}
+        className={`public-mobile-panel absolute right-0 top-full z-50 mt-3 max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2.5rem))] origin-top-right overflow-y-auto overscroll-contain rounded-3xl border border-[#111016]/15 bg-[#f3efe6] p-3 shadow-[0_30px_80px_-30px_rgba(17,16,22,0.65)] transition duration-300 ${
+          open ? "visible translate-y-0 scale-100 opacity-100" : "invisible -translate-y-2 scale-[0.98] opacity-0"
+        }`}
+      >
+        <nav
+          aria-label="Mobile navigation"
+          className="grid"
+          onClick={(event) => {
+            const target = event.target as HTMLElement;
+            if (target.closest("a, button")) setOpen(false);
+          }}
+        >
+          {PUBLIC_NAV.map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="rounded-2xl px-4 py-3 font-display text-2xl font-extrabold tracking-[-0.04em] text-[#111016] transition hover:bg-white"
             >
-              {PUBLIC_NAV.map(([label, href]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="rounded-2xl px-4 py-3 font-display text-2xl font-extrabold tracking-[-0.04em] text-[#111016] transition hover:bg-white"
-                >
-                  {label}
-                </Link>
-              ))}
-              {PUBLIC_MOBILE_EXTRA.map(([label, href]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="rounded-2xl px-4 py-3 text-sm font-bold text-[#3d3942] transition hover:bg-white"
-                >
-                  {label}
-                </Link>
-              ))}
-              <Link href="/register" className="public-btn public-btn-dark mt-2">
-                Join the fellowship
-              </Link>
-            </nav>
-          </div>
-        </>
-      ) : null}
+              {label}
+            </Link>
+          ))}
+          {PUBLIC_MOBILE_EXTRA.map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="rounded-2xl px-4 py-3 text-sm font-bold text-[#3d3942] transition hover:bg-white"
+            >
+              {label}
+            </Link>
+          ))}
+          <Link href="/register" className="public-btn public-btn-dark mt-2">
+            Join the fellowship
+          </Link>
+        </nav>
+      </div>
     </div>
   );
 }

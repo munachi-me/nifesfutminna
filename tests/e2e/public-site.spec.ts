@@ -259,3 +259,41 @@ test("reduced motion disables the public marquee animation", async ({ page }) =>
     expect(await marquee.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
   }
 });
+
+test("homepage hero carousel advances, pauses on hover and supports manual controls", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const carousel = page.locator("[data-hero-carousel]");
+  await expect(carousel).toBeVisible();
+  const first = await carousel.getAttribute("data-hero-slide-index");
+  await expect
+    .poll(() => carousel.getAttribute("data-hero-slide-index"), { timeout: 10_000 })
+    .not.toBe(first);
+
+  await carousel.hover();
+  const pausedAt = await carousel.getAttribute("data-hero-slide-index");
+  await expect(carousel).toHaveAttribute("data-hero-autoplay", "paused");
+  await page.waitForTimeout(7_500);
+  await expect(carousel).toHaveAttribute("data-hero-slide-index", pausedAt!);
+
+  await carousel.getByRole("button", { name: "Next hero image" }).click();
+  await expect(carousel).not.toHaveAttribute("data-hero-slide-index", pausedAt!);
+  await expect(carousel.getByRole("group", { name: "Choose a hero image" })).toBeVisible();
+});
+
+test("hero carousel respects reduced motion", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const carousel = page.locator("[data-hero-carousel]");
+  await expect(carousel).toHaveAttribute("data-hero-autoplay", "paused");
+  const first = await carousel.getAttribute("data-hero-slide-index");
+  await page.waitForTimeout(7_500);
+  await expect(carousel).toHaveAttribute("data-hero-slide-index", first!);
+
+  await carousel.getByRole("button", { name: /Show hero image 2 of/i }).click();
+  await expect(carousel).toHaveAttribute("data-hero-slide-index", "1");
+});

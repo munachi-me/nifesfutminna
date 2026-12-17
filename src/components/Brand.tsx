@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SocialLinks } from "@/components/public/SocialLinks";
+import { PublicDesktopNav } from "@/components/public/PublicDesktopNav";
 import { PublicMobileNav } from "@/components/public/PublicMobileNav";
-import { PUBLIC_NAV } from "@/content/public-nav";
 import { SITE } from "@/content/site";
 
 export function BrandMark({ size = 40 }: { size?: number }) {
@@ -59,17 +59,7 @@ export function PublicHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7">
-          {PUBLIC_NAV.map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#3d3942] transition hover:text-[#c2186f] xl:text-[10px] xl:tracking-[0.18em]"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <PublicDesktopNav />
 
         <div className="flex shrink-0 items-center gap-2">
           <Link

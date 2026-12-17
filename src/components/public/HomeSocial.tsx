@@ -3,6 +3,7 @@ import { VideoEmbed } from "./VideoEmbed";
 import { SocialIcon, SocialLinks } from "./SocialLinks";
 import { FEATURED_VIDEOS } from "@/content/media";
 import { SOCIALS } from "@/content/site";
+import { PublicReveal } from "./PublicReveal";
 
 export function HomeSocial() {
   const video = FEATURED_VIDEOS[0];
@@ -10,8 +11,10 @@ export function HomeSocial() {
   return (
     <section className="bg-[#111016] py-12 text-white sm:py-16">
       <Container className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-12">
-        <VideoEmbed title={video.title} embed={video.embed} href={video.href} thumbnail={video.thumbnail} />
-        <div>
+        <PublicReveal>
+          <VideoEmbed title={video.title} embed={video.embed} href={video.href} thumbnail={video.thumbnail} />
+        </PublicReveal>
+        <PublicReveal delay={90}>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#ff9bce]">Official channels</p>
           <h2 className="display-tight mt-3 text-3xl sm:text-4xl">The fellowship, in motion.</h2>
           <p className="mt-4 max-w-md text-sm leading-6 text-white/65">
@@ -42,7 +45,7 @@ export function HomeSocial() {
           <div className="mt-5">
             <SocialLinks tone="light" />
           </div>
-        </div>
+        </PublicReveal>
       </Container>
     </section>
   );

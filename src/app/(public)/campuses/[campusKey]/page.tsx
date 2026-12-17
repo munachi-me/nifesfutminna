@@ -5,6 +5,7 @@ import { Container } from "@/components/public/Container";
 import { PublicBackLink } from "@/components/navigation/PublicBackLink";
 import { EmptyState } from "@/components/public/EmptyState";
 import { PageHero } from "@/components/public/PageHero";
+import { PublicReveal } from "@/components/public/PublicReveal";
 import { PublicProgramCard } from "@/components/public/PublicProgramCard";
 import { WeeklySchedule } from "@/components/public/WeeklySchedule";
 import { CAMPUS_PHOTOS } from "@/content/media";
@@ -263,8 +264,10 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
             </div>
           ) : (
             <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {programs.map((program) => (
-                <PublicProgramCard key={program.id} program={program} />
+              {programs.map((program, index) => (
+                <PublicReveal key={program.id} delay={(index % 3) * 70} className="h-full">
+                  <PublicProgramCard program={program} />
+                </PublicReveal>
               ))}
             </div>
           )}
@@ -282,11 +285,13 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
               <Link href="/announcements" className="text-sm font-bold text-[#c2186f] hover:text-[#111016]">All announcements →</Link>
             </div>
             <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {announcements.map((announcement) => (
-                <article key={announcement.id} className="rounded-xl border border-[#111016]/15 bg-[#faf7f0] p-4">
-                  <h3 className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
-                </article>
+              {announcements.map((announcement, index) => (
+                <PublicReveal key={announcement.id} delay={(index % 3) * 70} className="h-full">
+                  <article className="h-full rounded-xl border border-[#111016]/15 bg-[#faf7f0] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#c2186f]/30 hover:shadow-[0_18px_40px_-32px_rgba(17,16,22,0.4)]">
+                    <h3 className="font-display text-base font-extrabold tracking-[-0.03em] text-[#111016]">{announcement.title}</h3>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#5c5661]">{richTextToPlainText(announcement.body, 200)}</p>
+                  </article>
+                </PublicReveal>
               ))}
             </div>
           </Container>

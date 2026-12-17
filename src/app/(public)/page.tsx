@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CampusesSection } from "@/components/public/CampusesSection";
 import { HomeHero } from "@/components/public/HomeHero";
 import { HomeIntro } from "@/components/public/HomeIntro";
@@ -7,14 +8,23 @@ import { HomeRhythm } from "@/components/public/HomeRhythm";
 import { HomeSocial } from "@/components/public/HomeSocial";
 import { HomeStory } from "@/components/public/HomeStory";
 import { ProgramMarquee } from "@/components/public/ProgramMarquee";
+import { PublicCampusesSectionSkeleton, PublicUpdatesSkeleton } from "@/components/public/PublicSkeletons";
 import { UpdatesSection } from "@/components/public/UpdatesSection";
 import { findManyAcross } from "@/lib/db/cross-campus";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+async function HomeCampuses() {
+  const campuses = await findManyAcross(
+    (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
+    { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
+  );
+  return <CampusesSection campuses={campuses} />;
+}
+
+async function HomeUpdates() {
   const now = new Date();
-  const [announcements, programs, campuses] = await Promise.all([
+  const [announcements, programs] = await Promise.all([
     findManyAcross(
       (db) => db.announcement.findMany({
         where: {
@@ -40,21 +50,24 @@ export default async function Home() {
       }),
       { sort: (a, b) => a.startsAt.getTime() - b.startsAt.getTime(), take: 3 },
     ),
-    findManyAcross(
-      (db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } }),
-      { dedupeBy: (campus) => campus.key, sort: (a, b) => a.sortOrder - b.sortOrder },
-    ),
   ]);
+  return <UpdatesSection announcements={announcements} programs={programs} />;
+}
 
+export default function Home() {
   return (
     <>
       <HomeHero />
       <HomeIntro />
-      <CampusesSection campuses={campuses} />
+      <Suspense fallback={<PublicCampusesSectionSkeleton />}>
+        <HomeCampuses />
+      </Suspense>
       <HomeStory />
       <HomeRhythm />
       <ProgramMarquee />
-      <UpdatesSection announcements={announcements} programs={programs} />
+      <Suspense fallback={<PublicUpdatesSkeleton />}>
+        <HomeUpdates />
+      </Suspense>
       <HomePrayer />
       <HomeSocial />
       <HomeJoin />
