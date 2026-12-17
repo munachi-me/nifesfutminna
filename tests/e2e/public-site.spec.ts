@@ -9,7 +9,7 @@ const PUBLIC_PAGES = [
   ["/campuses/bosso", /Bosso/i],
   ["/leadership", /The people serving/i],
   ["/fellowship", /A fellowship, not a crowd/i],
-  ["/fellowship/units", /Every member has a place to serve/i],
+  ["/fellowship/units", /Serving is part of belonging/i],
   ["/fellowship/families", /A forum that moves with you/i],
   ["/fellowship/dcg", /Small enough to know you/i],
   ["/gallery", /The fellowship, in frames/i],
@@ -29,10 +29,38 @@ for (const [path, heading] of PUBLIC_PAGES) {
   });
 }
 
+test("forums alias redirects to the canonical public page", async ({ page }) => {
+  await page.goto("/forums");
+  await expect(page).toHaveURL(/\/fellowship\/families$/);
+  await expect(page.getByRole("heading", { level: 1, name: /A forum that moves with you/i })).toBeVisible();
+});
+
 test("legacy prayer alias redirects to the canonical public form", async ({ page }) => {
   await page.goto("/prayer");
   await expect(page).toHaveURL(/\/prayer-request$/);
   await expect(page.getByRole("heading", { level: 1, name: /We stand with you/i })).toBeVisible();
+});
+
+test("public fellowship pages keep internal administration out of public view", async ({ page }) => {
+  for (const path of ["/fellowship/units", "/fellowship/families", "/fellowship/dcg"]) {
+    await page.goto(path);
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/Unit Head|Family LC|FYB Cord|administrative access|pending application|withdraw a pending/i);
+  }
+});
+
+test("public policies avoid implementation detail and expose a contents navigation", async ({ page }) => {
+  for (const path of ["/privacy", "/terms"]) {
+    await page.goto(path);
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/Cloudinary|SMTP|audit log|Administrative access|Family LC|Unit Head|Gmail (SMTP|API)/i);
+  }
+
+  await page.goto("/privacy");
+  const contents = page.getByRole("navigation", { name: "Privacy contents" }).first();
+  await expect(contents).toBeVisible();
+  await contents.getByRole("link", { name: /What other people can see/i }).click();
+  await expect(page).toHaveURL(/#what-others-can-see$/);
 });
 
 test("nested public pages provide an unobtrusive back control", async ({ browser }) => {

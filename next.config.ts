@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
       // structures are /admin/campuses/* and /super-admin/campuses/*.
       // Old public/admin aliases.
       { source: "/prayer", destination: "/prayer-request", permanent: true },
+      { source: "/forums", destination: "/fellowship/families", permanent: true },
       { source: "/admin/cohorts", destination: "/admin/forum-promotion", permanent: true },
       { source: "/admin/forums", destination: "/admin/forum-promotion", permanent: true },
       { source: "/super-admin/forums", destination: "/super-admin/forum-promotion", permanent: true },
