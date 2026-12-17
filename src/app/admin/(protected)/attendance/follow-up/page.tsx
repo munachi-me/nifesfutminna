@@ -63,7 +63,7 @@ export default async function AttendanceFollowUp({
 
           <Card title={result.session.title} description={`${result.session.programTitle} · ${result.session.startsAt.toISOString().slice(0, 16).replace("T", " ")} · ${result.session.scope.toLowerCase()} scope`}>
             {result.absent.length === 0 ? <EmptyState message="Everyone eligible checked in. Nothing to follow up." /> : (
-              <div className="overflow-x-auto">
+              <div className="app-table-wrap">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase tracking-wide text-[var(--app-text-subtle)]">
                     <tr>

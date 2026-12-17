@@ -2,12 +2,12 @@ import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
-import { PendingButton } from "@/components/PendingButton";
 import { can, campusIdsFor, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { issueTrainingCompletionAction } from "@/app/admin/actions";
 import { listCompletionsForAdmin } from "@/modules/training/training.service";
 import { RowActionExternalLink, RowActionMenu } from "@/components/RowActionMenu";
 import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 
 const ERROR_MESSAGES: Record<string, string> = {
   TITLE_REQUIRED: "Enter the training or programme title.",
@@ -76,6 +76,47 @@ export default async function TrainingRecordsPage({
         eyebrow="Programs"
         title="Training records and certificates"
         description="Completion records and verifiable certificates."
+        actions={
+          <EntityFormDialog
+            triggerLabel="Issue completion record"
+            triggerIcon="plus"
+            title="Issue a completion record"
+            description="Choose a member and enter the training title yourself. Cardinal Programs are reference names, not a fixed list."
+            action={issueTrainingCompletionAction}
+            submitLabel="Issue certificate"
+            pendingLabel="Issuing…"
+            size="lg"
+          >
+            <label className="field-label">
+              Member
+              <select name="userId" required className="field">
+                <option value="">Select member</option>
+                {members.map((member) => <option key={member.id} value={member.id}>{member.name} · {member.campus?.name ?? "No campus"}</option>)}
+              </select>
+            </label>
+            <label className="field-label">
+              Linked program (optional)
+              <select name="programId" className="field">
+                <option value="">No linked program</option>
+                {programs.map((program) => <option key={program.id} value={program.id}>{program.title}</option>)}
+              </select>
+            </label>
+            <label className="field-label">
+              Training / programme title
+              <input name="title" required placeholder="e.g. Discipleship Training 2026" className="field" />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="field-label">
+                Completed on
+                <input name="completedAt" type="date" className="field" />
+              </label>
+              <label className="field-label">
+                Notes (optional)
+                <input name="notes" className="field" />
+              </label>
+            </div>
+          </EntityFormDialog>
+        }
       />
 
       {issued ? (
@@ -85,40 +126,6 @@ export default async function TrainingRecordsPage({
         </Notice>
       ) : null}
       {error ? <Notice tone="error">{ERROR_MESSAGES[error] ?? `Could not issue certificate (${error}).`}</Notice> : null}
-
-      <Card title="Issue a completion record" description="Choose a member and enter the training title yourself. Cardinal Programs are reference names, not a fixed list.">
-        <form action={issueTrainingCompletionAction} className="grid gap-3 sm:grid-cols-2">
-          <label className="field-label">
-            Member
-            <select name="userId" required className="field">
-              <option value="">Select member</option>
-              {members.map((member) => <option key={member.id} value={member.id}>{member.name} · {member.campus?.name ?? "No campus"}</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            Linked program (optional)
-            <select name="programId" className="field">
-              <option value="">No linked program</option>
-              {programs.map((program) => <option key={program.id} value={program.id}>{program.title}</option>)}
-            </select>
-          </label>
-          <label className="field-label sm:col-span-2">
-            Training / programme title
-            <input name="title" required placeholder="e.g. Discipleship Training 2026" className="field" />
-          </label>
-          <label className="field-label">
-            Completed on
-            <input name="completedAt" type="date" className="field" />
-          </label>
-          <label className="field-label">
-            Notes (optional)
-            <input name="notes" className="field" />
-          </label>
-          <div className="sm:col-span-2">
-            <PendingButton label="Issue certificate" pendingLabel="Issuing…" />
-          </div>
-        </form>
-      </Card>
 
       <Card title="Recent certificates" description="Download links are restricted to the member and authorised campus administrators.">
         {completions.length === 0 ? <EmptyState message="No training completions recorded yet." /> : (

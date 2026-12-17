@@ -23,6 +23,7 @@ import { formatBytes } from "@/lib/storage";
 import { attachmentSummaries } from "@/lib/content/attachments";
 import { ProgramImage } from "@/components/media/ProgramImage";
 import { CrudDialogTrigger } from "@/components/crud/CrudDialogTrigger";
+import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 import { FormField, FormGrid } from "@/components/crud/FormField";
 import { programImageId } from "@/components/programs/ProgramCard";
 import {
@@ -358,9 +359,21 @@ export default async function ProgramDetailPage({
             )}
           </Card>
 
-          <Card title="Attendance sessions" description="Each session has one static QR token for its whole window. Sessions reference the program directly.">
-            {canAttendance ? (
-              <form action={openSessionAction} className="mb-4 grid gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)]/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Card
+            title="Attendance sessions"
+            description="Each session has one static QR token for its whole window. Sessions reference the program directly."
+            action={canAttendance ? (
+              <EntityFormDialog
+                triggerLabel="Open session"
+                triggerIcon="plus"
+                triggerVariant="primary"
+                title="Open an attendance session"
+                description="Set the check-in window. The event QR code stays static for the whole session."
+                action={openSessionAction}
+                submitLabel="Open session"
+                pendingLabel="Opening…"
+                size="lg"
+              >
                 <input type="hidden" name="programId" value={program.id} />
                 {programCampusKey ? <input type="hidden" name="campusKey" value={programCampusKey} /> : null}
                 <input type="hidden" name="returnTo" value="program" />
@@ -375,12 +388,14 @@ export default async function ProgramDetailPage({
                     </select>
                   </label>
                 ) : null}
-                <label className="field-label">Window starts<input name="windowStart" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
-                <label className="field-label">Window ends<input name="windowEnd" type="datetime-local" required defaultValue={inputDate(program.endsAt ?? program.startsAt)} className="field" /></label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="field-label">Window starts<input name="windowStart" type="datetime-local" required defaultValue={inputDate(program.startsAt)} className="field" /></label>
+                  <label className="field-label">Window ends<input name="windowEnd" type="datetime-local" required defaultValue={inputDate(program.endsAt ?? program.startsAt)} className="field" /></label>
+                </div>
                 <label className="field-label">Session title<input name="title" placeholder="Day 1" className="field" /></label>
-                <div className="flex items-end"><PendingButton label="Open session" pendingLabel="Opening…" className="btn-primary w-full" /></div>
-              </form>
-            ) : null}
+              </EntityFormDialog>
+            ) : undefined}
+          >
             {program.attendanceSessions.length === 0 ? <EmptyState message="No attendance sessions yet." /> : (
               <div className="app-table-wrap">
                 <table className="app-table min-w-[880px]">

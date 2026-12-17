@@ -148,7 +148,7 @@ export default async function ForumsPage({
           </div>
 
           <Card title="Forum result" description="Each forum keeps its name. Only the academic level changes.">
-            <div className="overflow-x-auto">
+            <div className="app-table-wrap">
               <table className="app-table min-w-[560px]">
                 <thead>
                   <tr><th>Forum</th><th>Current</th><th>Result</th><th>Members</th><th>Family LC</th></tr>
@@ -170,7 +170,7 @@ export default async function ForumsPage({
 
           <Card title="Member preview" description="Members advance with their forum. Family LCs are not skipped.">
             {preview.members.length === 0 ? <EmptyState message="No active members in the selected forum." /> : (
-              <div className="overflow-x-auto">
+              <div className="app-table-wrap">
                 <table className="app-table min-w-[620px]">
                   <thead>
                     <tr><th>Member</th><th>Current forum</th><th>Result</th></tr>

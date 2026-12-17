@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
@@ -61,16 +61,28 @@ export function EntityFormDialog({
   const id = formId ?? `entity-form-${generatedId}`;
   const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const sawPending = useRef(false);
   const isOpen = controlledOpen ?? internalOpen;
 
-  function setOpen(next: boolean) {
+  const setOpen = useCallback((next: boolean) => {
     if (controlledOpen === undefined) setInternalOpen(next);
     onOpenChange?.(next);
-  }
+  }, [controlledOpen, onOpenChange]);
 
   useEffect(() => {
     if (!isOpen) setPending(false);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (pending) {
+      sawPending.current = true;
+      return;
+    }
+    if (sawPending.current) {
+      sawPending.current = false;
+      setOpen(false);
+    }
+  }, [pending, setOpen]);
 
   const triggerClass = [TRIGGER_VARIANTS[triggerVariant], triggerClassName].filter(Boolean).join(" ");
 

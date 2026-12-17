@@ -169,6 +169,8 @@ export function ProgramComposer({
   families,
   dcgGroups,
   defaultCampusId,
+  embedded = false,
+  onCancel,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   campuses: Array<ScopeOption & { key: string }>;
@@ -176,6 +178,8 @@ export function ProgramComposer({
   families: ScopeOption[];
   dcgGroups: ScopeOption[];
   defaultCampusId?: string;
+  embedded?: boolean;
+  onCancel?: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -262,11 +266,11 @@ export function ProgramComposer({
           : dcgGroups.find((group) => group.id === dcgGroupId)?.name ?? "Select a DCG cell";
 
   return (
-    <div id="create-program" className="surface-card overflow-hidden rounded-2xl">
+    <div id="create-program" className={embedded ? "overflow-hidden" : "surface-card overflow-hidden rounded-2xl"}>
       <div className="border-b border-[var(--app-border)] bg-[var(--app-surface-muted)]/55 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[var(--app-text)]">Create a program</h2>
+            <h2 className="text-sm font-bold text-[var(--app-text)]">{embedded ? "Program details" : "Create a program"}</h2>
             <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">The preview uses the fields you enter. Nothing is published until you confirm.</p>
           </div>
           <button
@@ -474,15 +478,18 @@ export function ProgramComposer({
             <p className="text-xs text-[var(--app-text-muted)]" aria-live="polite">
               {dirty ? "Unsaved changes" : "Ready to publish"}
             </p>
-            <ConfirmSubmit
-              label="Publish program"
-              pendingLabel="Creating…"
-              confirmLabel="Publish program"
-              title="Publish this program?"
-              description={`“${title || "Untitled program"}” will be created${linked ? " with a linked announcement" : ""}. You can still edit it after publishing.`}
-              className="btn-primary"
-              icon="check"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {onCancel ? <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button> : null}
+              <ConfirmSubmit
+                label="Publish program"
+                pendingLabel="Creating…"
+                confirmLabel="Publish program"
+                title="Publish this program?"
+                description={`“${title || "Untitled program"}” will be created${linked ? " with a linked announcement" : ""}. You can still edit it after publishing.`}
+                className="btn-primary"
+                icon="check"
+              />
+            </div>
           </div>
         </form>
 

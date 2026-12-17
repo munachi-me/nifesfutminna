@@ -76,7 +76,7 @@ export default async function DeletedAccountsPage({
 
       <Card title="Anonymised records" description="Display labels are neutral. No email, phone, gender, department, level or location is exposed here.">
         {users.length === 0 ? <EmptyState message="No anonymised accounts match this filter." /> : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="min-w-full text-sm">
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
                 <tr><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Label</th><th className="px-3 py-3">Campus</th><th className="px-3 py-3">Anonymised</th><th className="px-3 py-3">Cleanup</th><th className="px-3 py-3">Status</th></tr>

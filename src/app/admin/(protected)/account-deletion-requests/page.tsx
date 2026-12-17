@@ -107,7 +107,7 @@ export default async function AccountDeletionRequestsPage({
         {history.length === 0 ? (
           <EmptyState message="No reviewed requests yet." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="app-table-wrap">
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                 <tr>

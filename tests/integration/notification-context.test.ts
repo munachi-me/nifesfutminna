@@ -212,6 +212,25 @@ suite("notification member/admin separation", () => {
     expect(untouched.readAt).toBeNull();
   });
 
+  it("marks one member notification read even when the UI supplies a display campus", async () => {
+    const [first, second] = await Promise.all([
+      prisma.notification.create({
+        data: { userId: memberAdminId, title: `Member read target ${suffix}`, body: "Read me.", category: "PROGRAM", recipientContext: "MEMBER" },
+      }),
+      prisma.notification.create({
+        data: { userId: memberAdminId, title: `Member untouched ${suffix}`, body: "Leave me unread.", category: "PROGRAM", recipientContext: "MEMBER" },
+      }),
+    ]);
+    try {
+      const result = await markNotificationRead(campusActor, first.id, "MEMBER", "GK");
+      expect(result.updated).toBe(1);
+      expect((await prisma.notification.findUniqueOrThrow({ where: { id: first.id } })).readAt).not.toBeNull();
+      expect((await prisma.notification.findUniqueOrThrow({ where: { id: second.id } })).readAt).toBeNull();
+    } finally {
+      await prisma.notification.deleteMany({ where: { id: { in: [first.id, second.id] } } });
+    }
+  });
+
   it("refuses to mark another scope's admin notification as read", async () => {
     const result = await markNotificationRead(unitHeadActor, otherUnitNotificationId, "ADMIN");
     expect(result.updated).toBe(0);

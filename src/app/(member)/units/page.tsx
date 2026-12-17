@@ -5,8 +5,9 @@ import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/
 import { PersonRow } from "@/components/PersonRow";
 import { PendingButton } from "@/components/PendingButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { applyToUnitAction, leaveUnitAction, withdrawExitRequestAction, withdrawUnitApplicationAction } from "../actions";
+import { leaveUnitAction, withdrawExitRequestAction } from "../actions";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
+import { JoinUnitDialog } from "@/components/members/JoinUnitDialog";
 
 function roleLabel(role: "MEMBER" | "EXECUTIVE" | "HEAD"): string {
   return role === "HEAD" ? "Unit Head" : role === "EXECUTIVE" ? "Executive" : "Member";
@@ -97,6 +98,18 @@ export default async function UnitsPage({
         eyebrow="Community"
         title={activeMemberships.length > 1 ? "My units" : "My unit"}
         description="Your units and membership requests."
+        actions={
+          <JoinUnitDialog
+            closeSignal={applied ?? error ?? withdrawn ?? undefined}
+            units={otherUnits.map((unit) => ({
+              id: unit.id,
+              name: unit.name,
+              headDesignation: unit.headDesignation,
+              memberCount: unit.memberships.length,
+              pendingApplicationId: pendingByUnit.get(unit.id)?.id,
+            }))}
+          />
+        }
       />
       {applied === "1" ? <Notice tone="success">Your application was sent to the Unit Head for review.</Notice> : null}
       {left === "1" ? <Notice tone="success">You left the unit.</Notice> : null}
@@ -114,7 +127,7 @@ export default async function UnitsPage({
       ) : null}
 
       {activeMemberships.length === 0 ? (
-        <Card title="You have not joined a unit yet" description="Choose a unit below to apply. The Unit Head reviews each application.">
+        <Card title="You have not joined a unit yet" description="Open “Join a Unit” to apply. The Unit Head reviews each application.">
           <EmptyState message="No active unit membership." />
         </Card>
       ) : (
@@ -242,42 +255,6 @@ export default async function UnitsPage({
         </>
       )}
 
-      <Card title="Other units at your campus" description="You may belong to multiple units. Applying does not remove your existing memberships.">
-        {otherUnits.length === 0 ? (
-          <EmptyState message="You already belong to every active unit on your campus." />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {otherUnits.map((unit) => {
-              const pending = pendingByUnit.get(unit.id);
-              return (
-                <div key={unit.id} className="rounded-xl border border-[var(--app-border)] p-3">
-                  <p className="text-sm font-semibold text-[var(--app-text)]">{unit.name}</p>
-                  <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-                    {unit.headDesignation} · {unit.memberships.length} {unit.memberships.length === 1 ? "member" : "members"}
-                  </p>
-                  <div className="mt-3">
-                    {pending ? (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-amber-700">Application pending</span>
-                        <form action={withdrawUnitApplicationAction}>
-                          <input type="hidden" name="applicationId" value={pending.id} />
-                          <PendingButton label="Withdraw" pendingLabel="Withdrawing…" variant="plain" className="app-link-action text-xs" />
-                        </form>
-                      </div>
-                    ) : (
-                      <form action={applyToUnitAction} className="flex items-end gap-2">
-                        <input type="hidden" name="unitId" value={unit.id} />
-                        <input name="note" placeholder="Optional note" className="field mt-0 min-w-0 flex-1 text-xs" />
-                        <PendingButton label="Apply" pendingLabel="Applying…" className="px-3 py-2 text-xs" />
-                      </form>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

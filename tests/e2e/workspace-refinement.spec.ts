@@ -372,18 +372,22 @@ test("member portal separates its identity, shows compact updates and profile ca
   await expect(page.locator('[data-person-row="directory"]').first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Grid view" })).toHaveCount(0);
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Join a Unit" }).click();
+  await expect(page.getByRole("dialog", { name: "Join a unit" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Apply" }).first()).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close dialog" }).click();
 
   await page.goto("/directory?q=E2E");
-  // The one-line table is the default; grid cards are an explicit choice.
-  await expect(page.locator("table.app-table").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "List view" })).toHaveAttribute("aria-current", "page");
-  const gridView = page.getByRole("link", { name: "Grid view" });
-  await expect(gridView).toHaveAttribute("href", /view=grid/);
-  await gridView.click();
-  await expect(page).toHaveURL(/view=grid/);
-  await expect(page).toHaveURL(/q=E2E/);
+  // Grid cards are the default; the list remains an explicit choice.
   await expect(page.locator('[data-inventory-grid="grid"]')).toBeVisible();
-  await expect(page.locator("table.app-table")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
+  const listView = page.getByRole("link", { name: "List view" });
+  await expect(listView).toHaveAttribute("href", /view=list/);
+  await listView.click();
+  await expect(page).toHaveURL(/view=list/);
+  await expect(page).toHaveURL(/q=E2E/);
+  await expect(page.locator("table.app-table").first()).toBeVisible();
+  await expect(page.locator('[data-inventory-grid="grid"]')).toHaveCount(0);
 
   await page.goto("/dashboard/programs");
   const programCard = page.locator("article", {
@@ -485,8 +489,8 @@ test("member header, sidebar identity and filter toolbar use the compact present
   await expect(viewGroup).toBeVisible();
   expect(await viewGroup.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await viewGroup.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe("0px");
-  await expect(page.getByRole("link", { name: "List view" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "Grid view" })).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Grid view" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "List view" })).not.toHaveAttribute("aria-current", "page");
 });
 
 test("member attendance is a dashboard and DCG resolves without a false empty state", async ({ page }) => {
@@ -521,7 +525,7 @@ test("member tables use the requested column order and percentage-only attendanc
 
   const headers = await page.locator("table.app-table thead th").allTextContents();
   expect(headers.map((header) => header.replace(/[↑↓↕]/g, "").trim()).filter(Boolean)).toEqual([
-    "Member", "Position", "Campus", "Forum", "Unit", "Attendance", "Level", "Department", "Actions",
+    "Member", "Email", "Phone number", "Position", "Campus", "Forum", "Unit", "Attendance", "Level", "Department", "Actions",
   ]);
 
   const attendanceCells = page.locator("table.app-table tbody tr td").filter({ has: page.locator('[title*="eligible" i]') });
@@ -567,6 +571,7 @@ test("program composer previews the actual form state before publishing", async 
   await page.waitForURL(/\/admin\/units\//);
 
   await page.goto("/admin/programs");
+  await page.getByRole("button", { name: "Create program", exact: true }).click();
   const preview = page.locator("#program-preview");
   await expect(preview).toBeVisible();
   await page.getByLabel("Program title").fill("E2E preview program");

@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, getStorageProvider, isStorageConfigured } from "@/lib/storage";
 import { PendingButton } from "@/components/PendingButton";
@@ -44,69 +45,31 @@ export default async function StoragePage({
       : {}),
   };
 
-  const [usageRows, snapshotLists, totals, categoryGroups, visibilityGroups, recent, cleanupRows, orphanLists, categoryRows] = await Promise.all([
-    scopedFindMany(
-      scope,
-      (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
-      { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
-    ),
-    Promise.all(scope.owners.map(async ({ db, key }) =>
-      (await db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 })).map((row) => ({ ...row, campusKey: key })),
-    )),
-    Promise.all(scope.owners.map(({ db }) => db.storedFile.aggregate({ _sum: { sizeBytes: true }, _count: true }))),
-    Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["category"], _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }))),
-    Promise.all(scope.owners.map(({ db }) => db.storedFile.groupBy({ by: ["visibility"], _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }))),
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.storedFile.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        include: { owner: { select: { name: true } }, uploadedBy: { select: { name: true } }, campus: { select: { key: true } }, unit: { select: { name: true } }, program: { select: { title: true } }, announcement: { select: { title: true } } },
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 100 },
-    ),
-    Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(scope.owners.map(async ({ db, key }) =>
-      (await listOrphanAssetCandidates(db)).map((row) => ({ ...row, campusKey: key })),
-    )),
-    Promise.all(scope.owners.map(({ db }) => db.storedFile.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }))),
-  ]);
-  const usage = usageRows[0] ?? null;
-  const snapshots = snapshotLists.flat().sort((a, b) => b.capturedAt.getTime() - a.capturedAt.getTime()).slice(0, 8);
-  const total = {
-    _count: totals.reduce((sum, row) => sum + row._count, 0),
-    _sum: { sizeBytes: totals.reduce((sum, row) => sum + (row._sum.sizeBytes ?? 0), 0) },
-  };
-  const mergeGroups = <T extends Record<string, unknown>>(groups: T[][], key: keyof T) => {
-    const map = new Map<string, T>();
-    for (const row of groups.flat()) {
-      const id = String(row[key]);
-      const existing = map.get(id);
-      if (existing) {
-        (existing as unknown as { _count: number })._count += (row as unknown as { _count: number })._count;
-        (existing._sum as unknown as { sizeBytes: number | null }).sizeBytes =
-          ((existing._sum as unknown as { sizeBytes: number | null }).sizeBytes ?? 0) +
-          ((row._sum as unknown as { sizeBytes: number | null }).sizeBytes ?? 0);
-      } else {
-        map.set(id, { ...row });
-      }
-    }
-    return [...map.values()];
-  };
-  const byCategory = mergeGroups(categoryGroups, "category").sort((a, b) => String(a.category).localeCompare(String(b.category)));
-  const byVisibility = mergeGroups(visibilityGroups, "visibility").sort((a, b) => String(a.visibility).localeCompare(String(b.visibility)));
-  const cleanup = cleanupRows.reduce(
-    (sum, row) => ({
-      pending: sum.pending + row.pending,
-      failed: sum.failed + row.failed,
-      succeeded: sum.succeeded + row.succeeded,
-      skipped: sum.skipped + row.skipped,
+  // Both campuses share one PostgreSQL database. Query the file table once and
+  // filter by the selected campus; running it once per campus duplicated every
+  // row that belongs to both campuses in the Super Admin list.
+  const campusId = scope.key ? scope.owners[0]?.campusId : undefined;
+  const fileWhere = campusId
+    ? { AND: [where, { OR: [{ scopeCampusId: campusId }, { scopeCampusId: null }] }] }
+    : where;
+  const [usage, snapshots, total, byCategory, byVisibility, recent, cleanup, orphans, categoryRows] = await Promise.all([
+    prisma.storageUsageSnapshot.findFirst({ orderBy: { capturedAt: "desc" } }),
+    prisma.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 8 }),
+    prisma.storedFile.aggregate({ where: fileWhere, _sum: { sizeBytes: true }, _count: true }),
+    prisma.storedFile.groupBy({ by: ["category"], where: fileWhere, _sum: { sizeBytes: true }, _count: true, orderBy: { category: "asc" } }),
+    prisma.storedFile.groupBy({ by: ["visibility"], where: fileWhere, _sum: { sizeBytes: true }, _count: true, orderBy: { visibility: "asc" } }),
+    prisma.storedFile.findMany({
+      where: fileWhere,
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { owner: { select: { name: true } }, uploadedBy: { select: { name: true } }, campus: { select: { key: true } }, unit: { select: { name: true } }, program: { select: { title: true } }, announcement: { select: { title: true } } },
     }),
-    { pending: 0, failed: 0, succeeded: 0, skipped: 0 },
-  );
-  const orphans = orphanLists.flat().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
-  const categories = [...new Set(categoryRows.flat().map((row) => row.category))].sort().map((category) => ({ category }));
+    getAssetCleanupSummary(prisma),
+    listOrphanAssetCandidates(prisma),
+    prisma.storedFile.findMany({ where: fileWhere, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+  ]);
+  const recentOrphans = orphans.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
+  const categories = categoryRows.map((row) => ({ category: row.category }));
 
   return (
     <div className="space-y-5">
@@ -140,7 +103,7 @@ export default async function StoragePage({
         <Stat label="Cleanup pending" value={cleanup.pending} hint="Queued or retrying deletions" />
         <Stat label="Cleanup failed" value={cleanup.failed} hint="Provider deletion failures" />
         <Stat label="Cleanup complete" value={cleanup.succeeded} hint="Confirmed remote deletions" />
-        <Stat label="Orphan candidates" value={orphans.length} hint="Unreferenced over 24 hours" />
+        <Stat label="Orphan candidates" value={recentOrphans.length} hint="Unreferenced over 24 hours" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -193,18 +156,18 @@ export default async function StoragePage({
 
       <Card title="Indexed assets" description="Ownership, related records and provider keys are stored in PostgreSQL. Deleting a file requires Cloudinary to confirm removal first.">
         {recent.length === 0 ? <EmptyState message="No files match this filter." /> : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div className="app-table-wrap">
+            <table className="app-table min-w-[980px]">
               <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
                 <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Owner</th><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Size</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {recent.map((file) => (
-                  <tr key={`${file.campusKey}:${file.id}`}>
+                  <tr key={file.id}>
                     <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{file.originalName}</p><p className="text-[10px] text-[var(--app-text-muted)]">{file.mimeType} · {file.createdAt.toLocaleDateString("en-NG")}</p></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.category.replaceAll("_", " ").toLowerCase()}</td>
                     <td className="px-3 py-3"><StatusBadge status={file.visibility} /></td>
-                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.owner?.name ?? "Unassigned"} · {file.campusKey}{file.campus ? ` · ${file.campus.key}` : ""}{file.unit ? ` · ${file.unit.name}` : ""}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.owner?.name ?? "Unassigned"}{file.campus ? ` · ${file.campus.key}` : ""}{file.unit ? ` · ${file.unit.name}` : ""}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{file.program?.title ?? file.announcement?.title ?? "—"}</td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{formatBytes(file.sizeBytes)}</td>
                     <td className="app-action-cell">
@@ -213,7 +176,7 @@ export default async function StoragePage({
                         <RowActionSeparator />
                         <form action={deleteStoredFileAction} data-row-menu-keep-open>
                           <input type="hidden" name="fileId" value={file.id} />
-                          <input type="hidden" name="campusKey" value={file.campusKey} />
+                          <input type="hidden" name="campusKey" value={file.campus?.key ?? "GK"} />
                           <ConfirmSubmit label="Delete"
                             pendingLabel="Deleting…" confirmLabel="Delete file" title="Delete this file?" description={`“${file.originalName}” will be removed from Cloudinary only after the provider confirms deletion.`} className="app-menu-item app-menu-danger w-full justify-start" />
                         </form>
@@ -231,8 +194,8 @@ export default async function StoragePage({
         {snapshots.length === 0 ? <EmptyState message="No storage snapshots recorded." /> : (
           <ul className="divide-y divide-[var(--app-border)] text-sm">
             {snapshots.map((snapshot) => (
-              <li key={`${snapshot.campusKey}:${snapshot.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <span className="text-[var(--app-text-secondary)]">{snapshot.campusKey} · {formatBytes(snapshot.storageBytes)} stored · {formatBytes(snapshot.bandwidthBytes)} bandwidth · {snapshot.transformations} transformations</span>
+              <li key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <span className="text-[var(--app-text-secondary)]">Provider-wide · {formatBytes(snapshot.storageBytes)} stored · {formatBytes(snapshot.bandwidthBytes)} bandwidth · {snapshot.transformations} transformations</span>
                 <span className="text-xs text-[var(--app-text-muted)]">{snapshot.capturedAt.toLocaleString("en-NG")}</span>
               </li>
             ))}
