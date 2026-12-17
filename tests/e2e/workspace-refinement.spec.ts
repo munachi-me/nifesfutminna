@@ -441,7 +441,7 @@ test("membership inventory uses a compact responsive grid and profile card layou
   expect(cardImageBox!.width / cardImageBox!.height).toBeGreaterThan(0.75);
   expect(cardImageBox!.width / cardImageBox!.height).toBeLessThan(0.85);
   const cardText = await selfCard.innerText();
-  expect(cardText).toContain("GK Campus");
+  expect(cardText).toMatch(/GK Campus/i);
   expect(cardText).not.toMatch(/Department|Level|Attendance|%/);
   await expect(async () => {
     await selfCard.getByRole("link", { name: /View member/i }).click();

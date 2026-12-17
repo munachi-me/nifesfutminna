@@ -48,7 +48,8 @@ export function MemberProfileCard({
         showViewButton ? (
           <Link
             href={href}
-            aria-label={`View member profile for ${member.name}`}
+            aria-hidden="true"
+            tabIndex={-1}
             title="View member profile"
             className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/30 text-white backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none"
           >
