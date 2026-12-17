@@ -22,12 +22,15 @@ test("registration creates an unverified account and asks for the email code", a
   await expect(page.locator("#register-name")).toBeVisible();
   await expect(page.locator("#register-email")).toBeVisible();
   await expect(page.locator("#register-username")).toBeVisible();
-  await expect(page.locator('input[name="password"]')).toBeVisible();
+  await expect(page.locator('input[name="password"]')).toBeHidden();
   await expect(page.locator('input[name="phone"], select[name="campus"], input[name="department"]')).toHaveCount(0);
   await page.fill("#register-name", "E2E Onboarding Member");
   await page.fill("#register-email", email);
   await page.fill("#register-username", username);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator('input[name="password"]')).toBeVisible();
   await page.locator('input[name="password"]').fill(password);
+  await page.locator('#register-confirm-password').fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/verify-email/, { timeout: 20_000 });

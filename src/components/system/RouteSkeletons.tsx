@@ -83,22 +83,44 @@ export function PublicPageSkeleton() {
 
 export function AuthPageSkeleton() {
   return (
-    <div className="app-route-skeleton-auth" role="status" aria-live="polite" aria-busy="true">
+    <div className="auth-page fixed inset-0 overflow-hidden" data-auth-layout="split" role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Loading form…</span>
-      <div className="w-full max-w-md space-y-5 rounded-3xl border border-[#ded4c4] bg-white p-7 shadow-[0_24px_70px_-42px_rgba(23,22,46,0.35)]">
-        <LoadingSkeleton className="h-10 w-10 rounded-xl" />
-        <LoadingSkeleton className="h-7 w-56 max-w-full" />
-        <LoadingSkeleton className="h-4 w-full" />
-        <div className="space-y-4 pt-2">
-          <div className="space-y-2">
-            <LoadingSkeleton className="h-3 w-24" />
-            <LoadingSkeleton className="h-11 w-full" />
+      <div className="grid h-[100dvh] w-full grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-1">
+        <div className="auth-visual flex min-h-[10.5rem] flex-col justify-between p-5 sm:min-h-[13rem] lg:min-h-0 lg:p-10">
+          <div className="flex items-center gap-3">
+            <LoadingSkeleton className="h-10 w-10 rounded-full bg-white/20" />
+            <div className="space-y-2">
+              <LoadingSkeleton className="h-3 w-32 bg-white/20" />
+              <LoadingSkeleton className="h-2 w-24 bg-white/10" />
+            </div>
           </div>
-          <div className="space-y-2">
-            <LoadingSkeleton className="h-3 w-28" />
-            <LoadingSkeleton className="h-11 w-full" />
+          <div className="hidden space-y-3 sm:block">
+            <LoadingSkeleton className="h-2.5 w-28 bg-white/15" />
+            <LoadingSkeleton className="h-10 w-64 max-w-full bg-white/20" />
+            <LoadingSkeleton className="h-10 w-52 max-w-full bg-white/20" />
           </div>
-          <LoadingSkeleton className="h-11 w-full rounded-lg" />
+          <LoadingSkeleton className="h-2 w-32 bg-white/10" />
+        </div>
+        <div className="auth-form-panel flex min-h-0 items-center justify-center overflow-hidden px-4 py-6 sm:px-8 lg:px-12">
+          <div className="w-full max-w-[26rem] space-y-5">
+            <div className="space-y-2">
+              <LoadingSkeleton className="h-2.5 w-24" />
+              <LoadingSkeleton className="h-8 w-56 max-w-full" />
+              <LoadingSkeleton className="h-3 w-full" />
+            </div>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <LoadingSkeleton className="h-2.5 w-24" />
+                <LoadingSkeleton className="h-11 w-full rounded-xl" />
+              </div>
+              <div className="space-y-2">
+                <LoadingSkeleton className="h-2.5 w-28" />
+                <LoadingSkeleton className="h-11 w-full rounded-xl" />
+              </div>
+              <LoadingSkeleton className="h-12 w-full rounded-xl" />
+            </div>
+            <LoadingSkeleton className="h-3 w-2/3" />
+          </div>
         </div>
       </div>
     </div>

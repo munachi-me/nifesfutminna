@@ -103,8 +103,10 @@ test("auth pages render with accessible password controls", async ({ page }) => 
   await page.locator("#register-name").fill("Test Applicant");
   await page.locator("#register-email").fill(`auth-check-${stamp}@example.com`);
   await page.locator("#register-username").fill(`auth_check_${stamp}`);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.locator('input[name="password"]').fill("TestPassword123!");
-  await expect(page.locator("#register-username")).toBeVisible();
+  await page.locator("#register-confirm-password").fill("TestPassword123!");
+  await expect(page.locator("#register-username")).toBeHidden();
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/verify-email/, { timeout: 20_000 });

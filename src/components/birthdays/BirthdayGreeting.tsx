@@ -28,7 +28,7 @@ export function BirthdayGreeting({ name, year }: { name: string; year: number })
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--app-brand-text)]">Happy birthday</p>
           <h2 className="mt-1 font-display text-lg font-extrabold tracking-[-0.02em] text-[var(--app-text)] sm:text-xl">
-            Happy Birthday, {name}! 🎉
+            Happy Birthday, {name}!
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-[var(--app-text-secondary)]">
             The NIFES FUTMinna family celebrates you today. May this new year be filled with grace, strength and joy.

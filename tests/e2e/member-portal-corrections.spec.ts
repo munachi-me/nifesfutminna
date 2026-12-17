@@ -91,7 +91,7 @@ test("member navigation exposes direct group workspaces before the directory", a
   await expect(sidebar.getByRole("link", { name: "My Forum" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "My Unit" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "My DCG" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Members Directory" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Member Directory" })).toBeVisible();
 });
 
 test("member routes do not expose DCG administration", async ({ page }) => {

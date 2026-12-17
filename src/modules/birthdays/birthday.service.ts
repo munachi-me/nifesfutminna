@@ -29,7 +29,7 @@ const BIRTHDAY_MEMBER_SELECT = {
   campus: { select: { key: true, name: true } },
   unitMemberships: {
     where: { status: "ACTIVE" as const },
-    select: { unitId: true },
+    select: { unitId: true, unit: { select: { name: true } } },
   },
   familyMemberships: {
     where: { status: "ACTIVE" as const },
@@ -61,6 +61,7 @@ export interface BirthdayMember {
   birthdayLabel: string;
   familyName: string | null;
   familyLevel: string | null;
+  unitNames: string[];
 }
 
 export interface BirthdayWeekMember extends BirthdayMember {
@@ -104,6 +105,7 @@ function toMember(row: BirthdayRow, campusKey: CampusKey): BirthdayMember | null
     birthdayLabel: formatBirthdayShort(birthday),
     familyName: family?.identity.name ?? null,
     familyLevel: family?.academicLevel ?? null,
+    unitNames: row.unitMemberships.map((membership) => membership.unit.name),
   };
 }
 

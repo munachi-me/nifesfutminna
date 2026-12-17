@@ -55,7 +55,7 @@ export default async function OnboardingPage({
   });
   if (!user) redirect("/login");
   if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`);
-  if (user.onboardingCompletedAt) redirect("/dashboard");
+  if (user.onboardingCompletedAt && user.photoFileId) redirect("/dashboard");
 
   return (
     <AuthShell
@@ -65,6 +65,7 @@ export default async function OnboardingPage({
       intro={`${verified ? "Email verified. " : ""}This is the last step before your member portal opens. Your account stays the same — we are only adding your profile.`}
       footer={<p>Signed in as {user.email}. Your username and email remain linked to this account.</p>}
     >
+      {verified ? <AuthNotice tone="success">Email verified. Your account is active — complete the profile to open the member portal.</AuthNotice> : null}
       {error ? <AuthNotice tone="error">{ERROR_MESSAGES[error] ?? "Something went wrong. Please try again."}</AuthNotice> : null}
       <ProfileOnboardingForm
         action={completeOnboardingAction}

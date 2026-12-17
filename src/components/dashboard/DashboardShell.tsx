@@ -442,14 +442,14 @@ export function DashboardShell({
                 <ol className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium">
                   {crumbs.map((crumb, index) => {
                     const isLast = index === lastCrumbIndex;
-                    const hideOnMobile = index > 0 && !isLast;
+                    const hideOnMobile = !isLast;
                     return (
                       <li
                         key={`${crumb.label}-${index}`}
                         className={`flex min-w-0 items-center gap-1.5 ${hideOnMobile ? "hidden sm:flex" : ""}`}
                       >
                         {index > 0 ? (
-                          <span aria-hidden className="shrink-0 text-[var(--app-text-subtle)] opacity-60">
+                          <span aria-hidden className="hidden shrink-0 text-[var(--app-text-subtle)] opacity-60 sm:inline">
                             /
                           </span>
                         ) : null}
