@@ -9,20 +9,23 @@ describe("profile card system", () => {
     expect(read("src/components/profiles/MemberProfileCard.tsx")).toContain("ProfileCardShell");
     expect(read("src/components/members/ProfileCard.tsx")).toContain("ProfileCardShell");
     expect(read("src/components/profiles/ProfileCardShell.tsx")).toContain("data-profile-image");
-    expect(read("src/components/profiles/ProfileCardShell.tsx")).toContain("aspect-[4/5]");
+    expect(read("src/components/profiles/ProfileCardShell.tsx")).toContain("aspect-square");
+    expect(read("src/components/profiles/ProfileCardShell.tsx")).toContain("whitespace-nowrap");
   });
 
-  it("shows family, unit, campus and role without exposing private contact data", () => {
+  it("shows campus, forum and unit metadata with contact actions only for authorised Excos", () => {
     const directoryCard = read("src/components/profiles/MemberProfileCard.tsx");
-    expect(directoryCard).toContain("Family");
-    expect(directoryCard).toContain("Unit");
     expect(directoryCard).toContain("member.campus");
-    expect(directoryCard).not.toContain("member.phone");
-    expect(directoryCard).not.toContain("member.email");
+    expect(directoryCard).toContain("member.family");
+    expect(directoryCard).toContain("member.unit");
+    expect(directoryCard).toContain("member.isExco");
+    expect(directoryCard).toContain("phoneHref");
+    expect(directoryCard).not.toContain("mailto:");
 
     const publicCard = read("src/components/members/ProfileCard.tsx");
-    expect(publicCard).toContain("badge={primaryPosition}");
+    expect(publicCard).toContain("shortDesignation(primaryPosition)");
     expect(publicCard).toContain("whatsappHref");
+    expect(publicCard).not.toContain("mailto:");
   });
 
   it("uses the same birthday card for today and upcoming celebrations", () => {
@@ -32,6 +35,8 @@ describe("profile card system", () => {
     expect(birthdayCard).toContain("MemberBirthdayWeekPanel");
     expect(birthdayCard).toContain("Today");
     expect(birthdayCard).toContain("occurrenceLabel");
+    expect(birthdayCard).toContain("birthdayLabel");
+    expect(birthdayCard).toContain("grid-cols-2");
   });
 
   it("keeps the birthday greeting celebratory without emoji-dependent glyphs", () => {

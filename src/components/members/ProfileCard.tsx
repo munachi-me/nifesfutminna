@@ -1,7 +1,7 @@
 import { Icon } from "@/components/dashboard/Icon";
 import { ProfileCardShell } from "@/components/profiles/ProfileCardShell";
 import type { ImageFit } from "@/lib/images/presentation";
-import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
+import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 
 export interface ProfileCardData {
   id: string;
@@ -17,8 +17,12 @@ export interface ProfileCardData {
   personRowVariant?: "directory" | "leadership";
 }
 
-const contactButtonClass =
-  "pointer-events-auto relative z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/30 text-white backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none";
+const iconButtonClass =
+  "pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/50 bg-[#111016]/75 text-white shadow-sm backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none";
+
+function shortDesignation(position?: string | null): string | null {
+  return position ? position.replace(/\s+(GK|BOSSO)$/i, "") : null;
+}
 
 export function ProfileCard({
   member,
@@ -37,15 +41,16 @@ export function ProfileCard({
   imageFit?: ImageFit;
   imagePosition?: string;
   footer?: React.ReactNode;
-  contact?: { phone?: string | null; email?: string | null } | null;
+  contact?: { phone?: string | null } | null;
 }) {
-  const callHref = isValidContactPhone(contact?.phone) ? phoneHref(contact!.phone!) : null;
-  const chatHref = isValidContactPhone(contact?.phone) ? whatsappHref(contact!.phone) : null;
-  const emailHref = isValidContactEmail(contact?.email) ? `mailto:${contact!.email!.trim()}` : null;
-  const hasContact = Boolean(callHref || chatHref || emailHref);
-  const meta = [member.campus, member.department, member.academicLevel ? `${member.academicLevel}L` : null].filter(Boolean).join(" · ");
-  const primaryPosition = member.positions?.[0];
+  const canContact = isValidContactPhone(contact?.phone);
+  const callHref = canContact ? phoneHref(contact!.phone!) : null;
+  const chatHref = canContact ? whatsappHref(contact!.phone) : null;
+  const primaryPosition = member.positions?.[0] ?? null;
   const cardHref = href ?? member.href;
+  const secondaryPosition = member.positions?.slice(1).join(" · ") ?? null;
+  const metaClass = tone === "public" ? "text-[#6c6570]" : "text-[var(--app-text-muted)]";
+  const secondaryClass = tone === "public" ? "text-[#8a7f8a]" : "text-[var(--app-text-subtle)]";
 
   return (
     <ProfileCardShell
@@ -53,51 +58,56 @@ export function ProfileCard({
       photoUrl={member.photoUrl}
       href={cardHref}
       ariaLabel={`View ${member.name}'s profile`}
-      badge={primaryPosition}
+      badge={shortDesignation(primaryPosition)}
       imagePosition={imagePosition}
       fit={imageFit}
-      sizes={compact ? "(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 480px) 33vw, 50vw" : undefined}
+      sizes={compact ? "(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : undefined}
       tone={tone}
       personRowVariant={member.personRowVariant ?? "leadership"}
+      topRight={
+        cardHref ? (
+          <a
+            href={cardHref}
+            aria-label={`View ${member.name}'s profile`}
+            title="View profile"
+            className={iconButtonClass}
+          >
+            <Icon name="eye" className="h-4 w-4" />
+          </a>
+        ) : null
+      }
+      contactActions={
+        callHref || chatHref ? (
+          <>
+            {callHref ? (
+              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.name}`} className={iconButtonClass}>
+                <Icon name="phone" className="h-4 w-4" />
+              </a>
+            ) : null}
+            {chatHref ? (
+              <a
+                href={chatHref}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label={`Message ${member.name} on WhatsApp`}
+                title={`Message ${member.name} on WhatsApp`}
+                className={iconButtonClass}
+              >
+                <Icon name="whatsapp" className="h-4 w-4" />
+              </a>
+            ) : null}
+          </>
+        ) : null
+      }
     >
-      <h3 className={`line-clamp-2 break-words font-display font-extrabold leading-tight tracking-[-0.02em] text-white ${compact ? "text-[13px] sm:text-sm" : "text-base"}`}>
-        {member.name}
-      </h3>
-      {meta ? (
-        <p className={`mt-0.5 line-clamp-1 break-words font-medium text-white/70 ${compact ? "text-[9px] leading-3.5" : "text-[10px] leading-4"}`}>{meta}</p>
-      ) : null}
-      {member.description ? (
-        <p className="mt-0.5 line-clamp-2 break-words text-[9px] leading-3.5 text-white/60">{member.description}</p>
-      ) : null}
-      {member.positions && member.positions.length > 1 ? (
-        <p className="mt-0.5 line-clamp-1 text-[8px] font-semibold uppercase tracking-[0.06em] text-white/50">
-          {member.positions.slice(1).join(" · ")}
+      <p className={`mt-1 truncate text-[10px] font-semibold leading-4 ${metaClass}`} title={primaryPosition ?? undefined}>
+        {primaryPosition ?? "Council member"}
+      </p>
+      {secondaryPosition ? (
+        <p className={`mt-0.5 truncate text-[9px] font-medium leading-4 ${secondaryClass}`} title={member.positions?.join(" · ")}>
+          {secondaryPosition}
         </p>
       ) : null}
-      {member.classifications?.length ? (
-        <p className="mt-0.5 line-clamp-1 text-[8px] font-medium text-white/50">{member.classifications.join(" · ")}</p>
-      ) : null}
-
-      {hasContact ? (
-        <div className="mt-2 flex items-center gap-1.5" aria-label={`Contact ${member.name}`}>
-          {callHref ? (
-            <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.name}`} className={contactButtonClass}>
-              <Icon name="phone" className="h-3.5 w-3.5" />
-            </a>
-          ) : null}
-          {chatHref ? (
-            <a href={chatHref} target="_blank" rel="noreferrer noopener" aria-label={`Message ${member.name} on WhatsApp`} title={`Message ${member.name} on WhatsApp`} className={contactButtonClass}>
-              <Icon name="whatsapp" className="h-3.5 w-3.5" />
-            </a>
-          ) : null}
-          {emailHref ? (
-            <a href={emailHref} aria-label={`Email ${member.name}`} title={`Email ${member.name}`} className={contactButtonClass}>
-              <Icon name="mail" className="h-3.5 w-3.5" />
-            </a>
-          ) : null}
-        </div>
-      ) : null}
-
       {footer}
     </ProfileCardShell>
   );

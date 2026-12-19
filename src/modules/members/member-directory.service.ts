@@ -15,10 +15,12 @@ export type DirectoryClassification =
 const DIRECTORY_SELECT = {
   id: true,
   name: true,
+  status: true,
   academicLevel: true,
   department: true,
   campusId: true,
   photoFileId: true,
+  createdAt: true,
   birthdayDay: true,
   birthdayMonth: true,
   birthdayVisible: true,
@@ -292,6 +294,22 @@ export async function listDirectoryMembers(filters: DirectoryFilters): Promise<D
     pageCount: Math.max(1, Math.ceil(total / DIRECTORY_PAGE_SIZE)),
     unavailableCampuses: [],
   };
+}
+
+export interface MemberPrivateProfile {
+  email: string | null;
+  phone: string | null;
+  gender: string | null;
+  matricNumber: string | null;
+  location: string | null;
+}
+
+/** Contact and personal fields are loaded only for the signed-in member's own profile. */
+export async function getMemberPrivateProfile(userId: string): Promise<MemberPrivateProfile | null> {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, phone: true, gender: true, matricNumber: true, location: true },
+  });
 }
 
 export async function getDirectoryMember(userId: string): Promise<DirectoryMember | null> {

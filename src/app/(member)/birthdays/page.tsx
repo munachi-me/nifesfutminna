@@ -57,7 +57,7 @@ export default async function MemberBirthdaysPage() {
         ) : view.sharing.length === 0 ? (
           <p className="px-4 py-4 text-xs text-[var(--app-text-muted)]">No other visible member shares your birthday in this community yet.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 p-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-4 lg:grid-cols-6">
             {view.sharing.map((member) => (
               <MemberBirthdayCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="Same day" />
             ))}
@@ -76,7 +76,7 @@ export default async function MemberBirthdaysPage() {
         {view.month.length === 0 ? (
           <EmptyState message={`No visible birthdays in ${monthName} yet.`} />
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 p-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-4 lg:grid-cols-5">
             {view.month.map((member) => (
               <MemberBirthdayCard
                 key={`${member.campusKey}:${member.id}`}

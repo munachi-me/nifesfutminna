@@ -86,7 +86,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
               Current leadership records for this campus are being updated.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
               {active.members.map((member, index) => (
                 <PublicReveal key={member.userId} delay={(index % 4) * 60} className="h-full">
                   <ProfileCard
@@ -95,7 +95,7 @@ export function CampusLeadershipTabs({ councils, defaultCampus }: { councils: Le
                     href={`/directory/${member.userId}`}
                     imageFit="cover"
                     imagePosition="center 18%"
-                    contact={{ phone: member.phone, email: member.email }}
+                    contact={{ phone: member.phone }}
                     member={{
                       id: member.userId,
                       name: member.name,

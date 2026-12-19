@@ -52,7 +52,7 @@ export default async function LeadershipPage({
             <p className="eyebrow">Need to reach a leader?</p>
             <h2 className="display-tight mt-2 text-2xl text-[#111016] sm:text-3xl">Use the official channels.</h2>
             <p className="mt-2 max-w-xl text-xs leading-5 text-[#5c5661]">
-              Call, WhatsApp or email actions appear only where a leader has shared contact details. For general enquiries, use the contact page.
+              Call and WhatsApp actions appear only where a leader has shared contact details. For general enquiries, use the contact page.
             </p>
           </div>
           <Link href="/contact" className="public-btn public-btn-dark">Contact the fellowship</Link>
