@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
 import { ProfileCardShell } from "@/components/profiles/ProfileCardShell";
 import type { ImageFit } from "@/lib/images/presentation";
@@ -67,14 +66,14 @@ export function ProfileCard({
       personRowVariant={member.personRowVariant ?? "leadership"}
       topRight={
         cardHref ? (
-          <Link
+          <a
             href={cardHref}
             aria-label={`View ${member.name}'s profile`}
             title="View profile"
             className={iconButtonClass}
           >
             <Icon name="eye" className="h-4 w-4" />
-          </Link>
+          </a>
         ) : null
       }
       contactActions={

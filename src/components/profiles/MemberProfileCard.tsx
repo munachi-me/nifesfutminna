@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
 import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 import { ProfileCardShell } from "./ProfileCardShell";
@@ -62,14 +61,14 @@ export function MemberProfileCard({
       personRowVariant={personRowVariant}
       topRight={
         showViewButton ? (
-          <Link
+          <a
             href={href}
             aria-label={`View member profile for ${member.name}`}
             title="View member profile"
             className={iconButtonClass}
           >
             <Icon name="eye" className="h-4 w-4" />
-          </Link>
+          </a>
         ) : null
       }
       contactActions={
