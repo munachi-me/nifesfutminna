@@ -125,7 +125,7 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await expect(page.getByRole("link", { name: "Upcoming" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Past" })).toBeVisible();
 
-  await page.goto("/birthdays");
+  await page.goto("/dashboard/birthdays");
   await expect(page.getByRole("heading", { level: 1, name: "Birthdays" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Who shares my birthday?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Birthdays in / })).toBeVisible();

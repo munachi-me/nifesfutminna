@@ -91,6 +91,30 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "birthdays-and-public-flyers",
+    title: "Birthdays and public flyers",
+    summary: "Birthdays are celebrated in the member portal and, for members who opt in, on a public birthday page.",
+    content: (
+      <>
+        <p>
+          We store only your birthday day and month. We do not ask for or store your birth year. On your birthday
+          (Africa/Lagos), the platform may prepare a branded NIFES FUTMinna birthday flyer for the member portal.
+        </p>
+        <p>
+          Public birthday publication is a separate choice from the member birthday list. It is on by default and can be
+          turned off at any time from your profile or privacy settings. When it is on, the public birthday page and
+          shareable flyer may show your name, profile photograph, campus, forum and unit. Contact details, birth year,
+          matric number, attendance and private records are never included.
+        </p>
+        <p>
+          Authorized campus administrators can hide or exclude an individual flyer for welfare, safety or data
+          protection reasons. Public flyer images are stored as public assets; when you opt out or an administrator
+          excludes a flyer, the public record is unpublished and the generated asset is removed where possible.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "files-and-photographs",
     title: "Files and photographs",
     content: (
@@ -115,8 +139,7 @@ const sections: PolicySection[] = [
       <>
         <p>
           We use essential cookies to keep you signed in and to remember the campus context you are working in. The
-          site also uses browser storage for preferences such as light or dark appearance, the member sidebar state and
-          dismissing a birthday greeting.
+          site also uses browser storage for preferences such as light or dark appearance and the member sidebar state.
         </p>
         <p>We do not use advertising cookies or sell browsing information to advertisers.</p>
       </>

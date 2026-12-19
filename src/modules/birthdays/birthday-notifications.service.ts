@@ -138,7 +138,7 @@ export async function sendBirthdayNotificationsForCampus(campusKey: CampusKey, n
         body: "The NIFES FUTMinna family celebrates you today. May this new year be filled with grace, strength and joy.",
         category: "BIRTHDAY",
         context: "MEMBER",
-        link: "/birthdays",
+        link: "/dashboard/birthdays",
         email: true,
         dedupeKey: birthdaySelfDedupeKey(row.id, today),
       }).catch(() => undefined);
@@ -162,7 +162,7 @@ export async function sendBirthdayNotificationsForCampus(campusKey: CampusKey, n
               body,
               category: "BIRTHDAY",
               context: "MEMBER",
-              link: "/birthdays",
+              link: "/dashboard/birthdays",
               dedupeKey: birthdayCommunityDedupeKey(userId, today),
             }).catch(() => undefined),
           ),

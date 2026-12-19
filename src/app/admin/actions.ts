@@ -80,6 +80,13 @@ import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion
 import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
 import { retryAssetDeletionJobs } from "@/modules/files/asset-cleanup.service";
 import { retryEmailDelivery } from "@/modules/notifications/services/email.service";
+import {
+  generateBirthdayFlyerForMember,
+  regenerateBirthdayFlyer,
+  saveBirthdayTemplate,
+  setBirthdayOccurrenceExclusion,
+  setBirthdayPublication,
+} from "@/modules/birthdays/birthday-celebration.service";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { actorAuditFields } from "@/lib/rbac/actor";
 import { parseDateTimeInput } from "@/lib/datetime";
@@ -1678,4 +1685,67 @@ export async function issueTrainingCompletionAction(form: FormData) {
   revalidatePath("/admin/training");
   revalidatePath("/dashboard/certificates");
   workspaceRedirect(actor, `/admin/training?issued=${encodeURIComponent(result.certificateCode)}`);
+}
+
+export async function regenerateBirthdayFlyerAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const occurrenceId = value(form, "occurrenceId");
+  const result = await regenerateBirthdayFlyer(actor, occurrenceId);
+  revalidatePath("/admin/birthdays");
+  revalidatePath("/super-admin/birthdays");
+  revalidatePath("/birthdays");
+  revalidatePath("/dashboard");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?${result.ok ? "flyer=ready" : `error=${result.reason}`}`);
+}
+
+export async function generateBirthdayFlyerForMemberAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const result = await generateBirthdayFlyerForMember(actor, userId);
+  revalidatePath("/admin/birthdays");
+  revalidatePath("/super-admin/birthdays");
+  revalidatePath("/birthdays");
+  revalidatePath("/dashboard");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?${result.ok ? "flyer=ready" : `error=${result.reason}`}`);
+}
+
+export async function setBirthdayPublicationAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const isPublic = value(form, "publication") === "public";
+  const result = await setBirthdayPublication(actor, userId, isPublic, optional(form, "reason"));
+  revalidatePath("/admin/birthdays");
+  revalidatePath("/super-admin/birthdays");
+  revalidatePath("/birthdays");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?${result.ok ? "publication=updated" : `error=${result.reason}`}`);
+}
+
+export async function excludeBirthdayOccurrenceAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const occurrenceId = value(form, "occurrenceId");
+  const excluded = value(form, "excluded") === "true";
+  const result = await setBirthdayOccurrenceExclusion(actor, occurrenceId, excluded, optional(form, "reason"));
+  revalidatePath("/admin/birthdays");
+  revalidatePath("/super-admin/birthdays");
+  revalidatePath("/birthdays");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?${result.ok ? "visibility=updated" : `error=${result.reason}`}`);
+}
+
+export async function saveBirthdayTemplateAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const result = await saveBirthdayTemplate(actor, {
+    eyebrow: value(form, "eyebrow"),
+    greeting: value(form, "greeting"),
+    message: value(form, "message"),
+    footer: value(form, "footer"),
+    accent: value(form, "accent"),
+  });
+  revalidatePath("/admin/birthdays/template");
+  revalidatePath("/super-admin/birthdays/template");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays/template")}?${result.ok ? `saved=1&version=${result.version}` : `error=${result.reason}`}`);
 }

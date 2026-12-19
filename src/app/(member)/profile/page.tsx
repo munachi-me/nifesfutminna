@@ -115,6 +115,15 @@ export default async function ProfilePage({
                   <span className="mt-0.5 block text-xs text-slate-500">Turn this off to stay out of birthday lists while still receiving your own greeting.</span>
                 </span>
               </label>
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm sm:col-span-2">
+                <input name="birthdayPublic" type="checkbox" defaultChecked={user.birthdayPublic} className="mt-0.5" />
+                <span>
+                  <span className="block font-semibold text-slate-800">Include my birthday flyer on the public birthday page</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    On your birthday, your name, photograph, campus, forum and unit may appear on a public NIFES birthday flyer. This is on by default; turn it off to opt out. <Link href="/privacy#birthdays-and-public-flyers" className="underline">Read the privacy notice</Link>.
+                  </span>
+                </span>
+              </label>
               <div className="sm:col-span-2">
                 <PendingButton label="Save changes" pendingLabel="Saving…" className="btn-primary" />
               </div>

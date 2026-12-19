@@ -143,11 +143,21 @@ export async function updateProfileAction(form: FormData) {
     birthdayDay: value(form, "birthdayDay"),
     birthdayMonth: value(form, "birthdayMonth"),
     birthdayVisible: form.get("birthdayVisible") === "on",
+    birthdayPublic: form.get("birthdayPublic") === "on",
   });
   revalidatePath("/profile");
   revalidatePath("/settings");
   const returnTo = value(form, "returnTo") === "/profile" ? "/profile" : "/settings";
   redirect(`${returnTo}?${result.ok ? "saved=1" : `error=${result.reason}`}`);
+}
+
+export async function dismissBirthdayPopupAction(occurrenceId: string) {
+  const actor = await getCurrentActor();
+  if (!actor) return { ok: false as const };
+  const { dismissBirthdayPopup } = await import("@/modules/birthdays/birthday-celebration.service");
+  await dismissBirthdayPopup(actor, occurrenceId);
+  revalidatePath("/dashboard");
+  return { ok: true as const };
 }
 
 export async function uploadProfilePhotoAction(form: FormData) {
@@ -166,6 +176,8 @@ export async function uploadProfilePhotoAction(form: FormData) {
       personal: true,
     });
     await prisma.user.update({ where: { id: actor.id }, data: { photoFileId: uploaded.id } });
+    const { invalidateBirthdayFlyersForUser } = await import("@/modules/birthdays/birthday-celebration.service");
+    await invalidateBirthdayFlyersForUser(actor.id, "PROFILE_PHOTO_CHANGED");
   } catch {
     redirect(`${returnTo}?error=UPLOAD_FAILED`);
   }

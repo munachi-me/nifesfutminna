@@ -296,6 +296,94 @@ export async function retrieveMemberPhoto(targetUserId: string, actor: Actor | n
   });
 }
 
+/**
+ * Stores a server-generated public asset (for example a birthday flyer)
+ * without pretending a member uploaded it. The caller must be a trusted
+ * system service; this function is never exposed to a client.
+ */
+export async function uploadGeneratedFile(params: {
+  name: string;
+  mimeType: string;
+  content: Buffer;
+  category: string;
+  ownerId: string | null;
+  scopeCampusId?: string | null;
+  folder?: string;
+  description?: string;
+}): Promise<StoredFile> {
+  const validation = validateUpload(params.mimeType, params.content.byteLength);
+  if (!validation.ok) throw new Error(validation.reason);
+  if (!hasValidFileSignature(params.mimeType, params.content)) throw new Error("FILE_SIGNATURE_MISMATCH");
+  if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
+
+  const provider = getStorageProvider();
+  const originalName = sanitizeFileName(params.name);
+  const uploaded = await provider.upload({
+    name: originalName,
+    mimeType: params.mimeType,
+    content: params.content,
+    visibility: "PUBLIC",
+    category: params.category,
+    folder: params.folder ?? "nifes/birthdays",
+  });
+  const checksum = createHash("sha256").update(params.content).digest("hex");
+  const file = await prisma.storedFile.create({
+    data: {
+      storageProvider: provider.name,
+      storageKey: uploaded.key,
+      resourceType: uploaded.resourceType,
+      format: uploaded.format,
+      secureUrl: uploaded.secureUrl,
+      ownerId: params.ownerId,
+      uploadedById: null,
+      category: params.category,
+      scopeCampusId: params.scopeCampusId ?? null,
+      visibility: "PUBLIC",
+      mimeType: params.mimeType,
+      sizeBytes: params.content.byteLength,
+      originalName,
+      checksum,
+      description: params.description,
+    },
+  });
+  await recordAudit({
+    actorType: "SYSTEM",
+    actorLabel: "birthday-flyer",
+    action: "file.system_upload",
+    entityType: "StoredFile",
+    entityId: file.id,
+    after: { category: params.category, mimeType: params.mimeType, sizeBytes: params.content.byteLength },
+  });
+  return file;
+}
+
+/** Removes a generated asset. Failure is reported so callers can keep the record unpublished. */
+export async function deleteSystemFile(fileId: string): Promise<boolean> {
+  const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
+  if (!file) return true;
+  try {
+    if (isStorageConfigured()) {
+      await getStorageProvider().delete(
+        file.storageKey,
+        file.resourceType as "image" | "raw",
+        file.visibility as "PUBLIC" | "PRIVATE",
+      );
+    }
+    await prisma.storedFile.delete({ where: { id: file.id } });
+    await recordAudit({
+      actorType: "SYSTEM",
+      actorLabel: "birthday-flyer",
+      action: "file.system_delete",
+      entityType: "StoredFile",
+      entityId: file.id,
+      before: { key: file.storageKey, category: file.category },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: boolean; reason?: string; jobId?: string }> {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
   if (!file) return { ok: false, reason: "NOT_FOUND" };

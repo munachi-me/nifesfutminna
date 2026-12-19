@@ -4,6 +4,7 @@ import { runWithCampus } from "@/lib/db/campus-context";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
 import { sendBirthdayNotificationsForCampus } from "@/modules/birthdays/birthday-notifications.service";
+import { publishTodayBirthdays } from "@/modules/birthdays/birthday-celebration.service";
 
 /**
  * Scheduled maintenance: expires attendance windows and records storage usage.
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     data: { status: "EXPIRED" },
   });
   const reminders = await sendProgramReminders({ now }).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+  const birthdayPublication = await publishTodayBirthdays(now).catch(() => ({ eligible: 0, generated: 0, failed: 0, unpublished: 0 }));
   const birthdays = await Promise.all(
     campusKeys.map((key) =>
       sendBirthdayNotificationsForCampus(key, now).catch(() => ({ campus: key, self: 0, community: 0, admin: 0 })),
@@ -59,6 +61,7 @@ export async function GET(request: NextRequest) {
       self: results.reduce((total, row) => total + row.birthdays.self, 0),
       community: results.reduce((total, row) => total + row.birthdays.community, 0),
       admin: results.reduce((total, row) => total + row.birthdays.admin, 0),
+      publication: birthdayPublication,
     },
     storage: results.every((row) => row.storage === "recorded") ? "recorded" : results.some((row) => row.storage === "failed") ? "failed" : "not_configured",
     campuses: results,

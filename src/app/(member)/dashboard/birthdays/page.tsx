@@ -4,12 +4,14 @@ import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
 import { MemberBirthdayCard, MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
 import { getCurrentActor } from "@/lib/auth/server";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
+import { getOwnBirthdayCelebration } from "@/modules/birthdays/birthday-celebration.service";
 import { MONTH_NAMES, formatBirthday, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
 export default async function MemberBirthdaysPage() {
   const actor = await getCurrentActor();
   if (!actor) return null;
   const view = await getMemberBirthdayView(actor);
+  const celebration = view.ownIsToday ? await getOwnBirthdayCelebration(actor) : null;
   const today = todayInLagos();
   const monthName = MONTH_NAMES[today.month - 1]!;
   const upcoming = view.week.filter((member) => member.occurrenceLabel !== "Today");
@@ -31,7 +33,14 @@ export default async function MemberBirthdaysPage() {
         }
       />
 
-      {view.ownIsToday ? <BirthdayGreeting name={view.ownName?.split(" ")[0] ?? "friend"} year={today.year} /> : null}
+      {celebration ? (
+        <BirthdayGreeting
+          name={celebration.name}
+          year={today.year}
+          flyerHref={celebration.publicHref ?? undefined}
+          downloadHref={celebration.downloadUrl}
+        />
+      ) : null}
 
       {!view.ownBirthday ? (
         <Notice tone="info">
@@ -41,7 +50,7 @@ export default async function MemberBirthdaysPage() {
 
       <MemberBirthdayTodayStrip members={view.today} hrefFor={hrefFor} />
 
-      <MemberBirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref="/birthdays" />
+      <MemberBirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref="/dashboard/birthdays" />
 
       <section className="app-panel overflow-hidden" aria-labelledby="sharing-birthday-heading">
         <div className="app-panel-header">

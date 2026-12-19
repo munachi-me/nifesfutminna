@@ -99,7 +99,8 @@ Tags are identification only. The approved tag catalogue is deliberately small a
 ## Member discovery
 
 - `/directory` supports name, official position, classification, unit, family and level searches.
-- `/birthdays` and `/admin/birthdays` reuse member-read scope. Campus administrators see their campus; Unit Heads see their unit; Family LCs see their forum; Brothers Cord and Sister & Welfare Cord are gender-limited. Members always see only their own campus and never see a member who hid their birthday.
+- `birthdays:manage` controls birthday flyer generation, publication, exclusion and template versions. It is separate from member-read permissions and is granted to Super Administrators and the four general campus administrators (President, Vice-President, General Secretary, AGS); Unit Heads and Family Heads do not get it by default.
+- `/dashboard/birthdays` and `/admin/birthdays` reuse member-read scope. Campus administrators see their campus; Unit Heads see their unit; Family LCs see their forum; Brothers Cord and Sister & Welfare Cord are gender-limited. Members always see only their own campus and never see a member who hid their birthday.
 - `Unit Cord`, `Unit Exco`, `Family LC`, `Family Exco`, `Main House` and `300L Cord` resolve to the matching appointment records, not to a name-only match.
 - Campus-scoped searches filter the shared database by campus. All-campus searches return both campuses; campus identity is never merged.
 

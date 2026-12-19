@@ -198,6 +198,7 @@ export async function updateOwnProfile(
     birthdayDay?: number | string | null;
     birthdayMonth?: number | string | null;
     birthdayVisible?: boolean;
+    birthdayPublic?: boolean;
   },
 ) {
   const user = await prisma.user.findUnique({ where: { id: actor.id } });
@@ -238,6 +239,7 @@ export async function updateOwnProfile(
   record("birthdayDay", user.birthdayDay?.toString() ?? null, birthdayDay?.toString() ?? null);
   record("birthdayMonth", user.birthdayMonth?.toString() ?? null, birthdayMonth?.toString() ?? null);
   record("birthdayVisible", user.birthdayVisible ? "true" : "false", data.birthdayVisible === undefined ? undefined : data.birthdayVisible ? "true" : "false");
+  record("birthdayPublic", user.birthdayPublic ? "true" : "false", data.birthdayPublic === undefined ? undefined : data.birthdayPublic ? "true" : "false");
   record("photoFileId", user.photoFileId, data.photoFileId);
 
   await prisma.user.update({
@@ -251,9 +253,20 @@ export async function updateOwnProfile(
       birthdayDay,
       birthdayMonth,
       birthdayVisible: data.birthdayVisible,
+      birthdayPublic: data.birthdayPublic,
+      birthdayPublicUpdatedAt: data.birthdayPublic === undefined ? undefined : new Date(),
       photoFileId: data.photoFileId ?? undefined,
     },
   });
+
+  if (data.birthdayPublic === false && user.birthdayPublic) {
+    const { unpublishCurrentBirthdayForUser } = await import("@/modules/birthdays/birthday-celebration.service");
+    await unpublishCurrentBirthdayForUser(actor.id, "MEMBER_OPTED_OUT");
+  }
+  if (changes.some((change) => ["name", "photoFileId", "birthdayDay", "birthdayMonth", "academicLevel"].includes(change.field))) {
+    const { invalidateBirthdayFlyersForUser } = await import("@/modules/birthdays/birthday-celebration.service");
+    await invalidateBirthdayFlyersForUser(actor.id, "PROFILE_CHANGED");
+  }
 
   if (changes.length > 0) {
     await prisma.profileChangeHistory.createMany({

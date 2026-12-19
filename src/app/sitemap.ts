@@ -15,6 +15,7 @@ const PUBLIC_ROUTES = [
   "/fellowship/dcg",
   "/gallery",
   "/announcements",
+  "/birthdays",
   "/services",
   "/contact",
   "/privacy",
