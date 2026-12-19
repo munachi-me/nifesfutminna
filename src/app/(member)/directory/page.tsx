@@ -87,7 +87,11 @@ export default async function MemberDirectoryPage({
           <option value="">All levels</option>
           {LEVELS.map((level) => <option key={level} value={level}>{level}L</option>)}
         </FilterSelect>
-        <FilterPopover label="More filters" activeCount={[params.family, params.unit, classification].filter(Boolean).length}>
+        <FilterPopover
+          label="More filters"
+          activeCount={[params.family, params.unit, classification].filter(Boolean).length}
+          clearHref={filterHref("/directory", params, { family: undefined, unit: undefined, classification: undefined, page: undefined })}
+        >
           <label className="field-label text-xs">
             Forum
             <select name="family" defaultValue={family?.id ?? ""} className="field mt-1">

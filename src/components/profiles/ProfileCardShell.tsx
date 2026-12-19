@@ -5,9 +5,9 @@ import type { ImageFit } from "@/lib/images/presentation";
 export type ProfileCardTone = "public" | "app";
 
 /**
- * Shared square portrait card foundation. The photograph and the member
- * information are separate sections so long names and metadata never cover
- * the image or change the image proportions.
+ * Shared portrait card foundation. The photograph and the member information
+ * are separate sections so long names and metadata never cover the image or
+ * change the image proportions.
  */
 export function ProfileCardShell({
   name,
@@ -16,7 +16,6 @@ export function ProfileCardShell({
   ariaLabel,
   badge,
   badgeTone = "brand",
-  topRight,
   contactActions,
   children,
   personRowVariant,
@@ -33,7 +32,6 @@ export function ProfileCardShell({
   ariaLabel?: string;
   badge?: string | null;
   badgeTone?: "brand" | "light";
-  topRight?: ReactNode;
   contactActions?: ReactNode;
   children: ReactNode;
   personRowVariant?: "leadership" | "directory" | "birthday";
@@ -59,7 +57,7 @@ export function ProfileCardShell({
     >
       <div
         data-profile-image
-        className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[1.05rem] bg-[#211d2b]"
+        className="relative aspect-[4/5] w-full shrink-0 overflow-hidden rounded-[1.05rem] bg-[#211d2b]"
       >
         <ProfileImage
           name={name}
@@ -73,7 +71,7 @@ export function ProfileCardShell({
 
         {badge ? (
           <span
-            className={`pointer-events-none absolute left-2 top-2 z-20 max-w-[calc(100%-3.75rem)] truncate rounded-full px-2 py-1 text-[8px] font-extrabold uppercase tracking-[0.06em] shadow-sm backdrop-blur sm:left-2.5 sm:top-2.5 sm:text-[9px] ${
+            className={`pointer-events-none absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] truncate rounded-full px-2 py-1 text-[8px] font-extrabold uppercase tracking-[0.06em] shadow-sm backdrop-blur sm:left-2.5 sm:top-2.5 sm:text-[9px] ${
               badgeTone === "light" ? "bg-white/90 text-[#111016]" : "bg-[#c2186f] text-white"
             }`}
             title={badge}
@@ -81,8 +79,6 @@ export function ProfileCardShell({
             {badge}
           </span>
         ) : null}
-
-        {topRight ? <div className="absolute right-2 top-2 z-30 sm:right-2.5 sm:top-2.5">{topRight}</div> : null}
 
         {contactActions ? (
           <div className="absolute bottom-2 right-2 z-30 flex items-center gap-1.5 sm:bottom-2.5 sm:right-2.5">
@@ -93,10 +89,10 @@ export function ProfileCardShell({
 
       {href ? (
         <a
+          data-card-link
           href={href}
-          aria-hidden="true"
-          tabIndex={-1}
-          className="absolute inset-0 z-10 rounded-[1.35rem]"
+          aria-label={ariaLabel ?? `View ${name}'s profile`}
+          className="absolute inset-0 z-10 rounded-[1.35rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2186f]"
         />
       ) : null}
 

@@ -2745,17 +2745,6 @@ html[data-theme="dark"] .app-theme .app-campus-tab[aria-selected="true"] {
 }
 
 @media (max-width: 640px) {
-  .app-theme .app-filter-panel {
-    position: fixed;
-    left: 0.5rem;
-    right: 0.5rem;
-    bottom: 0.5rem;
-    top: auto;
-    width: auto;
-    max-height: 80vh;
-    overflow-y: auto;
-  }
-
   .app-theme .app-filter-result {
     margin-left: 0;
   }
@@ -3411,6 +3400,107 @@ a.app-metric:hover {
   padding: 0.8rem;
 }
 .app-theme .app-filter-panel .field { height: 34px; font-size: 12px; }
+.app-theme .app-filter-panel-head,
+.app-theme .app-filter-panel-actions { display: none; }
+.app-theme .app-filter-panel-body { display: grid; min-width: 0; gap: 0.65rem; }
+
+/* The mobile sheet must be viewport-positioned. This block intentionally comes
+   after the desktop panel rules: an earlier media block was overridden by the
+   later `position: absolute` base rule, collapsing the panel to its padding. */
+@media (max-width: 640px) {
+  .app-theme .app-filter-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 80;
+    display: flex;
+    width: 100%;
+    height: min(82dvh, 42rem);
+    min-height: min(26rem, calc(100dvh - 1rem));
+    max-height: calc(100dvh - 1rem - env(safe-area-inset-top));
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0;
+    box-shadow: 0 -18px 50px -24px rgb(17 16 22 / 0.55);
+  }
+
+  .app-theme .app-filter-panel-head {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--app-border);
+    padding: 0.85rem 1rem 0.7rem;
+  }
+
+  .app-theme .app-filter-panel-title {
+    font-size: 0.78rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--app-text);
+  }
+
+  .app-theme .app-filter-panel-close {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-surface-muted);
+    color: var(--app-text-muted);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .app-theme .app-filter-panel-close:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+  }
+
+  .app-theme .app-filter-panel-body {
+    display: grid;
+    min-height: 0;
+    flex: 1 1 auto;
+    align-content: start;
+    gap: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.85rem 1rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-theme .app-filter-panel-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-top: 1px solid var(--app-border);
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--app-surface);
+  }
+
+  .app-theme .app-filter-panel-clear {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--app-link);
+  }
+
+  .app-theme .app-filter-panel-apply {
+    min-height: 2.5rem;
+    flex: 0 0 auto;
+    padding-inline: 1rem;
+  }
+
+  .app-theme .app-filter-popover[open] ~ .app-filter-submit {
+    display: none;
+  }
+}
 .app-theme .app-filter-result { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--app-text-muted); }
 .app-theme .app-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .app-theme .app-filter-chip {

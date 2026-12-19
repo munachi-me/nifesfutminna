@@ -214,7 +214,11 @@ export default async function MembersPage({
           <option value="">All levels</option>
           {["100", "200", "300", "400", "500"].map((item) => <option key={item} value={item}>{item}L</option>)}
         </FilterSelect>
-        <FilterPopover label="More filters" activeCount={[unit, family, position, status, department, query.sort].filter(Boolean).length}>
+        <FilterPopover
+          label="More filters"
+          activeCount={[unit, family, position, status, department, query.sort].filter(Boolean).length}
+          clearHref={filterHref(`${base}/members`, query, { family: undefined, unit: undefined, position: undefined, status: undefined, department: undefined, sort: undefined, dir: undefined, page: undefined })}
+        >
           {filterFamilies.length > 0 ? (
             <label className="field-label text-xs">
               Forum

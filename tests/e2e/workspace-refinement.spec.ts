@@ -80,6 +80,8 @@ test.beforeAll(async ({ request }) => {
   await prisma.user.update({ where: { id: memberId }, data: { photoFileId: profilePhoto.id } });
 
   await prisma.unitMembership.create({ data: { unitId: unit.id, userId: memberId, role: "HEAD", status: "ACTIVE" } });
+  const family = await prisma.campusFamily.findFirstOrThrow({ where: { campusId: campus.id, academicLevel: "400" } });
+  await prisma.familyMembership.create({ data: { familyId: family.id, userId: memberId, status: "ACTIVE" } });
   for (const [email, name] of [[attendeeEmail, "E2E Attendance Member"], [manualAttendeeEmail, "E2E Manual Attendance Member"]] as const) {
     const signup = await request.post("/api/auth/sign-up/email", {
       headers: { origin: baseURL },
@@ -421,7 +423,8 @@ test("membership inventory uses a compact responsive grid and profile card layou
   await page.goto(`/directory?q=${encodeURIComponent("E2E Refinement Member")}&view=grid`);
   const selfCard = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
   await expect(selfCard).toBeVisible({ timeout: 20_000 });
-  await expect(selfCard).toContainText(/GK Campus/);
+  await expect(selfCard).toContainText(/GK/);
+  await expect(selfCard).not.toContainText(/Campus/);
   await expect(selfCard).toContainText(/E2E Prayer/);
   await expect(selfCard).toContainText("Prayer Cord");
   await expect(selfCard.locator('a[aria-label^="Call "]')).toHaveCount(1);
@@ -438,15 +441,15 @@ test("membership inventory uses a compact responsive grid and profile card layou
   }
   const cardImageBox = await cardImageFrame.boundingBox();
   expect(cardImageBox).not.toBeNull();
-  expect(cardImageBox!.width / cardImageBox!.height).toBeGreaterThan(0.95);
-  expect(cardImageBox!.width / cardImageBox!.height).toBeLessThan(1.05);
+  expect(cardImageBox!.width / cardImageBox!.height).toBeGreaterThan(0.78);
+  expect(cardImageBox!.width / cardImageBox!.height).toBeLessThan(0.82);
   const cardName = selfCard.locator("h3");
   expect(await cardName.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
   const cardMeta = selfCard.locator("p").first();
   expect(await cardMeta.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
   const cardText = await selfCard.innerText();
-  expect(cardText).toMatch(/GK Campus/i);
-  expect(cardText).not.toMatch(/Department|Level|Attendance|%/);
+  expect(cardText).toMatch(/GK\s*•\s*Glory\s*•\s*E2E Prayer/i);
+  expect(cardText).not.toMatch(/Campus|Department|Level|Attendance|%/);
   await expect(async () => {
     await selfCard.getByRole("link", { name: /View member/i }).click();
     await expect(page).toHaveURL(new RegExp(`/directory/${memberId}$`), { timeout: 5_000 });
@@ -473,6 +476,61 @@ test("membership inventory uses a compact responsive grid and profile card layou
   expect(Math.abs(profileImageBox!.width - profileImageBox!.height)).toBeLessThanOrEqual(1);
 });
 
+test("mobile More filters opens as a usable sheet and applies and clears filters", async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginAsMember(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/directory?view=grid");
+
+  const trigger = page.locator("summary.app-filter-trigger").filter({ hasText: "More filters" });
+  await trigger.click();
+  const panel = page.locator("[data-filter-panel]");
+  await expect(panel).toBeVisible();
+
+  const panelBox = await panel.boundingBox();
+  expect(panelBox).not.toBeNull();
+  expect(panelBox!.height).toBeGreaterThan(300);
+  expect(panelBox!.width).toBeGreaterThan(350);
+  await expect(panel.getByRole("button", { name: "Close filters" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Apply filters" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Clear filters" })).toBeVisible();
+  const body = panel.locator("[data-filter-panel-body]");
+  expect(await body.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
+  await expect(panel.locator('select[name="family"]')).toBeVisible();
+  await expect(panel.locator('select[name="classification"]')).toBeVisible();
+  await expect(panel.locator('select[name="unit"]')).toBeVisible();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+  await panel.locator('select[name="unit"]').selectOption(unitId);
+  await panel.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(new RegExp(`unit=${unitId}`));
+  await expect(page.locator(".app-filter-count")).toHaveText("1");
+
+  await trigger.click();
+  const clear = page.locator("[data-filter-panel]").getByRole("link", { name: "Clear filters" });
+  await expect(clear).toBeVisible();
+  await clear.click();
+  await expect(page).not.toHaveURL(new RegExp(`unit=${unitId}`));
+
+  await trigger.click();
+  await expect(page.locator("[data-filter-panel]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-filter-panel]")).toBeHidden();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/directory?view=grid");
+  await trigger.click();
+  const desktopPanel = page.locator("[data-filter-panel]");
+  await expect(desktopPanel).toBeVisible();
+  expect(await desktopPanel.evaluate((element) => getComputedStyle(element).position)).toBe("absolute");
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  const desktopBox = await desktopPanel.boundingBox();
+  expect(desktopBox).not.toBeNull();
+  expect(desktopBox!.height).toBeLessThan(900);
+});
+
 test("profile cards navigate as a whole and keep Exco contacts independent", async ({ page }) => {
   test.setTimeout(90_000);
   await loginAsMember(page);
@@ -480,17 +538,19 @@ test("profile cards navigate as a whole and keep Exco contacts independent", asy
 
   const card = page.locator('[data-person-row="directory"]').filter({ hasText: "E2E Refinement Member" }).first();
   await expect(card).toBeVisible({ timeout: 20_000 });
-  const eye = card.getByRole("link", { name: /View member profile for/i });
+  const cardLink = card.locator("[data-card-link]");
   const call = card.locator('a[aria-label^="Call "]');
   const whatsapp = card.locator('a[aria-label*="WhatsApp"]');
-  await expect(eye).toHaveAttribute("href", `/directory/${memberId}`);
+  await expect(cardLink).toHaveAttribute("href", `/directory/${memberId}`);
+  await expect(cardLink).toHaveAttribute("aria-label", /View member profile for/i);
+  await expect(card.getByRole("link", { name: /View member profile for/i })).toHaveCount(1);
   await expect(call).toHaveAttribute("href", /^tel:/);
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   await expect(card.locator('a[href^="mailto:"]')).toHaveCount(0);
 
   await page.evaluate(() => {
     const profileCard = document.querySelector('[data-person-row="directory"]');
-    const overlay = profileCard?.querySelector('a[aria-hidden="true"]');
+    const overlay = profileCard?.querySelector("[data-card-link]");
     overlay?.addEventListener("click", () => {
       (window as Window & { __cardNavigationCount?: number }).__cardNavigationCount =
         ((window as Window & { __cardNavigationCount?: number }).__cardNavigationCount ?? 0) + 1;
@@ -513,7 +573,28 @@ test("profile cards navigate as a whole and keep Exco contacts independent", asy
   await expect(ordinary.locator('a[aria-label*="WhatsApp"]')).toHaveCount(0);
 });
 
-test("public leadership cards keep a two-column phone grid and square photographs", async ({ page }) => {
+test("member birthday cards use the portrait card, metadata and whole-card navigation", async ({ page }) => {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "numeric" })
+    .formatToParts(new Date());
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  await prisma.user.update({ where: { id: memberId }, data: { birthdayDay: day, birthdayMonth: month, birthdayVisible: true } });
+
+  await loginAsMember(page);
+  await page.goto("/birthdays");
+  const card = page.locator('[data-person-row="birthday"]').filter({ hasText: "E2E Refinement Member" }).first();
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card).toContainText(/GK\s*•\s*Glory\s*•\s*E2E Prayer/i);
+  await expect(card).not.toContainText(/Campus/);
+  await expect(card.locator("[data-card-link]")).toHaveAttribute("href", "/profile");
+  await expect(card.getByRole("link", { name: /View member profile for/i })).toHaveCount(1);
+  const imageBox = await card.locator("[data-profile-image]").first().boundingBox();
+  expect(imageBox).not.toBeNull();
+  expect(imageBox!.width / imageBox!.height).toBeGreaterThan(0.78);
+  expect(imageBox!.width / imageBox!.height).toBeLessThan(0.82);
+});
+
+test("public leadership cards keep a two-column phone grid and 4:5 portrait photographs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/leadership");
   const grid = page.locator('[role="tabpanel"] .grid').first();
@@ -521,8 +602,8 @@ test("public leadership cards keep a two-column phone grid and square photograph
   expect(await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean).length)).toBe(2);
   const imageBox = await page.locator('[data-person-row="leadership"] [data-profile-image]').first().boundingBox();
   expect(imageBox).not.toBeNull();
-  expect(imageBox!.width / imageBox!.height).toBeGreaterThan(0.95);
-  expect(imageBox!.width / imageBox!.height).toBeLessThan(1.05);
+  expect(imageBox!.width / imageBox!.height).toBeGreaterThan(0.78);
+  expect(imageBox!.width / imageBox!.height).toBeLessThan(0.82);
 });
 
 test("member header, sidebar identity and filter toolbar use the compact presentation", async ({ page }) => {
@@ -887,14 +968,14 @@ test("public content cards show uploaded media and compact leadership profiles",
   await expect(page.getByRole("tab", { name: "GK Campus" })).toHaveAttribute("aria-selected", "true");
   const profile = page.locator('[data-person-row="leadership"]').filter({ hasText: "E2E Council Leader" }).first();
   await expect(profile).toBeVisible();
-  await expect(profile.locator("a").first()).toHaveAttribute("href", `/directory/${councilUserId}`);
+  await expect(profile.locator("[data-card-link]")).toHaveAttribute("href", `/directory/${councilUserId}`);
   await expect(profile.locator('a[href^="tel:"]')).toHaveCount(1);
   await expect(profile.locator('a[href^="mailto:"]')).toHaveCount(0);
   await expect(profile.locator('a[href*="wa.me"]')).toHaveCount(1);
   const publicImageBox = await profile.locator("[data-profile-image]").first().boundingBox();
   expect(publicImageBox).not.toBeNull();
-  expect(publicImageBox!.width / publicImageBox!.height).toBeGreaterThan(0.95);
-  expect(publicImageBox!.width / publicImageBox!.height).toBeLessThan(1.05);
+  expect(publicImageBox!.width / publicImageBox!.height).toBeGreaterThan(0.78);
+  expect(publicImageBox!.width / publicImageBox!.height).toBeLessThan(0.82);
   await expect(profile.getByText("+2348111111111")).toHaveCount(0);
   await page.getByRole("tab", { name: "Bosso Campus" }).click();
   await expect(page.getByRole("tabpanel")).not.toContainText("E2E Council Leader");

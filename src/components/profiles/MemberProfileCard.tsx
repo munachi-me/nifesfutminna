@@ -20,13 +20,12 @@ const iconButtonClass =
 
 function campusLabel(campus?: string | null): string | null {
   if (!campus) return null;
-  return /\bcampus$/i.test(campus.trim()) ? campus.trim() : `${campus.trim()} Campus`;
+  return campus.trim().replace(/\s+campus$/i, "").toUpperCase();
 }
 
 export function MemberProfileCard({
   member,
   href,
-  showViewButton = true,
   badgeTone = "brand",
   imagePosition = "center 22%",
   sizes,
@@ -35,7 +34,6 @@ export function MemberProfileCard({
 }: {
   member: MemberProfileCardData;
   href: string;
-  showViewButton?: boolean;
   badgeTone?: "brand" | "light";
   imagePosition?: string;
   sizes?: string;
@@ -59,18 +57,6 @@ export function MemberProfileCard({
       sizes={sizes}
       priority={priority}
       personRowVariant={personRowVariant}
-      topRight={
-        showViewButton ? (
-          <a
-            href={href}
-            aria-label={`View member profile for ${member.name}`}
-            title="View member profile"
-            className={iconButtonClass}
-          >
-            <Icon name="eye" className="h-4 w-4" />
-          </a>
-        ) : null
-      }
       contactActions={
         callHref || chatHref ? (
           <>
@@ -95,7 +81,7 @@ export function MemberProfileCard({
         ) : null
       }
     >
-      <p className="mt-1 truncate text-[10px] font-semibold leading-4 text-[var(--app-text-muted)]" title={meta}>
+      <p className="mt-1 truncate text-[10px] font-semibold uppercase leading-4 tracking-[0.02em] text-[var(--app-text-muted)]" title={meta}>
         {meta}
       </p>
       {member.birthdayLabel ? (

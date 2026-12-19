@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/dashboard/Icon";
 import { PendingButton } from "@/components/PendingButton";
 
@@ -66,25 +66,93 @@ export function FilterSelect({
 export function FilterPopover({
   label = "Filter",
   activeCount = 0,
+  clearHref,
   children,
 }: {
   label?: string;
   activeCount?: number;
+  clearHref?: string;
   children: ReactNode;
 }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+
+  const closePanel = () => {
+    const details = detailsRef.current;
+    if (!details) return;
+    details.removeAttribute("open");
+    details.querySelector<HTMLElement>("summary")?.focus();
+  };
+
+  useEffect(() => {
+    const details = detailsRef.current;
+    if (!details) return;
+    const sync = () => setOpen(details.open);
+    details.addEventListener("toggle", sync);
+    sync();
+    return () => details.removeEventListener("toggle", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const details = detailsRef.current;
+      if (details && !details.contains(event.target as Node)) details.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const mobile = window.matchMedia("(max-width: 640px)");
+    const previousOverflow = document.body.style.overflow;
+    const applyLock = () => {
+      document.body.style.overflow = mobile.matches ? "hidden" : previousOverflow;
+    };
+    applyLock();
+    mobile.addEventListener("change", applyLock);
+    return () => {
+      mobile.removeEventListener("change", applyLock);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   return (
-    <details className="app-filter-popover">
+    <details
+      ref={detailsRef}
+      className="app-filter-popover"
+      data-filter-popover
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePanel();
+        }
+      }}
+    >
       <summary className="btn-secondary app-filter-trigger">
         {label}
         {activeCount > 0 ? <span className="app-filter-count">{activeCount}</span> : null}
       </summary>
-      <div className="app-filter-panel">{children}</div>
+      <div className="app-filter-panel" data-filter-panel>
+        <div className="app-filter-panel-head">
+          <p className="app-filter-panel-title">{label}</p>
+          <button type="button" className="app-filter-panel-close" aria-label="Close filters" onClick={closePanel}>
+            <span aria-hidden>×</span>
+          </button>
+        </div>
+        <div className="app-filter-panel-body" data-filter-panel-body>{children}</div>
+        <div className="app-filter-panel-actions" data-filter-panel-actions>
+          {clearHref ? <a href={clearHref} className="app-filter-panel-clear">Clear filters</a> : null}
+          <PendingButton label="Apply filters" pendingLabel="Applying…" className="app-filter-panel-apply" />
+        </div>
+      </div>
     </details>
   );
 }
 
 export function FilterSubmit({ label = "Apply" }: { label?: string }) {
-  return <PendingButton label={label} pendingLabel="Applying…" variant="secondary" className="app-filter-trigger" />;
+  return <PendingButton label={label} pendingLabel="Applying…" variant="secondary" className="app-filter-trigger app-filter-submit" />;
 }
 
 export function FilterChips({
