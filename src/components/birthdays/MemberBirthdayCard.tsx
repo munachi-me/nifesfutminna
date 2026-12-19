@@ -9,7 +9,7 @@ function memberCard(member: BirthdayMember) {
     photoUrl: `/api/members/${member.id}/photo`,
     family: member.familyName,
     unit: member.unitNames.join(", ") || null,
-    campus: `${member.campusKey} Campus`,
+    campus: member.campusKey,
     birthdayLabel: member.birthdayLabel,
   };
 }
@@ -26,13 +26,13 @@ export function MemberBirthdayCard({
   return (
     <MemberProfileCard
       href={href}
-      member={{ ...memberCard(member), badge: label }}
+      member={{ ...memberCard(member), birthdayLabel: label ?? member.birthdayLabel }}
       personRowVariant="birthday"
     />
   );
 }
 
-const birthdayGrid = "grid grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5";
+const birthdayGrid = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5";
 
 export function MemberBirthdayTodayStrip({
   members,

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/dashboard/Icon";
+import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 import { ProfileCardShell } from "./ProfileCardShell";
 
 export interface MemberProfileCardData {
@@ -11,6 +12,16 @@ export interface MemberProfileCardData {
   campus?: string | null;
   badge?: string | null;
   birthdayLabel?: string | null;
+  phone?: string | null;
+  isExco?: boolean;
+}
+
+const iconButtonClass =
+  "pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/50 bg-[#111016]/75 text-white shadow-sm backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none";
+
+function campusLabel(campus?: string | null): string | null {
+  if (!campus) return null;
+  return /\bcampus$/i.test(campus.trim()) ? campus.trim() : `${campus.trim()} Campus`;
 }
 
 export function MemberProfileCard({
@@ -32,6 +43,11 @@ export function MemberProfileCard({
   priority?: boolean;
   personRowVariant?: "directory" | "birthday";
 }) {
+  const canContact = Boolean(member.isExco && isValidContactPhone(member.phone));
+  const callHref = canContact ? phoneHref(member.phone!) : null;
+  const chatHref = canContact ? whatsappHref(member.phone) : null;
+  const meta = [campusLabel(member.campus), member.family, member.unit].filter(Boolean).join(" • ") || "NIFES member";
+
   return (
     <ProfileCardShell
       name={member.name}
@@ -48,39 +64,46 @@ export function MemberProfileCard({
         showViewButton ? (
           <Link
             href={href}
-            aria-hidden="true"
-            tabIndex={-1}
+            aria-label={`View member profile for ${member.name}`}
             title="View member profile"
-            className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/30 text-white backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none"
+            className={iconButtonClass}
           >
             <Icon name="eye" className="h-4 w-4" />
           </Link>
         ) : null
       }
+      contactActions={
+        callHref || chatHref ? (
+          <>
+            {callHref ? (
+              <a href={callHref} aria-label={`Call ${member.name}`} title={`Call ${member.name}`} className={iconButtonClass}>
+                <Icon name="phone" className="h-4 w-4" />
+              </a>
+            ) : null}
+            {chatHref ? (
+              <a
+                href={chatHref}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label={`Message ${member.name} on WhatsApp`}
+                title={`Message ${member.name} on WhatsApp`}
+                className={iconButtonClass}
+              >
+                <Icon name="whatsapp" className="h-4 w-4" />
+              </a>
+            ) : null}
+          </>
+        ) : null
+      }
     >
-      <h3 className="line-clamp-2 break-words font-display text-[13px] font-extrabold leading-4 tracking-[-0.02em] text-white sm:text-sm">
-        {member.name}
-      </h3>
-      <dl className="mt-1.5 space-y-0.5 text-[10px] leading-4 text-white/80">
-        <div className="flex min-w-0 gap-1">
-          <dt className="shrink-0 font-semibold text-white/60">Family</dt>
-          <dd className="truncate" title={member.family ?? undefined}>{member.family || "—"}</dd>
-        </div>
-        <div className="flex min-w-0 gap-1">
-          <dt className="shrink-0 font-semibold text-white/60">Unit</dt>
-          <dd className="truncate" title={member.unit ?? undefined}>{member.unit || "—"}</dd>
-        </div>
-      </dl>
-      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-white/90">
-          {member.campus || "Campus"}
-        </span>
-        {member.birthdayLabel ? (
-          <span className="rounded-full bg-[#c2186f] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-white">
-            {member.birthdayLabel}
-          </span>
-        ) : null}
-      </div>
+      <p className="mt-1 truncate text-[10px] font-semibold leading-4 text-[var(--app-text-muted)]" title={meta}>
+        {meta}
+      </p>
+      {member.birthdayLabel ? (
+        <p className="mt-1 truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-[var(--app-brand-text)]">
+          {member.birthdayLabel}
+        </p>
+      ) : null}
     </ProfileCardShell>
   );
 }

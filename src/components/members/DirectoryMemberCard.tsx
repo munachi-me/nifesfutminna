@@ -9,6 +9,8 @@ export interface DirectoryMemberCardData {
   campus?: string | null;
   excoTag?: string | null;
   birthdayToday?: boolean;
+  phone?: string | null;
+  isExco?: boolean;
 }
 
 export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberCardData; href: string }) {
@@ -21,9 +23,11 @@ export function DirectoryMemberCard({ member, href }: { member: DirectoryMemberC
         photoUrl: member.photoUrl,
         family: member.forum,
         unit: member.unit,
-        campus: member.campus ? `${member.campus} Campus` : null,
-        badge: member.excoTag?.replace(/\s+(GK|BOSSO)$/i, "") ?? (member.birthdayToday ? "Birthday" : null),
-        birthdayLabel: member.birthdayToday ? "Today" : null,
+        campus: member.campus,
+        badge: member.excoTag?.replace(/\s+(GK|BOSSO)$/i, "") ?? null,
+        birthdayLabel: member.birthdayToday ? "Birthday today" : null,
+        phone: member.phone,
+        isExco: member.isExco,
       }}
       personRowVariant="directory"
     />
