@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   assignAdministrativePositionAction,
   deleteMemberAction,
+  removeAssistantCordAction,
   revokeAdministrativeAssignmentAction,
   setAccountStatusAction,
   transferMemberCampusAction,
@@ -25,6 +26,7 @@ import {
   listAssignmentHistory,
   listMemberAdministrativeAssignments,
 } from "@/modules/administration/administrative-assignments.service";
+import { listActiveAssistantCordAssignments } from "@/modules/positions/position-assignments.service";
 
 const ERROR_LABELS: Record<string, string> = {
   FORBIDDEN: "You do not have authority to change this member's administrative privileges.",
@@ -41,6 +43,11 @@ const ERROR_LABELS: Record<string, string> = {
   ALREADY_INACTIVE: "That administrative assignment is already inactive.",
   ROLE_NOT_REVOCABLE_HERE: "That assignment cannot be removed from this page.",
   POSITION_OCCUPIED: "That position already has an active holder. End the current appointment before assigning another person.",
+  MAIN_HOUSE_LIMIT: "This member already holds a Main House position. End the existing Main House appointment before assigning another.",
+  MAIN_HOUSE_UNIT_CONFLICT: "A Main House Executive cannot hold a Unit Head or Unit Executive position. End the conflicting appointment first.",
+  UNIT_LIMIT: "This member already holds a Unit Head or Unit Executive position. A member can hold only one Unit position at a time.",
+  FORUM_HEAD_LIMIT: "This member is already a Forum / Family Head. End that appointment before assigning another Forum Head position.",
+  GENDER_MISMATCH: "This Assistant Cord position is restricted to the matching gender.",
   NOT_FOUND: "That member no longer exists.",
   INVALID_CAMPUS: "Select a valid campus.",
 };
@@ -74,6 +81,21 @@ export default async function MemberAdministrationPage({
         where: { status: "ACTIVE" },
         include: { family: { include: { identity: true } } },
       },
+      familyHeadTerms: {
+        where: { endedAt: null },
+        include: { family: { include: { identity: true } } },
+      },
+      leadershipAssignments: {
+        where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+        include: { position: { select: { key: true, title: true } } },
+      },
+      executiveAssignments: {
+        where: {
+          status: "ACTIVE",
+          category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] },
+        },
+        select: { category: true, title: true, status: true },
+      },
       dcgMemberships: {
         where: { status: "ACTIVE" },
         include: { dcgGroup: { select: { name: true, locationName: true } } },
@@ -96,9 +118,10 @@ export default async function MemberAdministrationPage({
   const canManage = canManageMember(actor, member);
   const canManageAssignments = canManageAdministrativeAssignments(actor, member.campusId);
   const canDelete = can(actor, "system:manage", {}) && (actor.isSuperAdmin || actor.id !== member.id);
-  const [assignable, assignments, history, attendance, campuses] = await Promise.all([
-    canManageAssignments ? listAssignablePositions(actor, member.campusId) : Promise.resolve([]),
+  const [assignable, assignments, assistantAssignments, history, attendance, campuses] = await Promise.all([
+    canManageAssignments ? listAssignablePositions(actor, member.campusId, member.id) : Promise.resolve([]),
     canManageAssignments ? listMemberAdministrativeAssignments(member.id) : Promise.resolve([]),
+    canManageAssignments ? listActiveAssistantCordAssignments(member.id) : Promise.resolve([]),
     canManageAssignments ? listAssignmentHistory(member.id) : Promise.resolve([]),
     getAttendanceKpi(member.id, member.campusId ? { campusId: member.campusId } : {}),
     prisma.campus.findMany({ select: { key: true, name: true }, orderBy: { sortOrder: "asc" } }),
@@ -164,13 +187,15 @@ export default async function MemberAdministrationPage({
           Campus updated on the same member record — no duplicate was created and all memberships, roles and attendance history were kept.
         </Notice>
       ) : null}
+      {query.assigned ? <Notice tone="success">Executive position assigned.</Notice> : null}
+      {query.revoked ? <Notice tone="success">Executive position removed.</Notice> : null}
 
       <MemberKpiOverview member={profile} attendance={attendance} />
       <MemberProfileDetails member={profile} showPrivate={canReadContact} />
 
       {canManageAssignments ? (
-      <Card title="Administrative positions">
-        <p className="mt-1 text-sm text-[var(--app-text-muted)]">Only the positions listed here grant administrative access.</p>
+      <Card title="Executive and administrative positions">
+        <p className="mt-1 text-sm text-[var(--app-text-muted)]">Main House, Unit, Forum and Assistant Cord positions. Only the administrative positions grant server-side access; Assistant Cord positions are designations only.</p>
         {isSelf ? (
           <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
             You cannot grant or remove your own administrative privileges. Another authorized administrator must do it.
@@ -218,6 +243,40 @@ export default async function MemberAdministrationPage({
               ) : null}
             </div>
           ))}
+          {assistantAssignments.map((assignment) => (
+            <div key={assignment.id} className="app-assignment-row">
+              <div className="app-assignment-person">
+                <p className="app-assignment-name">{member.name}</p>
+                <p className="app-assignment-meta">
+                  Since {formatDate(assignment.startedAt)} · designation only, no full Cord administrative access
+                </p>
+              </div>
+              <span className="app-assignment-position">
+                <span className="app-position-badge">{assignment.title}</span>
+              </span>
+              <span className="app-assignment-meta">{assignment.campusId === member.campusId ? "Current campus" : "Campus"}</span>
+              {!isSelf ? (
+                <div className="app-assignment-actions">
+                  <RowActionMenu label={`Manage ${assignment.title}`}>
+                    <form action={removeAssistantCordAction} data-row-menu-keep-open>
+                      <input type="hidden" name="userId" value={member.id} />
+                      <input type="hidden" name="campusId" value={assignment.campusId} />
+                      <input type="hidden" name="category" value={assignment.category} />
+                      <ConfirmSubmit
+                        label="Remove position"
+                        pendingLabel="Removing…"
+                        confirmLabel="Remove position"
+                        title="Remove this Assistant Cord position?"
+                        description={`${member.name} will lose the ${assignment.title} designation. The member account is kept.`}
+                        className="app-menu-item app-menu-danger w-full justify-start"
+                        icon="trash"
+                      />
+                    </form>
+                  </RowActionMenu>
+                </div>
+              ) : null}
+            </div>
+          ))}
         </div>
       </Card>
       ) : null}
@@ -225,7 +284,7 @@ export default async function MemberAdministrationPage({
       {canManageAssignments && !isSelf ? (
         <Card
           title="Administrative positions"
-          description="This adds the position, its tag and its scoped permissions to the existing member account. It does not create a separate account."
+          description="This adds the position and its tag to the existing member account. Administrative positions also add their scoped permissions. It does not create a separate account."
           action={
             <EntityFormDialog
               triggerLabel="Assign position"

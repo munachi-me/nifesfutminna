@@ -7,6 +7,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run test:e2e   # requires a running app
+npm run audit:positions  # read-only executive conflict audit
 npm run build
 ```
 
@@ -26,6 +27,8 @@ npm run build
 | Administrative assignment authority, self-assignment denial and FYB labels | `tests/unit/admin-authorization.test.ts` |
 | Approved tags and leadership classifications for Unit Cords, Unit Excos, Family LCs, Family Excos and FYB Cord | `tests/unit/member-positions.test.ts`, `tests/unit/tag-system.test.ts` |
 | Position-based search, classification filters and campus-scoped/all-campus discovery | `tests/integration/leadership-search.test.ts` |
+| Executive combination policy: Main House exclusivity, Main House/Unit conflict, Unit and Forum limits | `tests/unit/position-policy.test.ts` |
+| Executive assignment ledger: campus, unit, forum, Assistant Cord, gender rules, ended history and concurrent Assistant Cord writes | `tests/integration/position-hierarchy.test.ts` |
 | Rich-text allow-list, XSS removal, legacy rendering, plain-text conversion | `tests/unit/rich-text.test.ts` |
 | CSV/XLSX/PDF rendering, quoting and spreadsheet formula injection | `tests/unit/exports.test.ts` |
 | Report export authorization and system-only datasets | `tests/unit/report-permissions.test.ts` |

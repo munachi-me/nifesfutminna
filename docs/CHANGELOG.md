@@ -1,5 +1,17 @@
 # Changelog
 
+## Executive position hierarchy and assignment ledger — 2026-12-19
+
+- Added `ExecutiveAssignment` and `ExecutiveCategory` through migration `20261219130000_executive_position_assignment`, with backfill from campus leadership, unit memberships, family head terms and family executives.
+- Classified Main House, Unit Head, Unit Exco, Forum Head, Forum Exco and Assistant Brothers/Sisters Cord positions. The FYB Cord remains the same 500L Forum Head and is not a separate appointment.
+- Added one shared server policy for position combinations: one Main House campus office, no Main House plus Unit position, one Unit position, one Forum Head, Forum positions combinable with Main House/Unit, and Assistant Cords as designation-only positions.
+- Added a PostgreSQL trigger that enforces the same rules, serializes concurrent assignments, rejects gender-ineligible Assistant Cords and prevents a second holder of an exclusive position. Migration `20261219140000_executive_assignment_concurrency_guard` replaces the initial trigger with the concurrency guard.
+- Added `assignAssistantCord`, `removeAssistantCord`, `endExecutiveAssignment` and `listActiveAssistantCordAssignments`. Assistant Cords receive tags but no `RoleAssignment` and no full Cord data access.
+- Routed campus, unit, family and announcement-executive assignment paths through the policy. Suspensions, removals and membership exits now end the ledger row and the corresponding head/executive records.
+- Member profiles, directory resolution, admin member pages, campus councils, units and families display the new categories and Assistant Cord tags in priority order.
+- Added `npm run audit:positions`, a read-only conflict audit for existing data. It reports conflicts and missing ledger rows without deleting history.
+- Added pure policy tests and integration coverage for Main House exclusivity, Main House/Unit conflicts, Unit and Forum combinations, Forum Head exclusivity, Assistant Cord gender rules, Assistant Cord permission isolation, campus scope, ended history and concurrent Assistant Cord assignment.
+
 ## Birthday celebrations, public flyers and admin flyer management — 2026-12-19
 
 - Added annual `BirthdayOccurrence` records, `BirthdayTemplate` versions and a separate `birthdayPublic` member opt-in through migration `20261219120000_birthday_celebration_system`.

@@ -1,5 +1,19 @@
 # Repository audit — NIFES FUTMinna vs System Guide
 
+## Executive hierarchy follow-up — 19 December 2026
+
+| Area | Status | Evidence |
+|---|---|---|
+| Structured executive categories and assignment ledger | Implemented | `ExecutiveAssignment`, `ExecutiveCategory`, migration `20261219130000_executive_position_assignment` |
+| Existing assignments preserved and backfilled | Implemented | Backfill inserts from `LeadershipAssignment`, `UnitMembership`, `FamilyHeadTerm` and `FamilyMembership`; no source rows are deleted |
+| Main House, Unit, Forum combination policy | Implemented | `position.policy.ts`, `position-assignments.service.ts`, unit/policy tests |
+| Server-side enforcement across all assignment paths | Implemented | Campus leadership, Unit Head, Unit Exco, Forum Head, Forum Exco and announcement-executive services call the same policy |
+| Database concurrency and exclusivity guard | Implemented | Migration `20261219140000_executive_assignment_concurrency_guard`; per-user/per-position advisory locks, trigger checks and existing source-table unique indexes |
+| Assistant Brothers/Sisters Cord | Implemented as designation-only | Tags and ledger rows, no `RoleAssignment`, no full Cord permissions; gender checks server-side |
+| Member display | Implemented | Profile positions, directory, admin member page and position priority |
+| Existing conflicts | Reported, not deleted | `npm run audit:positions` is read-only and exits non-zero when conflicts exist |
+| Production migration | Pending deployment | The configured database has not yet applied the new migrations; run `prisma migrate deploy` before using the audit or assignment screens in production |
+
 Audited: 5 December 2026 · Repository: `munachi-me/nifesfutminna`.
 Method: full read of `src/`, `prisma/`, `tests/`, `docs/`, `.github/`, configuration files and environment usage.
 

@@ -7,6 +7,17 @@ import { assignCampusPosition } from "@/modules/leadership/leadership.service";
 import { assignFamilyHead, assignUnitHead } from "@/modules/membership/membership.service";
 import { endTag, removePositionTags, removeUnitHeadTag } from "@/modules/tags/designation.service";
 import { DESIGNATION } from "@/lib/rbac/designations";
+import {
+  assignAssistantCord,
+  endExecutiveAssignment,
+  getActivePositionAssignments,
+} from "@/modules/positions/position-assignments.service";
+import { validatePositionAssignment } from "@/modules/positions/position.policy";
+import {
+  EXECUTIVE_CATEGORY,
+  type AssistantCordCategory,
+  type ExecutiveCategory,
+} from "@/modules/positions/position.types";
 
 const CAMPUS_ROLE_POSITION: Partial<Record<RoleKey, string>> = {
   CAMPUS_PRESIDENT: "PRESIDENT",
@@ -26,12 +37,20 @@ function campusRoleKey(positionKey: string): RoleKey | null {
 
 export interface AssignablePosition {
   key: string;
-  kind: "CAMPUS" | "UNIT" | "FAMILY";
+  kind: "CAMPUS" | "UNIT" | "FAMILY" | "ASSISTANT";
   label: string;
   roleKey: RoleKey;
   campusId: string;
   unitId?: string;
   familyId?: string;
+  category: ExecutiveCategory;
+  countsAsMainHouse: boolean;
+  isUnitHead: boolean;
+  isUnitExco: boolean;
+  isForumHead: boolean;
+  isForumExco: boolean;
+  isAssistantCord: boolean;
+  genderEligibility?: "MALE" | "FEMALE" | null;
 }
 
 export interface MemberAssignmentView {
@@ -86,9 +105,13 @@ function canManageTarget(actor: Actor, campusId: string | null): boolean {
   return Boolean(campusId) && canManageAdministrativeAssignments(actor, campusId);
 }
 
-export async function listAssignablePositions(actor: Actor, campusId: string): Promise<AssignablePosition[]> {
+export async function listAssignablePositions(
+  actor: Actor,
+  campusId: string,
+  userId?: string,
+): Promise<AssignablePosition[]> {
   if (!canManageTarget(actor, campusId)) return [];
-  const [positions, units, families] = await Promise.all([
+  const [positions, units, families, assistantHolders, user, existing] = await Promise.all([
     prisma.campusLeadershipPosition.findMany({
       where: { campusId, isActive: true, assignments: { none: { effectiveUntil: null } } },
       orderBy: { sortOrder: "asc" },
@@ -102,13 +125,64 @@ export async function listAssignablePositions(actor: Actor, campusId: string): P
       include: { identity: true },
       orderBy: { academicLevel: "asc" },
     }),
+    prisma.executiveAssignment.findMany({
+      where: {
+        campusId,
+        status: "ACTIVE",
+        category: { in: [EXECUTIVE_CATEGORY.ASSISTANT_BROTHERS_CORD, EXECUTIVE_CATEGORY.ASSISTANT_SISTERS_CORD] },
+      },
+      select: { category: true, userId: true },
+    }),
+    userId ? prisma.user.findUnique({ where: { id: userId } }) : Promise.resolve(null),
+    userId ? getActivePositionAssignments(prisma, userId) : Promise.resolve([]),
   ]);
 
-  return [
+  const assistantOptions: AssignablePosition[] = [];
+  for (const category of [
+    EXECUTIVE_CATEGORY.ASSISTANT_BROTHERS_CORD,
+    EXECUTIVE_CATEGORY.ASSISTANT_SISTERS_CORD,
+  ] as const) {
+    const holder = assistantHolders.find((row) => row.category === category);
+    if (holder && holder.userId !== userId) continue;
+    if (holder && holder.userId === userId) continue;
+    const genderEligibility = category === EXECUTIVE_CATEGORY.ASSISTANT_BROTHERS_CORD ? "MALE" : "FEMALE";
+    if (user && user.gender !== genderEligibility) continue;
+    assistantOptions.push({
+      key: `ASSISTANT:${category}`,
+      kind: "ASSISTANT",
+      label: category === EXECUTIVE_CATEGORY.ASSISTANT_BROTHERS_CORD ? "Assistant Brothers Cord" : "Assistant Sisters Cord",
+      roleKey: category,
+      campusId,
+      category,
+      countsAsMainHouse: false,
+      isUnitHead: false,
+      isUnitExco: false,
+      isForumHead: false,
+      isForumExco: false,
+      isAssistantCord: true,
+      genderEligibility,
+    });
+  }
+
+  const options: AssignablePosition[] = [
     ...positions.flatMap((position) => {
       const roleKey = campusRoleKey(position.key);
       return roleKey
-        ? [{ key: `CAMPUS:${position.key}`, kind: "CAMPUS" as const, label: position.title, roleKey, campusId }]
+        ? [{
+            key: `CAMPUS:${position.key}`,
+            kind: "CAMPUS" as const,
+            label: position.title,
+            roleKey,
+            campusId,
+            category: position.category as ExecutiveCategory,
+            countsAsMainHouse: position.countsAsMainHouse,
+            isUnitHead: false,
+            isUnitExco: false,
+            isForumHead: false,
+            isForumExco: false,
+            isAssistantCord: false,
+            genderEligibility: position.genderEligibility as "MALE" | "FEMALE" | null,
+          }]
         : [];
     }),
     ...units.map((unit) => ({
@@ -118,6 +192,14 @@ export async function listAssignablePositions(actor: Actor, campusId: string): P
       roleKey: "UNIT_HEAD" as const,
       campusId,
       unitId: unit.id,
+      category: unit.headCategory as ExecutiveCategory,
+      countsAsMainHouse: unit.headCountsAsMainHouse,
+      isUnitHead: true,
+      isUnitExco: false,
+      isForumHead: false,
+      isForumExco: false,
+      isAssistantCord: false,
+      genderEligibility: null,
     })),
     ...families.map((family) => ({
       key: `FAMILY:${family.id}`,
@@ -126,8 +208,33 @@ export async function listAssignablePositions(actor: Actor, campusId: string): P
       roleKey: "FAMILY_HEAD" as const,
       campusId,
       familyId: family.id,
+      category: family.headCategory as ExecutiveCategory,
+      countsAsMainHouse: false,
+      isUnitHead: false,
+      isUnitExco: false,
+      isForumHead: true,
+      isForumExco: false,
+      isAssistantCord: false,
+      genderEligibility: null,
     })),
+    ...assistantOptions,
   ];
+
+  if (!userId || !user) return options;
+  return options.filter((option) =>
+    validatePositionAssignment({
+      existing,
+      proposed: {
+        ...option,
+        title: option.label,
+        unitId: option.unitId ?? null,
+        familyId: option.familyId ?? null,
+        sourceType: option.kind,
+        sourceId: null,
+      },
+      member: user,
+    }).ok,
+  );
 }
 
 export async function assignAdministrativePosition(
@@ -174,6 +281,15 @@ export async function assignAdministrativePosition(
       reason: input.reason ?? "Administrative appointment",
     });
     result = assigned.ok ? { ok: true, label: unit.headDesignation, roleKey: "UNIT_HEAD" } : assigned;
+  } else if (kind === "ASSISTANT") {
+    const assigned = await assignAssistantCord({
+      actor,
+      campusId: user.campusId,
+      userId: user.id,
+      category: identifier as AssistantCordCategory,
+      reason: input.reason,
+    });
+    result = assigned.ok ? { ok: true, label: assigned.label, roleKey: identifier as RoleKey } : assigned;
   } else if (kind === "FAMILY") {
     const family = await prisma.campusFamily.findUnique({
       where: { id: identifier },
@@ -258,11 +374,21 @@ export async function revokeAdministrativeAssignment(
           data: { effectiveUntil: now },
         });
       }
+      await endExecutiveAssignment(tx, {
+        userId: assignment.userId,
+        campusId: assignment.campusId,
+        sourceType: "CAMPUS_LEADERSHIP",
+      }, now);
     } else if (roleKey === "UNIT_HEAD" && assignment.unitId) {
       await tx.unitMembership.updateMany({
         where: { unitId: assignment.unitId, userId: assignment.userId, role: "HEAD" },
-        data: { role: "MEMBER" },
+        data: { role: "MEMBER", positionCategory: null },
       });
+      await endExecutiveAssignment(tx, {
+        userId: assignment.userId,
+        unitId: assignment.unitId,
+        sourceType: "UNIT_MEMBERSHIP",
+      }, now);
     } else if (roleKey === "FAMILY_HEAD" && assignment.familyId) {
       await tx.familyHeadTerm.updateMany({
         where: { familyId: assignment.familyId, userId: assignment.userId, endedAt: null },
@@ -270,8 +396,13 @@ export async function revokeAdministrativeAssignment(
       });
       await tx.familyMembership.updateMany({
         where: { familyId: assignment.familyId, userId: assignment.userId, role: "HEAD" },
-        data: { role: "MEMBER" },
+        data: { role: "MEMBER", positionCategory: null },
       });
+      await endExecutiveAssignment(tx, {
+        userId: assignment.userId,
+        familyId: assignment.familyId,
+        sourceType: "FAMILY_HEAD_TERM",
+      }, now);
     }
   });
 

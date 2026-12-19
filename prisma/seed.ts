@@ -32,11 +32,13 @@ const TAG_KINDS: Record<DesignationKey, Prisma.TagCreateInput["kind"]> = {
   TREASURER: "MAIN_HOUSE",
   SISTER_WELFARE_CORD: "MAIN_HOUSE",
   BROTHERS_CORD: "MAIN_HOUSE",
+  ASSISTANT_BROTHERS_CORD: "ASSISTANT_CORD",
+  ASSISTANT_SISTERS_CORD: "ASSISTANT_CORD",
   FYB_CORD: "FYB_CORD",
   UNIT_HEAD: "UNIT_HEAD",
   FAMILY_HEAD: "FAMILY_HEAD",
-  UNIT_EXECUTIVE: "CUSTOM",
-  FAMILY_EXECUTIVE: "CUSTOM",
+  UNIT_EXECUTIVE: "UNIT_EXCO",
+  FAMILY_EXECUTIVE: "FAMILY_EXCO",
 };
 
 async function main() {
@@ -73,7 +75,7 @@ async function main() {
   for (const [key, name] of Object.entries(DESIGNATION_NAMES)) {
     await prisma.tag.upsert({
       where: { key },
-      update: { name },
+      update: { name, kind: TAG_KINDS[key as DesignationKey] },
       create: { key, name, kind: TAG_KINDS[key as DesignationKey] },
     });
   }
@@ -82,12 +84,23 @@ async function main() {
     for (const position of MAIN_HOUSE_POSITIONS) {
       await prisma.campusLeadershipPosition.upsert({
         where: { campusId_key: { campusId: campus.id, key: position.key } },
-        update: { title: position.title, sortOrder: position.sortOrder },
+        update: {
+          title: position.title,
+          sortOrder: position.sortOrder,
+          category: "MAIN_HOUSE",
+          countsAsMainHouse: true,
+          genderEligibility:
+            position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null,
+        },
         create: {
           campusId: campus.id,
           key: position.key,
           title: position.title,
           sortOrder: position.sortOrder,
+          category: "MAIN_HOUSE",
+          countsAsMainHouse: true,
+          genderEligibility:
+            position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null,
         },
       });
     }
@@ -95,13 +108,21 @@ async function main() {
     for (const unit of UNITS) {
       await prisma.unit.upsert({
         where: { campusId_key: { campusId: campus.id, key: unit.key } },
-        update: { name: unit.name, headDesignation: unit.headDesignation, alias: unit.alias },
+        update: {
+          name: unit.name,
+          headDesignation: unit.headDesignation,
+          alias: unit.alias,
+          headCategory: "UNIT_HEAD",
+          headCountsAsMainHouse: true,
+        },
         create: {
           campusId: campus.id,
           key: unit.key,
           name: unit.name,
           headDesignation: unit.headDesignation,
           alias: unit.alias,
+          headCategory: "UNIT_HEAD",
+          headCountsAsMainHouse: true,
         },
       });
     }
@@ -116,8 +137,8 @@ async function main() {
     for (const campus of campuses) {
       await prisma.campusFamily.upsert({
         where: { familyIdentityId_campusId: { familyIdentityId: identity.id, campusId: campus.id } },
-        update: { academicLevel: family.level },
-        create: { familyIdentityId: identity.id, campusId: campus.id, academicLevel: family.level },
+        update: { academicLevel: family.level, headCategory: "FORUM_HEAD" },
+        create: { familyIdentityId: identity.id, campusId: campus.id, academicLevel: family.level, headCategory: "FORUM_HEAD" },
       });
     }
   }

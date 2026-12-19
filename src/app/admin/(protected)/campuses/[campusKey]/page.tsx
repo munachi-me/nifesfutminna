@@ -1,3 +1,4 @@
+import { POSITION_ERROR_LABELS } from "@/modules/positions/position.types";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -77,6 +78,7 @@ export default async function CampusAdmin({
         photoFileId: true,
         unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
         familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+        executiveAssignments: { where: { status: "ACTIVE", category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] } }, select: { category: true, title: true, status: true } },
         leadershipAssignments: {
           where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
           select: { position: { select: { key: true, title: true } } },
@@ -127,9 +129,7 @@ export default async function CampusAdmin({
       {decided ? <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">Application decided.</p> : null}
       {error ? (
         <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {error === "POSITION_OCCUPIED"
-            ? "That position already has an active holder. End the current appointment before assigning another person."
-            : `Action failed (${error}).`}
+          {POSITION_ERROR_LABELS[error] ?? `Action failed (${error}).`}
         </p>
       ) : null}
 
