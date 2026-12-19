@@ -10,7 +10,7 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 
 ## Member area
 
-`/dashboard` shows your campus, units, family, DCG (GK), programs, announcements, attendance, birthdays and notifications. The Community menu opens **My Forum**, **My Unit** and **My DCG** directly, followed by the full member directory and **Birthdays**.
+`/dashboard` shows your campus, units, family, DCG (GK), programs, announcements, attendance, birthdays and notifications. The Community menu opens **My Forum**, **My Unit** and **My DCG** directly, followed by **Birthdays** at `/dashboard/birthdays` and the full member directory.
 
 **My DCG** opens your active cell. If you have no active cell it opens DCG discovery, where you can request to join. A member has one active cell at a time; joining or being transferred to another cell ends the previous active membership.
 
@@ -19,7 +19,8 @@ Use the sun/moon button in the top bar to switch the member portal or administra
 - Units: `/units`. You may belong to multiple units. Apply to a unit and wait for the Unit Head's decision. You can withdraw a pending application or leave a unit.
 - Family: `/families`. Your family follows your forum. Family membership requires the Family LC's approval. Family reassignment is handled by an authorized administrator, not self-service.
 - Attendance: scan the event's static QR code during the active window, or ask an authorized officer to mark you. Duplicate check-ins are rejected. Your attendance is private.
-- Birthdays: `/birthdays` shows today's birthdays, the rest of the week, members who share your birthday and everyone in your campus with a birthday this month. Only day and month are stored; no birth year is collected. Use the visibility option under Settings to stay out of other members' birthday lists. Your own birthday greeting still appears privately.
+- Birthdays: `/dashboard/birthdays` shows today's birthdays, the rest of the week, members who share your birthday and everyone in your campus with a birthday this month. Only day and month are stored; no birth year is collected. Use the visibility option under Settings to stay out of other members' birthday lists. Your own birthday greeting still appears privately.
+- Birthday flyer: on your birthday the member dashboard shows a once-per-birthday celebration popup with a branded 1080 × 1350 JPG you can download or share. Public publication is a separate opt-in under Settings/Profile; when it is on, your flyer can appear at `/birthdays` and `/birthdays/[occurrenceId]`. Turning it off removes the public record and generated asset where possible. Contact details, birth year, matric number and attendance are never included.
 - Notifications: `/notifications` separates **Member** notices from **Admin** notices when you hold an active administrative position. Use the All/Unread/Read filters, mark one record read or unread, or mark the selected category read. Administrative notices are limited to the campus, unit, family or DCG you are authorized to manage.
 - Program reminders: you receive an in-app and email reminder within 24 hours and again within 2 hours of a program. Disable program notifications under Settings if you do not want them.
 - Calendar: use **Add to calendar** on a member program to download an `.ics` file for Google Calendar, Apple Calendar or another calendar app.

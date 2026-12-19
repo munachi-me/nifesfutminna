@@ -12,8 +12,10 @@ import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { AnnouncementRow } from "@/components/announcements/AnnouncementRow";
 import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
+import { BirthdayCelebrationPopup } from "@/components/birthdays/BirthdayCelebrationPopup";
 import { MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
+import { claimBirthdayPopup, getOwnBirthdayCelebration } from "@/modules/birthdays/birthday-celebration.service";
 import { todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
@@ -122,11 +124,21 @@ export default async function Dashboard({
   const upcomingBirthdays = birthdays.week.filter((member) => member.occurrenceLabel !== "Today");
   const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
   const birthdayYear = todayInLagos().year;
+  const celebration = birthdays.ownIsToday ? await getOwnBirthdayCelebration(actor) : null;
+  const birthdayPopup = celebration ? await claimBirthdayPopup(actor, celebration) : null;
 
   return (
     <div className="space-y-5">
+      {birthdayPopup ? <BirthdayCelebrationPopup celebration={birthdayPopup} /> : null}
       {notice === "admin_required" ? <Notice tone="error">That area is reserved for authorized administrators.</Notice> : null}
-      {birthdays.ownIsToday ? <BirthdayGreeting name={user.name.split(" ")[0]!} year={birthdayYear} /> : null}
+      {celebration ? (
+        <BirthdayGreeting
+          name={celebration.name}
+          year={birthdayYear}
+          flyerHref={celebration.publicHref ?? undefined}
+          downloadHref={celebration.downloadUrl}
+        />
+      ) : null}
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -150,11 +162,11 @@ export default async function Dashboard({
         <KpiCard label="Units" value={user.unitMemberships.length} detail={user.unitMemberships.map((membership) => membership.unit.name).join(", ") || "No unit yet"} href="/units" icon="units" />
         <KpiCard label="DCG" value={activeDcgMemberships.length} detail={dcg?.name ?? (user.campus?.key === "GK" ? "Not joined yet" : "GK campus only")} href="/dcg" icon="dcg" />
         <KpiCard label="Attendance rate" value={attendanceLabel} detail="Overall attendance" href="/attendance" icon="attendance" tone="neutral" />
-        <KpiCard label="Birthdays today" value={birthdayCount} detail={birthdayCount ? "Celebrating today" : "No birthdays today"} href="/birthdays" icon="birthday" tone="brand" />
+        <KpiCard label="Birthdays today" value={birthdayCount} detail={birthdayCount ? "Celebrating today" : "No birthdays today"} href="/dashboard/birthdays" icon="birthday" tone="brand" />
       </KpiGrid>
 
       <MemberBirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
-      <MemberBirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/birthdays" />
+      <MemberBirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/dashboard/birthdays" />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">

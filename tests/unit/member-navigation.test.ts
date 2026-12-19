@@ -8,7 +8,7 @@ describe("member portal group navigation", () => {
       "/families",
       "/units",
       "/dcg",
-      "/birthdays",
+      "/dashboard/birthdays",
       "/directory",
     ]);
   });

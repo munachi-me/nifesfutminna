@@ -47,7 +47,7 @@ Run the PostgreSQL-backed tests with the local environment loaded:
 npx dotenv -e .env.local -- npx vitest run tests/integration
 ```
 
-Birthday coverage lives in `tests/unit/birthday-rules.test.ts` and `tests/integration/birthday-system.test.ts`. The integration suite checks campus isolation, hidden birthdays, unit and gender scope, profile capture/validation, and idempotent self, community and admin notifications.
+Birthday coverage lives in `tests/unit/birthday-rules.test.ts`, `tests/unit/birthday-flyer.test.ts`, `tests/integration/birthday-system.test.ts` and `tests/integration/birthday-celebration.test.ts`. The integration suites check campus isolation, hidden birthdays, unit and gender scope, profile capture/validation, idempotent self/community/admin notifications, public opt-in filtering, storage-failure handling, flyer access (public/self/admin/cross-campus), popup claim-once behaviour and publication scope. The flyer unit suite renders real Sharp JPEGs at 1080 × 1350 with and without a photo and validates template normalization and cache hashing.
 
 All integration suites now run against the single application database. `tests/unit/single-database.test.ts` fails if a campus-specific Prisma client or campus connection variable is reintroduced.
 

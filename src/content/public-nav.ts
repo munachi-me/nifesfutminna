@@ -5,6 +5,7 @@ export const PUBLIC_NAV = [
   ["Leadership", "/leadership"],
   ["Programs", "/programs"],
   ["Gallery", "/gallery"],
+  ["Birthdays", "/birthdays"],
   ["Prayer", "/prayer-request"],
   ["Contact", "/contact"],
 ] as const;

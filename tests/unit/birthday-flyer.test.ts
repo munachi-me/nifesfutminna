@@ -1,0 +1,74 @@
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_BIRTHDAY_TEMPLATE,
+  birthdayFlyerFileName,
+  birthdayProfileHash,
+  normalizeBirthdayTemplateSettings,
+  renderBirthdayFlyer,
+} from "@/modules/birthdays/birthday-flyer";
+
+const member = {
+  id: "member-1",
+  name: "Chiamaka Adaeze Nwachukwu-Okafor",
+  photoFileId: "file-1",
+  campusKey: "GK",
+  campusName: "Gidan Kwano",
+  familyName: "Rehoboth",
+  unitNames: ["Choir", "Press/Media"],
+  academicLevel: "300",
+};
+
+describe("birthday flyer generation", () => {
+  it("normalizes template text and rejects an invalid accent colour", () => {
+    expect(normalizeBirthdayTemplateSettings({ eyebrow: "  NIFES  ", accent: "not-a-colour" })).toEqual({
+      ...DEFAULT_BIRTHDAY_TEMPLATE,
+      eyebrow: "NIFES",
+    });
+    expect(normalizeBirthdayTemplateSettings({ accent: "#12ab34" }).accent).toBe("#12ab34");
+    expect(normalizeBirthdayTemplateSettings(null)).toEqual(DEFAULT_BIRTHDAY_TEMPLATE);
+  });
+
+  it("changes the cache hash when profile data or template version changes", () => {
+    const first = birthdayProfileHash(member, 1, DEFAULT_BIRTHDAY_TEMPLATE);
+    expect(birthdayProfileHash({ ...member, photoFileId: "file-2" }, 1, DEFAULT_BIRTHDAY_TEMPLATE)).not.toBe(first);
+    expect(birthdayProfileHash(member, 2, DEFAULT_BIRTHDAY_TEMPLATE)).not.toBe(first);
+    expect(birthdayProfileHash(member, 1, { ...DEFAULT_BIRTHDAY_TEMPLATE, accent: "#000000" })).not.toBe(first);
+  });
+
+  it("creates a stable, readable download filename", () => {
+    expect(birthdayFlyerFileName("Chiamaka Adaeze Nwachukwu-Okafor", 2026)).toBe(
+      "NIFES-Birthday-Chiamaka-Adaeze-Nwachukwu-Okafor-2026.jpg",
+    );
+    expect(birthdayFlyerFileName("  ", 2026)).toBe("NIFES-Birthday-Member-2026.jpg");
+  });
+
+  it("renders a 1080x1350 JPEG with no photo and a long name", async () => {
+    const result = await renderBirthdayFlyer({
+      member,
+      template: DEFAULT_BIRTHDAY_TEMPLATE,
+      photo: null,
+      logo: null,
+    });
+    const metadata = await sharp(result.buffer).metadata();
+    expect(metadata.format).toBe("jpeg");
+    expect(metadata.width).toBe(1080);
+    expect(metadata.height).toBe(1350);
+    expect(result.buffer.byteLength).toBeGreaterThan(40_000);
+    expect(result.mimeType).toBe("image/jpeg");
+  });
+
+  it("renders a profile photo and keeps the output deterministic in size", async () => {
+    const photo = await sharp({ create: { width: 800, height: 900, channels: 3, background: "#8c6b58" } }).png().toBuffer();
+    const result = await renderBirthdayFlyer({
+      member,
+      template: { ...DEFAULT_BIRTHDAY_TEMPLATE, accent: "#12ab34" },
+      photo,
+      logo: null,
+    });
+    const metadata = await sharp(result.buffer).metadata();
+    expect(metadata.format).toBe("jpeg");
+    expect(metadata.width).toBe(1080);
+    expect(metadata.height).toBe(1350);
+  });
+});

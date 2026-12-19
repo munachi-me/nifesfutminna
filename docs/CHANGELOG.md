@@ -1,5 +1,15 @@
 # Changelog
 
+## Birthday celebrations, public flyers and admin flyer management — 2026-12-19
+
+- Added annual `BirthdayOccurrence` records, `BirthdayTemplate` versions and a separate `birthdayPublic` member opt-in through migration `20261219120000_birthday_celebration_system`.
+- Added a Sharp flyer renderer with embedded DejaVu font subsets, producing 1080 × 1350 JPGs without host-font dependencies. Generated flyers use the existing Cloudinary storage module and are audited.
+- Added a once-per-birthday member popup and dashboard greeting. Popup acknowledgement is stored on the occurrence so it survives refreshes, logout and multiple devices.
+- Added public `/birthdays` and `/birthdays/[occurrenceId]` pages plus the `/api/birthdays/[occurrenceId]/flyer` access route. Public publication requires both birthday visibility and the separate public opt-in.
+- Added `birthdays:manage` to the RBAC catalog for Super Administrators and general campus administrators. Admin and Super Admin birthday pages now support scoped generation, regeneration, publish/hide, exclusion and template publishing.
+- The maintenance cron publishes eligible birthdays hourly, then sends the existing idempotent self, community and scoped admin notifications. Failed storage generation is retried after a cooldown and does not remove an existing published flyer.
+- Added birthday flyer unit tests and celebration integration tests for public opt-in filtering, storage failure, public/self/admin access, cross-campus denial, popup claim-once behaviour and publication scope.
+
 ## Username identity, verification and member portal refinements — 2026-12-19
 
 - Restored required email verification. Registration creates one unverified account, sends a single-use six-digit code, blocks sign-in until it is accepted, and signs the member in so verification leads straight into onboarding. Resend is rate-limited and reused codes are rejected.

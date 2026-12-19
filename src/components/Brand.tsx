@@ -31,6 +31,7 @@ const FOOTER_CONNECT = [
   ["Programs", "/programs"],
   ["Announcements", "/announcements"],
   ["Gallery", "/gallery"],
+  ["Birthdays", "/birthdays"],
   ["Service requests", "/services"],
   ["Prayer request", "/prayer-request"],
   ["Member portal", "/login"],

@@ -581,7 +581,7 @@ test("member birthday cards use the portrait card, metadata and whole-card navig
   await prisma.user.update({ where: { id: memberId }, data: { birthdayDay: day, birthdayMonth: month, birthdayVisible: true } });
 
   await loginAsMember(page);
-  await page.goto("/birthdays");
+  await page.goto("/dashboard/birthdays");
   const card = page.locator('[data-person-row="birthday"]').filter({ hasText: "E2E Refinement Member" }).first();
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card).toContainText(/GK\s*•\s*Glory\s*•\s*E2E Prayer/i);

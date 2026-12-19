@@ -47,6 +47,8 @@ export const PERMISSIONS = [
   "services:manage",
   "services:review",
   "prayer:manage",
+  // Birthdays and celebratory publications
+  "birthdays:manage",
   // Files
   "files:manage",
   "files:read.private",
@@ -110,6 +112,7 @@ const GENERAL_CAMPUS_ADMIN: readonly PermissionKey[] = [
   "services:review",
   "files:manage",
   "files:read.private",
+  "birthdays:manage",
   "audit:read",
   "accounts:deletion.review",
 ];

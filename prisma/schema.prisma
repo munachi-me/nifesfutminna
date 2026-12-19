@@ -52,20 +52,28 @@ model User {
   onboardingCompletedAt DateTime?
 
   // Member profile — general membership activates on registration.
-  phone           String?
-  gender          Gender?
-  campusId        String?
-  department      String?
-  academicLevel   String?
-  location        String?
-  matricNumber    String?
-  birthdayDay     Int?
-  birthdayMonth   Int?
-  birthdayVisible Boolean    @default(true)
-  status          UserStatus @default(ACTIVE)
-  isGraduate      Boolean    @default(false)
-  photoFileId     String?    @unique
-  anonymizedAt    DateTime?
+  phone                   String?
+  gender                  Gender?
+  campusId                String?
+  department              String?
+  academicLevel           String?
+  location                String?
+  matricNumber            String?
+  birthdayDay             Int?
+  birthdayMonth           Int?
+  /**
+   * Existing in-campus birthday visibility.
+   */
+  birthdayVisible         Boolean    @default(true)
+  /**
+   * Public birthday flyer publication. Automatic by default; members may opt out.
+   */
+  birthdayPublic          Boolean    @default(true)
+  birthdayPublicUpdatedAt DateTime?
+  status                  UserStatus @default(ACTIVE)
+  isGraduate              Boolean    @default(false)
+  photoFileId             String?    @unique
+  anonymizedAt            DateTime?
 
   campus                     Campus?                       @relation(fields: [campusId], references: [id])
   photoFile                  StoredFile?                   @relation("UserPhoto", fields: [photoFileId], references: [id])
@@ -110,6 +118,7 @@ model User {
   prayerRequestNotes         PrayerRequestNote[]           @relation("PrayerRequestNoteAuthor")
   membershipExitRequests     MembershipExitRequest[]       @relation("MembershipExitRequester")
   membershipExitDecisions    MembershipExitRequest[]       @relation("MembershipExitDecider")
+  BirthdayOccurrence         BirthdayOccurrence[]
 
   @@index([birthdayMonth, birthdayDay])
 }
@@ -482,6 +491,66 @@ model FamilyMembershipApplication {
 
   @@index([familyId, status])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Birthday celebrations, flyer publication and popup acknowledgement
+// ---------------------------------------------------------------------------
+
+enum BirthdayFlyerStatus {
+  PENDING
+  GENERATING
+  READY
+  FAILED
+  SKIPPED
+}
+
+model BirthdayTemplate {
+  id          String    @id @default(cuid())
+  version     Int       @unique
+  name        String    @default("Official NIFES birthday")
+  settings    Json
+  isActive    Boolean   @default(false)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  activatedAt DateTime?
+
+  @@index([isActive])
+}
+
+/**
+ * One row per member per birthday year. The year identifies the occurrence;
+ * the month/day are the effective observance (Feb 29 -> Feb 28 in non-leap
+ * years). Popup state lives here so it is shared across devices and survives
+ * logout, refresh and restarts.
+ */
+model BirthdayOccurrence {
+  id                   String              @id @default(cuid())
+  userId               String
+  occurrenceYear       Int
+  occurrenceMonth      Int
+  occurrenceDay        Int
+  flyerStatus          BirthdayFlyerStatus @default(PENDING)
+  flyerError           String?
+  flyerFileId          String?             @unique
+  flyerTemplateVersion Int?
+  flyerProfileHash     String?
+  generatedAt          DateTime?
+  publishedAt          DateTime?
+  excludedAt           DateTime?
+  excludedReason       String?
+  popupShownAt         DateTime?
+  popupDismissedAt     DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flyerFile StoredFile? @relation("BirthdayFlyerFile", fields: [flyerFileId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, occurrenceYear])
+  @@index([occurrenceYear, occurrenceMonth, occurrenceDay])
+  @@index([publishedAt])
+  @@index([flyerStatus])
 }
 
 // The Family Head relationship is historical. The FYB Cord is not a separate
@@ -1197,16 +1266,17 @@ model StoredFile {
   uploadStatus    String               @default("COMPLETED")
   createdAt       DateTime             @default(now())
 
-  owner        User?              @relation("OwnedFiles", fields: [ownerId], references: [id])
-  uploadedBy   User?              @relation("UploadedFiles", fields: [uploadedById], references: [id])
-  campus       Campus?            @relation(fields: [scopeCampusId], references: [id])
-  unit         Unit?              @relation(fields: [scopeUnitId], references: [id])
-  dcgGroup     DcgGroup?          @relation(fields: [scopeDcgGroupId], references: [id])
-  program      Program?           @relation(fields: [programId], references: [id])
-  announcement Announcement?      @relation(fields: [announcementId], references: [id])
-  accessAudits FileAccessAudit[]
-  photoOf      User?              @relation("UserPhoto")
-  deletionJobs AssetDeletionJob[]
+  owner            User?               @relation("OwnedFiles", fields: [ownerId], references: [id])
+  uploadedBy       User?               @relation("UploadedFiles", fields: [uploadedById], references: [id])
+  campus           Campus?             @relation(fields: [scopeCampusId], references: [id])
+  unit             Unit?               @relation(fields: [scopeUnitId], references: [id])
+  dcgGroup         DcgGroup?           @relation(fields: [scopeDcgGroupId], references: [id])
+  program          Program?            @relation(fields: [programId], references: [id])
+  announcement     Announcement?       @relation(fields: [announcementId], references: [id])
+  accessAudits     FileAccessAudit[]
+  photoOf          User?               @relation("UserPhoto")
+  deletionJobs     AssetDeletionJob[]
+  birthdayFlyerFor BirthdayOccurrence? @relation("BirthdayFlyerFile")
 
   @@index([category])
   @@index([scopeCampusId])
