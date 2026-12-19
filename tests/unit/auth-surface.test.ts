@@ -44,17 +44,18 @@ describe("authentication surface", () => {
     expect(onboarding).toContain("Review and finish");
   });
 
-  it("offers contact actions on public executive cards without printing phone numbers", () => {
+  it("offers only call and WhatsApp actions on public executive cards", () => {
     expect(read("src/components/public/CampusLeadershipTabs.tsx")).toContain(
-      "contact={{ phone: member.phone, email: member.email }}",
+      "contact={{ phone: member.phone }}",
     );
     expect(read("src/app/(public)/campuses/[campusKey]/page.tsx")).toContain(
-      "contact={{ phone: member.phone, email: member.email }}",
+      "contact={{ phone: member.phone }}",
     );
     const card = read("src/components/members/ProfileCard.tsx");
     expect(card).toContain("whatsappHref");
     expect(card).toContain("phoneHref");
-    expect(card).toContain("mailto:");
+    expect(card).not.toContain("mailto:");
+    expect(card).not.toContain('name="eye"');
     expect(card).not.toContain("member.phone");
   });
 });

@@ -64,18 +64,6 @@ export function ProfileCard({
       sizes={compact ? "(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : undefined}
       tone={tone}
       personRowVariant={member.personRowVariant ?? "leadership"}
-      topRight={
-        cardHref ? (
-          <a
-            href={cardHref}
-            aria-label={`View ${member.name}'s profile`}
-            title="View profile"
-            className={iconButtonClass}
-          >
-            <Icon name="eye" className="h-4 w-4" />
-          </a>
-        ) : null
-      }
       contactActions={
         callHref || chatHref ? (
           <>
