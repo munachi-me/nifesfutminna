@@ -119,6 +119,8 @@ model User {
   membershipExitRequests     MembershipExitRequest[]       @relation("MembershipExitRequester")
   membershipExitDecisions    MembershipExitRequest[]       @relation("MembershipExitDecider")
   BirthdayOccurrence         BirthdayOccurrence[]
+  executiveAssignments       ExecutiveAssignment[]         @relation("ExecutiveAssignmentUser")
+  executiveAssignmentsMade   ExecutiveAssignment[]         @relation("ExecutiveAssignmentAssignedBy")
 
   @@index([birthdayMonth, birthdayDay])
 }
@@ -299,21 +301,25 @@ model Campus {
   attendanceSessions     AttendanceSession[]
   announcements          Announcement[]
   leadershipPositions    CampusLeadershipPosition[]
+  executiveAssignments   ExecutiveAssignment[]
   files                  StoredFile[]
   prayerRequests         PrayerRequest[]
   membershipExitRequests MembershipExitRequest[]
 }
 
 model CampusLeadershipPosition {
-  id          String                 @id @default(cuid())
-  campusId    String
-  key         String // PRESIDENT | VICE_PRESIDENT | GENERAL_SECRETARY | AGS | FINANCIAL_SECRETARY | TREASURER | SISTERS_WELFARE_CORD | BROTHERS_CORD
-  title       String
-  description String?
-  sortOrder   Int                    @default(0)
-  isActive    Boolean                @default(true)
-  campus      Campus                 @relation(fields: [campusId], references: [id], onDelete: Cascade)
-  assignments LeadershipAssignment[]
+  id                String                 @id @default(cuid())
+  campusId          String
+  key               String // PRESIDENT | VICE_PRESIDENT | GENERAL_SECRETARY | AGS | FINANCIAL_SECRETARY | TREASURER | SISTERS_WELFARE_CORD | BROTHERS_CORD
+  title             String
+  description       String?
+  sortOrder         Int                    @default(0)
+  isActive          Boolean                @default(true)
+  category          ExecutiveCategory      @default(MAIN_HOUSE)
+  countsAsMainHouse Boolean                @default(true)
+  genderEligibility Gender?
+  campus            Campus                 @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  assignments       LeadershipAssignment[]
 
   @@unique([campusId, key])
   @@index([campusId])
@@ -337,20 +343,95 @@ model LeadershipAssignment {
   @@index([positionId, effectiveUntil])
 }
 
+// ---------------------------------------------------------------------------
+// Executive position assignment ledger
+// ---------------------------------------------------------------------------
+
+enum ExecutiveCategory {
+  MAIN_HOUSE
+  UNIT_HEAD
+  UNIT_EXCO
+  FORUM_HEAD
+  FORUM_EXCO
+  ASSISTANT_BROTHERS_CORD
+  ASSISTANT_SISTERS_CORD
+}
+
+enum ExecutiveAssignmentStatus {
+  ACTIVE
+  ENDED
+}
+
+enum ExecutiveAssignmentSource {
+  CAMPUS_LEADERSHIP
+  UNIT_MEMBERSHIP
+  FAMILY_HEAD_TERM
+  FAMILY_MEMBERSHIP
+  ASSISTANT_CORD
+}
+
+/**
+ * Append-only assignment ledger. Source tables remain the operational records
+ * for compatibility; this ledger is the authoritative history and the basis
+ * for cross-category eligibility checks.
+ */
+model ExecutiveAssignment {
+  id                String                    @id @default(cuid())
+  userId            String
+  category          ExecutiveCategory
+  title             String
+  campusId          String
+  unitId            String?
+  familyId          String?
+  positionKey       String
+  countsAsMainHouse Boolean                   @default(false)
+  isUnitHead        Boolean                   @default(false)
+  isUnitExco        Boolean                   @default(false)
+  isForumHead       Boolean                   @default(false)
+  isForumExco       Boolean                   @default(false)
+  isAssistantCord   Boolean                   @default(false)
+  genderEligibility Gender?
+  startedAt         DateTime                  @default(now())
+  endedAt           DateTime?
+  status            ExecutiveAssignmentStatus @default(ACTIVE)
+  assignedById      String?
+  reason            String?
+  sourceType        ExecutiveAssignmentSource
+  sourceId          String?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  user       User          @relation("ExecutiveAssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  campus     Campus        @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  unit       Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  family     CampusFamily? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  assignedBy User?         @relation("ExecutiveAssignmentAssignedBy", fields: [assignedById], references: [id])
+
+  @@index([userId, status])
+  @@index([campusId, status])
+  @@index([unitId, status])
+  @@index([familyId, status])
+  @@index([sourceType, sourceId])
+  @@index([positionKey, status])
+}
+
 model Unit {
-  id              String   @id @default(cuid())
-  campusId        String
-  key             String // PRAYER | BIBLE_STUDY | USHERING | TECHNICAL | CHOIR | PRESS_MEDIA | EVANGELISM | DRAMA | ACADEMIC
-  name            String
-  alias           String? // e.g. "The Lord's Habitation (TLH)" for Choir
-  headDesignation String // Prayer Cord, Bible Study Cord, ... Music Director
-  description     String?
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
+  id                    String            @id @default(cuid())
+  campusId              String
+  key                   String // PRAYER | BIBLE_STUDY | USHERING | TECHNICAL | CHOIR | PRESS_MEDIA | EVANGELISM | DRAMA | ACADEMIC
+  name                  String
+  alias                 String? // e.g. "The Lord's Habitation (TLH)" for Choir
+  headDesignation       String // Prayer Cord, Bible Study Cord, ... Music Director
+  headCategory          ExecutiveCategory @default(UNIT_HEAD)
+  headCountsAsMainHouse Boolean           @default(true)
+  description           String?
+  isActive              Boolean           @default(true)
+  createdAt             DateTime          @default(now())
 
   campus                 Campus                      @relation(fields: [campusId], references: [id], onDelete: Cascade)
   memberships            UnitMembership[]
   applications           UnitMembershipApplication[]
+  executiveAssignments   ExecutiveAssignment[]
   roleAssignments        RoleAssignment[]
   programs               Program[]
   announcements          Announcement[]
@@ -386,17 +467,18 @@ enum ApplicationStatus {
 }
 
 model UnitMembership {
-  id            String           @id @default(cuid())
-  unitId        String
-  userId        String
-  role          UnitMemberRole   @default(MEMBER)
-  positionTitle String? // Official title for non-head unit executives.
-  status        MembershipStatus @default(ACTIVE)
-  joinedAt      DateTime         @default(now())
-  suspendedAt   DateTime?
-  suspendedById String?
-  unit          Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String             @id @default(cuid())
+  unitId           String
+  userId           String
+  role             UnitMemberRole     @default(MEMBER)
+  positionTitle    String? // Official title for non-head unit executives.
+  positionCategory ExecutiveCategory?
+  status           MembershipStatus   @default(ACTIVE)
+  joinedAt         DateTime           @default(now())
+  suspendedAt      DateTime?
+  suspendedById    String?
+  unit             Unit               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([unitId, userId])
   @@index([userId])
@@ -430,19 +512,21 @@ model FamilyIdentity {
 }
 
 model CampusFamily {
-  id               String   @id @default(cuid())
+  id               String            @id @default(cuid())
   familyIdentityId String
   campusId         String
   academicLevel    String // 100 | 200 | 300 | 400 | 500
+  headCategory     ExecutiveCategory @default(FORUM_HEAD)
   description      String?
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
 
   identity               FamilyIdentity                @relation(fields: [familyIdentityId], references: [id])
   campus                 Campus                        @relation(fields: [campusId], references: [id], onDelete: Cascade)
   memberships            FamilyMembership[]
   applications           FamilyMembershipApplication[]
   headTerms              FamilyHeadTerm[]
+  executiveAssignments   ExecutiveAssignment[]
   roleAssignments        RoleAssignment[]
   programs               Program[]
   announcements          Announcement[]
@@ -460,17 +544,18 @@ enum FamilyMemberRole {
 }
 
 model FamilyMembership {
-  id            String           @id @default(cuid())
-  familyId      String
-  userId        String
-  role          FamilyMemberRole @default(MEMBER)
-  positionTitle String? // Official title for non-head family executives.
-  status        MembershipStatus @default(ACTIVE)
-  joinedAt      DateTime         @default(now())
-  suspendedAt   DateTime?
-  suspendedById String?
-  family        CampusFamily     @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String             @id @default(cuid())
+  familyId         String
+  userId           String
+  role             FamilyMemberRole   @default(MEMBER)
+  positionTitle    String? // Official title for non-head family executives.
+  positionCategory ExecutiveCategory?
+  status           MembershipStatus   @default(ACTIVE)
+  joinedAt         DateTime           @default(now())
+  suspendedAt      DateTime?
+  suspendedById    String?
+  family           CampusFamily       @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, userId])
   @@index([userId])
@@ -556,13 +641,14 @@ model BirthdayOccurrence {
 // The Family Head relationship is historical. The FYB Cord is not a separate
 // appointment: it is the active head of the family whose forum is 500L.
 model FamilyHeadTerm {
-  id            String    @id @default(cuid())
+  id            String            @id @default(cuid())
   familyId      String
   userId        String
-  startedAt     DateTime  @default(now())
+  category      ExecutiveCategory @default(FORUM_HEAD)
+  startedAt     DateTime          @default(now())
   endedAt       DateTime?
   appointedById String?
-  createdAt     DateTime  @default(now())
+  createdAt     DateTime          @default(now())
 
   family      CampusFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User         @relation("FamilyHeadUser", fields: [userId], references: [id], onDelete: Cascade)
@@ -778,8 +864,11 @@ model RoleAssignment {
 enum TagKind {
   MAIN_HOUSE
   UNIT_HEAD
+  UNIT_EXCO
   FAMILY_HEAD
+  FAMILY_EXCO
   FYB_CORD
+  ASSISTANT_CORD
   CUSTOM
 }
 

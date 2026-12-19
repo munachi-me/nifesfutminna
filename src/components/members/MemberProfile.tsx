@@ -66,7 +66,7 @@ export function MemberProfileHero({
   const callHref = canCall ? phoneHref(member.phone!) : null;
   const chatHref = canCall ? whatsappHref(member.phone) : null;
   const emailHref = showPrivateContact && isValidContactEmail(member.email) ? `mailto:${member.email}` : null;
-  const designations = [...new Set([...member.tags, ...member.positions])].filter(Boolean);
+  const designations = [...new Set([...member.positions, ...member.tags])].filter(Boolean);
 
   return (
     <section className="app-panel overflow-hidden" aria-labelledby="member-profile-name" data-profile-hero>
@@ -320,7 +320,7 @@ export function MemberProfileDetails({
         <DetailRow label="Forum" value={member.families.map((family) => `${family.name} (${family.level}L)`).join(", ")} />
         <DetailRow label="Units" value={member.units.join(", ")} />
         <DetailRow label="DCG / cell" value={member.dcgGroups?.join(", ")} />
-        <DetailRow label="Official designations" value={[...new Set([...member.tags, ...member.positions])].join(", ")} />
+        <DetailRow label="Official designations" value={[...new Set([...member.positions, ...member.tags])].join(", ")} />
         <DetailRow label="Leadership classification" value={member.classifications?.join(", ")} />
       </ProfileSection>
     </div>

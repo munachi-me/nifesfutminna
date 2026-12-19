@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { POSITION_ERROR_LABELS } from "@/modules/positions/position.types";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { prisma } from "@/lib/db/client";
@@ -80,6 +81,7 @@ export default async function UnitAdmin({
       photoFileId: true,
       unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
       familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+        executiveAssignments: { where: { status: "ACTIVE", category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] } }, select: { category: true, title: true, status: true } },
       leadershipAssignments: {
         where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
         select: { position: { select: { key: true, title: true } } },
@@ -164,9 +166,7 @@ export default async function UnitAdmin({
       {memberAdded ? <Notice tone="success">Member added to the unit.</Notice> : null}
       {error ? (
         <Notice tone="error">
-          {error === "POSITION_OCCUPIED"
-            ? "That position already has an active holder. End the current appointment before assigning another person."
-            : `That unit change could not be completed (${error}).`}
+          {POSITION_ERROR_LABELS[error] ?? `That unit change could not be completed (${error}).`}
         </Notice>
       ) : null}
       {executive ? <Notice tone="success">Unit executive position saved. It is a designation only and grants no administrative access.</Notice> : null}

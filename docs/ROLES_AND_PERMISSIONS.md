@@ -31,6 +31,24 @@ The Super Administrator is an environment credential (`SAU`/`SAP`), not a `User`
 
 The four general campus administrators receive: `members:read`, `members:read.contact`, `members:manage`, `leadership:manage`, `tags:manage`, `units:manage`, `units:membership.decide`, `families:manage`, `families:membership.decide`, `families:head.assign`, `families:reassign`, `dcg:manage`, `programs:manage`, `programs:approve`, `announcements:manage`, `attendance:manage`, `attendance:mark`, `attendance:correct`, `services:manage`, `services:review`, `files:manage`, `files:read.private`, `audit:read` and `accounts:deletion.review`. The President, Vice President and General Secretary additionally receive `prayer:manage`; AGS does not.
 
+## Executive position categories
+
+Every executive appointment is classified in the `ExecutiveAssignment` ledger. Categories are `MAIN_HOUSE`, `UNIT_HEAD`, `UNIT_EXCO`, `FORUM_HEAD`, `FORUM_EXCO`, `ASSISTANT_BROTHERS_CORD` and `ASSISTANT_SISTERS_CORD`.
+
+The server policy and the PostgreSQL trigger enforce the same combination rules:
+
+- one active Main House campus office per member;
+- a Main House campus office cannot be combined with a Unit Head or Unit Exco position;
+- one active Unit position per member (Unit Head or Unit Exco);
+- one active Forum Head per member;
+- Forum positions may be combined with Main House or Unit positions;
+- Assistant Cord positions are designations only and may be combined with other positions;
+- each exclusive position has one active holder.
+
+A second holder is rejected with `POSITION_OCCUPIED`. Combination failures return `MAIN_HOUSE_LIMIT`, `MAIN_HOUSE_UNIT_CONFLICT`, `UNIT_LIMIT` or `FORUM_HEAD_LIMIT`. The database trigger and the service policy use the same reasons. See [Executive position hierarchy](EXECUTIVE_POSITION_HIERARCHY.md) for the full matrix.
+
+Assistant Brothers Cord and Assistant Sisters Cord receive `ASSISTANT_BROTHERS_CORD` or `ASSISTANT_SISTERS_CORD` tags. They receive no `RoleAssignment`, no `leadership:manage` permission and no full Brothers Cord or Sisters and Welfare Cord data access. Their tags are visible on the member profile and directory but do not grant administrative access.
+
 ## Prayer request access
 
 - Campus President, Vice President and General Secretary receive `prayer:manage` at their campus scope.
@@ -85,6 +103,8 @@ Tags are identification only. The approved tag catalogue is deliberately small a
 | Family LC | `FAMILY_HEAD` | `<Forum Name> Family LC GK` / `<Forum Name> Family LC BOSSO` |
 | Unit Exco | `UNIT_EXECUTIVE` | `<Unit> Unit Exco GK` / `<Unit> Unit Exco BOSSO` |
 | Family Exco | `FAMILY_EXECUTIVE` | `<Forum Name> Family Exco GK` / `<Forum Name> Family Exco BOSSO` |
+| Assistant Brothers Cord | `ASSISTANT_BROTHERS_CORD` | `Assistant Brothers Cord GK` / `Assistant Brothers Cord BOSSO` |
+| Assistant Sisters Cord | `ASSISTANT_SISTERS_CORD` | `Assistant Sisters Cord GK` / `Assistant Sisters Cord BOSSO` |
 
 - Campus is appended only where the tag needs it. `GK` and `BOSSO` are the only campus abbreviations used.
 - The Sister & Welfare Cord is one person with one combined `SISTER_WELFARE_CORD` tag. The old separate `SISTERS_CORD` and `WELFARE_CORD` tags are retired.
@@ -93,7 +113,8 @@ Tags are identification only. The approved tag catalogue is deliberately small a
 - Other unit executives receive `UNIT_EXECUTIVE` and an official `positionTitle` on their `UnitMembership`. This is a classification/designation only; it grants no administrative access unless the Unit Head separately appoints the announcement-only role.
 - Every Family LC receives `FAMILY_HEAD`. The 500L Family LC additionally receives `FYB_CORD` on the same person and family-head record.
 - Other family executives receive `FAMILY_EXECUTIVE` and an official `positionTitle` on their `FamilyMembership`. This grants no administrative access unless the Family LC separately appoints the family announcement-only role.
-- Announcement executives receive only `announcements:manage` in their unit or family. The role is removed when they leave, are removed from, or are reassigned away from that unit/family.
+- Announcement executives receive only `announcements:manage` in their unit or family. The role is removed when they leave, are removed from, or are reassigned away from that unit/family. Appointing an announcement executive to a new unit or family position still passes through the same hierarchy policy.
+- Assistant Cords are recognition designations on the same member record. They are not separate Cord appointments and do not duplicate the member identity.
 - Retired tags (`CAMPUS_EXCO`, `LEVEL_CORD`, `SISTERS_CORD`, `WELFARE_CORD`) are removed by migration. No new custom tag may be introduced without an approved catalogue change.
 
 ## Member discovery

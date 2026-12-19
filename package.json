@@ -19,7 +19,8 @@
     "db:audit-exclusive-positions": "tsx scripts/audit-exclusive-positions.ts",
     "db:audit-duplicates": "tsx scripts/audit-duplicates.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "audit:positions": "tsx scripts/audit-position-conflicts.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -47,6 +47,13 @@ const DIRECTORY_SELECT = {
     where: { endedAt: null },
     select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } },
   },
+  executiveAssignments: {
+    where: {
+      status: "ACTIVE",
+      category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] },
+    },
+    select: { category: true, title: true, status: true },
+  },
   dcgMemberships: {
     where: { status: "ACTIVE" as const },
     select: { dcgGroup: { select: { name: true, locationName: true } } },

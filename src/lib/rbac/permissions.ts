@@ -72,6 +72,8 @@ export const ROLE_KEYS = [
   "CAMPUS_TREASURER",
   "CAMPUS_SISTERS_WELFARE_CORD",
   "CAMPUS_BROTHERS_CORD",
+  "ASSISTANT_BROTHERS_CORD",
+  "ASSISTANT_SISTERS_CORD",
   "UNIT_HEAD",
   "FAMILY_HEAD",
   "DCG_FACILITATOR",
@@ -180,6 +182,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]>
   CAMPUS_TREASURER: ["members:read"],
   CAMPUS_SISTERS_WELFARE_CORD: ["members:read.sisters", "members:manage.sisters"],
   CAMPUS_BROTHERS_CORD: ["members:read.brothers", "members:manage.brothers"],
+  // Assistant Cords are designations, not Main House or Unit positions. They
+  // intentionally carry no default administrative permission.
+  ASSISTANT_BROTHERS_CORD: [],
+  ASSISTANT_SISTERS_CORD: [],
   UNIT_HEAD: UNIT_HEAD_PERMISSIONS,
   FAMILY_HEAD: FAMILY_HEAD_PERMISSIONS,
   DCG_FACILITATOR: DCG_FACILITATOR_PERMISSIONS,
@@ -200,6 +206,8 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   CAMPUS_TREASURER: "Treasurer",
   CAMPUS_SISTERS_WELFARE_CORD: "Sister & Welfare Cord",
   CAMPUS_BROTHERS_CORD: "Brothers Cord",
+  ASSISTANT_BROTHERS_CORD: "Assistant Brothers Cord",
+  ASSISTANT_SISTERS_CORD: "Assistant Sisters Cord",
   UNIT_HEAD: "Unit Head",
   FAMILY_HEAD: "Family LC",
   DCG_FACILITATOR: "DCG Facilitator",

@@ -105,6 +105,7 @@ import {
   assignAdministrativePosition,
   revokeAdministrativeAssignment,
 } from "@/modules/administration/administrative-assignments.service";
+import { removeAssistantCord } from "@/modules/positions/position-assignments.service";
 import type { ServiceStatus } from "@/modules/services/service-requests.rules";
 import type { AnnouncementAudience } from "@/modules/announcements/announcement.rules";
 
@@ -1620,6 +1621,21 @@ export async function assignAdministrativePositionAction(form: FormData) {
   }));
   revalidatePath(`/admin/members/${userId}`);
   workspaceRedirect(actor, `/admin/members/${userId}?${result.ok ? "assigned=1" : `error=${result.reason}`}`);
+}
+
+export async function removeAssistantCordAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const userId = value(form, "userId");
+  const result = await inTargetCampus(actor, form, () => removeAssistantCord({
+    actor,
+    campusId: value(form, "campusId"),
+    userId,
+    category: value(form, "category") as "ASSISTANT_BROTHERS_CORD" | "ASSISTANT_SISTERS_CORD",
+    reason: value(form, "reason") || "Assistant Cord appointment ended",
+  }));
+  revalidatePath(`/admin/members/${userId}`);
+  workspaceRedirect(actor, `/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
 }
 
 export async function revokeAdministrativeAssignmentAction(form: FormData) {
