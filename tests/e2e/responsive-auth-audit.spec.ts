@@ -23,7 +23,7 @@ const MEMBER_ROUTES = [
   "/dashboard/certificates",
   "/dashboard/memberships",
   "/directory",
-  "/birthdays",
+  "/dashboard/birthdays",
   "/units",
   "/families",
   "/dcg",
