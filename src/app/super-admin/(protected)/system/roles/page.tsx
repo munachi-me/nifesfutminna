@@ -33,6 +33,7 @@ export default async function SystemRolesPage() {
           photoFileId: true,
           unitMemberships: { where: { status: "ACTIVE" }, select: { role: true, unit: { select: { name: true, headDesignation: true } } } },
           familyHeadTerms: { where: { endedAt: null }, select: { family: { select: { academicLevel: true, identity: { select: { name: true } } } } } },
+        executiveAssignments: { where: { status: "ACTIVE", category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] } }, select: { category: true, title: true, status: true } },
           leadershipAssignments: {
             where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
             select: { position: { select: { key: true, title: true } } },

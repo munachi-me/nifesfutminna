@@ -9,6 +9,13 @@ import {
   syncFamilyExecutiveTag,
   syncUnitExecutiveTag,
 } from "@/modules/tags/designation.service";
+import {
+  positionPolicyReason,
+  assertPositionAssignmentAllowed,
+  endExecutiveAssignmentForSource,
+  recordExecutiveAssignment,
+} from "@/modules/positions/position-assignments.service";
+import { EXECUTIVE_CATEGORY } from "@/modules/positions/position.types";
 
 type Failure = { ok: false; reason: string };
 type Success = { ok: true };
@@ -87,10 +94,52 @@ export async function assignUnitExecutive(params: {
     return { ok: false, reason: "POSITION_OCCUPIED" };
   }
 
-  await prisma.unitMembership.update({
-    where: { id: membership.id },
-    data: { role: "EXECUTIVE", positionTitle: title },
-  });
+  const candidate = {
+    category: EXECUTIVE_CATEGORY.UNIT_EXCO,
+    title,
+    campusId: unit.campusId,
+    unitId: unit.id,
+    familyId: null,
+    countsAsMainHouse: false,
+    isUnitHead: false,
+    isUnitExco: true,
+    isForumHead: false,
+    isForumExco: false,
+    isAssistantCord: false,
+    genderEligibility: null,
+    sourceType: "UNIT_MEMBERSHIP",
+    sourceId: membership.id,
+  };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await assertPositionAssignmentAllowed({
+        db: tx,
+        userId: params.userId,
+        proposed: candidate,
+        member: membership.user,
+        ignoreSource: { sourceType: "UNIT_MEMBERSHIP", sourceId: membership.id },
+      });
+      await tx.unitMembership.update({
+        where: { id: membership.id },
+        data: { role: "EXECUTIVE", positionTitle: title, positionCategory: EXECUTIVE_CATEGORY.UNIT_EXCO },
+      });
+      await recordExecutiveAssignment(tx, {
+        userId: params.userId,
+        candidate,
+        positionKey: `UNIT_EXCO:${unit.id}`,
+        assignedById: actorUserId(params.actor),
+        reason: params.reason,
+        sourceType: "UNIT_MEMBERSHIP",
+        sourceId: membership.id,
+      });
+    });
+  } catch (error) {
+    const policyReason = positionPolicyReason(error);
+    if (policyReason) return { ok: false, reason: policyReason };
+    if ((error as { code?: string }).code === "P2002") return { ok: false, reason: "POSITION_OCCUPIED" };
+    throw error;
+  }
   await syncUnitExecutiveTag({
     userId: params.userId,
     unitId: unit.id,
@@ -139,9 +188,16 @@ export async function removeUnitExecutive(params: {
     : null;
   const keepExecutive = Boolean(announcement);
 
-  await prisma.unitMembership.update({
-    where: { id: membership.id },
-    data: { role: keepExecutive ? "EXECUTIVE" : "MEMBER", positionTitle: null },
+  await prisma.$transaction(async (tx) => {
+    await tx.unitMembership.update({
+      where: { id: membership.id },
+      data: {
+        role: keepExecutive ? "EXECUTIVE" : "MEMBER",
+        positionTitle: null,
+        positionCategory: keepExecutive ? EXECUTIVE_CATEGORY.UNIT_EXCO : null,
+      },
+    });
+    await endExecutiveAssignmentForSource(tx, "UNIT_MEMBERSHIP", membership.id);
   });
   if (!keepExecutive) {
     await removeUnitExecutiveTag({ userId: params.userId, unitId: unit.id, campusId: unit.campusId });
@@ -184,10 +240,52 @@ export async function assignFamilyExecutive(params: {
     return { ok: false, reason: "POSITION_OCCUPIED" };
   }
 
-  await prisma.familyMembership.update({
-    where: { id: membership.id },
-    data: { role: "EXECUTIVE", positionTitle: title },
-  });
+  const candidate = {
+    category: EXECUTIVE_CATEGORY.FORUM_EXCO,
+    title,
+    campusId: family.campusId,
+    unitId: null,
+    familyId: family.id,
+    countsAsMainHouse: false,
+    isUnitHead: false,
+    isUnitExco: false,
+    isForumHead: false,
+    isForumExco: true,
+    isAssistantCord: false,
+    genderEligibility: null,
+    sourceType: "FAMILY_MEMBERSHIP",
+    sourceId: membership.id,
+  };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await assertPositionAssignmentAllowed({
+        db: tx,
+        userId: params.userId,
+        proposed: candidate,
+        member: membership.user,
+        ignoreSource: { sourceType: "FAMILY_MEMBERSHIP", sourceId: membership.id },
+      });
+      await tx.familyMembership.update({
+        where: { id: membership.id },
+        data: { role: "EXECUTIVE", positionTitle: title, positionCategory: EXECUTIVE_CATEGORY.FORUM_EXCO },
+      });
+      await recordExecutiveAssignment(tx, {
+        userId: params.userId,
+        candidate,
+        positionKey: `FAMILY_EXCO:${family.id}`,
+        assignedById: actorUserId(params.actor),
+        reason: params.reason,
+        sourceType: "FAMILY_MEMBERSHIP",
+        sourceId: membership.id,
+      });
+    });
+  } catch (error) {
+    const policyReason = positionPolicyReason(error);
+    if (policyReason) return { ok: false, reason: policyReason };
+    if ((error as { code?: string }).code === "P2002") return { ok: false, reason: "POSITION_OCCUPIED" };
+    throw error;
+  }
   await syncFamilyExecutiveTag({
     userId: params.userId,
     familyId: family.id,
@@ -236,9 +334,16 @@ export async function removeFamilyExecutive(params: {
     : null;
   const keepExecutive = Boolean(announcement);
 
-  await prisma.familyMembership.update({
-    where: { id: membership.id },
-    data: { role: keepExecutive ? "EXECUTIVE" : "MEMBER", positionTitle: null },
+  await prisma.$transaction(async (tx) => {
+    await tx.familyMembership.update({
+      where: { id: membership.id },
+      data: {
+        role: keepExecutive ? "EXECUTIVE" : "MEMBER",
+        positionTitle: null,
+        positionCategory: keepExecutive ? EXECUTIVE_CATEGORY.FORUM_EXCO : null,
+      },
+    });
+    await endExecutiveAssignmentForSource(tx, "FAMILY_MEMBERSHIP", membership.id);
   });
   if (!keepExecutive) {
     await removeFamilyExecutiveTag({ userId: params.userId, familyId: family.id, campusId: family.campusId });

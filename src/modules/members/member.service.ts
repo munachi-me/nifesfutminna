@@ -154,6 +154,12 @@ export async function listMembers(
       where: { endedAt: null },
       include: { family: { include: { identity: true } } },
     },
+    executiveAssignments: {
+      where: {
+        status: "ACTIVE",
+        category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] },
+      },
+    },
     leadershipAssignments: {
       where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
       include: { position: { select: { key: true, title: true } } },
@@ -335,6 +341,12 @@ export const DIRECTORY_INCLUDE = {
   unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true } },
   familyMemberships: { where: { status: "ACTIVE" }, include: { family: { include: { identity: true } } } },
   familyHeadTerms: { where: { endedAt: null }, include: { family: { include: { identity: true } } } },
+  executiveAssignments: {
+    where: {
+      status: "ACTIVE",
+      category: { in: ["ASSISTANT_BROTHERS_CORD", "ASSISTANT_SISTERS_CORD"] },
+    },
+  },
   leadershipAssignments: {
     where: { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
     include: { position: { select: { key: true, title: true } } },

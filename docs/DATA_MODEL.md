@@ -8,6 +8,7 @@
 - Better Auth tables — `Session`, `Account`, `Verification`.
 - `Role`, `Permission`, `RolePermission` — role templates and permission catalog.
 - `RoleAssignment` — user + role + scope (`SYSTEM`, `CAMPUS`, `UNIT`, `FAMILY`, `DCG`), optional campus/unit/family/DCG IDs, optional gender scope and effective dates.
+- `ExecutiveAssignment` — one row per executive position held or previously held. Stores `category` (`MAIN_HOUSE`, `UNIT_HEAD`, `UNIT_EXCO`, `FORUM_HEAD`, `FORUM_EXCO`, `ASSISTANT_BROTHERS_CORD`, `ASSISTANT_SISTERS_CORD`), title, campus/unit/family scope, classification booleans, gender eligibility, active/ended status, timestamps, assigner, reason and the `sourceType`/`sourceId` link to the operational record. The operational tables remain the source of truth; the ledger records classification and history. A PostgreSQL trigger enforces the combination rules and serializes concurrent writes.
 - `DcgMembership` — one row per user and cell. A partial unique index enforces at most one `ACTIVE` membership per user; transfers mark the previous row `REMOVED` before activating the new cell.
 - `Tag`, `UserTag` — designations such as President or FYB Cord. Identification only.
 - `SecurityEvent`, `AccountStatusHistory`, `ProfileChangeHistory`.
@@ -16,13 +17,13 @@
 ## Organization
 
 - `Campus` — GK and Bosso only.
-- `CampusLeadershipPosition` — configurable Main House positions per campus.
+- `CampusLeadershipPosition` — configurable Main House positions per campus. `category`, `countsAsMainHouse` and `genderEligibility` classify the position; Brothers Cord and Sisters and Welfare Cord carry their gender eligibility.
 - `LeadershipAssignment` — who holds a campus position, with effective dates.
 - `Unit` — nine units per campus; Choir carries the TLH alias and Music Director head designation.
-- `UnitMembership` (`role`, optional `positionTitle` for non-head executives), `UnitMembershipApplication`.
+- `UnitMembership` (`role`, optional `positionTitle` for non-head executives, `positionCategory` for Unit Head/Unit Exco), `UnitMembershipApplication`.
 - `FamilyIdentity` — permanent forum name (Shalom, Parah, Rehoboth, Glory, Beacon, Freshers). It does not store the academic level.
 - `CampusFamily` — separate campus instance of a forum identity. Its `academicLevel` is the campus-specific current level, so GK and Bosso advance independently.
-- `FamilyMembership` (`role`, optional `positionTitle` for non-head executives), `FamilyMembershipApplication`, `FamilyHeadTerm`.
+- `FamilyMembership` (`role`, optional `positionTitle` for non-head executives, `positionCategory` for Forum Head/Forum Exco), `FamilyMembershipApplication`, `FamilyHeadTerm` (`category` defaults to `FORUM_HEAD`).
 - `DcgGroup`, `DcgMembership` — GK only.
 
 ## Programs and announcements

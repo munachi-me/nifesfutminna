@@ -12,6 +12,8 @@ export const DESIGNATION = {
   TREASURER: "TREASURER",
   SISTER_WELFARE_CORD: "SISTER_WELFARE_CORD",
   BROTHERS_CORD: "BROTHERS_CORD",
+  ASSISTANT_BROTHERS_CORD: "ASSISTANT_BROTHERS_CORD",
+  ASSISTANT_SISTERS_CORD: "ASSISTANT_SISTERS_CORD",
   FYB_CORD: "FYB_CORD",
   UNIT_HEAD: "UNIT_HEAD",
   FAMILY_HEAD: "FAMILY_HEAD",
@@ -41,6 +43,10 @@ export function designationsForPosition(positionKey: string): DesignationKey[] {
       return [DESIGNATION.SISTER_WELFARE_CORD];
     case "BROTHERS_CORD":
       return [DESIGNATION.BROTHERS_CORD];
+    case "ASSISTANT_BROTHERS_CORD":
+      return [DESIGNATION.ASSISTANT_BROTHERS_CORD];
+    case "ASSISTANT_SISTERS_CORD":
+      return [DESIGNATION.ASSISTANT_SISTERS_CORD];
     default:
       return [];
   }
@@ -75,12 +81,45 @@ export const DESIGNATION_NAMES: Record<DesignationKey, string> = {
   TREASURER: "Treasurer",
   SISTER_WELFARE_CORD: "Sister & Welfare Cord",
   BROTHERS_CORD: "Brothers Cord",
+  ASSISTANT_BROTHERS_CORD: "Assistant Brothers Cord",
+  ASSISTANT_SISTERS_CORD: "Assistant Sisters Cord",
   FYB_CORD: "FYB Cord",
   UNIT_HEAD: "Unit Cord",
   FAMILY_HEAD: "Family LC",
   UNIT_EXECUTIVE: "Unit Exco",
   FAMILY_EXECUTIVE: "Family Exco",
 };
+
+/**
+ * Display priority for approved tags. Lower is higher. This is used only for
+ * presentation; it never grants or removes a permission.
+ */
+export function designationPriority(key: string): number {
+  switch (key) {
+    case DESIGNATION.PRESIDENT:
+    case DESIGNATION.VICE_PRESIDENT:
+    case DESIGNATION.GENERAL_SECRETARY:
+    case DESIGNATION.ASSISTANT_GENERAL_SECRETARY:
+    case DESIGNATION.FINANCIAL_SECRETARY:
+    case DESIGNATION.TREASURER:
+    case DESIGNATION.SISTER_WELFARE_CORD:
+    case DESIGNATION.BROTHERS_CORD:
+    case DESIGNATION.FYB_CORD:
+    case DESIGNATION.UNIT_HEAD:
+      return 10;
+    case DESIGNATION.UNIT_EXECUTIVE:
+      return 30;
+    case DESIGNATION.ASSISTANT_BROTHERS_CORD:
+    case DESIGNATION.ASSISTANT_SISTERS_CORD:
+      return 40;
+    case DESIGNATION.FAMILY_HEAD:
+      return 50;
+    case DESIGNATION.FAMILY_EXECUTIVE:
+      return 60;
+    default:
+      return 70;
+  }
+}
 
 /** Positions that make up a campus Main House Executive Council (configurable). */
 export const MAIN_HOUSE_POSITIONS = [

@@ -15,6 +15,14 @@ import {
   syncUnitHeadTag,
 } from "@/modules/tags/designation.service";
 import { actorAuditFields, actorAuditLabel, actorUserId } from "@/lib/rbac/actor";
+import {
+  positionPolicyReason,
+  assertPositionAssignmentAllowed,
+  endExecutiveAssignment,
+  endExecutiveAssignmentForSource,
+  recordExecutiveAssignment,
+} from "@/modules/positions/position-assignments.service";
+import type { ExecutiveCategory } from "@/modules/positions/position.types";
 
 async function unitWithCampus(unitId: string) {
   return prisma.unit.findUnique({ where: { id: unitId }, include: { campus: true } });
@@ -477,10 +485,34 @@ export async function assignFamilyHead(params: {
     return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
   const alreadyHead = current.some((term) => term.userId === params.userId);
+  const existingTerm = current.find((term) => term.userId === params.userId) ?? null;
   const familyHeadRole = await prisma.role.findUnique({ where: { key: "FAMILY_HEAD" } });
+  const candidate = {
+    category: family.headCategory as ExecutiveCategory,
+    title: `${family.identity.name} Family LC`,
+    campusId: family.campusId,
+    unitId: null,
+    familyId: family.id,
+    countsAsMainHouse: false,
+    isUnitHead: false,
+    isUnitExco: false,
+    isForumHead: true,
+    isForumExco: false,
+    isAssistantCord: false,
+    genderEligibility: null,
+    sourceType: "FAMILY_HEAD_TERM",
+    sourceId: existingTerm?.id ?? null,
+  };
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertPositionAssignmentAllowed({
+        db: tx,
+        userId: params.userId,
+        proposed: candidate,
+        member: user,
+        ignoreSource: existingTerm ? { sourceType: "FAMILY_HEAD_TERM", sourceId: existingTerm.id } : null,
+      });
       if (replaced.length > 0) {
         await tx.familyHeadTerm.updateMany({
           where: { familyId: params.familyId, endedAt: null, userId: { in: replaced.map((term) => term.userId) } },
@@ -496,9 +528,13 @@ export async function assignFamilyHead(params: {
             data: { effectiveUntil: new Date() },
           });
         }
+        for (const term of replaced) {
+          await endExecutiveAssignmentForSource(tx, "FAMILY_HEAD_TERM", term.id);
+        }
       }
+      let term = existingTerm;
       if (!alreadyHead) {
-        await tx.familyHeadTerm.create({
+        term = await tx.familyHeadTerm.create({
           data: {
             familyId: params.familyId,
             userId: params.userId,
@@ -506,10 +542,21 @@ export async function assignFamilyHead(params: {
           },
         });
       }
+      if (term) {
+        await recordExecutiveAssignment(tx, {
+          userId: params.userId,
+          candidate,
+          positionKey: `FAMILY_HEAD:${family.id}`,
+          assignedById: actorUserId(params.actor),
+          reason: params.reason,
+          sourceType: "FAMILY_HEAD_TERM",
+          sourceId: term.id,
+        });
+      }
       await tx.familyMembership.upsert({
         where: { familyId_userId: { familyId: params.familyId, userId: params.userId } },
-        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, suspendedAt: null, suspendedById: null },
-        create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
+        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, positionCategory: "FORUM_HEAD", suspendedAt: null, suspendedById: null },
+        create: { familyId: params.familyId, userId: params.userId, status: "ACTIVE", role: "HEAD", positionCategory: "FORUM_HEAD" },
       });
       if (familyHeadRole) {
         const existing = await tx.roleAssignment.findFirst({
@@ -530,6 +577,8 @@ export async function assignFamilyHead(params: {
       }
     });
   } catch (error) {
+    const policyReason = positionPolicyReason(error);
+    if (policyReason) return { ok: false as const, reason: policyReason };
     if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
     throw error;
   }
@@ -600,6 +649,9 @@ export async function removeFamilyHead(params: {
         data: { effectiveUntil: new Date() },
       });
     }
+    for (const term of current) {
+      await endExecutiveAssignmentForSource(tx, "FAMILY_HEAD_TERM", term.id);
+    }
   });
   for (const term of current) {
     for (const key of ["FAMILY_HEAD", "FYB_CORD"]) {
@@ -656,9 +708,33 @@ export async function assignUnitHead(params: {
   if (replaced.length > 0 && !params.replace) {
     return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
+  const existingHead = current.find((membership) => membership.userId === params.userId) ?? null;
+  const candidate = {
+    category: unit.headCategory as ExecutiveCategory,
+    title: unit.headDesignation,
+    campusId: unit.campusId,
+    unitId: unit.id,
+    familyId: null,
+    countsAsMainHouse: unit.headCountsAsMainHouse,
+    isUnitHead: true,
+    isUnitExco: false,
+    isForumHead: false,
+    isForumExco: false,
+    isAssistantCord: false,
+    genderEligibility: null,
+    sourceType: "UNIT_MEMBERSHIP",
+    sourceId: existingHead?.id ?? null,
+  };
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertPositionAssignmentAllowed({
+        db: tx,
+        userId: params.userId,
+        proposed: candidate,
+        member: user,
+        ignoreSource: existingHead ? { sourceType: "UNIT_MEMBERSHIP", sourceId: existingHead.id } : null,
+      });
       if (replaced.length > 0) {
         await tx.unitMembership.updateMany({
           where: { unitId: params.unitId, role: "HEAD", status: "ACTIVE", userId: { in: replaced.map((membership) => membership.userId) } },
@@ -670,11 +746,23 @@ export async function assignUnitHead(params: {
             data: { effectiveUntil: new Date() },
           });
         }
+        for (const membership of replaced) {
+          await endExecutiveAssignmentForSource(tx, "UNIT_MEMBERSHIP", membership.id);
+        }
       }
-      await tx.unitMembership.upsert({
+      const membership = await tx.unitMembership.upsert({
         where: { unitId_userId: { unitId: params.unitId, userId: params.userId } },
-        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, suspendedAt: null, suspendedById: null },
-        create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD" },
+        update: { status: "ACTIVE", role: "HEAD", positionTitle: null, positionCategory: "UNIT_HEAD", suspendedAt: null, suspendedById: null },
+        create: { unitId: params.unitId, userId: params.userId, status: "ACTIVE", role: "HEAD", positionCategory: "UNIT_HEAD" },
+      });
+      await recordExecutiveAssignment(tx, {
+        userId: params.userId,
+        candidate,
+        positionKey: `UNIT_HEAD:${unit.id}`,
+        assignedById: actorUserId(params.actor),
+        reason: params.reason,
+        sourceType: "UNIT_MEMBERSHIP",
+        sourceId: membership.id,
       });
       if (unitHeadRole) {
         const existing = await tx.roleAssignment.findFirst({
@@ -695,6 +783,8 @@ export async function assignUnitHead(params: {
       }
     });
   } catch (error) {
+    const policyReason = positionPolicyReason(error);
+    if (policyReason) return { ok: false as const, reason: policyReason };
     if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
     throw error;
   }
@@ -761,6 +851,9 @@ export async function removeUnitHead(params: {
         data: { effectiveUntil: new Date() },
       });
     }
+    for (const membership of current) {
+      await endExecutiveAssignmentForSource(tx, "UNIT_MEMBERSHIP", membership.id);
+    }
   });
   for (const membership of current) {
     await removeUnitHeadTag({ userId: membership.userId, unitId: params.unitId, campusId: unit.campusId });
@@ -808,6 +901,16 @@ export async function setMembershipStatus(params: {
         suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
       },
     });
+    if (params.status !== "ACTIVE" && (membership.role === "EXECUTIVE" || membership.role === "HEAD")) {
+      await endExecutiveAssignmentForSource(prisma, "UNIT_MEMBERSHIP", membership.id);
+      if (membership.role === "HEAD") {
+        await prisma.roleAssignment.updateMany({
+          where: { userId: membership.userId, unitId: membership.unitId, effectiveUntil: null, role: { key: "UNIT_HEAD" } },
+          data: { effectiveUntil: new Date() },
+        });
+        await removeUnitHeadTag({ userId: membership.userId, unitId: membership.unitId, campusId: unit.campusId });
+      }
+    }
     if (params.status !== "ACTIVE" && membership.role === "EXECUTIVE") {
       await removeUnitExecutiveTag({ userId: membership.userId, unitId: membership.unitId, campusId: unit.campusId });
     }
@@ -853,6 +956,27 @@ export async function setMembershipStatus(params: {
       suspendedById: params.status === "ACTIVE" ? null : actorUserId(params.actor),
     },
   });
+  if (params.status !== "ACTIVE" && (membership.role === "EXECUTIVE" || membership.role === "HEAD")) {
+    await endExecutiveAssignmentForSource(prisma, "FAMILY_MEMBERSHIP", membership.id);
+    if (membership.role === "HEAD") {
+      await prisma.familyHeadTerm.updateMany({
+        where: { userId: membership.userId, familyId: membership.familyId, endedAt: null },
+        data: { endedAt: new Date() },
+      });
+      await prisma.roleAssignment.updateMany({
+        where: { userId: membership.userId, familyId: membership.familyId, effectiveUntil: null, role: { key: "FAMILY_HEAD" } },
+        data: { effectiveUntil: new Date() },
+      });
+      await endExecutiveAssignment(prisma, {
+        userId: membership.userId,
+        familyId: membership.familyId,
+        sourceType: "FAMILY_HEAD_TERM",
+      });
+      for (const key of ["FAMILY_HEAD", "FYB_CORD"]) {
+        await endTag({ userId: membership.userId, key, scope: { campusId: family.campusId, familyId: membership.familyId } });
+      }
+    }
+  }
   if (params.status !== "ACTIVE" && membership.role === "EXECUTIVE") {
     await removeFamilyExecutiveTag({ userId: membership.userId, familyId: membership.familyId, campusId: family.campusId });
   }

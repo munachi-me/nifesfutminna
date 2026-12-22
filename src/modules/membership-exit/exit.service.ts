@@ -5,6 +5,7 @@ import { runWithCampus } from "@/lib/db/campus-context";
 import { can, type Actor } from "@/lib/rbac/authorize";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
+import { endExecutiveAssignment, endExecutiveAssignmentForSource } from "@/modules/positions/position-assignments.service";
 import { notify, notifyMany } from "@/modules/notifications/services/notification.service";
 import { removeFamilyExecutiveTag, removeUnitExecutiveTag } from "@/modules/tags/designation.service";
 import { revokeAnnouncementExcoForScope } from "@/modules/membership/announcement-exco.service";
@@ -290,6 +291,7 @@ export async function decideMembershipExit(params: {
               where: { userId: current.userId, unitId: current.unitId, effectiveUntil: null },
               data: { effectiveUntil: now },
             });
+            await endExecutiveAssignmentForSource(tx, "UNIT_MEMBERSHIP", current.membershipId);
             membershipEnded = true;
           }
         } else if (current.membershipType === "FAMILY") {
@@ -305,6 +307,20 @@ export async function decideMembershipExit(params: {
               where: { userId: current.userId, familyId: current.familyId, effectiveUntil: null },
               data: { effectiveUntil: now },
             });
+            await endExecutiveAssignmentForSource(tx, "FAMILY_MEMBERSHIP", current.membershipId);
+            await tx.familyHeadTerm.updateMany({
+              where: {
+                userId: current.userId,
+                ...(current.familyId ? { familyId: current.familyId } : {}),
+                endedAt: null,
+              },
+              data: { endedAt: now },
+            });
+            await endExecutiveAssignment(tx, {
+              userId: current.userId,
+              ...(current.familyId ? { familyId: current.familyId } : {}),
+              sourceType: "FAMILY_HEAD_TERM",
+            }, now);
             membershipEnded = true;
           }
         } else {

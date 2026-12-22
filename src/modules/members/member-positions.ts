@@ -1,3 +1,8 @@
+import {
+  EXECUTIVE_CATEGORY_PRIORITY,
+  isAssistantCordCategory,
+} from "@/modules/positions/position.types";
+
 export interface MemberPositionSource {
   campus?: { key?: string | null } | null;
   leadershipAssignments?: Array<{
@@ -24,12 +29,18 @@ export interface MemberPositionSource {
       identity?: { name?: string | null } | null;
     } | null;
   }> | null;
+  executiveAssignments?: Array<{
+    category?: string | null;
+    title?: string | null;
+    status?: string | null;
+  }> | null;
 }
 
 export const LEADERSHIP_CLASSIFICATION = {
   MAIN_HOUSE: "Main House",
   UNIT_HEAD: "Unit Cord",
   UNIT_EXCO: "Unit Exco",
+  ASSISTANT_CORD: "Assistant Cord",
   FAMILY_LC: "Family LC",
   FAMILY_EXCO: "Family Exco",
 } as const;
@@ -39,43 +50,66 @@ export type LeadershipClassification =
 
 /** Current organizational positions from authoritative assignment records. */
 export function memberPositions(member: MemberPositionSource): string[] {
-  const positions: string[] = [];
+  const entries: Array<{ label: string; priority: number; order: number }> = [];
+  let order = 0;
   const campus = member.campus?.key ? ` ${member.campus.key}` : "";
+  const push = (label: string, priority: number) => {
+    if (label) entries.push({ label, priority, order: order++ });
+  };
 
   for (const assignment of member.leadershipAssignments ?? []) {
-    if (assignment.position?.title) positions.push(`${assignment.position.title}${campus}`);
+    if (assignment.position?.title) push(`${assignment.position.title}${campus}`, EXECUTIVE_CATEGORY_PRIORITY.MAIN_HOUSE);
   }
 
   for (const membership of member.unitMemberships ?? []) {
     if (membership.status !== "ACTIVE" || !membership.unit) continue;
     if (membership.role === "HEAD" && membership.unit.headDesignation) {
-      positions.push(`${membership.unit.headDesignation}${campus}`);
+      push(`${membership.unit.headDesignation}${campus}`, EXECUTIVE_CATEGORY_PRIORITY.UNIT_HEAD);
     } else if (membership.role === "EXECUTIVE") {
-      positions.push(
+      push(
         membership.positionTitle?.trim() ||
           (membership.unit.name ? `${membership.unit.name} Unit Exco${campus}` : `Unit Exco${campus}`),
+        EXECUTIVE_CATEGORY_PRIORITY.UNIT_EXCO,
       );
     }
   }
 
+  for (const assignment of member.executiveAssignments ?? []) {
+    if (!isAssistantCordCategory(assignment.category ?? "")) continue;
+    if (assignment.status && assignment.status !== "ACTIVE") continue;
+    if (assignment.title) push(`${assignment.title}${campus}`, EXECUTIVE_CATEGORY_PRIORITY.ASSISTANT_BROTHERS_CORD);
+  }
+
   for (const membership of member.familyMemberships ?? []) {
     if (membership.status !== "ACTIVE" || membership.role !== "EXECUTIVE") continue;
-    positions.push(
+    push(
       membership.positionTitle?.trim() ||
         (membership.family?.identity?.name
           ? `${membership.family.identity.name} Family Exco${campus}`
           : `Family Exco${campus}`),
+      EXECUTIVE_CATEGORY_PRIORITY.FORUM_EXCO,
     );
   }
 
   for (const term of member.familyHeadTerms ?? []) {
     const family = term.family;
     if (!family) continue;
-    positions.push(family.identity?.name ? `${family.identity.name} Family LC${campus}` : `Family LC${campus}`);
-    if (family.academicLevel === "500") positions.push(`FYB Cord${campus}`);
+    push(
+      family.identity?.name ? `${family.identity.name} Family LC${campus}` : `Family LC${campus}`,
+      EXECUTIVE_CATEGORY_PRIORITY.FORUM_HEAD,
+    );
+    if (family.academicLevel === "500") {
+      // FYB Cord is the same person and same family-head record.
+      push(`FYB Cord${campus}`, EXECUTIVE_CATEGORY_PRIORITY.FORUM_HEAD + 1);
+    }
   }
 
-  return [...new Set(positions.filter(Boolean))];
+  return [...new Set(
+    entries
+      .sort((left, right) => left.priority - right.priority || left.order - right.order)
+      .map((entry) => entry.label)
+      .filter(Boolean),
+  )];
 }
 
 export function primaryPosition(member: MemberPositionSource): string | null {
@@ -112,6 +146,13 @@ export function memberClassifications(member: MemberPositionSource): LeadershipC
   }
   if (activeUnitMemberships.some((membership) => membership.role === "EXECUTIVE")) {
     classifications.add(LEADERSHIP_CLASSIFICATION.UNIT_EXCO);
+  }
+  if (
+    (member.executiveAssignments ?? []).some(
+      (assignment) => isAssistantCordCategory(assignment.category ?? "") && assignment.status !== "ENDED",
+    )
+  ) {
+    classifications.add(LEADERSHIP_CLASSIFICATION.ASSISTANT_CORD);
   }
   if (
     activeFamilyHeads.length > 0 ||

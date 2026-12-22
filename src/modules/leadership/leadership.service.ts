@@ -6,6 +6,13 @@ import { designationsForPosition } from "@/lib/rbac/designations";
 import { assignTag, endTag, removePositionTags, syncPositionTags } from "@/modules/tags/designation.service";
 import { selectPublicPresidentContact, type PublicPresidentContact } from "./leadership.rules";
 import type { RoleKey } from "@/lib/rbac/permissions";
+import {
+  positionPolicyReason,
+  assertPositionAssignmentAllowed,
+  endExecutiveAssignmentForSource,
+  recordExecutiveAssignment,
+} from "@/modules/positions/position-assignments.service";
+import type { ExecutiveCategory } from "@/modules/positions/position.types";
 
 /** Campus Main House position -> role that carries its approved permissions. */
 export const POSITION_ROLE: Record<string, RoleKey> = {
@@ -95,7 +102,42 @@ export async function assignCampusPosition(params: {
   if (replaced.length > 0 && !params.replace) {
     return { ok: false as const, reason: "POSITION_OCCUPIED" };
   }
-  if (current.some((assignment) => assignment.userId === params.userId)) {
+  const genderEligibility =
+    position.genderEligibility ??
+    (position.key === "BROTHERS_CORD" ? "MALE" : position.key === "SISTERS_WELFARE_CORD" ? "FEMALE" : null);
+  const candidate = {
+    category: position.category as ExecutiveCategory,
+    title: position.title,
+    campusId: params.campusId,
+    unitId: null,
+    familyId: null,
+    countsAsMainHouse: position.countsAsMainHouse,
+    isUnitHead: false,
+    isUnitExco: false,
+    isForumHead: false,
+    isForumExco: false,
+    isAssistantCord: false,
+    genderEligibility,
+    sourceType: "CAMPUS_LEADERSHIP",
+    sourceId: null,
+  };
+  const existingAssignment = current.find((assignment) => assignment.userId === params.userId);
+  if (existingAssignment) {
+    try {
+      await recordExecutiveAssignment(prisma, {
+        userId: params.userId,
+        candidate,
+        positionKey: `CAMPUS:${position.key}`,
+        assignedById: actorUserId(params.actor),
+        reason: params.notes,
+        sourceType: "CAMPUS_LEADERSHIP",
+        sourceId: existingAssignment.id,
+      });
+    } catch (error) {
+      const policyReason = positionPolicyReason(error);
+      if (policyReason) return { ok: false as const, reason: policyReason };
+      throw error;
+    }
     await syncPositionTags({
       userId: params.userId,
       campusId: params.campusId,
@@ -107,6 +149,12 @@ export async function assignCampusPosition(params: {
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertPositionAssignmentAllowed({
+        db: tx,
+        userId: params.userId,
+        proposed: candidate,
+        member: user,
+      });
       if (replaced.length > 0) {
         await tx.leadershipAssignment.updateMany({
           where: { id: { in: replaced.map((assignment) => assignment.id) } },
@@ -123,14 +171,26 @@ export async function assignCampusPosition(params: {
             data: { effectiveUntil: new Date() },
           });
         }
+        for (const assignment of replaced) {
+          await endExecutiveAssignmentForSource(tx, "CAMPUS_LEADERSHIP", assignment.id);
+        }
       }
-      await tx.leadershipAssignment.create({
+      const created = await tx.leadershipAssignment.create({
         data: {
           positionId: position.id,
           userId: params.userId,
           appointedById: actorUserId(params.actor),
           notes: params.notes,
         },
+      });
+      await recordExecutiveAssignment(tx, {
+        userId: params.userId,
+        candidate,
+        positionKey: `CAMPUS:${position.key}`,
+        assignedById: actorUserId(params.actor),
+        reason: params.notes,
+        sourceType: "CAMPUS_LEADERSHIP",
+        sourceId: created.id,
       });
       if (role) {
         const existing = await tx.roleAssignment.findFirst({
@@ -152,6 +212,8 @@ export async function assignCampusPosition(params: {
       }
     });
   } catch (error) {
+    const policyReason = positionPolicyReason(error);
+    if (policyReason) return { ok: false as const, reason: policyReason };
     if ((error as { code?: string }).code === "P2002") return { ok: false as const, reason: "POSITION_OCCUPIED" };
     throw error;
   }
@@ -202,6 +264,7 @@ export async function removeCampusPosition(params: { actor: Actor; campusId: str
           data: { effectiveUntil: new Date() },
         });
       }
+      await endExecutiveAssignmentForSource(tx, "CAMPUS_LEADERSHIP", assignment.id);
     }
   });
   for (const assignment of current) {
