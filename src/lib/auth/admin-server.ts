@@ -17,6 +17,7 @@ export interface AdminSessionView {
   roleLabel: string;
   user: {
     name: string;
+    username: string | null;
     email: string;
     imageUrl: string | null;
     campusName: string | null;
@@ -89,6 +90,7 @@ export async function getOrdinaryAdminSessionView(): Promise<AdminSessionView | 
     where: { id: actor.id },
     select: {
       name: true,
+      username: true,
       email: true,
       photoFileId: true,
       campus: { select: { name: true } },
@@ -101,6 +103,7 @@ export async function getOrdinaryAdminSessionView(): Promise<AdminSessionView | 
     roleLabel: actor.roleLabel,
     user: {
       name: user.name,
+      username: user.username,
       email: user.email,
       imageUrl: user.photoFileId ? `/api/files/${user.photoFileId}` : null,
       campusName: user.campus?.name ?? null,

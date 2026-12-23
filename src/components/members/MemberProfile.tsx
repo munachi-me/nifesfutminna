@@ -5,6 +5,7 @@ import { ProfileImage } from "@/components/media/ProfileImage";
 import { Icon } from "@/components/dashboard/Icon";
 import { formatDateTimeWAT } from "@/lib/datetime";
 import { isValidContactEmail, isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
+import { campusShortName } from "@/lib/campus-label";
 
 export interface MemberProfileData {
   id: string;
@@ -34,7 +35,7 @@ function photoSrc(member: MemberProfileData): string | null {
 }
 
 function campusLabel(member: MemberProfileData): string {
-  return member.campusName?.replace(/\s+Campus$/i, "") || "Not set";
+  return campusShortName(member.campusName) ?? "Not set";
 }
 
 function forumLabel(member: MemberProfileData): string {
@@ -308,7 +309,7 @@ export function MemberProfileDetails({
         </ProfileSection>
       ) : null}
       <ProfileSection title="Academic information" description="Campus and study details.">
-        <DetailRow label="Campus" value={member.campusName} />
+        <DetailRow label="Campus" value={campusShortName(member.campusName) ?? member.campusName} />
         <DetailRow label="Department" value={member.department} />
         <DetailRow label="Academic level" value={member.academicLevel ? `${member.academicLevel}L` : null} />
       </ProfileSection>

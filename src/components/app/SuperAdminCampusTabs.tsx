@@ -3,29 +3,10 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { isSuperAdminGlobalPath } from "@/lib/super-admin/context-routes";
+import { isSuperAdminGlobalPath, SUPER_ADMIN_CAMPUS_SECTIONS } from "@/lib/super-admin/context-routes";
 
 const CAMPUS_ROUTE = /^\/super-admin\/campuses\/(gk|bosso)(\/.*)?$/;
-const ROUTE_SECTIONS = new Set([
-  "",
-  "/announcements",
-  "/applications",
-  "/attendance",
-  "/audit",
-  "/dcg",
-  "/families",
-  "/forum-promotion",
-  "/leadership",
-  "/members",
-  "/prayer-requests",
-  "/programs",
-  "/reports",
-  "/services",
-  "/settings",
-  "/system/roles",
-  "/training",
-  "/units",
-]);
+const ROUTE_SECTIONS = SUPER_ADMIN_CAMPUS_SECTIONS;
 
 function normalize(value: string | null | undefined): "gk" | "bosso" | null {
   return value === "gk" || value === "bosso" ? value : null;

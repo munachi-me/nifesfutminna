@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, PageHeader } from "@/components/ui";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
@@ -54,7 +55,7 @@ export default async function AdminSettingsPage() {
               {campuses.map((campus) => (
                 <li key={campus.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{campus.name}</p>
+                    <p className="text-sm font-semibold text-slate-900">{campusShortName(campus.name)}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {campus._count.members} members · {campus._count.campusFamilies} forums · {campus._count.units} units
                     </p>

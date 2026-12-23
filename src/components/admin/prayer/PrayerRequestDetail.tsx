@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { DestructiveAction } from "@/components/crud/DestructiveAction";
 import { PendingButton } from "@/components/PendingButton";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PRAYER_CATEGORIES, PRAYER_STATUSES } from "@/content/prayer";
@@ -116,13 +118,23 @@ export async function PrayerRequestDetail({
       </Card>
 
       {canPurge(actor) ? (
-        <Card title="Permanent deletion" description="Only the Super Administrator can permanently delete a prayer request.">
+        <DestructiveAction
+          title="Delete prayer request"
+          description="Only the Super Administrator can permanently delete this request."
+        >
           <form action={deletePrayerAction}>
             <input type="hidden" name="requestId" value={request.id} />
             <input type="hidden" name="campusKey" value={found.key} />
-            <PendingButton label="Delete permanently" pendingLabel="Deleting…" variant="danger" className="text-xs" />
+            <ConfirmSubmit
+              label="Delete"
+              pendingLabel="Deleting…"
+              confirmLabel="Delete"
+              title="Delete this prayer request?"
+              description="The request and its internal notes will be permanently removed."
+              className="btn-danger px-3 py-1.5 text-xs"
+            />
           </form>
-        </Card>
+        </DestructiveAction>
       ) : null}
     </div>
   );

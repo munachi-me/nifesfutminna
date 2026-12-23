@@ -62,6 +62,7 @@ export default async function EmailDeliveryDetail({
         <Card title="Retry delivery">
           <Notice tone="info">Retry sends the stored message again through the configured provider. The recipient address is not displayed in full.</Notice>
           <form action={retryEmailAction} className="mt-3">
+            <input type="hidden" name="returnTo" value={`/super-admin/system/email/${record.id}`} />
             <input type="hidden" name="recordId" value={record.id} />
             {key ? <input type="hidden" name="campusKey" value={key} /> : null}
             <PendingButton label="Retry email" pendingLabel="Sending…" className="text-xs" />

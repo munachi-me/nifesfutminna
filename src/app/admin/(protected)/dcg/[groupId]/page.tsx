@@ -231,7 +231,15 @@ export default async function AdminDcgGroupPage({
               </div>
               {canManageFacilitator ? <form action={removeDcgFacilitatorAction}>
                 <input type="hidden" name="groupId" value={group.id} />
-                <PendingButton label="End facilitator role" pendingLabel="Saving…" variant="secondary" className="text-xs" />
+                <ConfirmSubmit
+                  label="End role"
+                  pendingLabel="Saving…"
+                  confirmLabel="End role"
+                  title="End this facilitator role?"
+                  description={`${facilitator.name} will lose access to this DCG cell. The member account is unchanged.`}
+                  variant="neutral"
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                />
               </form> : null}
             </div>
           ) : <EmptyState message="No facilitator assigned yet." />}

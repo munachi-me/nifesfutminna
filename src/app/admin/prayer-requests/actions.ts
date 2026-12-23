@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { getWorkspaceActor, requireWorkspaceActor } from "@/lib/auth/workspace";
 import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import {
   addPrayerRequestNote,
@@ -20,10 +20,14 @@ function baseFor(actor: Awaited<ReturnType<typeof getWorkspaceActor>>) {
   return actor?.workspaceBase ?? (actor?.isSuperAdmin ? "/super-admin" : "/admin");
 }
 
+function forbiddenPath(actor: Awaited<ReturnType<typeof getWorkspaceActor>>) {
+  return `${baseFor(actor)}/prayer-requests?error=forbidden`;
+}
+
 export async function updatePrayerStatusAction(formData: FormData) {
-  const actor = await getWorkspaceActor();
+  const actor = await requireWorkspaceActor();
   const requestId = text(formData, "requestId");
-  if (!actor || !requestId) redirect("/admin/prayer-requests?error=forbidden");
+  if (!requestId) redirect(forbiddenPath(actor));
   const campusKey = normalizeCampusKey(text(formData, "campusKey"));
   const result = await updatePrayerRequestStatus({ actor, requestId, status: text(formData, "status"), campusKey });
   const base = baseFor(actor);
@@ -34,9 +38,9 @@ export async function updatePrayerStatusAction(formData: FormData) {
 }
 
 export async function addPrayerNoteAction(formData: FormData) {
-  const actor = await getWorkspaceActor();
+  const actor = await requireWorkspaceActor();
   const requestId = text(formData, "requestId");
-  if (!actor || !requestId) redirect("/admin/prayer-requests?error=forbidden");
+  if (!requestId) redirect(forbiddenPath(actor));
   const campusKey = normalizeCampusKey(text(formData, "campusKey"));
   const result = await addPrayerRequestNote({ actor, requestId, body: text(formData, "body"), campusKey });
   const base = baseFor(actor);
@@ -46,9 +50,9 @@ export async function addPrayerNoteAction(formData: FormData) {
 }
 
 export async function assignPrayerAction(formData: FormData) {
-  const actor = await getWorkspaceActor();
+  const actor = await requireWorkspaceActor();
   const requestId = text(formData, "requestId");
-  if (!actor || !requestId) redirect("/admin/prayer-requests?error=forbidden");
+  if (!requestId) redirect(forbiddenPath(actor));
   const campusKey = normalizeCampusKey(text(formData, "campusKey"));
   const result = await assignPrayerRequest({
     actor,
@@ -63,9 +67,9 @@ export async function assignPrayerAction(formData: FormData) {
 }
 
 export async function deletePrayerAction(formData: FormData) {
-  const actor = await getWorkspaceActor();
+  const actor = await requireWorkspaceActor();
   const requestId = text(formData, "requestId");
-  if (!actor || !requestId) redirect("/admin/prayer-requests?error=forbidden");
+  if (!requestId) redirect(forbiddenPath(actor));
   const campusKey = normalizeCampusKey(text(formData, "campusKey"));
   const result = await deletePrayerRequest(actor, requestId, campusKey);
   const base = baseFor(actor);

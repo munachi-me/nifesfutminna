@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, Stat, StatusBadge } from "@/components/ui";
 import { can, programScope } from "@/lib/rbac/authorize";
@@ -76,11 +77,12 @@ export default async function SessionDetail({
   const recordsByUser = new Map(session.records.filter((record) => eligibleIds.has(record.userId)).map((record) => [record.userId, record]));
   const summary = summarizeAttendance(eligible.length, countAttendanceStatuses(recordsByUser.values()));
   const unmarked = eligible.filter((member) => !recordsByUser.has(member.id));
-  const campusLabel = session.program.campus?.name
-    ?? session.program.unit?.campus.name
-    ?? session.program.family?.campus.name
-    ?? session.program.dcgGroup?.campus.name
-    ?? "Campus not set";
+  const campusLabel = campusShortName(
+    session.program.campus?.name
+      ?? session.program.unit?.campus.name
+      ?? session.program.family?.campus.name
+      ?? session.program.dcgGroup?.campus.name,
+  ) ?? "Campus not set";
   const imageId = programImageId(session.program.files);
 
   const rows = eligible

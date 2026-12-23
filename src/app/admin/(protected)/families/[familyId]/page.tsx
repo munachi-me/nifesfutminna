@@ -2,6 +2,7 @@ import Link from "next/link";
 import { POSITION_ERROR_LABELS } from "@/modules/positions/position.types";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -146,7 +147,7 @@ export default async function FamilyAdmin({
       <PageHeader
         eyebrow="Family administration"
         title={`${family.identity.name} Family`}
-        description={`${family.campus.name} campus · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Family LC" : ""}`}
+        description={`${campusShortName(family.campus.name)} · ${family.academicLevel}L forum${family.academicLevel === "500" ? " · FYB Cord is held by the Family LC" : ""}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canManage && addCandidates.length > 0 ? (
@@ -212,7 +213,7 @@ export default async function FamilyAdmin({
         >
           <dl className="grid gap-3 text-xs sm:grid-cols-2">
             <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Forum</dt><dd className="mt-0.5 font-medium text-[var(--app-text)]">{family.identity.name} · {family.academicLevel}L</dd></div>
-            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{family.campus.name}</dd></div>
+            <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Campus</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{campusShortName(family.campus.name)}</dd></div>
             <div className="sm:col-span-2"><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Description</dt><dd className="mt-0.5 text-[var(--app-text-secondary)]">{family.description || "—"}</dd></div>
             <div><dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Status</dt><dd className="mt-1"><StatusBadge status={family.isActive ? "ACTIVE" : "ARCHIVED"} /></dd></div>
           </dl>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, Stat, StatusBadge } from "@/components/ui";
 import { AttachmentGallery } from "@/components/content/AttachmentGallery";
@@ -112,11 +113,12 @@ export default async function ProgramDetailPage({
     ?? program.family?.campus.key
     ?? program.dcgGroup?.campus.key
     ?? null;
-  const campusLabel = program.campus?.name
-    ?? program.unit?.campus.name
-    ?? program.family?.campus.name
-    ?? program.dcgGroup?.campus.name
-    ?? "Campus not set";
+  const campusLabel = campusShortName(
+    program.campus?.name
+      ?? program.unit?.campus.name
+      ?? program.family?.campus.name
+      ?? program.dcgGroup?.campus.name,
+  ) ?? "Campus not set";
   const targetLabel = program.family?.identity.name ?? program.unit?.name ?? program.dcgGroup?.name ?? "Campus-wide";
   const audienceLabel = `${program.scope.toLowerCase()} · ${targetLabel}`;
   const imageId = programImageId(program.files);

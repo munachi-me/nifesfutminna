@@ -43,6 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       sessionUserId={session.actor.id}
       user={{
         name: session.user.name,
+        username: session.user.username,
         email: session.user.email,
         roleLabel: session.roleLabel || roleLabel,
         contextLabel,

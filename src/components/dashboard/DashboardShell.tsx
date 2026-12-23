@@ -523,11 +523,7 @@ export function DashboardShell({
                 <div className="app-account-menu absolute right-0 top-[calc(100%+0.45rem)] z-50 w-64 overflow-hidden rounded-xl border border-[var(--app-menu-border)] bg-[var(--app-menu-bg)] p-1 shadow-[var(--app-menu-shadow)]">
                   <div className="border-b border-[var(--app-border)] px-3 py-2.5">
                     <p className="truncate text-xs font-semibold text-[var(--app-text)]">{user.name}</p>
-                    <p className="truncate text-[11px] text-[var(--app-text-muted)]">{user.username ? `@${user.username}` : user.email}</p>
-                    {user.username ? <p className="truncate text-[10px] text-[var(--app-text-subtle)]">{user.email}</p> : null}
-                    <p className="mt-1 truncate text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">
-                      {user.contextLabel ?? user.roleLabel}
-                    </p>
+                    {user.username ? <p className="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]">@{user.username}</p> : null}
                   </div>
                   {showProfileLinks ? (
                     <>

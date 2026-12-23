@@ -2,6 +2,7 @@ import Link from "next/link";
 import { POSITION_ERROR_LABELS } from "@/modules/positions/position.types";
 import { notFound } from "next/navigation";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -138,7 +139,7 @@ export default async function UnitAdmin({
       <PageHeader
         eyebrow="Unit administration"
         title={unit.name}
-        description={`${unit.campus.name} campus · ${unit.headDesignation}${unit.alias ? ` · ${unit.alias}` : ""}`}
+        description={`${campusShortName(unit.campus.name)} · ${unit.headDesignation}${unit.alias ? ` · ${unit.alias}` : ""}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canManage && addCandidates.length > 0 ? (

@@ -1,5 +1,6 @@
 import { Icon } from "@/components/dashboard/Icon";
 import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
+import { campusShortName } from "@/lib/campus-label";
 import { ProfileCardShell } from "./ProfileCardShell";
 
 export interface MemberProfileCardData {
@@ -19,8 +20,7 @@ const iconButtonClass =
   "pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/50 bg-[#111016]/75 text-white shadow-sm backdrop-blur transition hover:border-white hover:bg-white hover:text-[#111016] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 motion-reduce:transition-none";
 
 function campusLabel(campus?: string | null): string | null {
-  if (!campus) return null;
-  return campus.trim().replace(/\s+campus$/i, "").toUpperCase();
+  return campusShortName(campus);
 }
 
 export function MemberProfileCard({

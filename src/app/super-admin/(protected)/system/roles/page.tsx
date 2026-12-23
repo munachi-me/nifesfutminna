@@ -8,6 +8,7 @@ import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_KEYS, ROLE_NAMES } from "@/lib/rbac/permissions";
+import { campusShortName } from "@/lib/campus-label";
 import { bulkRevokeRoleAction, grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { memberPositions } from "@/modules/members/member-positions";
@@ -126,6 +127,7 @@ export default async function SystemRolesPage({
             pendingLabel="Granting…"
             size="xl"
           >
+            <input type="hidden" name="returnTo" value={campusBasePath} />
             <FormGrid>
               <div className="sm:col-span-2">
                 <MemberCombobox members={pickerMembers} label="Member" placeholder="Search member by name" required />
@@ -259,7 +261,7 @@ export default async function SystemRolesPage({
                     assignment.family?.campus.key ??
                     null;
                   const scope =
-                    assignment.campus?.name ??
+                    (assignment.campus ? campusShortName(assignment.campus.name) : null) ??
                     (assignment.unit ? `${assignment.unit.name} (${assignment.unit.campus.key})` : null) ??
                     (assignment.family ? `${assignment.family.identity.name} (${assignment.family.campus.key})` : null) ??
                     assignment.dcgGroup?.name ??
