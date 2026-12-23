@@ -25,20 +25,22 @@ export default async function PublicBirthdayFlyerPage({ params }: { params: Prom
 
   const { occurrence, member, user } = record;
   const fileName = birthdayFlyerFileName(user.name, occurrence.occurrenceYear);
+  const pngFileName = birthdayFlyerFileName(user.name, occurrence.occurrenceYear, "png");
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? SITE.url).replace(/\/$/, "");
   const shareUrl = `${base}/birthdays/${occurrence.id}`;
-  const downloadUrl = `/api/birthdays/${occurrence.id}/flyer?download=1`;
+  const downloadUrl = `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`;
+  const pngDownloadUrl = `/api/birthdays/${occurrence.id}/flyer?download=1&format=png`;
   const flyerAvailable = occurrence.flyerStatus === "READY" && Boolean(occurrence.flyerFileId);
-  const meta = [member.campusKey, member.familyName, member.unitNames.join(", ")].filter(Boolean).join(" • ");
+  const meta = [member.campusKey, member.familyName, member.unitNames.join(", "), member.designation].filter(Boolean).join(" • ");
 
   return (
     <section className="py-8 sm:py-12" data-public-flyer>
       <Container className="max-w-5xl">
-        <Link href="/birthdays" className="text-xs font-bold uppercase tracking-[0.12em] text-[#6c6570] transition hover:text-[#c2186f]">
+        <Link href="/birthdays" className="text-xs font-bold uppercase tracking-[0.12em] text-[#6c6570] transition hover:text-[#a47a18]">
           ← All birthdays
         </Link>
         <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] lg:items-start">
-          <div className="overflow-hidden rounded-[1.5rem] border border-[#111016]/15 bg-[#0c0b11] p-3 shadow-[0_24px_70px_-35px_rgba(17,16,22,0.65)]">
+          <div className="overflow-hidden rounded-[1.5rem] border border-[#111016]/15 bg-[#06142e] p-3 shadow-[0_24px_70px_-35px_rgba(17,16,22,0.65)]">
             {flyerAvailable ? (
               <Image
                 src={`/api/birthdays/${occurrence.id}/flyer`}
@@ -79,7 +81,9 @@ export default async function PublicBirthdayFlyerPage({ params }: { params: Prom
                 year={occurrence.occurrenceYear}
                 shareUrl={shareUrl}
                 downloadUrl={downloadUrl}
+                pngDownloadUrl={pngDownloadUrl}
                 fileName={fileName}
+                pngFileName={pngFileName}
               />
             ) : (
               <EmptyState

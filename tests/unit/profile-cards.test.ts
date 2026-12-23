@@ -55,9 +55,25 @@ describe("profile card system", () => {
     expect(adminBirthday).toContain("BirthdayWeekPanel");
   });
 
-  it("keeps the birthday greeting celebratory without emoji-dependent glyphs", () => {
+  it("builds a responsive 16:9 birthday banner with the member photo and flyer actions", () => {
     const greeting = read("src/components/birthdays/BirthdayGreeting.tsx");
-    expect(greeting).toContain("Happy Birthday, {name}!");
+    expect(greeting).toContain("data-birthday-banner");
+    expect(greeting).toContain("sm:aspect-[16/9]");
+    expect(greeting).toContain("Happy Birthday, {celebration.firstName}!");
+    expect(greeting).toContain("View Flyer");
+    expect(greeting).toContain("Download Flyer");
+    expect(greeting).toContain("ProfileImage");
+    expect(greeting).toContain("BirthdayFlyerPreview");
     expect(greeting).not.toContain("🎉");
+  });
+
+  it("keeps the flyer preview focused on the artwork with PNG and JPG downloads", () => {
+    const preview = read("src/components/birthdays/BirthdayFlyerPreview.tsx");
+    expect(preview).toContain("data-birthday-preview");
+    expect(preview).toContain("Download PNG");
+    expect(preview).toContain("Download JPG");
+    expect(preview).toContain("Preparing your flyer");
+    expect(preview).toContain("onError");
+    expect(preview).toContain("aria-modal");
   });
 });

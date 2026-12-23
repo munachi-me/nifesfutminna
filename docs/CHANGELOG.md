@@ -1,5 +1,11 @@
 # Changelog
 
+## Birthday banner, flyer redesign and downloads — 2026-12-23
+
+- Rebuilt the birthday experience as a premium NIFES blue-and-gold celebration: a responsive 16:9 dashboard banner with the member photo, configurable message, chapter identifier, approved designation, and View Flyer / Download Flyer actions.
+- Added a focused flyer preview dialog with loading/error states, PNG and JPG downloads, optional native sharing, keyboard dismissal and responsive bottom-sheet behaviour on mobile.
+- Flyers now render at 1080 × 1350 in the NIFES blue-and-gold palette, include the chapter identifier and approved designation, and can be downloaded as PNG or JPG. Template settings add a configurable chapter field and restrict the accent to the approved celebration palette.
+
 ## Executive position hierarchy and assignment ledger — 2026-12-19
 
 - Added `ExecutiveAssignment` and `ExecutiveCategory` through migration `20261219130000_executive_position_assignment`, with backfill from campus leadership, unit memberships, family head terms and family executives.

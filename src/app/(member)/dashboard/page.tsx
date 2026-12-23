@@ -16,7 +16,6 @@ import { BirthdayCelebrationPopup } from "@/components/birthdays/BirthdayCelebra
 import { MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
 import { claimBirthdayPopup, getOwnBirthdayCelebration } from "@/modules/birthdays/birthday-celebration.service";
-import { todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
 
 function formatDate(date: Date): string {
@@ -123,7 +122,6 @@ export default async function Dashboard({
   const birthdayCount = birthdays.today.length + (birthdays.ownIsToday && !birthdays.today.some((member) => member.id === actor.id) ? 1 : 0);
   const upcomingBirthdays = birthdays.week.filter((member) => member.occurrenceLabel !== "Today");
   const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
-  const birthdayYear = todayInLagos().year;
   const celebration = birthdays.ownIsToday ? await getOwnBirthdayCelebration(actor) : null;
   const birthdayPopup = celebration ? await claimBirthdayPopup(actor, celebration) : null;
 
@@ -132,12 +130,7 @@ export default async function Dashboard({
       {birthdayPopup ? <BirthdayCelebrationPopup celebration={birthdayPopup} /> : null}
       {notice === "admin_required" ? <Notice tone="error">That area is reserved for authorized administrators.</Notice> : null}
       {celebration ? (
-        <BirthdayGreeting
-          name={celebration.name}
-          year={birthdayYear}
-          flyerHref={celebration.publicHref ?? undefined}
-          downloadHref={celebration.downloadUrl}
-        />
+        <BirthdayGreeting celebration={celebration} />
       ) : null}
 
       <header className="flex flex-wrap items-center justify-between gap-3">
