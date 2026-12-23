@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { findFirstAcross } from "@/lib/db/cross-campus";
 import { prisma } from "@/lib/db/client";
-import { normalizeCampusKey } from "@/lib/db/campus-constants";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { retryEmailAction } from "@/app/admin/actions";
@@ -16,18 +14,12 @@ function maskEmail(email: string): string {
 
 export default async function EmailDeliveryDetail({
   params,
-  searchParams,
 }: {
   params: Promise<{ recordId: string }>;
-  searchParams: Promise<{ campusKey?: string }>;
 }) {
   await requireSuperAdmin();
   const { recordId } = await params;
-  const { campusKey } = await searchParams;
-  const key = normalizeCampusKey(campusKey);
-  const record = key
-    ? await prisma.emailDeliveryRecord.findUnique({ where: { id: recordId } })
-    : await findFirstAcross((db) => db.emailDeliveryRecord.findUnique({ where: { id: recordId } }));
+  const record = await prisma.emailDeliveryRecord.findUnique({ where: { id: recordId } });
   if (!record) notFound();
 
   return (
@@ -64,7 +56,6 @@ export default async function EmailDeliveryDetail({
           <form action={retryEmailAction} className="mt-3">
             <input type="hidden" name="returnTo" value={`/super-admin/system/email/${record.id}`} />
             <input type="hidden" name="recordId" value={record.id} />
-            {key ? <input type="hidden" name="campusKey" value={key} /> : null}
             <PendingButton label="Retry email" pendingLabel="Sending…" className="text-xs" />
           </form>
         </Card>

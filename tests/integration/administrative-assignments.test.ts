@@ -381,4 +381,26 @@ suite("member-based administrative assignments", () => {
   it("does not grant a unit-head role to a member without an active assignment", () => {
     expect(memberActor.assignments).toHaveLength(0);
   });
+  it("returns the existing active assignment when the same role is granted twice", async () => {
+    const { grantRole } = await import("@/modules/system/system.service");
+    const input = {
+      userId: secondMemberId,
+      roleKey: "UNIT_HEAD" as const,
+      scopeType: "UNIT" as const,
+      campusId,
+      unitId,
+    };
+    const first = await grantRole(superActor(), input);
+    expect(first.ok).toBe(true);
+    const countAfterFirst = await prisma.roleAssignment.count({
+      where: { userId: secondMemberId, unitId, role: { key: "UNIT_HEAD" }, effectiveUntil: null },
+    });
+    const second = await grantRole(superActor(), input);
+    expect(second.ok).toBe(true);
+    const countAfterSecond = await prisma.roleAssignment.count({
+      where: { userId: secondMemberId, unitId, role: { key: "UNIT_HEAD" }, effectiveUntil: null },
+    });
+    expect(countAfterSecond).toBe(countAfterFirst);
+  });
+
 });

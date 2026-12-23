@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
-import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { campusRelationWhere, globalCount, globalFindMany, scopedCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { formatBytes, isStorageConfigured } from "@/lib/storage";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
@@ -36,13 +36,23 @@ export default async function SystemOverviewPage() {
         orderBy: { sortOrder: "asc" },
       }),
     ),
-    scopedCount(scope, (db) => db.roleAssignment.count({ where: { effectiveUntil: null } })),
+    globalCount((db) => db.roleAssignment.count({ where: { effectiveUntil: null, ...campusRelationWhere(scope.key) } })),
     Promise.all([
       scopedCount(scope, (db, campusId) => db.unitMembershipApplication.count({ where: { status: "PENDING", unit: { campusId } } })),
       scopedCount(scope, (db, campusId) => db.familyMembershipApplication.count({ where: { status: "PENDING", family: { campusId } } })),
     ]).then(([units, families]) => units + families),
-    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
-    scopedCount(scope, (db) => db.serviceRequest.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })),
+    globalCount((db) => db.accountDeletionRequest.count({
+      where: {
+        status: "PENDING",
+        ...(scope.key ? { user: { campus: { key: scope.key } } } : {}),
+      },
+    })),
+    globalCount((db) => db.serviceRequest.count({
+      where: {
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+        ...(scope.key ? { assignedUnit: { campus: { key: scope.key } } } : {}),
+      },
+    })),
     scopedCount(scope, (db, campusId) =>
       db.program.count({
         where: {
@@ -53,25 +63,22 @@ export default async function SystemOverviewPage() {
       }),
     ),
     scopedCount(scope, (db, campusId) => db.announcement.count({ where: { campusId, status: "PUBLISHED" } })),
-    scopedFindMany(
-      scope,
+    globalFindMany(
       (db) => db.storageUsageSnapshot.findMany({ orderBy: { capturedAt: "desc" }, take: 1 }),
       { sort: (a, b) => b.capturedAt.getTime() - a.capturedAt.getTime(), take: 1 },
     ).then((rows) => rows[0] ?? null),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+    globalCount((db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
+    globalCount((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    globalFindMany(
+      (db) => db.adminAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 5 },
     ),
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+    globalFindMany(
+      (db) => db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { actor: { select: { name: true } } } }),
       { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 6 },
     ),
-    scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
-    scopedCount(scope, (db) => db.user.count({ where: { anonymizedAt: { not: null } } })),
+    globalCount((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    globalCount((db) => db.user.count({ where: { anonymizedAt: { not: null }, ...(scope.key ? { campus: { key: scope.key } } : {}) } })),
     findPotentialDuplicateMembers(),
   ]);
 
@@ -178,10 +185,10 @@ export default async function SystemOverviewPage() {
             {recentAudit.length === 0 ? <EmptyState message="No audit activity yet." /> : (
               <ul className="divide-y divide-[var(--app-border)]">
                 {recentAudit.map((entry) => (
-                  <li key={`${entry.campusKey}:${entry.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
                     <div>
                       <p className="font-medium text-[var(--app-text-secondary)]">{entry.action}</p>
-                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{entry.campusKey} · {entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.entityType}</p>
+                      <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">{entry.actor?.name ?? entry.actorLabel ?? "System"} · {entry.entityType}</p>
                     </div>
                     <time className="text-xs text-[var(--app-text-subtle)]">{entry.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</time>
                   </li>
@@ -217,8 +224,8 @@ export default async function SystemOverviewPage() {
             {alerts.length === 0 ? <EmptyState message="No unresolved alerts." /> : (
               <ul className="space-y-3">
                 {alerts.map((alert) => (
-                  <li key={`${alert.campusKey}:${alert.id}`} className="text-sm">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.campusKey} · {alert.category}</p>
+                  <li key={alert.id} className="text-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--app-accent-text)]">{alert.category}</p>
                     <p className="mt-0.5 text-[var(--app-text-secondary)]">{alert.message}</p>
                   </li>
                 ))}

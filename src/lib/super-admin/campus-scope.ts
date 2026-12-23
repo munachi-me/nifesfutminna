@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/db/client";
 import { CAMPUS_CONTEXT_HEADER, normalizeCampusKey, type CampusKey } from "@/lib/db/campus-constants";
 import { campusOwners, type CampusOwner } from "@/lib/db/campus-owner";
 
@@ -40,4 +41,36 @@ export async function scopedFindMany<T>(
   if (options.sort) items.sort(options.sort);
   if (options.take !== undefined) items = items.slice(0, options.take);
   return items;
+}
+
+/**
+ * System-wide models (audit, email, alerts, storage snapshots) are not owned
+ * by a campus. Query them once; running a campus loop duplicates the same row
+ * and inflates counts.
+ */
+export async function globalCount(run: (db: PrismaClient) => Promise<number>): Promise<number> {
+  return run(prisma);
+}
+
+export async function globalFindMany<T>(
+  run: (db: PrismaClient) => Promise<T[]>,
+  options: { sort?: (a: T, b: T) => number; take?: number } = {},
+): Promise<T[]> {
+  let items = await run(prisma);
+  if (options.sort) items.sort(options.sort);
+  if (options.take !== undefined) items = items.slice(0, options.take);
+  return items;
+}
+
+/** Campus-scoped relation filter for global tables such as RoleAssignment. */
+export function campusRelationWhere(key: CampusKey | null): Prisma.RoleAssignmentWhereInput {
+  if (!key) return {};
+  return {
+    OR: [
+      { campus: { key } },
+      { unit: { campus: { key } } },
+      { family: { campus: { key } } },
+      { dcgGroup: { campus: { key } } },
+    ],
+  };
 }

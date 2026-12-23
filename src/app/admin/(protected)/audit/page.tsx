@@ -7,7 +7,6 @@ import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { clearAuditLogsAction } from "@/app/admin/actions";
 import { BULK_CLEANUP_CONFIRMATION } from "@/modules/system/bulk-cleanup.service";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
-import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 
 export default async function AuditPage({
@@ -51,23 +50,12 @@ export default async function AuditPage({
   };
   const [actionOptions, logs] = await Promise.all([
     prisma.auditLog.findMany({ distinct: ["action"], select: { action: true }, orderBy: { action: "asc" }, take: 60 }),
-    actor.isSuperAdmin
-      ? scopedFindMany(
-          await superAdminCampusScope(),
-          (db, _campusId, key) => db.auditLog.findMany({
-            where: auditWhere,
-            include: { actor: { select: { name: true, email: true } } },
-            orderBy: { createdAt: "desc" },
-            take: 200,
-          }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-          { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
-        )
-      : (await prisma.auditLog.findMany({
-          where: auditWhere,
-          include: { actor: { select: { name: true, email: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 200,
-        })).map((row) => ({ ...row, campusKey: actor.campusKey ?? "GK" })),
+    prisma.auditLog.findMany({
+      where: auditWhere,
+      include: { actor: { select: { name: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
   ]);
 
   return (
@@ -120,23 +108,21 @@ export default async function AuditPage({
                   <th>Actor</th>
                   <th>Action</th>
                   <th>Entity</th>
-                  <th>Campus</th>
                   <th>Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((log) => (
-                  <tr key={`${log.campusKey}:${log.id}`}>
+                  <tr key={log.id}>
                     {canPurge(actor) ? (
                       <td className="p-2">
-                        <input type="checkbox" name="auditId" value={`${log.campusKey}:${log.id}`} form="audit-cleanup-form" aria-label={`Select audit entry ${log.action}`} className="h-4 w-4" />
+                        <input type="checkbox" name="auditId" value={log.id} form="audit-cleanup-form" aria-label={`Select audit entry ${log.action}`} className="h-4 w-4" />
                       </td>
                     ) : null}
                     <td className="whitespace-nowrap text-[11px] text-[var(--app-text-muted)]">{log.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
                     <td className="text-[11px]">{log.actor?.name ?? log.actorLabel ?? log.actorType}</td>
                     <td className="font-mono text-[11px]">{log.action}</td>
                     <td className="text-[11px]">{log.entityType}{log.entityId ? `:${log.entityId.slice(0, 8)}` : ""}</td>
-                    <td className="text-[11px]">{log.campusKey}</td>
                     <td className="max-w-[18rem] truncate text-[11px] text-[var(--app-text-muted)]" title={log.reason ?? undefined}>{log.reason ?? "—"}</td>
                   </tr>
                 ))}

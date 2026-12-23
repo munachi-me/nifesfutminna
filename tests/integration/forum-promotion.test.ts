@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db/client";
 import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
-import { promoteForums, previewForumPromotion } from "@/modules/membership/forum.service";
+import { demoteForums, previewForumDemotion, promoteForums, previewForumPromotion } from "@/modules/membership/forum.service";
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -58,7 +58,7 @@ suite("forum promotion", () => {
     await prisma.userTag.deleteMany({ where: { userId: { in: [gkHeadId, bossoMemberId] } } });
     await prisma.familyHeadTerm.deleteMany({ where: { familyId: { in: [gkFamilyId, bossoFamilyId] } } });
     await prisma.familyMembership.deleteMany({ where: { familyId: { in: [gkFamilyId, bossoFamilyId] } } });
-    await prisma.auditLog.deleteMany({ where: { action: "forum.promote", entityId: gkId } });
+    await prisma.auditLog.deleteMany({ where: { action: { in: ["forum.promote", "forum.demote"] }, entityId: gkId } });
     await prisma.user.deleteMany({ where: { id: { in: [gkHeadId, bossoMemberId] } } });
     await prisma.campusFamily.deleteMany({ where: { familyIdentityId: identityId } });
     await prisma.familyIdentity.deleteMany({ where: { id: identityId } });
@@ -120,4 +120,78 @@ suite("forum promotion", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("FORBIDDEN");
   });
+  it("previews and reverses a promotion without changing forum identity or history", async () => {
+    const preview = await previewForumDemotion(superActor, { campusKey: "GK", fromLevel: "500", toLevel: "400", familyId: gkFamilyId });
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.action).toBe("demote");
+    expect(preview.memberCount).toBe(1);
+    expect(preview.families[0]?.id).toBe(gkFamilyId);
+
+    const result = await demoteForums(superActor, {
+      campusKey: "GK",
+      fromLevel: "500",
+      toLevel: "400",
+      familyId: gkFamilyId,
+      reason: "QA forum demotion",
+      confirmation: "DEMOTE FORUM",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.demoted).toBe(1);
+
+    const family = await prisma.campusFamily.findUniqueOrThrow({ where: { id: gkFamilyId } });
+    expect(family.id).toBe(gkFamilyId);
+    expect(family.familyIdentityId).toBe(identityId);
+    expect(family.academicLevel).toBe("400");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: gkHeadId } })).academicLevel).toBe("400");
+    const heads = await prisma.familyHeadTerm.findMany({ where: { familyId: gkFamilyId, endedAt: null } });
+    expect(heads).toHaveLength(1);
+    expect(heads[0]?.userId).toBe(gkHeadId);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: "forum.demote", entityId: gkId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit?.reason).toBe("QA forum demotion");
+    expect(audit?.before).toMatchObject({ level: "500" });
+    expect(audit?.after).toMatchObject({ level: "400", demoted: 1 });
+  });
+
+  it("rejects an unauthorized demotion and a second demotion of the same forum", async () => {
+    const gkAdmin: Actor = {
+      id: "qa-gk-president-demote",
+      status: "ACTIVE",
+      campusId: gkId,
+      assignments: [{
+        roleId: "qa-gk-president-demote-role",
+        roleKey: "CAMPUS_PRESIDENT",
+        scopeType: "CAMPUS",
+        campusId: gkId,
+        permissions: ["members:manage", "families:reassign"] as PermissionKey[],
+      }],
+    };
+    const forbidden = await demoteForums(gkAdmin, {
+      campusKey: "BOSSO",
+      fromLevel: "500",
+      toLevel: "400",
+      familyId: bossoFamilyId,
+      reason: "QA cross-campus demotion",
+      confirmation: "DEMOTE FORUM",
+    });
+    expect(forbidden.ok).toBe(false);
+    if (!forbidden.ok) expect(forbidden.reason).toBe("FORBIDDEN");
+
+    const repeated = await demoteForums(superActor, {
+      campusKey: "GK",
+      fromLevel: "500",
+      toLevel: "400",
+      familyId: gkFamilyId,
+      reason: "QA repeated demotion",
+      confirmation: "DEMOTE FORUM",
+    });
+    expect(repeated.ok).toBe(false);
+    if (!repeated.ok) expect(repeated.reason).toBe("SOURCE_FORUM_NOT_FOUND");
+  });
+
 });

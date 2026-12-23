@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { scopedCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { globalCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { can } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
@@ -24,31 +24,30 @@ export default async function CleanupHealthPage({
   if (!can(actor, "system:manage", {})) return <Notice tone="error">Only the Super Administrator can run reconciliation and cleanup.</Notice>;
   const query = await searchParams;
   const scope = await superAdminCampusScope();
+  const selectedCampusId = scope.key ? scope.owners[0]?.campusId ?? null : null;
 
-  const [summaries, jobLists, orphanLists, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
-    Promise.all(scope.owners.map(({ db }) => getAssetCleanupSummary(db))),
-    Promise.all(scope.owners.map(async ({ db, key }) =>
-      (await listAssetDeletionJobs({ status: query.status }, db)).map((row) => ({ ...row, campusKey: key })),
-    )),
-    Promise.all(scope.owners.map(async ({ db, key }) =>
-      (await listOrphanAssetCandidates(db)).map((row) => ({ ...row, campusKey: key })),
-    )),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "APPROVED", cleanupCompletedAt: null } })),
-    scopedCount(scope, (db) => db.storedFile.count({ where: { uploadStatus: { not: "COMPLETED" } } })),
-    Promise.all(scope.owners.map(({ db }) => db.backupRun.count({ where: { status: "FAILED" } }).catch(() => 0))).then((counts) => counts.reduce((total, count) => total + count, 0)),
+  const [summary, jobList, orphanList, failedEmails, awaitingCleanup, failedUploads, failedBackups] = await Promise.all([
+    getAssetCleanupSummary(),
+    listAssetDeletionJobs({ status: query.status }),
+    listOrphanAssetCandidates(),
+    globalCount((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    globalCount((db) => db.accountDeletionRequest.count({
+      where: {
+        status: "APPROVED",
+        cleanupCompletedAt: null,
+        ...(selectedCampusId ? { user: { campusId: selectedCampusId } } : {}),
+      },
+    })),
+    globalCount((db) => db.storedFile.count({
+      where: {
+        uploadStatus: { not: "COMPLETED" },
+        ...(selectedCampusId ? { scopeCampusId: selectedCampusId } : {}),
+      },
+    })),
+    globalCount((db) => db.backupRun.count({ where: { status: "FAILED" } }).catch(() => 0)),
   ]);
-  const summary = summaries.reduce(
-    (total, row) => ({
-      pending: total.pending + row.pending,
-      failed: total.failed + row.failed,
-      succeeded: total.succeeded + row.succeeded,
-      skipped: total.skipped + row.skipped,
-    }),
-    { pending: 0, failed: 0, succeeded: 0, skipped: 0 },
-  );
-  const jobs = jobLists.flat().sort((a, b) => a.status.localeCompare(b.status) || b.requestedAt.getTime() - a.requestedAt.getTime()).slice(0, 100);
-  const orphans = orphanLists.flat().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
+  const jobs = jobList.sort((a, b) => a.status.localeCompare(b.status) || b.requestedAt.getTime() - a.requestedAt.getTime()).slice(0, 100);
+  const orphans = orphanList.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 50);
 
   const health = [
     { label: "Failed email deliveries", value: failedEmails, href: "/super-admin/system/email?status=FAILED", action: "Inspect and retry" },
@@ -117,8 +116,8 @@ export default async function CleanupHealthPage({
               </thead>
               <tbody className="divide-y divide-[var(--app-border)]">
                 {jobs.map((job) => (
-                  <tr key={`${job.campusKey}:${job.id}`}>
-                    <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{job.originalName}</p><p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{job.storageKey}</p><p className="text-[10px] text-[var(--app-text-subtle)]">{job.campusKey}</p></td>
+                  <tr key={job.id}>
+                    <td className="px-3 py-3"><p className="max-w-56 truncate font-medium text-[var(--app-text-secondary)]">{job.originalName}</p><p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{job.storageKey}</p></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.category.replaceAll("_", " ").toLowerCase()}</td>
                     <td className="px-3 py-3"><StatusBadge status={job.status} /></td>
                     <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{job.attempts}{job.nextRetryAt ? <span className="block text-[10px]">retry {job.nextRetryAt.toLocaleTimeString("en-NG", { timeStyle: "short" })}</span> : null}</td>
@@ -129,7 +128,6 @@ export default async function CleanupHealthPage({
                         <RowActionMenu label={`Actions for ${job.originalName}`}>
                           <form action={retryCleanupAction} data-row-menu-keep-open>
                             <input type="hidden" name="jobId" value={job.id} />
-                            <input type="hidden" name="campusKey" value={job.campusKey} />
                             <PendingButton label="Retry" pendingLabel="Retrying…" variant="plain" className="app-menu-item w-full justify-start" />
                           </form>
                         </RowActionMenu>
@@ -148,18 +146,18 @@ export default async function CleanupHealthPage({
         {orphans.length === 0 ? <EmptyState message="No orphan candidates detected." /> : (
           <ul className="divide-y divide-[var(--app-border)]">
             {orphans.map((file) => (
-              <li key={`${file.campusKey}:${file.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[var(--app-text-secondary)]">{file.originalName}</p>
                   <p className="font-mono text-[10px] text-[var(--app-text-subtle)]">{file.storageKey}</p>
-                  <p className="text-xs text-[var(--app-text-muted)]">{file.campusKey} · {file.category} · {formatBytes(file.sizeBytes)} · uploaded {file.createdAt.toLocaleDateString("en-NG")}</p>
+                  <p className="text-xs text-[var(--app-text-muted)]">{file.campus?.key ? `${file.campus.key} · ` : ""}{file.category} · {formatBytes(file.sizeBytes)} · uploaded {file.createdAt.toLocaleDateString("en-NG")}</p>
                 </div>
                 <RowActionMenu label={`Actions for ${file.originalName}`}>
                   <RowActionExternalLink href={`/api/files/${file.id}`} icon="eye">Inspect</RowActionExternalLink>
                   <RowActionSeparator />
                   <form action={deleteStoredFileAction} data-row-menu-keep-open>
                     <input type="hidden" name="fileId" value={file.id} />
-                    <input type="hidden" name="campusKey" value={file.campusKey} />
+                    {file.campus?.key ? <input type="hidden" name="campusKey" value={file.campus.key} /> : null}
                     <input type="hidden" name="returnTo" value="/super-admin/system/cleanup" />
                     <ConfirmSubmit label="Delete"
                       pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="app-menu-item app-menu-danger w-full justify-start" />

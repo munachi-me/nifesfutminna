@@ -247,6 +247,7 @@ export async function listOrphanAssetCandidates(db = prisma) {
       createdAt: { lt: cutoff },
       deletionJobs: { none: { status: { in: ["PENDING", "RUNNING"] } } },
     },
+    include: { campus: { select: { key: true } } },
     orderBy: { createdAt: "asc" },
     take: 50,
   });

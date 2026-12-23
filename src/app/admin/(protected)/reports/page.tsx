@@ -5,7 +5,6 @@ import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { can, hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import type { ExportType } from "@/modules/reports";
-import { scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 
 interface ReportCard {
   type: ExportType;
@@ -59,23 +58,12 @@ export default async function ReportsPage() {
     action: "export.generate",
     ...(canReadAllExports ? {} : { actorId: actor.id }),
   };
-  const recentExports = actor.isSuperAdmin
-    ? await scopedFindMany(
-        await superAdminCampusScope(),
-        (db) => db.auditLog.findMany({
-          where: exportWhere,
-          orderBy: { createdAt: "desc" },
-          take: 15,
-          include: { actor: { select: { name: true } } },
-        }),
-        { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 15 },
-      )
-    : await prisma.auditLog.findMany({
-        where: exportWhere,
-        orderBy: { createdAt: "desc" },
-        take: 15,
-        include: { actor: { select: { name: true } } },
-      });
+  const recentExports = await prisma.auditLog.findMany({
+    where: exportWhere,
+    orderBy: { createdAt: "desc" },
+    take: 15,
+    include: { actor: { select: { name: true } } },
+  });
 
   return (
     <div className="space-y-5">

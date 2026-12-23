@@ -1,5 +1,15 @@
 # Changelog
 
+## Forum movement, inline decisions, duplicate guards and auth gutters — 2026-12-23
+
+- Added forum demotion beside promotion under one “Forum movement” workspace. Both directions preview in place, keep the same forum identity and Family Head, and record before/after audit entries.
+- Guarded forum transfers inside the transaction so a repeated or concurrent submission cannot apply the same level change twice.
+- Replaced the applications page's inline decision markup with the shared `ApplicationDecisionMenu`, which records approve/reject decisions through server actions without navigating away.
+- Removed campus loops around system-wide records (audit, email, alerts and access review) that duplicated rows or inflated counts in Super Administrator views.
+- Made role grants idempotent and made email retry claim a failed record atomically, so concurrent requests cannot create duplicate assignments or send twice.
+- Fixed authentication gutters by reserving the scrollbar on both edges and adding mobile safe-area footer spacing; public page sections continue to use the shared padded container.
+- Added regression coverage for forum demotion, duplicate role grants, concurrent email retries, campus-scope helpers and in-place forum previews.
+
 ## Production migration guard and schema repair — 2026-12-23
 
 - Confirmed the production `P2022` failures on `Unit` and `CampusFamily`: migrations `20261219130000_executive_position_assignment` and `20261219140000_executive_assignment_concurrency_guard` had not been applied.

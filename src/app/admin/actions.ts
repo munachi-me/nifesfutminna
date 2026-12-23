@@ -75,7 +75,7 @@ import {
 import { updateFamily, updateUnit } from "@/modules/organization/organization.service";
 import { setAccountStatus } from "@/modules/members/member.service";
 import { transferMemberCampus } from "@/modules/members/campus-transfer.service";
-import { promoteForums } from "@/modules/membership/forum.service";
+import { demoteForums, previewForumDemotion, previewForumPromotion, promoteForums } from "@/modules/membership/forum.service";
 import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
@@ -314,6 +314,50 @@ export async function bulkMembershipExitAction(form: FormData) {
   }
   revalidatePath("/admin/applications");
   bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+}
+
+export async function decideUnitApplicationInlineAction(form: FormData) {
+  const actor = await requireWorkspaceActor();
+  const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
+  const result = await inTargetCampus(actor, form, () => decideUnitApplication({
+    actor,
+    applicationId: value(form, "applicationId"),
+    decision,
+    reason: optional(form, "reason") ?? undefined,
+  }));
+  revalidatePath("/admin");
+  revalidatePath("/admin/applications");
+  return result;
+}
+
+export async function decideFamilyApplicationInlineAction(form: FormData) {
+  const actor = await requireWorkspaceActor();
+  const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "REJECTED";
+  const result = await inTargetCampus(actor, form, () => decideFamilyApplication({
+    actor,
+    applicationId: value(form, "applicationId"),
+    decision,
+    reason: optional(form, "reason") ?? undefined,
+  }));
+  revalidatePath("/admin");
+  revalidatePath("/admin/applications");
+  return result;
+}
+
+export async function decideMembershipExitInlineAction(form: FormData) {
+  const actor = await requireWorkspaceActor();
+  const decision = value(form, "decision") === "APPROVED" ? "APPROVED" : "DECLINED";
+  const result = await decideMembershipExit({
+    actor,
+    requestId: value(form, "requestId"),
+    decision,
+    reason: optional(form, "reason") ?? undefined,
+  });
+  revalidatePath("/admin");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/members");
+  revalidatePath("/super-admin/applications");
+  return result;
 }
 
 export async function decideUnitApplicationAction(form: FormData) {
@@ -895,23 +939,19 @@ export async function retryEmailAction(form: FormData) {
   const actor = await getSuperAdminActor();
   if (!actor) redirect("/super-admin/login");
   const recordId = value(form, "recordId");
-  const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
-  const outcome = await runWithCampus(explicitCampus ?? "GK", async () => {
-    const result = await retryEmailDelivery(actor, recordId);
-    if (result.ok) {
-      await recordAudit({
-        ...actorAuditFields(actor),
-        action: "email.retry",
-        entityType: "EmailDeliveryRecord",
-        entityId: recordId,
-        after: { status: result.status },
-      });
-    }
-    return result;
-  });
+  const outcome = await retryEmailDelivery(actor, recordId);
+  if (outcome.ok) {
+    await recordAudit({
+      ...actorAuditFields(actor),
+      action: "email.retry",
+      entityType: "EmailDeliveryRecord",
+      entityId: recordId,
+      after: { status: outcome.status },
+    });
+  }
   const target = returnTo(form, "/super-admin/system/email");
   revalidatePath(target.split(/[?#]/)[0] ?? target);
-  workspaceRedirect(actor, `${target}?${outcome?.ok ? "retried=1" : `error=${outcome && !outcome.ok ? outcome.reason : "NOT_FOUND"}`}`);
+  workspaceRedirect(actor, `${target}?${outcome.ok ? "retried=1" : `error=${outcome.reason}`}`);
 }
 
 export async function deleteStoredFileAction(form: FormData) {
@@ -1584,6 +1624,44 @@ export async function revokeAdministrativeAssignmentAction(form: FormData) {
   }));
   revalidatePath(`/admin/members/${userId}`);
   workspaceRedirect(actor, `/admin/members/${userId}?${result.ok ? "revoked=1" : `error=${result.reason}`}`);
+}
+
+export async function previewForumTransferAction(form: FormData) {
+  const actor = await requireWorkspaceActor();
+  const input = {
+    campusKey: value(form, "campusKey"),
+    fromLevel: value(form, "fromLevel"),
+    toLevel: value(form, "toLevel"),
+    familyId: value(form, "familyId") || null,
+  };
+  return value(form, "direction") === "demote"
+    ? previewForumDemotion(actor, input)
+    : previewForumPromotion(actor, input);
+}
+
+export async function applyForumTransferAction(form: FormData) {
+  const actor = await requireWorkspaceActor();
+  const input = {
+    campusKey: value(form, "campusKey"),
+    fromLevel: value(form, "fromLevel"),
+    toLevel: value(form, "toLevel"),
+    familyId: value(form, "familyId") || null,
+    reason: value(form, "reason"),
+    confirmation: value(form, "confirmation"),
+  };
+  const result = value(form, "direction") === "demote"
+    ? await demoteForums(actor, input)
+    : await promoteForums(actor, input);
+
+  if (result.ok) {
+    revalidatePath("/admin/forum-promotion");
+    revalidatePath("/admin/members");
+    revalidatePath("/admin/families");
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+    revalidatePath("/super-admin/forum-promotion");
+  }
+  return result;
 }
 
 export async function promoteForumAction(form: FormData) {

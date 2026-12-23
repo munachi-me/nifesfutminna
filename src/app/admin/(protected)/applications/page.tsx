@@ -5,11 +5,8 @@ import { prisma } from "@/lib/db/client";
 import { campusOwners } from "@/lib/db/campus-owner";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { campusIdsFor, familyIdsFor, hasPermissionAssignment, unitIdsFor } from "@/lib/rbac/authorize";
-import { decideFamilyApplicationAction, decideMembershipExitAction, decideUnitApplicationAction } from "@/app/admin/actions";
 import { exitGroupLabel, listExitRequestsForAdmin } from "@/modules/membership-exit/exit.service";
-import { RowActionGroupLabel, RowActionMenu, RowActionSeparator } from "@/components/RowActionMenu";
-import { Icon } from "@/components/dashboard/Icon";
-import { PendingButton } from "@/components/PendingButton";
+import { ApplicationDecisionMenu } from "@/components/membership/ApplicationDecisionMenu";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { FilterResultCount } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
@@ -20,63 +17,6 @@ import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { bulkFamilyApplicationAction, bulkMembershipExitAction, bulkUnitApplicationAction } from "@/app/admin/actions";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"] as const;
-
-function DecisionMenu({ kind, applicationId, campusKey, returnTo }: { kind: "unit" | "forum"; applicationId: string; campusKey: string; returnTo: string }) {
-  const action = kind === "unit" ? decideUnitApplicationAction : decideFamilyApplicationAction;
-  return (
-    <RowActionMenu label="Application actions">
-      <RowActionGroupLabel>Decision</RowActionGroupLabel>
-      <form action={action} className="space-y-2 p-1.5">
-        <input type="hidden" name="applicationId" value={applicationId} />
-        <input type="hidden" name="campusKey" value={campusKey} />
-        <input type="hidden" name="decision" value="APPROVED" />
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
-        <PendingButton label="Approve" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-          <Icon name="check" className="h-4 w-4" /> Approve
-        </PendingButton>
-      </form>
-      <RowActionSeparator />
-      <form action={action} className="space-y-2 p-1.5">
-        <input type="hidden" name="applicationId" value={applicationId} />
-        <input type="hidden" name="campusKey" value={campusKey} />
-        <input type="hidden" name="decision" value="REJECTED" />
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <input name="reason" placeholder="Reason for rejection (optional)" className="field text-xs" />
-        <PendingButton label="Reject" pendingLabel="Rejecting…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
-          <Icon name="close" className="h-4 w-4" /> Reject
-        </PendingButton>
-      </form>
-    </RowActionMenu>
-  );
-}
-
-function ExitDecisionMenu({ requestId, returnTo }: { requestId: string; returnTo: string }) {
-  return (
-    <RowActionMenu label="Exit request actions">
-      <RowActionGroupLabel>Decision</RowActionGroupLabel>
-      <form action={decideMembershipExitAction} className="space-y-2 p-1.5">
-        <input type="hidden" name="requestId" value={requestId} />
-        <input type="hidden" name="decision" value="APPROVED" />
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <input name="reason" placeholder="Decision note (optional)" className="field text-xs" />
-        <PendingButton label="Approve exit" pendingLabel="Approving…" variant="plain" className="app-menu-item app-menu-positive w-full justify-start">
-          <Icon name="check" className="h-4 w-4" /> Approve exit
-        </PendingButton>
-      </form>
-      <RowActionSeparator />
-      <form action={decideMembershipExitAction} className="space-y-2 p-1.5">
-        <input type="hidden" name="requestId" value={requestId} />
-        <input type="hidden" name="decision" value="DECLINED" />
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <input name="reason" placeholder="Reason for declining (optional)" className="field text-xs" />
-        <PendingButton label="Decline" pendingLabel="Declining…" variant="plain" className="app-menu-item app-menu-danger w-full justify-start">
-          <Icon name="close" className="h-4 w-4" /> Decline
-        </PendingButton>
-      </form>
-    </RowActionMenu>
-  );
-}
 
 export default async function AdminApplications({
   searchParams,
@@ -224,7 +164,7 @@ export default async function AdminApplications({
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                      <td className="app-action-cell">{status === "PENDING" ? <ApplicationDecisionMenu kind="forum" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} applicantName={application.user.name} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                     </ClickableTableRow>
                       );
                     })}
@@ -276,7 +216,7 @@ export default async function AdminApplications({
                         <td>{application.user.academicLevel ? `${application.user.academicLevel}L` : "—"}</td>
                         <td className="text-[var(--app-text-muted)]">{application.createdAt.toLocaleDateString("en-NG")}</td>
                         <td><StatusBadge status={application.status} /></td>
-                      <td className="app-action-cell">{status === "PENDING" ? <DecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
+                      <td className="app-action-cell">{status === "PENDING" ? <ApplicationDecisionMenu kind="unit" applicationId={application.id} campusKey={application.campusKey} returnTo={returnTo} applicantName={application.user.name} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}</td>
                     </ClickableTableRow>
                       );
                     })}
@@ -339,7 +279,7 @@ export default async function AdminApplications({
                         <td className="max-w-[16rem] truncate text-[11px] text-[var(--app-text-muted)]" title={request.reason ?? undefined}>{request.reason ?? "—"}</td>
                         <td><StatusBadge status={request.status} /></td>
                       <td className="app-action-cell">
-                          {status === "PENDING" ? <ExitDecisionMenu requestId={request.id} returnTo={returnTo} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
+                          {status === "PENDING" ? <ApplicationDecisionMenu kind="exit" applicationId={request.id} campusKey={request.campus.key} returnTo={returnTo} applicantName={request.user.name} /> : <span className="text-[11px] text-[var(--app-text-subtle)]">—</span>}
                         </td>
                     </ClickableTableRow>
                     );

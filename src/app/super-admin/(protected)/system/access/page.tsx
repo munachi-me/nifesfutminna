@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
-import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { campusRelationWhere, globalCount, globalFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
@@ -9,6 +9,19 @@ import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
 import { campusShortName } from "@/lib/campus-label";
 import { bulkRevokeRoleAction, revokeRoleAction } from "@/app/admin/actions";
+
+function assignmentCampusKey(assignment: {
+  campus?: { key: string } | null;
+  unit?: { campus?: { key: string } | null } | null;
+  family?: { campus?: { key: string } | null } | null;
+  dcgGroup?: { campus?: { key: string } | null } | null;
+}): string | null {
+  return assignment.campus?.key
+    ?? assignment.unit?.campus?.key
+    ?? assignment.family?.campus?.key
+    ?? assignment.dcgGroup?.campus?.key
+    ?? null;
+}
 
 export default async function AccessReviewPage({
   searchParams,
@@ -20,26 +33,38 @@ export default async function AccessReviewPage({
   const scope = await superAdminCampusScope();
 
   const [assignments, ended, members] = await Promise.all([
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.roleAssignment.findMany({
-        where: { effectiveUntil: null },
-        include: { user: { select: { id: true, name: true, email: true, status: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+    globalFindMany(
+      (db) => db.roleAssignment.findMany({
+        where: { effectiveUntil: null, ...campusRelationWhere(scope.key) },
+        include: {
+          user: { select: { id: true, name: true, email: true, status: true } },
+          role: true,
+          campus: true,
+          unit: { include: { campus: { select: { key: true } } } },
+          family: { include: { identity: true, campus: { select: { key: true } } } },
+          dcgGroup: { include: { campus: { select: { key: true } } } },
+        },
         orderBy: [{ role: { key: "asc" } }, { createdAt: "desc" }],
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+      }),
       { sort: (a, b) => a.role.key.localeCompare(b.role.key) || b.createdAt.getTime() - a.createdAt.getTime() },
     ),
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.roleAssignment.findMany({
-        where: { effectiveUntil: { not: null } },
-        include: { user: { select: { name: true } }, role: true, campus: true, unit: true, family: { include: { identity: true } }, dcgGroup: true },
+    globalFindMany(
+      (db) => db.roleAssignment.findMany({
+        where: { effectiveUntil: { not: null }, ...campusRelationWhere(scope.key) },
+        include: {
+          user: { select: { name: true } },
+          role: true,
+          campus: true,
+          unit: { include: { campus: { select: { key: true } } } },
+          family: { include: { identity: true, campus: { select: { key: true } } } },
+          dcgGroup: { include: { campus: { select: { key: true } } } },
+        },
         orderBy: { effectiveUntil: "desc" },
         take: 20,
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
+      }),
       { sort: (a, b) => (b.effectiveUntil?.getTime() ?? 0) - (a.effectiveUntil?.getTime() ?? 0), take: 20 },
     ),
-    scopedCount(scope, (db) => db.user.count({ where: { status: "ACTIVE" } })),
+    globalCount((db) => db.user.count({ where: { status: "ACTIVE", ...(scope.key ? { campus: { key: scope.key } } : {}) } })),
   ]);
 
   const campusCount = new Set(assignments.map((assignment) => assignment.campusId).filter(Boolean)).size;
@@ -108,18 +133,19 @@ export default async function AccessReviewPage({
                 <ul className="mt-2 divide-y divide-[var(--app-border)] rounded-xl border border-[var(--app-border)]">
                   {roleAssignments.map((assignment) => {
                     const scope = (assignment.campus ? campusShortName(assignment.campus.name) : null) ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
+                    const campusKey = assignmentCampusKey(assignment);
                     return (
-                      <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                      <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                         <input
                           type="checkbox"
                           form="access-role-assignments-bulk"
                           name="roleAssignmentId"
-                          value={`${assignment.campusKey}:${assignment.id}`}
+                          value={`${campusKey ?? "SYSTEM"}:${assignment.id}`}
                           aria-label={`Select ${assignment.user.name} ${role}`}
                           className="h-4 w-4 shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                          <Link href={`/super-admin/campuses/${assignment.campusKey.toLowerCase()}/members/${assignment.user.id}`} className="font-medium text-[var(--app-link)] hover:underline">{assignment.user.name}</Link>
+                          <Link href={campusKey ? `/super-admin/campuses/${campusKey.toLowerCase()}/members/${assignment.user.id}` : `/super-admin/members/${assignment.user.id}`} className="font-medium text-[var(--app-link)] hover:underline">{assignment.user.name}</Link>
                           <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
                             {assignment.scopeType.toLowerCase()} · {scope}
                             {assignment.genderScope ? ` · ${assignment.genderScope.toLowerCase()} records only` : ""}
@@ -128,7 +154,7 @@ export default async function AccessReviewPage({
                         <RowActionMenu label={`Actions for ${assignment.user.name}`}>
                           <form action={revokeRoleAction} data-row-menu-keep-open>
                             <input type="hidden" name="assignmentId" value={assignment.id} />
-                            <input type="hidden" name="campusKey" value={assignment.campusKey} />
+                            {campusKey ? <input type="hidden" name="campusKey" value={campusKey} /> : null}
                             <input type="hidden" name="returnTo" value="/super-admin/system/access" />
                             <ConfirmSubmit
                               label="Delete"
@@ -157,7 +183,7 @@ export default async function AccessReviewPage({
             {ended.map((assignment) => {
               const scope = (assignment.campus ? campusShortName(assignment.campus.name) : null) ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
               return (
-                <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <span className="text-[var(--app-text-secondary)]">{assignment.user.name} · {ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}</span>
                   <span className="text-xs text-[var(--app-text-muted)]">{scope} · ended {assignment.effectiveUntil?.toLocaleDateString("en-NG")}</span>
                 </li>

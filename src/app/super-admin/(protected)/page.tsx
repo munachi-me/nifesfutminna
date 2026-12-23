@@ -5,7 +5,7 @@ import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
-import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { globalCount, globalFindMany, scopedCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { RowActionLink, RowActionMenu } from "@/components/RowActionMenu";
 
 function formatWhen(date: Date): string {
@@ -53,15 +53,15 @@ export default async function SuperAdminOverview() {
         },
       }),
     ),
-    scopedCount(scope, (db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
-    scopedCount(scope, (db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    scopedCount(scope, (db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
-    scopedFindMany(scope, (db, _campusId, key) => db.auditLog.findMany({
+    globalCount((db) => db.accountDeletionRequest.count({ where: { status: "PENDING" } })),
+    globalCount((db) => db.adminAlert.count({ where: { acknowledgedAt: null } })),
+    globalCount((db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
+    globalCount((db) => db.assetDeletionJob.count({ where: { status: "FAILED" } })),
+    globalFindMany((db) => db.auditLog.findMany({
       include: { actor: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
-      take: 6,
-    }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))), {
+      take: 8,
+    }), {
       sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
       take: 8,
     }),
@@ -163,10 +163,10 @@ export default async function SuperAdminOverview() {
           {auditRows.length === 0 ? <p className="text-xs text-[var(--app-text-muted)]">No recorded activity yet.</p> : (
             <ul>
               {auditRows.map((entry) => (
-                <li key={`${entry.campusKey}:${entry.id}`} className="app-list-row">
+                <li key={entry.id} className="app-list-row">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12px] text-[var(--app-text-secondary)]">{entry.action.replaceAll(".", " ").replaceAll("_", " ")}</p>
-                    <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-subtle)]">{entry.campusKey} · {entry.actor?.name ?? "System"}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-[var(--app-text-subtle)]">{entry.actor?.name ?? entry.actorLabel ?? "System"}</p>
                   </div>
                   <span className="shrink-0 text-[10px] text-[var(--app-text-subtle)]">{formatWhen(entry.createdAt)}</span>
                 </li>
