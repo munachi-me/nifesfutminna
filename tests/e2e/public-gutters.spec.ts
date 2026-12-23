@@ -52,7 +52,8 @@ test("public pages keep their final section inside the page gutter", async ({ pa
 test("auth form gutters stay symmetrical", async ({ page }) => {
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    await page.locator(".auth-form").waitFor();
     const gaps = await page.evaluate(() => {
       const panel = document.querySelector(".auth-form-panel")!.getBoundingClientRect();
       const form = document.querySelector(".auth-form")!.getBoundingClientRect();
