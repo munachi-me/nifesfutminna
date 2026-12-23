@@ -4,6 +4,8 @@ import path from "node:path";
 import type { BirthdayFlyerStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { can, type Actor } from "@/lib/rbac/authorize";
+import { designationPriority } from "@/lib/rbac/designations";
+import { displayUserTag } from "@/lib/rbac/tag-display";
 import { actorAuditFields, actorUserId } from "@/lib/rbac/actor";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { deleteSystemFile, uploadGeneratedFile } from "@/modules/files/files.service";
@@ -65,17 +67,40 @@ const CELEBRATION_USER_SELECT = {
     orderBy: { joinedAt: "asc" as const },
     take: 1,
   },
+  tags: {
+    select: {
+      effectiveUntil: true,
+      tag: { select: { key: true, name: true } },
+      campus: { select: { key: true } },
+      unit: { select: { name: true, headDesignation: true } },
+      family: { select: { academicLevel: true, identity: { select: { name: true } } } },
+    },
+    orderBy: { effectiveFrom: "desc" as const },
+  },
 } satisfies Prisma.UserSelect;
 
 type CelebrationRow = Prisma.UserGetPayload<{ select: typeof CELEBRATION_USER_SELECT }>;
 
 export interface BirthdayCelebration {
   occurrenceId: string;
+  memberId: string;
   name: string;
+  firstName: string;
+  photoUrl: string | null;
+  campusName: string;
+  familyName: string | null;
+  unitNames: string[];
+  designation: string | null;
+  message: string;
+  chapter: string;
+  accent: string;
   year: number;
   flyerStatus: BirthdayFlyerStatus;
   flyerAvailable: boolean;
+  previewUrl: string;
   downloadUrl: string;
+  jpgDownloadUrl: string;
+  pngDownloadUrl: string;
   shareUrl: string | null;
   publicHref: string | null;
 }
@@ -89,6 +114,7 @@ export interface PublicBirthdayCelebrant {
   familyName: string | null;
   unitNames: string[];
   dateLabel: string;
+  designation: string | null;
   flyerAvailable: boolean;
   publicHref: string | null;
 }
@@ -151,6 +177,13 @@ function eligibleForPublication(row: CelebrationRow): boolean {
   );
 }
 
+function publicDesignation(row: CelebrationRow, now = new Date()): string | null {
+  const active = row.tags
+    .filter((tag) => !tag.effectiveUntil || tag.effectiveUntil > now)
+    .sort((a, b) => designationPriority(a.tag.key) - designationPriority(b.tag.key));
+  return active[0] ? displayUserTag(active[0]) : null;
+}
+
 function flyerMember(row: CelebrationRow): FlyerMember | null {
   const birthday = birthdayOf(row);
   if (!birthday || !row.campusId || !row.campus?.key) return null;
@@ -164,6 +197,7 @@ function flyerMember(row: CelebrationRow): FlyerMember | null {
     familyName: family?.identity.name ?? null,
     unitNames: row.unitMemberships.map((membership) => membership.unit.name).sort(),
     academicLevel: row.academicLevel,
+    designation: publicDesignation(row),
   };
 }
 
@@ -178,6 +212,7 @@ function publicCelebrant(row: CelebrationRow, occurrenceId: string | null, dateL
     familyName: member?.familyName ?? null,
     unitNames: member?.unitNames ?? [],
     dateLabel,
+    designation: member?.designation ?? null,
     flyerAvailable,
     publicHref: occurrenceId && flyerAvailable ? `/birthdays/${occurrenceId}` : null,
   };
@@ -504,14 +539,29 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
   if (!birthday || !birthdayMatchesDate(birthday, today)) return null;
   const occurrence = await ensureBirthdayOccurrence(actor.id, now);
   if (!occurrence) return null;
+  const template = await activeTemplate();
+  const member = flyerMember(row);
   const flyerAvailable = occurrence.flyerStatus === "READY" && Boolean(occurrence.publishedAt) && Boolean(occurrence.flyerFileId);
   return {
     occurrenceId: occurrence.id,
+    memberId: row.id,
     name: row.name,
+    firstName: row.name.split(/\s+/).filter(Boolean)[0] ?? row.name,
+    photoUrl: row.photoFileId ? `/api/members/${row.id}/photo` : null,
+    campusName: row.campus?.name ?? "",
+    familyName: member?.familyName ?? null,
+    unitNames: member?.unitNames ?? [],
+    designation: member?.designation ?? null,
+    message: template.settings.message,
+    chapter: template.settings.chapter,
+    accent: template.settings.accent,
     year: occurrence.occurrenceYear,
     flyerStatus: occurrence.flyerStatus,
     flyerAvailable,
-    downloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1`,
+    previewUrl: `/api/birthdays/${occurrence.id}/flyer`,
+    downloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
+    jpgDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
+    pngDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=png`,
     shareUrl: flyerAvailable ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/birthdays/${occurrence.id}` : null,
     publicHref: flyerAvailable ? `/birthdays/${occurrence.id}` : null,
   };

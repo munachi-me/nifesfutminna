@@ -8,13 +8,17 @@ export function BirthdayShareActions({
   year,
   shareUrl,
   downloadUrl,
+  pngDownloadUrl,
   fileName,
+  pngFileName,
 }: {
   name: string;
   year: number;
   shareUrl: string;
   downloadUrl: string;
+  pngDownloadUrl?: string;
   fileName: string;
+  pngFileName?: string;
 }) {
   const [sharing, setSharing] = useState(false);
   const text = `Happy Birthday, ${name}! Celebrating with NIFES FUTMinna in ${year}.`;
@@ -49,6 +53,11 @@ export function BirthdayShareActions({
       <a href={downloadUrl} download={fileName} className="public-btn public-btn-dark">
         <Icon name="download" className="mr-2 h-4 w-4" /> Download JPG
       </a>
+      {pngDownloadUrl ? (
+        <a href={pngDownloadUrl} download={pngFileName ?? fileName.replace(/\.jpe?g$/i, ".png")} className="public-btn border border-[#111016]/20 bg-white text-[#111016]">
+          <Icon name="download" className="mr-2 h-4 w-4" /> Download PNG
+        </a>
+      ) : null}
       <a
         href={`https://wa.me/?text=${encodeURIComponent(`${text} ${shareUrl}`)}`}
         target="_blank"

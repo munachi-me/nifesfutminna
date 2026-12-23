@@ -1760,6 +1760,7 @@ export async function saveBirthdayTemplateAction(form: FormData) {
     message: value(form, "message"),
     footer: value(form, "footer"),
     accent: value(form, "accent"),
+    chapter: value(form, "chapter"),
   });
   revalidatePath("/admin/birthdays/template");
   revalidatePath("/super-admin/birthdays/template");

@@ -185,6 +185,22 @@ suite("birthday celebration publication and access", () => {
     expect(refreshed.publishedAt).toBeNull();
   });
 
+  it("returns the member's banner metadata, configurable message and PNG download URL", async () => {
+    const celebration = await getOwnBirthdayCelebration(memberActor, now);
+    expect(celebration).not.toBeNull();
+    expect(celebration).toMatchObject({
+      name: publicUser.name,
+      firstName: publicUser.name.split(" ")[0],
+      campusName: "Gidan Kwano",
+      photoUrl: null,
+      designation: null,
+    });
+    expect(celebration?.message.length).toBeGreaterThan(10);
+    expect(celebration?.chapter.length).toBeGreaterThan(0);
+    expect(celebration?.previewUrl).toBe(`/api/birthdays/${celebration?.occurrenceId}/flyer`);
+    expect(celebration?.pngDownloadUrl).toBe(`/api/birthdays/${celebration?.occurrenceId}/flyer?download=1&format=png`);
+  });
+
   it("lists manageable records without exposing hidden birthdays", async () => {
     const view = await getAdminBirthdayManagementView(adminActor, now);
     const ids = view.records.map((record) => record.member.id);

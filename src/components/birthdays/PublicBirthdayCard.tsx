@@ -26,7 +26,7 @@ export function PublicBirthdayCard({ celebrant }: { celebrant: PublicBirthdayCel
       <p className="mt-1 truncate text-[10px] font-semibold uppercase leading-4 tracking-[0.02em] text-[#6c6570]" title={meta}>
         {meta}
       </p>
-      <p className="mt-1 truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#c2186f]">
+      <p className="mt-1 truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8a6414]">
         {celebrant.flyerAvailable ? "Open birthday flyer" : "Birthday celebration"}
       </p>
     </ProfileCardShell>

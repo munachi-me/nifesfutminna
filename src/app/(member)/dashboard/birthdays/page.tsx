@@ -34,12 +34,7 @@ export default async function MemberBirthdaysPage() {
       />
 
       {celebration ? (
-        <BirthdayGreeting
-          name={celebration.name}
-          year={today.year}
-          flyerHref={celebration.publicHref ?? undefined}
-          downloadHref={celebration.downloadUrl}
-        />
+        <BirthdayGreeting celebration={celebration} />
       ) : null}
 
       {!view.ownBirthday ? (

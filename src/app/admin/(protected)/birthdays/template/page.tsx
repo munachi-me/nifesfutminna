@@ -5,6 +5,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getBirthdayTemplateForAdmin } from "@/modules/birthdays/birthday-celebration.service";
 import { saveBirthdayTemplateAction } from "@/app/admin/actions";
+import { BIRTHDAY_ACCENTS } from "@/modules/birthdays/birthday-flyer";
 
 export default async function BirthdayTemplatePage({
   searchParams,
@@ -51,15 +52,22 @@ export default async function BirthdayTemplatePage({
               <span className="mt-1 block text-[11px] text-[var(--app-text-subtle)]">Two short lines work best. Maximum 180 characters.</span>
             </label>
             <label className="block text-sm">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--app-text-muted)]">Chapter identification</span>
+              <input name="chapter" defaultValue={settings.chapter} maxLength={40} required className="field" />
+              <span className="mt-1 block text-[11px] text-[var(--app-text-subtle)]">Appears under NIFES FUTMINNA on the flyer. Maximum 40 characters.</span>
+            </label>
+            <label className="block text-sm">
               <span className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--app-text-muted)]">Footer</span>
               <input name="footer" defaultValue={settings.footer} maxLength={72} required className="field" />
             </label>
             <label className="block text-sm">
               <span className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--app-text-muted)]">Accent colour</span>
-              <div className="flex items-center gap-3">
-                <input name="accent" type="color" defaultValue={settings.accent} className="h-11 w-16 cursor-pointer rounded-lg border border-[var(--app-border)] bg-transparent p-1" />
-                <span className="text-xs text-[var(--app-text-muted)]">Used for the photo frame and eyebrow. Choose a colour with good contrast on the dark background.</span>
-              </div>
+              <select name="accent" defaultValue={settings.accent} className="field">
+                {BIRTHDAY_ACCENTS.map((accent) => (
+                  <option key={accent.value} value={accent.value}>{accent.label}</option>
+                ))}
+              </select>
+              <span className="mt-1 block text-[11px] text-[var(--app-text-subtle)]">Used for the photo frame, heading rule and designation. Approved NIFES celebration palette only.</span>
             </label>
             <div>
               <PendingButton label="Publish template version" pendingLabel="Publishing…" className="btn-primary" />
@@ -70,17 +78,17 @@ export default async function BirthdayTemplatePage({
         <aside className="space-y-4">
           <section className="app-panel p-4">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-subtle)]">Current preview text</p>
-            <div className="mt-3 rounded-2xl bg-[#0c0b11] p-4 text-center">
+            <div className="mt-3 rounded-2xl bg-[#06142e] p-4 text-center ring-1 ring-[#d4a72c]/30">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.18em]" style={{ color: settings.accent }}>{settings.eyebrow}</p>
               <p className="mt-2 font-display text-xl font-extrabold text-white">Chiamaka Adaeze</p>
-              <p className="mt-2 text-xs leading-5 text-white/70">{settings.message}</p>
-              <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white/80">{settings.footer}</p>
+              <p className="mt-2 text-xs leading-5 text-[#dbe7ff]/80">{settings.message}</p>
+              <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-white/80">{settings.chapter} · {settings.footer}</p>
             </div>
           </section>
           <section className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-4 text-xs leading-5 text-[var(--app-text-muted)]">
             <p className="font-bold text-[var(--app-text)]">How publication works</p>
             <p className="mt-2">Eligible members receive a flyer automatically on their birthday (Africa/Lagos). Members can opt out from their privacy settings. Administrators can regenerate, publish, hide or exclude individual flyers from the birthday page.</p>
-            <p className="mt-2">The flyer is 1080 × 1350 JPG. Text is embedded at generation time; only the fields on this page are configurable.</p>
+            <p className="mt-2">The flyer is 1080 × 1350 and is available as PNG or JPG. Text is embedded at generation time; only the fields on this page are configurable.</p>
           </section>
         </aside>
       </form>

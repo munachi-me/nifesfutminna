@@ -201,7 +201,8 @@ export default async function AdminBirthdaysPage({
                             {occurrence?.flyerFileId ? (
                               <>
                                 <a href={`/api/birthdays/${occurrence.id}/flyer`} target="_blank" rel="noreferrer" className="btn-secondary px-2.5 py-1 text-[11px]">Preview</a>
-                                <a href={`/api/birthdays/${occurrence.id}/flyer?download=1`} className="btn-secondary px-2.5 py-1 text-[11px]">Download</a>
+                                <a href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`} className="btn-secondary px-2.5 py-1 text-[11px]">JPG</a>
+                                <a href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=png`} className="btn-secondary px-2.5 py-1 text-[11px]">PNG</a>
                               </>
                             ) : null}
                             <form action={occurrence ? regenerateBirthdayFlyerAction : generateBirthdayFlyerForMemberAction}>

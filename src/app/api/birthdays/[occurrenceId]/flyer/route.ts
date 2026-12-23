@@ -1,9 +1,12 @@
+import sharp from "sharp";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentActor } from "@/lib/auth/server";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { getStorageProvider, isStorageConfigured } from "@/lib/storage";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { getBirthdayFlyerAccess } from "@/modules/birthdays/birthday-celebration.service";
+
+export const runtime = "nodejs";
 
 function clientIp(request: NextRequest): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
@@ -42,11 +45,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ occ
     if (!access) return new Response("Not found", { status: 404 });
 
     const download = request.nextUrl.searchParams.get("download") === "1";
+    const requestedFormat = request.nextUrl.searchParams.get("format")?.toLowerCase();
+    const wantsPng = requestedFormat === "png";
     const file = access.file;
-    if (!download && file.visibility === "PUBLIC" && file.secureUrl) {
+    if (!download && !wantsPng && file.visibility === "PUBLIC" && file.secureUrl) {
       return Response.redirect(file.secureUrl, 302);
     }
-    if (!download && isStorageConfigured() && file.visibility === "PUBLIC") {
+    if (!download && !wantsPng && isStorageConfigured() && file.visibility === "PUBLIC") {
       return Response.redirect(getStorageProvider().publicUrl(file.storageKey, file.resourceType as "image" | "raw", file.format), 302);
     }
 
@@ -54,14 +59,23 @@ export async function GET(request: NextRequest, context: { params: Promise<{ occ
     if (!upstream) return new Response("Flyer temporarily unavailable", { status: 503 });
 
     const headers = new Headers({
-      "Content-Type": file.mimeType || "image/jpeg",
+      "Content-Type": wantsPng ? "image/png" : file.mimeType || "image/jpeg",
       "Cache-Control": access.isPublic ? "public, max-age=3600, s-maxage=86400" : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     });
+    const fileName = wantsPng
+      ? file.originalName.replace(/\.[^.]+$/, "") + ".png"
+      : file.originalName;
     if (download) {
-      headers.set("Content-Disposition", `attachment; filename="${encodeURIComponent(file.originalName)}"`);
+      headers.set("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);
     } else {
-      headers.set("Content-Disposition", `inline; filename="${encodeURIComponent(file.originalName)}"`);
+      headers.set("Content-Disposition", `inline; filename="${encodeURIComponent(fileName)}"`);
+    }
+    if (wantsPng) {
+      const png = await sharp(Buffer.from(await upstream.arrayBuffer()))
+        .png({ compressionLevel: 9, adaptiveFiltering: true })
+        .toBuffer();
+      return new Response(png, { headers });
     }
     return new Response(upstream.body, { headers });
   } catch {
