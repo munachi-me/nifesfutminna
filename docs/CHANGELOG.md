@@ -1,5 +1,14 @@
 # Changelog
 
+## Dashboard diagnostics, birthday bulk actions and admin deletion UX — 2026-12-23
+
+- Moved the member dashboard data load into `getMemberDashboardData` and added Prisma diagnostics that log the operation, error code, metadata and actor context before rethrowing. Transient pool and write-conflict failures (`P2024`, `P2034`) are retried once.
+- Replaced the birthday flyer table's inline buttons with the shared row action menu. Flyer preview/download, generate/regenerate, public visibility and exclude/restore actions stay available per member.
+- Added birthday bulk selection with generate, publish, hide, exclude and restore actions. The server rechecks each member's campus scope and reports changed and failed counts.
+- Added selection and bulk deletion to the Super Administrator role assignment and access review pages. Per-row and bulk deletion now use the shared compact confirmation dialog, with one Delete action and no review-reason field.
+- Admin deletion still ends only the role assignment. The member account and historical records are kept. A stale or duplicate deletion returns `ALREADY_REVOKED` instead of writing again.
+- Added regression coverage for the dashboard data load, transient Prisma retry behaviour, and duplicate admin assignment deletion.
+
 ## Birthday banner, flyer redesign and downloads — 2026-12-23
 
 - Rebuilt the birthday experience as a premium NIFES blue-and-gold celebration: a responsive 16:9 dashboard banner with the member photo, configurable message, chapter identifier, approved designation, and View Flyer / Download Flyer actions.

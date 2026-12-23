@@ -2,13 +2,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilterBar, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { Icon } from "@/components/dashboard/Icon";
+import {
+  RowActionExternalLink,
+  RowActionGroupLabel,
+  RowActionMenu,
+  RowActionSeparator,
+} from "@/components/RowActionMenu";
 import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { getAdminBirthdayManagementView, type AdminBirthdayRecord } from "@/modules/birthdays/birthday-celebration.service";
 import {
+  bulkBirthdayAction,
   excludeBirthdayOccurrenceAction,
   generateBirthdayFlyerForMemberAction,
   regenerateBirthdayFlyerAction,
@@ -45,7 +55,7 @@ function FlyerStatus({ record }: { record: AdminBirthdayRecord }) {
 export default async function AdminBirthdaysPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; flyer?: string }>;
+  searchParams: Promise<{ q?: string; flyer?: string; error?: string; bulk?: string; bulkFailed?: string }>;
 }) {
   const actor = await getWorkspaceActor();
   if (!actor) notFound();
@@ -53,7 +63,7 @@ export default async function AdminBirthdaysPage({
     notFound();
   }
 
-  const { q, flyer } = await searchParams;
+  const { q, flyer, error, bulk, bulkFailed } = await searchParams;
   const canManage = actor.isSuperAdmin || hasPermissionAssignment(actor, ["birthdays:manage"]);
   const management = canManage ? await getAdminBirthdayManagementView(actor) : null;
   const view = management ?? (await getAdminBirthdayView(actor));
@@ -93,6 +103,14 @@ export default async function AdminBirthdaysPage({
           </div>
         }
       />
+
+      {error ? <Notice tone="error">That birthday action could not be completed ({error}).</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} birthday record{bulk === "1" ? "" : "s"} updated
+          {Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be changed because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
 
       <FilterBar action={`${base}/birthdays`}>
         <FilterSearch defaultValue={q ?? ""} placeholder="Search members by name" label="Search birthday list" />
@@ -155,6 +173,33 @@ export default async function AdminBirthdaysPage({
             <FilterResultCount count={records.length} noun="members" />
           </div>
 
+          <BulkActionBar
+            formId="birthday-bulk-form"
+            selectedName="birthdayId"
+            action={bulkBirthdayAction}
+            noun="birthday records"
+            returnTo={`${base}/birthdays`}
+            actions={[
+              { label: "Generate flyers", value: "generate", icon: "image" },
+              { label: "Publish public", value: "publish", icon: "check" },
+              { label: "Hide public", value: "unpublish", icon: "eyeOff" },
+              {
+                label: "Exclude flyers",
+                value: "exclude",
+                tone: "danger",
+                icon: "trash",
+                confirmTitle: "Exclude selected flyers?",
+                confirmDescription: "Selected flyers will be removed from the public birthday page and their public assets deleted. Member accounts are kept.",
+              },
+              {
+                label: "Restore flyers",
+                value: "restore",
+                confirmTitle: "Restore selected flyers?",
+                confirmDescription: "Selected flyers will become eligible for publication again. Member accounts are unchanged.",
+              },
+            ]}
+          />
+
           {records.length === 0 ? (
             <EmptyState message={query || flyer ? "No member matches those filters." : "No birthdays this month in your scope."} />
           ) : (
@@ -162,11 +207,12 @@ export default async function AdminBirthdaysPage({
               <table className="app-table min-w-[760px]">
                 <thead>
                   <tr>
+                    <th className="w-8"><SelectAllCheckbox name="birthdayId" label="Select all birthday records on this page" /></th>
                     <th>Member</th>
                     <th>Campus / forum</th>
                     <th>Flyer</th>
                     <th>Published</th>
-                    <th className="text-right">Actions</th>
+                    <th className="app-action-col"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -175,6 +221,16 @@ export default async function AdminBirthdaysPage({
                     const returnTo = `${base}/birthdays`;
                     return (
                       <tr key={`${record.member.campusKey}:${record.member.id}`}>
+                        <td className="w-8">
+                          <input
+                            type="checkbox"
+                            form="birthday-bulk-form"
+                            name="birthdayId"
+                            value={`${record.member.campusKey}:${record.member.id}:${occurrence?.id ?? ""}`}
+                            aria-label={`Select ${record.member.name}`}
+                            className="h-4 w-4"
+                          />
+                        </td>
                         <td>
                           <Link href={hrefFor(record.member)} className="font-semibold text-[var(--app-link)] hover:underline">
                             {record.member.name}
@@ -196,48 +252,57 @@ export default async function AdminBirthdaysPage({
                             ? new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(occurrence.publishedAt)
                             : "Not published"}
                         </td>
-                        <td>
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <td className="app-action-cell">
+                          <RowActionMenu label={`Actions for ${record.member.name}`}>
                             {occurrence?.flyerFileId ? (
                               <>
-                                <a href={`/api/birthdays/${occurrence.id}/flyer`} target="_blank" rel="noreferrer" className="btn-secondary px-2.5 py-1 text-[11px]">Preview</a>
-                                <a href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`} className="btn-secondary px-2.5 py-1 text-[11px]">JPG</a>
-                                <a href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=png`} className="btn-secondary px-2.5 py-1 text-[11px]">PNG</a>
+                                <RowActionGroupLabel>Flyer</RowActionGroupLabel>
+                                <RowActionExternalLink href={`/api/birthdays/${occurrence.id}/flyer`} icon="eye">Preview flyer</RowActionExternalLink>
+                                <RowActionExternalLink href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`} icon="download">Download JPG</RowActionExternalLink>
+                                <RowActionExternalLink href={`/api/birthdays/${occurrence.id}/flyer?download=1&format=png`} icon="download">Download PNG</RowActionExternalLink>
+                                <RowActionSeparator />
                               </>
                             ) : null}
-                            <form action={occurrence ? regenerateBirthdayFlyerAction : generateBirthdayFlyerForMemberAction}>
+                            <RowActionGroupLabel>Manage</RowActionGroupLabel>
+                            <form action={occurrence ? regenerateBirthdayFlyerAction : generateBirthdayFlyerForMemberAction} data-row-menu-keep-open>
                               <input type="hidden" name="returnTo" value={returnTo} />
                               {occurrence ? <input type="hidden" name="occurrenceId" value={occurrence.id} /> : <input type="hidden" name="userId" value={record.member.id} />}
-                              <button type="submit" className="btn-secondary px-2.5 py-1 text-[11px]">
-                                {occurrence?.flyerFileId ? "Regenerate" : "Generate"}
+                              <button type="submit" role="menuitem" className="app-menu-item w-full justify-start">
+                                <Icon name="image" className="h-4 w-4 shrink-0" />
+                                <span className="min-w-0 truncate">{occurrence?.flyerFileId ? "Regenerate flyer" : "Generate flyer"}</span>
                               </button>
                             </form>
-                            <form action={setBirthdayPublicationAction}>
+                            <form action={setBirthdayPublicationAction} data-row-menu-keep-open>
                               <input type="hidden" name="returnTo" value={returnTo} />
                               <input type="hidden" name="userId" value={record.member.id} />
                               <input type="hidden" name="publication" value={record.birthdayPublic ? "private" : "public"} />
-                              <button type="submit" className={record.birthdayPublic
-                                ? "rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
-                                : "rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"}>
-                                {record.birthdayPublic ? "Hide public" : "Publish public"}
+                              <button type="submit" role="menuitem" className="app-menu-item w-full justify-start">
+                                <Icon name={record.birthdayPublic ? "eyeOff" : "eye"} className="h-4 w-4 shrink-0" />
+                                <span className="min-w-0 truncate">{record.birthdayPublic ? "Hide from public" : "Publish publicly"}</span>
                               </button>
                             </form>
                             {occurrence ? (
-                              <form action={excludeBirthdayOccurrenceAction}>
-                                <input type="hidden" name="returnTo" value={returnTo} />
-                                <input type="hidden" name="occurrenceId" value={occurrence.id} />
-                                <input type="hidden" name="excluded" value={occurrence.excludedAt ? "false" : "true"} />
-                                <input type="hidden" name="reason" value={occurrence.excludedAt ? "" : "Administrative visibility control"} />
-                                <ConfirmSubmit
-                                  label={occurrence.excludedAt ? "Restore" : "Exclude"}
-                                  confirmLabel={occurrence.excludedAt ? "Restore flyer" : "Exclude flyer"}
-                                  title={occurrence.excludedAt ? "Restore this birthday flyer?" : "Exclude this birthday flyer?"}
-                                  description={occurrence.excludedAt ? "The flyer will become eligible for publication again." : "The flyer will be removed from the public birthday page and its public asset will be deleted. This is audited."}
-                                  variant={occurrence.excludedAt ? "neutral" : "danger"}
-                                />
-                              </form>
+                              <>
+                                <RowActionSeparator />
+                                <form action={excludeBirthdayOccurrenceAction} data-row-menu-keep-open>
+                                  <input type="hidden" name="returnTo" value={returnTo} />
+                                  <input type="hidden" name="occurrenceId" value={occurrence.id} />
+                                  <input type="hidden" name="excluded" value={occurrence.excludedAt ? "false" : "true"} />
+                                  <input type="hidden" name="reason" value={occurrence.excludedAt ? "" : "Administrative visibility control"} />
+                                  <ConfirmSubmit
+                                    label={occurrence.excludedAt ? "Restore flyer" : "Exclude flyer"}
+                                    pendingLabel={occurrence.excludedAt ? "Restoring…" : "Excluding…"}
+                                    confirmLabel={occurrence.excludedAt ? "Restore flyer" : "Exclude flyer"}
+                                    title={occurrence.excludedAt ? "Restore this birthday flyer?" : "Exclude this birthday flyer?"}
+                                    description={occurrence.excludedAt ? "The flyer will become eligible for publication again. The member account is unchanged." : "The flyer will be removed from the public birthday page and its public asset deleted. The member account is unchanged."}
+                                    variant={occurrence.excludedAt ? "neutral" : "danger"}
+                                    className="app-menu-item app-menu-danger w-full justify-start"
+                                    icon="trash"
+                                  />
+                                </form>
+                              </>
                             ) : null}
-                          </div>
+                          </RowActionMenu>
                         </td>
                       </tr>
                     );
