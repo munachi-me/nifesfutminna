@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "postinstall": "prisma generate",
+    "prebuild": "node scripts/migrate-production.mjs",
     "build": "prisma generate && next build",
-    "vercel-build": "node scripts/vercel-build.mjs",
+    "vercel-build": "npm run build",
     "start": "next start",
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",

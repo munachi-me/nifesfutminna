@@ -31,13 +31,12 @@ The current schema does not require `DIRECT_URL`.
 
 ## Vercel production migrations
 
-Vercel uses `npm run vercel-build` from `package.json`. `scripts/vercel-build.mjs`:
+Vercel runs `npm run vercel-build`, which delegates to `npm run build`. The `prebuild` hook runs `scripts/migrate-production.mjs`:
 
-1. generates the Prisma Client;
-2. runs `prisma migrate deploy` only when `VERCEL_ENV=production`;
-3. runs `next build`.
+- when `VERCEL_ENV=production`, it runs `prisma migrate deploy`;
+- on previews, local builds and CI it skips migrations.
 
-Preview deployments skip migrations so they cannot modify the production database. Production builds fail before publishing if a migration cannot be applied, instead of deploying application code against an outdated schema.
+This covers projects configured to run either `npm run build` or `npm run vercel-build`. Preview deployments never modify the production database. Production builds fail before publishing if a migration cannot be applied, instead of deploying application code against an outdated schema.
 
 `DATABASE_URL` must be the direct PostgreSQL connection for migrations. `DATABASE_URL_POOLED` remains the runtime connection.
 
