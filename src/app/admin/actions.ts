@@ -1568,9 +1568,38 @@ export async function revokeRoleAction(form: FormData) {
   const explicitCampus = normalizeCampusKey(value(form, "campusKey"));
   const result = await runWithCampus(explicitCampus ?? "GK", () => revokeRole(actor, assignmentId, reason));
   revalidatePath("/super-admin/system");
-  workspaceRedirect(actor, `/super-admin/system?${result?.ok ? "revoked=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
+  revalidatePath("/super-admin/system/roles");
+  revalidatePath("/super-admin/system/access");
+  workspaceRedirect(actor, `${returnTo(form, "/super-admin/system")}?${result?.ok ? "revoked=1" : `error=${result && !result.ok ? result.reason : "NOT_FOUND"}`}`);
 }
 
+
+export async function bulkRevokeRoleAction(form: FormData) {
+  const actor = await getSuperAdminActor();
+  if (!actor) redirect("/super-admin/login");
+  const { revokeRole } = await import("@/modules/system/system.service");
+  const allSelections = [...new Set(form.getAll("roleAssignmentId").map(String).filter(Boolean))];
+  const selections = allSelections.slice(0, 100);
+  let changed = 0;
+  let failed = Math.max(0, allSelections.length - selections.length);
+
+  for (const selection of selections) {
+    const [campusKeyRaw, assignmentId] = selection.split(":");
+    if (!assignmentId) {
+      failed += 1;
+      continue;
+    }
+    const campusKey = normalizeCampusKey(campusKeyRaw) ?? "GK";
+    const result = await runWithCampus(campusKey, () => revokeRole(actor, assignmentId, "Administrative assignment removed"));
+    if (result.ok) changed += 1;
+    else failed += 1;
+  }
+
+  revalidatePath("/super-admin/system");
+  revalidatePath("/super-admin/system/roles");
+  revalidatePath("/super-admin/system/access");
+  workspaceRedirect(actor, `${returnTo(form, "/super-admin/system/roles")}?bulk=${changed}&bulkFailed=${failed}`);
+}
 
 export async function acknowledgeAlertAction(form: FormData) {
   const actor = await getSuperAdminActor();
@@ -1749,6 +1778,51 @@ export async function excludeBirthdayOccurrenceAction(form: FormData) {
   revalidatePath("/super-admin/birthdays");
   revalidatePath("/birthdays");
   workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?${result.ok ? "visibility=updated" : `error=${result.reason}`}`);
+}
+
+export async function bulkBirthdayAction(form: FormData) {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect("/admin/login");
+  const bulkAction = value(form, "bulkAction");
+  const allSelections = [...new Set(form.getAll("birthdayId").map(String).filter(Boolean))];
+  const selections = allSelections.slice(0, 100);
+  let changed = 0;
+  let failed = Math.max(0, allSelections.length - selections.length);
+
+  for (const selection of selections) {
+    const [, userId, occurrenceId] = selection.split(":");
+    if (!userId) {
+      failed += 1;
+      continue;
+    }
+    let result: { ok: boolean; reason?: string } | null = null;
+    if (bulkAction === "generate") {
+      result = await generateBirthdayFlyerForMember(actor, userId);
+    } else if (bulkAction === "publish") {
+      result = await setBirthdayPublication(actor, userId, true);
+    } else if (bulkAction === "unpublish") {
+      result = await setBirthdayPublication(actor, userId, false);
+    } else if (bulkAction === "exclude" || bulkAction === "restore") {
+      if (!occurrenceId) {
+        failed += 1;
+        continue;
+      }
+      result = await setBirthdayOccurrenceExclusion(
+        actor,
+        occurrenceId,
+        bulkAction === "exclude",
+        bulkAction === "exclude" ? "Bulk administrative visibility control" : null,
+      );
+    }
+    if (result?.ok) changed += 1;
+    else failed += 1;
+  }
+
+  revalidatePath("/admin/birthdays");
+  revalidatePath("/super-admin/birthdays");
+  revalidatePath("/birthdays");
+  revalidatePath("/dashboard");
+  workspaceRedirect(actor, `${returnTo(form, "/admin/birthdays")}?bulk=${changed}&bulkFailed=${failed}`);
 }
 
 export async function saveBirthdayTemplateAction(form: FormData) {

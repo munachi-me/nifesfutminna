@@ -2,19 +2,26 @@ import { headers } from "next/headers";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { prisma } from "@/lib/db/client";
 import { findCampusRowsAcross, findManyAcross } from "@/lib/db/cross-campus";
-import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_KEYS, ROLE_NAMES } from "@/lib/rbac/permissions";
-import { grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
+import { bulkRevokeRoleAction, grantRoleAction, revokeRoleAction } from "@/app/admin/actions";
 import { MemberCombobox, type PickerMember } from "@/components/app/MemberCombobox";
 import { memberPositions } from "@/modules/members/member-positions";
 import { CampusTabs } from "@/components/app/CampusTabs";
 import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 import { FormField, FormGrid } from "@/components/crud/FormField";
 
-export default async function SystemRolesPage() {
+export default async function SystemRolesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bulk?: string; bulkFailed?: string; revoked?: string; error?: string }>;
+}) {
   await requireSuperAdmin();
+  const { bulk, bulkFailed, revoked, error } = await searchParams;
   const workspaceBase = (await headers()).get("x-nifes-base-path");
   const pathCampus = /\/campuses\/([^/]+)/.exec(workspaceBase ?? "")?.[1];
   const campusFilterKey = pathCampus?.toUpperCase();
@@ -183,6 +190,14 @@ export default async function SystemRolesPage() {
           allLabel="All campuses"
         />
       ) : null}
+      {revoked ? <Notice tone="success">Administrative assignment deleted. The member account is kept.</Notice> : null}
+      {error ? <Notice tone="error">That assignment could not be changed ({error}).</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} admin assignment{bulk === "1" ? "" : "s"} deleted
+          {Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be deleted because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
       <p className="text-xs text-[var(--app-text-muted)]">{assignments.length} active assignment{assignments.length === 1 ? "" : "s"} in this context.</p>
 
       <Card title="Role catalog" description="Configured role templates and the permissions they currently carry.">
@@ -205,11 +220,29 @@ export default async function SystemRolesPage() {
       </Card>
 
       <Card title="Active assignments" description="Every live role assignment across the system.">
+        <BulkActionBar
+          formId="role-assignments-bulk"
+          selectedName="roleAssignmentId"
+          action={bulkRevokeRoleAction}
+          noun="admin assignments"
+          returnTo={campusBasePath}
+          actions={[
+            {
+              label: "Delete",
+              value: "delete",
+              tone: "danger",
+              icon: "trash",
+              confirmTitle: "Delete selected admin assignments?",
+              confirmDescription: "Selected admin assignments will be removed. The members' accounts and historical records are kept.",
+            },
+          ]}
+        />
         {assignments.length === 0 ? <EmptyState message="No active role assignments." /> : (
           <div className="app-table-wrap">
             <table className="app-table min-w-full">
               <thead>
                 <tr>
+                  <th className="w-8"><SelectAllCheckbox name="roleAssignmentId" label="Select all active admin assignments on this page" /></th>
                   <th>Member</th>
                   <th>Role</th>
                   <th>Scope</th>
@@ -233,6 +266,16 @@ export default async function SystemRolesPage() {
                     "System";
                   return (
                     <tr key={`${campusKey ?? "SYSTEM"}:${assignment.id}`}>
+                      <td className="w-8">
+                        <input
+                          type="checkbox"
+                          form="role-assignments-bulk"
+                          name="roleAssignmentId"
+                          value={`${campusKey ?? "SYSTEM"}:${assignment.id}`}
+                          aria-label={`Select ${assignment.user.name} ${ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}`}
+                          className="h-4 w-4"
+                        />
+                      </td>
                       <td>
                         <p className="font-medium text-[var(--app-text-secondary)]">{assignment.user.name}</p>
                         <p className="text-[10px] text-[var(--app-text-muted)]">{assignment.user.email}</p>
@@ -243,17 +286,18 @@ export default async function SystemRolesPage() {
                       <td className="text-[11px] text-[var(--app-text-muted)]">{assignment.effectiveFrom.toLocaleDateString("en-NG")}</td>
                       <td className="app-action-cell">
                         <RowActionMenu label={`Actions for ${assignment.user.name}`}>
-                          <form action={revokeRoleAction} data-row-menu-keep-open className="space-y-2 p-1">
+                          <form action={revokeRoleAction} data-row-menu-keep-open>
                             <input type="hidden" name="assignmentId" value={assignment.id} />
                             {campusKey ? <input type="hidden" name="campusKey" value={campusKey} /> : null}
-                            <input name="reason" required placeholder="Reason" className="field text-xs" />
+                            <input type="hidden" name="returnTo" value={campusBasePath} />
                             <ConfirmSubmit
-                              label="Revoke"
-                              pendingLabel="Revoking…"
-                              confirmLabel="Revoke access"
-                              title="Revoke this role?"
-                              description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. Historical records are retained.`}
+                              label="Delete"
+                              pendingLabel="Deleting…"
+                              confirmLabel="Delete"
+                              title="Delete this admin assignment?"
+                              description={`${assignment.user.name} will immediately lose the permissions granted by this assignment. The member account and historical records are kept.`}
                               className="app-menu-item app-menu-danger w-full justify-start"
+                              icon="trash"
                             />
                           </form>
                         </RowActionMenu>

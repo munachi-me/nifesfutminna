@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
-import { Card, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
+import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
-import { revokeRoleAction } from "@/app/admin/actions";
+import { bulkRevokeRoleAction, revokeRoleAction } from "@/app/admin/actions";
 
-export default async function AccessReviewPage() {
+export default async function AccessReviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ revoked?: string; error?: string; bulk?: string; bulkFailed?: string }>;
+}) {
   await requireSuperAdmin();
+  const { revoked, error, bulk, bulkFailed } = await searchParams;
   const scope = await superAdminCampusScope();
 
   const [assignments, ended, members] = await Promise.all([
@@ -53,9 +60,38 @@ export default async function AccessReviewPage() {
         <Stat label="Scoped forums / units" value={`${unitCount} / ${familyCount}`} />
       </div>
 
+      {revoked ? <Notice tone="success">Administrative assignment deleted. The member account is kept.</Notice> : null}
+      {error ? <Notice tone="error">That assignment could not be changed ({error}).</Notice> : null}
+      {bulk !== undefined ? (
+        <Notice tone={Number(bulkFailed) > 0 ? "warning" : "success"}>
+          {bulk} admin assignment{bulk === "1" ? "" : "s"} deleted
+          {Number(bulkFailed) > 0 ? `; ${bulkFailed} could not be deleted because of permissions or record state.` : "."}
+        </Notice>
+      ) : null}
+      <BulkActionBar
+        formId="access-role-assignments-bulk"
+        selectedName="roleAssignmentId"
+        action={bulkRevokeRoleAction}
+        noun="admin assignments"
+        returnTo="/super-admin/system/access"
+        actions={[
+          {
+            label: "Delete",
+            value: "delete",
+            tone: "danger",
+            icon: "trash",
+            confirmTitle: "Delete selected admin assignments?",
+            confirmDescription: "Selected admin assignments will be removed. The members' accounts and historical records are kept.",
+          },
+        ]}
+      />
       <Card title="Live assignments" description="Assignments are grouped by role so unusual or duplicate access is easy to spot.">
         {assignments.length === 0 ? <EmptyState message="No live administrative assignments." /> : (
           <div className="space-y-5">
+            <div className="flex items-center gap-2 text-xs text-[var(--app-text-muted)]">
+              <SelectAllCheckbox name="roleAssignmentId" label="Select all live admin assignments on this page" />
+              <span>Select all live assignments</span>
+            </div>
             {Object.entries(
               assignments.reduce<Record<string, typeof assignments>>((groups, assignment) => {
                 const key = ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name;
@@ -73,7 +109,15 @@ export default async function AccessReviewPage() {
                     const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
                     return (
                       <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
-                        <div className="min-w-0">
+                        <input
+                          type="checkbox"
+                          form="access-role-assignments-bulk"
+                          name="roleAssignmentId"
+                          value={`${assignment.campusKey}:${assignment.id}`}
+                          aria-label={`Select ${assignment.user.name} ${role}`}
+                          className="h-4 w-4 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
                           <Link href={`/super-admin/campuses/${assignment.campusKey.toLowerCase()}/members/${assignment.user.id}`} className="font-medium text-[var(--app-link)] hover:underline">{assignment.user.name}</Link>
                           <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
                             {assignment.scopeType.toLowerCase()} · {scope}
@@ -81,17 +125,18 @@ export default async function AccessReviewPage() {
                           </p>
                         </div>
                         <RowActionMenu label={`Actions for ${assignment.user.name}`}>
-                          <form action={revokeRoleAction} data-row-menu-keep-open className="space-y-2 p-1">
+                          <form action={revokeRoleAction} data-row-menu-keep-open>
                             <input type="hidden" name="assignmentId" value={assignment.id} />
                             <input type="hidden" name="campusKey" value={assignment.campusKey} />
-                            <input name="reason" required placeholder="Review reason" className="field text-xs" />
+                            <input type="hidden" name="returnTo" value="/super-admin/system/access" />
                             <ConfirmSubmit
-                              label="Revoke"
-                              pendingLabel="Revoking…"
-                              confirmLabel="Revoke access"
-                              title="Revoke this assignment?"
-                              description={`${assignment.user.name} will immediately lose the ${role} permissions. The account and its historical records remain intact.`}
+                              label="Delete"
+                              pendingLabel="Deleting…"
+                              confirmLabel="Delete"
+                              title="Delete this admin assignment?"
+                              description={`${assignment.user.name} will immediately lose the ${role} permissions. The member account and historical records are kept.`}
                               className="app-menu-item app-menu-danger w-full justify-start"
+                              icon="trash"
                             />
                           </form>
                         </RowActionMenu>

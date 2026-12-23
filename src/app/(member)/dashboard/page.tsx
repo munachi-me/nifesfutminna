@@ -2,21 +2,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, StatusBadge } from "@/components/ui";
 import { getCurrentActor } from "@/lib/auth/server";
-import { getUnreadNotificationCount } from "@/modules/notifications/services/notification-inbox.service";
-import { prisma } from "@/lib/db/client";
+import { withPrismaDiagnostics } from "@/lib/db/diagnostics";
 import { hasAdminAccess } from "@/lib/rbac/authorize";
 import { displayUserTag } from "@/lib/rbac/tag-display";
-import { listAnnouncementsForMember } from "@/modules/announcements/announcement.service";
-import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
+import { getMemberDashboardData } from "@/modules/dashboard/member-dashboard.service";
 import { KpiCard, KpiGrid } from "@/components/app/KpiCard";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { AnnouncementRow } from "@/components/announcements/AnnouncementRow";
 import { BirthdayGreeting } from "@/components/birthdays/BirthdayGreeting";
 import { BirthdayCelebrationPopup } from "@/components/birthdays/BirthdayCelebrationPopup";
 import { MemberBirthdayTodayStrip, MemberBirthdayWeekPanel } from "@/components/birthdays/MemberBirthdayCard";
-import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
-import { claimBirthdayPopup, getOwnBirthdayCelebration } from "@/modules/birthdays/birthday-celebration.service";
-import { listExitRequestsForMember } from "@/modules/membership-exit/exit.service";
+
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -51,61 +47,13 @@ export default async function Dashboard({
 }: {
   searchParams: Promise<{ notice?: string }>;
 }) {
-  const actor = await getCurrentActor();
+  const actor = await withPrismaDiagnostics("dashboard.actor", () => getCurrentActor());
   if (!actor) redirect("/login");
   const { notice } = await searchParams;
 
-  const user = await prisma.user.findUnique({
-    where: { id: actor.id },
-    include: {
-      campus: true,
-      unitMemberships: { where: { status: "ACTIVE" }, include: { unit: true }, orderBy: { joinedAt: "asc" } },
-      familyMemberships: {
-        where: { status: "ACTIVE" },
-        include: { family: { include: { identity: true, campus: true } } },
-      },
-      dcgMemberships: { include: { dcgGroup: true } },
-      tags: { include: { tag: true, campus: { select: { key: true } }, unit: true, family: { include: { identity: true } } } },
-      familyApplications: { where: { status: "PENDING" }, include: { family: { include: { identity: true } } } },
-      unitApplications: { where: { status: "PENDING" }, include: { unit: true } },
-    },
-  });
-  if (!user) redirect("/login");
-
-  const unitIds = user.unitMemberships.map((membership) => membership.unitId);
-  const familyIds = user.familyMemberships.map((membership) => membership.familyId);
-  const activeDcgMemberships = user.dcgMemberships.filter((membership) => membership.status === "ACTIVE");
-  const dcgIds = activeDcgMemberships.map((membership) => membership.dcgGroupId);
-
-  const [programs, announcements, unreadCount, attendance, exitRequests, birthdays] = await Promise.all([
-    prisma.program.findMany({
-      where: {
-        status: { in: ["SCHEDULED", "ONGOING"] },
-        startsAt: { gte: new Date() },
-        OR: [
-          { scope: "BOTH_CAMPUSES" },
-          { scope: "CAMPUS" },
-          { scope: "UNIT", unitId: { in: unitIds.length ? unitIds : ["none"] } },
-          { scope: "FAMILY", familyId: { in: familyIds.length ? familyIds : ["none"] } },
-          { scope: "DCG", dcgGroupId: { in: dcgIds.length ? dcgIds : ["none"] } },
-        ],
-      },
-      include: {
-        campus: true,
-        sessions: { include: { campus: true }, orderBy: { startsAt: "asc" } },
-        unit: true,
-        family: { include: { identity: true } },
-        dcgGroup: true,
-      },
-      orderBy: { startsAt: "asc" },
-      take: 5,
-    }),
-    listAnnouncementsForMember(actor.id),
-    getUnreadNotificationCount(actor, "MEMBER"),
-    getAttendanceKpi(actor.id),
-    listExitRequestsForMember(actor),
-    getMemberBirthdayView(actor),
-  ]);
+  const data = await getMemberDashboardData(actor);
+  if (!data) redirect("/login");
+  const { user, activeDcgMemberships, programs, announcements, unreadCount, attendance, exitRequests, birthdays, celebration, birthdayPopup } = data;
 
   const pendingExits = exitRequests.filter((request) => request.status === "PENDING");
   const pendingApplications = [
@@ -122,8 +70,6 @@ export default async function Dashboard({
   const birthdayCount = birthdays.today.length + (birthdays.ownIsToday && !birthdays.today.some((member) => member.id === actor.id) ? 1 : 0);
   const upcomingBirthdays = birthdays.week.filter((member) => member.occurrenceLabel !== "Today");
   const birthdayHref = (member: { id: string }) => (member.id === actor.id ? "/profile" : `/directory/${member.id}`);
-  const celebration = birthdays.ownIsToday ? await getOwnBirthdayCelebration(actor) : null;
-  const birthdayPopup = celebration ? await claimBirthdayPopup(actor, celebration) : null;
 
   return (
     <div className="space-y-5">

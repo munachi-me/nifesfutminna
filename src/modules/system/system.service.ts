@@ -71,7 +71,11 @@ export async function revokeRole(actor: Actor, assignmentId: string, reason: str
   if (!actor.isSuperAdmin && actor.id === assignment.userId) {
     return { ok: false as const, reason: "SELF_REVOKE_FORBIDDEN" };
   }
-  await prisma.roleAssignment.update({ where: { id: assignmentId }, data: { effectiveUntil: new Date() } });
+  const revoked = await prisma.roleAssignment.updateMany({
+    where: { id: assignmentId, effectiveUntil: null },
+    data: { effectiveUntil: new Date() },
+  });
+  if (revoked.count === 0) return { ok: false as const, reason: "ALREADY_REVOKED" };
   await recordAudit({
     actorId: actorUserId(actor),
     actorType: actor.isSuperAdmin ? "SYSTEM" : "USER",
