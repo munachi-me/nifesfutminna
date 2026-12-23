@@ -31,6 +31,9 @@ describe("workspace action destinations", () => {
 
   it("preserves ordinary admin workspace routing", () => {
     expect(workspacePath({ isSuperAdmin: false, workspaceBase: "/admin" }, "/admin/members")).toBe("/admin/members");
+    expect(workspacePath({ isSuperAdmin: false, campusKey: "GK" }, "/admin/attendance/session-1?marked=1")).toBe(
+      "/admin/campuses/gk/attendance/session-1?marked=1",
+    );
     expect(workspacePath({ isSuperAdmin: false, workspaceBase: "/admin/campuses/gk" }, "/admin/members")).toBe(
       "/admin/campuses/gk/members",
     );

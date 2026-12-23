@@ -50,7 +50,11 @@ function withCampusContext(actor: WorkspacePathActor, path: string): string {
  * actions must never be redirected into /super-admin.
  */
 export function workspacePath(actor: WorkspacePathActor, path: string): string {
-  const fallbackBase = actor.isSuperAdmin ? SUPER_ADMIN_ROOT : ADMIN_ROOT;
+  const fallbackBase = actor.isSuperAdmin
+    ? SUPER_ADMIN_ROOT
+    : actor.campusKey
+      ? `${ADMIN_ROOT}/campuses/${actor.campusKey.toLowerCase()}`
+      : ADMIN_ROOT;
   const base = safeWorkspacePath(actor.workspaceBase)?.split(/[?#]/)[0] ?? fallbackBase;
   const parts = splitPath(path);
   if (!parts) return withCampusContext(actor, base);
