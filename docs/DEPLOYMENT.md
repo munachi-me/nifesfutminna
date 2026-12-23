@@ -28,6 +28,19 @@ If Netlify reports a Prisma type error after a schema change, clear the site's b
 
 The current schema does not require `DIRECT_URL`.
 
+
+## Vercel production migrations
+
+Vercel uses `npm run vercel-build` from `package.json`. `scripts/vercel-build.mjs`:
+
+1. generates the Prisma Client;
+2. runs `prisma migrate deploy` only when `VERCEL_ENV=production`;
+3. runs `next build`.
+
+Preview deployments skip migrations so they cannot modify the production database. Production builds fail before publishing if a migration cannot be applied, instead of deploying application code against an outdated schema.
+
+`DATABASE_URL` must be the direct PostgreSQL connection for migrations. `DATABASE_URL_POOLED` remains the runtime connection.
+
 ## Environment
 
 Set every required variable from `.env.example` in Netlify. Keep production secrets separate from development. At minimum:

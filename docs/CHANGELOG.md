@@ -1,5 +1,12 @@
 # Changelog
 
+## Production migration guard and schema repair — 2026-12-23
+
+- Confirmed the production `P2022` failures on `Unit` and `CampusFamily`: migrations `20261219130000_executive_position_assignment` and `20261219140000_executive_assignment_concurrency_guard` had not been applied.
+- Applied both pending additive migrations to the production database. `prisma migrate status` now reports the schema is up to date.
+- Added `npm run vercel-build` so production deployments run `prisma migrate deploy` before `next build`. Preview deployments skip migrations and never touch the production database.
+- Documented the Vercel migration flow in `docs/DEPLOYMENT.md`.
+
 ## Dashboard diagnostics, birthday bulk actions and admin deletion UX — 2026-12-23
 
 - Moved the member dashboard data load into `getMemberDashboardData` and added Prisma diagnostics that log the operation, error code, metadata and actor context before rethrowing. Transient pool and write-conflict failures (`P2024`, `P2034`) are retried once.
