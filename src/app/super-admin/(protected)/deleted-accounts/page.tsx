@@ -1,6 +1,7 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { findCampusRowsAcross } from "@/lib/db/cross-campus";
-import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { prisma } from "@/lib/db/client";
+import { globalCount, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
 import { Card, EmptyState, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { ExportLinks } from "@/components/reports/ExportLinks";
 import { FilterBar, FilterChips, FilterResultCount, FilterSearch, FilterSelect } from "@/components/app/FilterBar";
@@ -16,30 +17,32 @@ export default async function DeletedAccountsPage({
   const scope = await superAdminCampusScope();
 
   const [users, campuses, pendingCleanup] = await Promise.all([
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.user.findMany({
-        where: {
-          anonymizedAt: { not: null },
-          ...(campus ? { campusId: campus } : {}),
-          ...(q ? { id: { contains: q } } : {}),
+    prisma.user.findMany({
+      where: {
+        anonymizedAt: { not: null },
+        ...(campus ? { campusId: campus } : {}),
+        ...(scope.key ? { campus: { key: scope.key } } : {}),
+        ...(q ? { id: { contains: q } } : {}),
+      },
+      include: {
+        campus: true,
+        accountDeletionRequests: {
+          orderBy: { requestedAt: "desc" },
+          take: 1,
+          include: { assetDeletionJobs: true },
         },
-        include: {
-          campus: true,
-          accountDeletionRequests: {
-            orderBy: { requestedAt: "desc" },
-            take: 1,
-            include: { assetDeletionJobs: true },
-          },
-        },
-        orderBy: { anonymizedAt: "desc" },
-        take: 200,
-      }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-      { sort: (a, b) => (b.anonymizedAt?.getTime() ?? 0) - (a.anonymizedAt?.getTime() ?? 0), take: 200 },
-    ),
+      },
+      orderBy: { anonymizedAt: "desc" },
+      take: 200,
+    }),
     findCampusRowsAcross((db) => db.campus.findMany({ orderBy: { sortOrder: "asc" } })).then((rows) => scope.key ? rows.filter((row) => row.key === scope.key) : rows),
-    scopedCount(scope, (db) => db.accountDeletionRequest.count({
-      where: { status: "APPROVED", cleanupCompletedAt: null },
+    globalCount((db) => db.accountDeletionRequest.count({
+      where: {
+        status: "APPROVED",
+        cleanupCompletedAt: null,
+        ...(campus ? { user: { campusId: campus } } : {}),
+        ...(scope.key ? { user: { campus: { key: scope.key } } } : {}),
+      },
     })),
   ]);
 
@@ -87,10 +90,10 @@ export default async function DeletedAccountsPage({
                   const failed = request?.assetDeletionJobs.filter((job) => job.status === "FAILED").length ?? 0;
                   const pending = request?.assetDeletionJobs.filter((job) => ["PENDING", "RUNNING"].includes(job.status)).length ?? 0;
                   return (
-                    <tr key={`${user.campusKey}:${user.id}`}>
+                    <tr key={user.id}>
                       <td className="px-3 py-3 font-mono text-xs text-[var(--app-text-muted)]">{user.id}</td>
                       <td className="px-3 py-3 font-medium text-[var(--app-text-secondary)]">{user.name}</td>
-                      <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{user.campusKey} · {user.campus?.name ?? "—"}</td>
+                      <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{user.campus?.key ?? "—"} · {user.campus?.name ?? "—"}</td>
                       <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{user.anonymizedAt?.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
                       <td className="px-3 py-3 text-xs">
                         {failed > 0 ? <span className="font-semibold text-red-700">{failed} failed</span> : pending > 0 ? <span className="font-semibold text-amber-700">{pending} pending</span> : request?.cleanupCompletedAt ? <span className="text-emerald-700">Complete</span> : "No personal assets"}

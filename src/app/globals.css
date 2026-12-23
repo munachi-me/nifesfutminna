@@ -2069,7 +2069,8 @@ html[data-theme="dark"] .app-theme--admin {
 }
 
 .auth-form-scroll {
-  scrollbar-gutter: stable;
+  /* Reserve the scrollbar on both sides so the form gutters stay symmetrical. */
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
 }
 
@@ -2451,7 +2452,13 @@ html[data-theme="dark"] .app-theme--admin {
   .auth-visual { min-height: 9.5rem; }
   .auth-visual-image { object-position: center 30%; }
   .auth-title { font-size: 1.7rem; }
-  .auth-form-wrap { justify-content: flex-start; }
+  .auth-form-wrap {
+    justify-content: flex-start;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  .auth-footnote { margin-top: 1.25rem; padding-bottom: 0.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

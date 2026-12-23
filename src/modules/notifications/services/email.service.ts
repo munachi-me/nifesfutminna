@@ -174,11 +174,13 @@ export async function retryEmailDelivery(
     return { ok: false, reason: "EMAIL_NOT_CONFIGURED", status: "FAILED" };
   }
 
-  const attempts = record.attempts + 1;
-  await prisma.emailDeliveryRecord.update({
-    where: { id: record.id },
-    data: { status: "RETRYING", attempts, lastAttemptAt: new Date() },
+  // Claim the retry atomically so two concurrent requests cannot send twice.
+  const claimed = await prisma.emailDeliveryRecord.updateMany({
+    where: { id: record.id, status: { in: ["FAILED", "SKIPPED"] }, attempts: { lt: 10 } },
+    data: { status: "RETRYING", attempts: { increment: 1 }, lastAttemptAt: new Date() },
   });
+  if (claimed.count === 0) return { ok: false, reason: "IN_PROGRESS", status: "RETRYING" };
+
   const result = await transport.send({
     to: record.toEmail,
     subject: record.subject ?? "NIFES FUTMinna notification",

@@ -33,6 +33,23 @@ export async function grantRole(
   if (input.scopeType === "DCG" && !input.dcgGroupId) return { ok: false as const, reason: "DCG_REQUIRED" };
   if (input.scopeType === "CAMPUS" && !input.campusId) return { ok: false as const, reason: "CAMPUS_REQUIRED" };
 
+  const campusId = input.campusId ?? user.campusId;
+  const existing = await prisma.roleAssignment.findFirst({
+    where: {
+      userId: input.userId,
+      roleId: role.id,
+      scopeType: input.scopeType,
+      campusId,
+      unitId: input.unitId ?? null,
+      familyId: input.familyId ?? null,
+      dcgGroupId: input.dcgGroupId ?? null,
+      genderScope: input.genderScope ?? null,
+      effectiveUntil: null,
+    },
+    select: { id: true },
+  });
+  if (existing) return { ok: true as const, assignmentId: existing.id, existing: true };
+
   const assignment = await prisma.roleAssignment.create({
     data: {
       userId: input.userId,

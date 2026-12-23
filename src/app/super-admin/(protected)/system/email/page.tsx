@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/super-admin-server";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
-import { scopedCount, scopedFindMany, superAdminCampusScope } from "@/lib/super-admin/campus-scope";
+import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { isEmailConfigured } from "@/modules/notifications/services/email.service";
 import { PendingButton } from "@/components/PendingButton";
@@ -29,7 +29,6 @@ export default async function EmailDeliveryPage({
 }) {
   const actor = await requireSuperAdmin();
   const query = await searchParams;
-  const scope = await superAdminCampusScope();
 
   const where = {
     ...(query.status ? { status: query.status } : {}),
@@ -44,28 +43,14 @@ export default async function EmailDeliveryPage({
       : {}),
   };
 
-  const [sent, failed, skipped, queued, recent, templateGroups] = await Promise.all([
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SENT" } })),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "FAILED" } })),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: "SKIPPED" } })),
-    scopedCount(scope, (db) => db.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } })),
-    scopedFindMany(
-      scope,
-      (db, _campusId, key) => db.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }).then((rows) => rows.map((row) => ({ ...row, campusKey: key }))),
-      { sort: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(), take: 200 },
-    ),
-    Promise.all(scope.owners.map(({ db }) =>
-      db.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
-    )),
+  const [sent, failed, skipped, queued, recent, templates] = await Promise.all([
+    prisma.emailDeliveryRecord.count({ where: { status: "SENT" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: "FAILED" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: "SKIPPED" } }),
+    prisma.emailDeliveryRecord.count({ where: { status: { in: ["QUEUED", "SENDING", "RETRYING"] } } }),
+    prisma.emailDeliveryRecord.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
+    prisma.emailDeliveryRecord.groupBy({ by: ["template", "status"], _count: true, orderBy: { template: "asc" } }),
   ]);
-  const templateMap = new Map<string, { template: string; status: string; _count: number }>();
-  for (const row of templateGroups.flat()) {
-    const key = `${row.template}:${row.status}`;
-    const existing = templateMap.get(key);
-    if (existing) existing._count += row._count;
-    else templateMap.set(key, { ...row });
-  }
-  const templates = [...templateMap.values()].sort((a, b) => a.template.localeCompare(b.template));
 
   return (
     <div className="space-y-5">
@@ -140,39 +125,31 @@ export default async function EmailDeliveryPage({
             data-email-delivery-scroll
             tabIndex={0}
             aria-label="Email delivery records. Scroll horizontally to see more columns."
-            className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [contain:layout] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
+            className="app-table-wrap min-w-0 max-w-full overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-brand-solid)]"
           >
-            <table className="w-full min-w-[1080px] table-fixed text-sm">
-              <colgroup>
-                <col className="w-[14%]" />
-                <col className="w-[21%]" />
-                <col className="w-[8%]" />
-                <col className="w-[8%]" />
-                <col className="w-[7%]" />
-                <col className="w-[22%]" />
-                <col className="w-[12%]" />
-                <col className="w-[8%]" />
-              </colgroup>
-              <thead className="border-b border-[var(--app-border)] text-left text-[10px] uppercase tracking-[0.1em] text-[var(--app-text-subtle)]">
-                <tr><th className="whitespace-nowrap px-3 py-2.5">Recipient</th><th className="whitespace-nowrap px-3 py-2.5">Subject</th><th className="whitespace-nowrap px-3 py-2.5">Category</th><th className="whitespace-nowrap px-3 py-2.5">Status</th><th className="whitespace-nowrap px-3 py-2.5">Attempts</th><th className="whitespace-nowrap px-3 py-2.5">Provider detail</th><th className="whitespace-nowrap px-3 py-2.5">Created</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
+            <table className="app-table min-w-[1080px]">
+              <thead>
+                <tr><th>Recipient</th><th>Subject</th><th>Category</th><th>Status</th><th>Attempts</th><th>Provider detail</th><th>Created</th><th className="app-action-col"><span className="sr-only">Actions</span></th></tr>
               </thead>
-              <tbody className="divide-y divide-[var(--app-border)]">
+              <tbody>
                 {recent.map((record) => (
-                  <ClickableTableRow key={`${record.campusKey}:${record.id}`} href={`/super-admin/system/email/${record.id}?campusKey=${record.campusKey.toLowerCase()}`} className={record.status === "FAILED" ? "bg-red-50/40" : ""}>
-                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-[var(--app-text-secondary)]" title={record.toEmail}><span className="block">{maskEmail(record.toEmail)}</span><span className="text-[10px] text-[var(--app-text-subtle)]">{record.campusKey}</span></td>
-                    <td className="px-3 py-2.5"><Link href={`/super-admin/system/email/${record.id}?campusKey=${record.campusKey.toLowerCase()}`} className="block truncate font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</Link><p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p></td>
-                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.category ?? undefined}>{record.category ?? "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5"><StatusBadge status={record.status} /></td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
-                    <td className="px-3 py-2.5 text-xs text-[var(--app-text-muted)]"><p className="truncate" title={record.error ?? undefined}>{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</p></td>
-                    <td className="truncate whitespace-nowrap px-3 py-2.5 text-xs text-[var(--app-text-muted)]" title={record.queuedAt.toISOString()}>{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <ClickableTableRow key={record.id} href={`/super-admin/system/email/${record.id}`} className={record.status === "FAILED" ? "bg-red-50/40" : ""}>
+                    <td className="max-w-[18rem] whitespace-nowrap text-[var(--app-text-secondary)]" title={record.toEmail}>{maskEmail(record.toEmail)}</td>
+                    <td className="max-w-[24rem]">
+                      <Link href={`/super-admin/system/email/${record.id}`} className="block truncate font-medium text-[var(--app-text-secondary)] hover:text-[var(--app-link)]" title={record.subject ?? undefined}>{record.subject ?? "—"}</Link>
+                      <p className="truncate text-[10px] text-[var(--app-text-subtle)]" title={record.template}>{record.template}</p>
+                    </td>
+                    <td className="max-w-[9rem] truncate text-xs text-[var(--app-text-muted)]" title={record.category ?? undefined}>{record.category ?? "—"}</td>
+                    <td><StatusBadge status={record.status} /></td>
+                    <td className="whitespace-nowrap text-xs text-[var(--app-text-muted)]">{record.attempts}/{record.maxAttempts}</td>
+                    <td className="max-w-[22rem] truncate text-xs text-[var(--app-text-muted)]" title={record.error ?? undefined}>{record.error ?? (record.acceptedAt ? `Accepted ${record.acceptedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : "—")}</td>
+                    <td className="whitespace-nowrap text-xs text-[var(--app-text-muted)]" title={record.queuedAt.toISOString()}>{record.queuedAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
                     <td className="app-action-cell">
                       {record.status === "FAILED" || record.status === "SKIPPED" ? (
                         <RowActionMenu label={`Actions for ${record.subject ?? record.template}`}>
                           <form action={retryEmailAction} data-row-menu-keep-open>
                             <input type="hidden" name="returnTo" value="/super-admin/system/email" />
                             <input type="hidden" name="recordId" value={record.id} />
-                            <input type="hidden" name="campusKey" value={record.campusKey} />
                             <PendingButton label="Retry" pendingLabel="Sending…" variant="plain" className="app-menu-item w-full justify-start" />
                           </form>
                         </RowActionMenu>
