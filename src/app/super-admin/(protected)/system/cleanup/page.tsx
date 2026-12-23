@@ -160,6 +160,7 @@ export default async function CleanupHealthPage({
                   <form action={deleteStoredFileAction} data-row-menu-keep-open>
                     <input type="hidden" name="fileId" value={file.id} />
                     <input type="hidden" name="campusKey" value={file.campusKey} />
+                    <input type="hidden" name="returnTo" value="/super-admin/system/cleanup" />
                     <ConfirmSubmit label="Delete"
                       pendingLabel="Deleting…" confirmLabel="Delete asset" title="Delete orphan candidate?" description="This removes the Cloudinary asset only after the provider confirms deletion. Check that no external workflow depends on it first." className="app-menu-item app-menu-danger w-full justify-start" />
                   </form>

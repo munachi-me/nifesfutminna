@@ -170,6 +170,7 @@ export default async function EmailDeliveryPage({
                       {record.status === "FAILED" || record.status === "SKIPPED" ? (
                         <RowActionMenu label={`Actions for ${record.subject ?? record.template}`}>
                           <form action={retryEmailAction} data-row-menu-keep-open>
+                            <input type="hidden" name="returnTo" value="/super-admin/system/email" />
                             <input type="hidden" name="recordId" value={record.id} />
                             <input type="hidden" name="campusKey" value={record.campusKey} />
                             <PendingButton label="Retry" pendingLabel="Sending…" variant="plain" className="app-menu-item w-full justify-start" />
@@ -190,7 +191,7 @@ export default async function EmailDeliveryPage({
             <span>
               <span className="text-sm font-semibold text-[var(--app-text)]">Clear email records</span>
               <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
-                Super Administrator only. Permanently removes sent-email records, retry state and provider responses.
+                Super Administrator only. Permanently removes delivery records and retry state.
               </span>
             </span>
             <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">

@@ -25,6 +25,7 @@ export function ConfirmSubmit({
   icon?: IconName;
 }) {
   const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const { pending } = useFormStatus();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sawPending = useRef(false);
@@ -36,17 +37,20 @@ export function ConfirmSubmit({
     }
     if (sawPending.current) {
       sawPending.current = false;
+      setSubmitting(false);
       setOpen(false);
     }
   }, [pending]);
 
   function confirm() {
+    if (submitting || pending) return;
     const form = triggerRef.current?.form;
     if (!form) return;
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
+    setSubmitting(true);
     form.requestSubmit();
   }
 
@@ -64,7 +68,7 @@ export function ConfirmSubmit({
         type="button"
         className={`inline-flex items-center ${className ?? buttonClass}`}
         onClick={() => setOpen(true)}
-        disabled={pending}
+        disabled={pending || submitting}
         data-crud-dialog-trigger
         aria-busy={pending || undefined}
         data-pending={pending ? "true" : undefined}
@@ -87,14 +91,14 @@ export function ConfirmSubmit({
       <ConfirmDialog
         open={open}
         onClose={() => {
-          if (!pending) setOpen(false);
+          if (!pending && !submitting) setOpen(false);
         }}
         onConfirm={confirm}
         title={title}
         description={description}
         confirmLabel={confirmLabel}
         tone={variant === "danger" ? "danger" : variant === "warning" ? "warning" : "primary"}
-        loading={pending}
+        loading={pending || submitting}
       />
     </>
   );

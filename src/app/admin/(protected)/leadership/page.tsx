@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/tables/ClickableTableRow";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { campusOwners, type CampusOwner } from "@/lib/db/campus-owner";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -176,11 +177,14 @@ export default async function LeadershipPage({
                 <p className="text-xs text-[var(--app-text-muted)]">Every active 500L Family Head holds the FYB Cord on the same person and family-head record.</p>
                 <p className="mt-1 text-xs text-[var(--app-text-subtle)]">{fybTags.length ? fybTags.map((tag) => `${tag.user.name} — ${tag.family?.identity.name ?? "unknown family"}`).join(" · ") : "No FYB Cord designations yet."}</p>
               </div>
-              <form action={reconcileFybAction}><PendingButton label="Reconcile now" pendingLabel="Reconciling…" variant="secondary" className="px-3 py-1.5 text-xs" /></form>
+              <form action={reconcileFybAction}>
+                <input type="hidden" name="returnTo" value={returnTo} />
+                <PendingButton label="Reconcile now" pendingLabel="Reconciling…" variant="secondary" className="px-3 py-1.5 text-xs" />
+              </form>
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-sm font-semibold text-[var(--app-text)]">{owner.campusName} campus council</h2>
+              <h2 className="text-sm font-semibold text-[var(--app-text)]">{campusShortName(owner.campusName)} campus council</h2>
               <div className="app-panel overflow-hidden">
                 <div className="app-table-wrap">
                   <table className="app-table min-w-[900px]">

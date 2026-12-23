@@ -81,6 +81,7 @@ export default async function StoragePage({
           <div className="flex flex-wrap items-center gap-2">
             <ExportLinks type="files" params={{ q: query.q }} />
             <form action={storageUsageAction}>
+              <input type="hidden" name="returnTo" value="/super-admin/system/storage" />
               <PendingButton label="Record snapshot" pendingLabel="Recording…" variant="secondary" />
             </form>
           </div>

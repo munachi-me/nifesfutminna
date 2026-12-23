@@ -151,7 +151,7 @@ export default async function AuditPage({
             <span>
               <span className="text-sm font-semibold text-[var(--app-text)]">Clear audit history</span>
               <span className="mt-0.5 block text-xs leading-5 text-[var(--app-text-muted)]">
-                Super Administrator only. Select rows below, use a date range, or leave both empty to clear every entry.
+                Super Administrator only. Select rows or set a date range; empty clears every entry.
               </span>
             </span>
             <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
@@ -191,7 +191,7 @@ export default async function AuditPage({
               />
             </div>
             <p className="text-xs leading-5 text-[var(--app-text-muted)] sm:col-span-2 xl:col-span-4">
-              Checked rows take precedence over the date range. With no checked rows and no dates, every audit entry is removed.
+              Checked rows take precedence over the date range.
             </p>
           </form>
         </details>

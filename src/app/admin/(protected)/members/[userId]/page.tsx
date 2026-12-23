@@ -18,6 +18,7 @@ import { displayUserTag } from "@/lib/rbac/tag-display";
 import { getAttendanceKpi } from "@/modules/attendance/attendance-kpi.service";
 import { birthdayMatchesDate, todayInLagos } from "@/modules/birthdays/birthday.rules";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { DestructiveAction } from "@/components/crud/DestructiveAction";
 import { EntityFormDialog } from "@/components/crud/EntityFormDialog";
 import { FormField, FormGrid } from "@/components/crud/FormField";
 import { RowActionMenu } from "@/components/RowActionMenu";
@@ -401,27 +402,23 @@ export default async function MemberAdministrationPage({
 
       {canDelete ? (
         <div id="delete-member">
-          <Card title="Permanently delete member">
-            <p className="mt-1 text-sm text-[var(--app-text-muted)]">
-              This removes the account, sessions, memberships, registrations, attendance records, notifications and queued email records.
-              Personal file cleanup runs in the background. The append-only audit trail remains.
-            </p>
-            <form action={deleteMemberAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-red-200 pt-4">
+          <DestructiveAction
+            title="Delete member"
+            description="Removes the account and personal records. Audit history is kept."
+          >
+            <form action={deleteMemberAction}>
               <input type="hidden" name="userId" value={member.id} />
-              <label className="field-label min-w-56 flex-1 text-xs">
-                Deletion reason
-                <input name="reason" required className="field mt-1 text-xs" />
-              </label>
+              <input type="hidden" name="reason" value="Permanent deletion by administrator" />
               <ConfirmSubmit
-                label="Delete member permanently"
+                label="Delete"
                 pendingLabel="Deleting…"
-                confirmLabel="Delete permanently"
-                title="Delete this member permanently?"
-                description={`${member.name}'s account and personal records will be removed. This cannot be undone.`}
-                className="btn-danger px-3 py-2 text-xs"
+                confirmLabel="Delete"
+                title="Delete this member?"
+                description={`${member.name}'s account and personal records will be permanently removed.`}
+                className="btn-danger px-3 py-1.5 text-xs"
               />
             </form>
-          </Card>
+          </DestructiveAction>
         </div>
       ) : null}
 

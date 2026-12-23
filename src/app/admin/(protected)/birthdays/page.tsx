@@ -14,6 +14,7 @@ import {
 } from "@/components/RowActionMenu";
 import { BirthdayMemberCard, BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { getAdminBirthdayManagementView, type AdminBirthdayRecord } from "@/modules/birthdays/birthday-celebration.service";
@@ -238,7 +239,7 @@ export default async function AdminBirthdaysPage({
                           <p className="mt-0.5 text-[10px] text-[var(--app-text-subtle)]">{record.member.birthdayLabel}</p>
                         </td>
                         <td className="text-[11px] text-[var(--app-text-muted)]">
-                          {record.member.campusName}
+                          {campusShortName(record.member.campusName) ?? record.member.campusName}
                           {record.member.familyName ? ` · ${record.member.familyName}` : ""}
                         </td>
                         <td>

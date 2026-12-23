@@ -7,6 +7,7 @@ import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { BulkActionBar } from "@/components/app/BulkActionBar";
 import { RowActionMenu } from "@/components/RowActionMenu";
 import { ROLE_NAMES } from "@/lib/rbac/permissions";
+import { campusShortName } from "@/lib/campus-label";
 import { bulkRevokeRoleAction, revokeRoleAction } from "@/app/admin/actions";
 
 export default async function AccessReviewPage({
@@ -106,7 +107,7 @@ export default async function AccessReviewPage({
                 </div>
                 <ul className="mt-2 divide-y divide-[var(--app-border)] rounded-xl border border-[var(--app-border)]">
                   {roleAssignments.map((assignment) => {
-                    const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
+                    const scope = (assignment.campus ? campusShortName(assignment.campus.name) : null) ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
                     return (
                       <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                         <input
@@ -154,7 +155,7 @@ export default async function AccessReviewPage({
         {ended.length === 0 ? <EmptyState message="No ended assignments." /> : (
           <ul className="divide-y divide-[var(--app-border)] text-sm">
             {ended.map((assignment) => {
-              const scope = assignment.campus?.name ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
+              const scope = (assignment.campus ? campusShortName(assignment.campus.name) : null) ?? assignment.unit?.name ?? assignment.family?.identity.name ?? assignment.dcgGroup?.name ?? "System-wide";
               return (
                 <li key={`${assignment.campusKey}:${assignment.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <span className="text-[var(--app-text-secondary)]">{assignment.user.name} · {ROLE_NAMES[assignment.role.key as keyof typeof ROLE_NAMES] ?? assignment.role.name}</span>

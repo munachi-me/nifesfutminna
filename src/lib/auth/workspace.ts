@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type { Actor } from "@/lib/rbac/authorize";
 import { getOrdinaryAdminActor, type AdminActor } from "./admin-server";
 import { getSuperAdminActor, type SuperAdminActor } from "./super-admin-server";
@@ -22,6 +23,18 @@ export async function getWorkspaceActor(): Promise<WorkspaceActor | null> {
       ? await getOrdinaryAdminActor()
       : (await getOrdinaryAdminActor()) ?? (await getSuperAdminActor());
   return actor ? { ...actor, workspaceBase, ...(actor.isSuperAdmin ? { campusKey: contextCampus } : {}) } : null;
+}
+
+export async function workspaceLoginPath(): Promise<string> {
+  const headerStore = await headers();
+  return headerStore.get("x-nifes-workspace") === "super" ? "/super-admin/login" : "/admin/login";
+}
+
+/** Resolves the current workspace actor or redirects to that workspace's login. */
+export async function requireWorkspaceActor(): Promise<WorkspaceActor> {
+  const actor = await getWorkspaceActor();
+  if (!actor) redirect(await workspaceLoginPath());
+  return actor;
 }
 
 export function workspaceActor(value: Actor | null | undefined): WorkspaceActor | null {

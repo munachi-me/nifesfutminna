@@ -51,6 +51,7 @@ export default async function MaintenancePage() {
               : fybFamilies.map((family) => `${family.campus.key} ${family.identity.name}: ${family.headTerms[0]?.user.name ?? "vacant"}`).join(" · ")}
           </p>
           <form action={reconcileFybAction} className="mt-4">
+            <input type="hidden" name="returnTo" value="/super-admin/system/maintenance" />
             <PendingButton label="Run reconciliation" pendingLabel="Reconciling…" variant="secondary" />
           </form>
         </Card>
@@ -60,6 +61,7 @@ export default async function MaintenancePage() {
             Cloudinary monthly credits are shared across storage, bandwidth and transformations. Snapshots help detect growth; they are not a guaranteed quota.
           </p>
           <form action={storageUsageAction} className="mt-4">
+            <input type="hidden" name="returnTo" value="/super-admin/system/maintenance" />
             <PendingButton label="Record snapshot" pendingLabel="Recording…" variant="secondary" />
           </form>
         </Card>

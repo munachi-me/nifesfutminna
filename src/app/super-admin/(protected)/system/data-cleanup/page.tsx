@@ -117,7 +117,7 @@ export default async function BulkCleanupPage({
       <PageHeader
         eyebrow="System · destructive"
         title="Bulk cleanup"
-        description="Preview and permanently clear operational records by campus and creation time. Every deletion is written to the audit log."
+        description="Preview and permanently clear operational records by campus and creation time."
       />
 
       {params.done ? <Notice tone="success">{params.done}</Notice> : null}
@@ -128,7 +128,7 @@ export default async function BulkCleanupPage({
 
       <Card
         title="Filter preview"
-        description="Dates use each record’s creation time. A campus filter applies only to records that belong to that campus. Empty filters match every record in the selected data sets."
+        description="Filter by campus and creation time. Empty filters match everything in the selected data sets."
       >
         <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
           <label className="field-label">
@@ -161,7 +161,7 @@ export default async function BulkCleanupPage({
 
       {preview.ok && counts ? (
         <>
-          <Card title="Matching records" description="Counts are calculated with the same filters used by the destructive action.">
+          <Card title="Matching records" description="Counts use the same filters as the delete action.">
             <ul className="divide-y divide-[var(--app-border)]">
               {DATASETS.map((dataset) => (
                 <li key={dataset.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -182,17 +182,8 @@ export default async function BulkCleanupPage({
             </ul>
           </Card>
 
-          <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-900">
-            <p className="font-bold">This action is permanent.</p>
-            <p className="mt-1">
-              Export anything you need first. Users cannot sign in after their account is removed, and deleted audit history cannot be
-              restored. Storage cleanup runs through Cloudinary deletion jobs; database file rows are removed only after the provider confirms
-              deletion.
-            </p>
-          </div>
-
           <div id="delete-selected">
-          <Card title="Delete selected records" description="The server re-checks Super Administrator authority, the filters and the confirmation phrase.">
+          <Card title="Delete selected records" description="Permanent. Export anything you need first.">
             <form action={bulkCleanupAction} className="space-y-5">
               <input type="hidden" name="campus" value={campusKey} />
               <input type="hidden" name="from" value={from} />
@@ -248,7 +239,7 @@ export default async function BulkCleanupPage({
                   variant="danger"
                   className="btn-danger px-3.5 py-2 text-sm"
                 />
-                <span className="text-xs text-[var(--app-text-muted)]">Requires the exact confirmation phrase.</span>
+                <span className="text-xs text-[var(--app-text-muted)]">Exact phrase required.</span>
               </div>
             </form>
           </Card>

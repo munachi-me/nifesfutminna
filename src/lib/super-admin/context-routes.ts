@@ -1,3 +1,24 @@
+export const SUPER_ADMIN_CAMPUS_SECTIONS = new Set([
+  "",
+  "/announcements",
+  "/applications",
+  "/attendance",
+  "/audit",
+  "/dcg",
+  "/families",
+  "/forum-promotion",
+  "/leadership",
+  "/members",
+  "/prayer-requests",
+  "/programs",
+  "/reports",
+  "/services",
+  "/settings",
+  "/system/roles",
+  "/training",
+  "/units",
+]);
+
 const GLOBAL_SECTIONS = [
   "/system",
   "/audit",

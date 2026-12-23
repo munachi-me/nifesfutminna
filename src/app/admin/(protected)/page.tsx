@@ -11,6 +11,7 @@ import {
 import { canAccessPrayerRequests, listPrayerRequests } from "@/modules/prayer/prayer.service";
 import { BirthdayTodayStrip, BirthdayWeekPanel } from "@/components/birthdays/BirthdayMemberCard";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
+import { campusShortName } from "@/lib/campus-label";
 
 const CAMPUS_ADMIN_PERMISSIONS = [
   "members:read",
@@ -184,7 +185,7 @@ export default async function AdminOverview() {
   ];
 
   const scopeSummary = [
-    ...campuses.map((campus) => `${campus.name}: ${campus._count.members} members`),
+    ...campuses.map((campus) => `${campusShortName(campus.name)}: ${campus._count.members} members`),
     ...(scopedUnits.length ? [`${scopedUnits.length} unit${scopedUnits.length === 1 ? "" : "s"}`] : []),
     ...(scopedFamilies.length ? [`${scopedFamilies.length} forum${scopedFamilies.length === 1 ? "" : "s"}`] : []),
   ];
@@ -198,7 +199,7 @@ export default async function AdminOverview() {
           </p>
           <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--app-text)] sm:text-[22px]">Overview</h1>
           <p className="mt-0.5 text-xs text-[var(--app-text-muted)]">
-            {session.roleLabel}{session.user?.campusName ? ` · ${session.user.campusName} campus` : ""}
+            {session.roleLabel}{session.user?.campusName ? ` · ${campusShortName(session.user.campusName)}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -338,7 +339,7 @@ export default async function AdminOverview() {
               <ul>
                 {campuses.map((campus) => (
                   <li key={campus.id} className="app-list-row">
-                    <Link href={`/admin/campuses/${campus.key.toLowerCase()}`} className="min-w-0 flex-1 text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{campus.name}</Link>
+                    <Link href={`/admin/campuses/${campus.key.toLowerCase()}`} className="min-w-0 flex-1 text-[12px] font-medium text-[var(--app-text)] hover:text-[var(--app-link)]">{campusShortName(campus.name)}</Link>
                     <span className="text-[10px] text-[var(--app-text-subtle)]">{campus._count.members} members</span>
                   </li>
                 ))}

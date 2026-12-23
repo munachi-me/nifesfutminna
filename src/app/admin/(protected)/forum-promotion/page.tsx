@@ -1,4 +1,5 @@
 import { getWorkspaceActor } from "@/lib/auth/workspace";
+import { campusShortName } from "@/lib/campus-label";
 import { prisma } from "@/lib/db/client";
 import { Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
@@ -142,7 +143,7 @@ export default async function ForumsPage({
       {preview?.ok ? (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Card title="Campus" description="Promotion scope"><p className="text-lg font-black text-[var(--app-text)]">{preview.campus.name}</p></Card>
+            <Card title="Campus" description="Promotion scope"><p className="text-lg font-black text-[var(--app-text)]">{campusShortName(preview.campus.name)}</p></Card>
             <Card title="Forums affected" description="Identity is preserved"><p className="text-lg font-black text-[var(--app-text)]">{preview.families.map((forum) => forum.name).join(", ")}</p></Card>
             <Card title="Members" description="Eligible"><p className="text-3xl font-black text-[var(--app-text)]">{preview.promotable}</p></Card>
           </div>
