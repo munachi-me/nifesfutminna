@@ -88,6 +88,7 @@ export async function requestAccountDeletion(actor: Actor, reason?: string) {
         scope: { type: "CAMPUS", campusId: user.campusId },
         link: "/admin/account-deletion-requests",
         email: true,
+        dedupeKey: `account-deletion-request:${request.id}:${userId}`,
       }),
     ),
   );

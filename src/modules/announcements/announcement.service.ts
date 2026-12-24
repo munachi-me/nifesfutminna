@@ -169,6 +169,7 @@ export async function notifyAudience(announcementId: string): Promise<void> {
     category: "ANNOUNCEMENT",
     link: "/dashboard/announcements",
     email: true,
+    dedupeKey: (userId) => `announcement:${announcement.id}:${userId}`,
   });
 }
 

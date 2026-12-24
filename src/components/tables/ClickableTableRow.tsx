@@ -12,10 +12,12 @@ export function ClickableTableRow({
   href,
   children,
   className = "",
+  recordId,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  recordId?: string;
 }) {
   const router = useRouter();
 
@@ -28,7 +30,7 @@ export function ClickableTableRow({
   }
 
   return (
-    <tr className={`app-row-clickable ${className}`.trim()} onClick={navigate}>
+    <tr className={`app-row-clickable ${className}`.trim()} data-bulk-record={recordId} onClick={navigate}>
       {children}
     </tr>
   );

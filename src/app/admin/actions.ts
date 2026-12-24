@@ -76,6 +76,7 @@ import { updateFamily, updateUnit } from "@/modules/organization/organization.se
 import { setAccountStatus } from "@/modules/members/member.service";
 import { transferMemberCampus } from "@/modules/members/campus-transfer.service";
 import { demoteForums, previewForumDemotion, previewForumPromotion, promoteForums } from "@/modules/membership/forum.service";
+import { decideApplicationsBulk } from "@/modules/membership/bulk-application.service";
 import { issueTrainingCompletion } from "@/modules/training/training.service";
 import { reviewAccountDeletionRequest } from "@/modules/members/account-deletion.service";
 import { deleteFile, recordStorageUsage, uploadFile } from "@/modules/files/files.service";
@@ -109,6 +110,7 @@ import {
 import { removeAssistantCord } from "@/modules/positions/position-assignments.service";
 import type { ServiceStatus } from "@/modules/services/service-requests.rules";
 import type { AnnouncementAudience } from "@/modules/announcements/announcement.rules";
+import type { BulkDecisionResult } from "@/lib/bulk-decision";
 
 function value(form: FormData, key: string): string {
   return String(form.get(key) ?? "").trim();
@@ -170,6 +172,25 @@ async function inTargetCampus<T>(
 
 function selectedCampusRecords(form: FormData, name: string): Map<CampusKey, string[]> {
   return groupCampusRecordValues(form.getAll(name).map(String));
+}
+
+function selectedCampusRecordsForDecision(form: FormData, name: string): {
+  records: Map<CampusKey, string[]>;
+  invalid: string[];
+} {
+  const values = form.getAll(name).map(String).filter(Boolean);
+  const records = groupCampusRecordValues(values);
+  const invalid = values.filter((raw) => {
+    const [rawKey, ...rest] = raw.split(":");
+    return !normalizeCampusKey(rawKey) || rest.join(":").length === 0;
+  });
+  return { records, invalid };
+}
+
+function mergeInvalidSelections(result: BulkDecisionResult, invalid: string[]): BulkDecisionResult {
+  if (!result.ok || invalid.length === 0) return result;
+  const failed = [...result.failed, ...invalid.map((id) => ({ id, reason: "INVALID_SELECTION" }))];
+  return { ...result, failed, failedCount: failed.length };
 }
 
 function bulkRedirect(
@@ -259,61 +280,70 @@ export async function bulkProgramAction(form: FormData) {
   bulkRedirect(actor, form, "/admin/programs", succeeded, failed);
 }
 
-export async function bulkUnitApplicationAction(form: FormData) {
+export async function bulkUnitApplicationAction(form: FormData): Promise<BulkDecisionResult> {
   const actor = await requireWorkspaceActor();
-  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const reason = optional(form, "reason") ?? `Bulk application ${decision.toLowerCase()}`;
-  let succeeded = 0;
-  let failed = 0;
-  for (const [campusKey, ids] of selectedCampusRecords(form, "unitApplicationId")) {
-    await runWithCampus(campusKey, async () => {
-      for (const applicationId of ids) {
-        const result = await decideUnitApplication({ actor, applicationId, decision, reason });
-        if (result.ok) succeeded += 1;
-        else failed += 1;
-      }
-    });
+  const rawDecision = value(form, "bulkAction");
+  if (rawDecision !== "APPROVED" && rawDecision !== "REJECTED") {
+    return { ok: false, reason: "INVALID_ACTION" };
   }
-  revalidatePath("/admin/applications");
-  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+  const selected = selectedCampusRecordsForDecision(form, "unitApplicationId");
+  const result = await decideApplicationsBulk({
+    actor,
+    kind: "unit",
+    decision: rawDecision,
+    reason: optional(form, "reason") ?? `Bulk application ${rawDecision.toLowerCase()}`,
+    records: selected.records,
+  });
+  if (result.ok) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/applications");
+    revalidatePath("/super-admin/applications");
+  }
+  return mergeInvalidSelections(result, selected.invalid);
 }
 
-export async function bulkFamilyApplicationAction(form: FormData) {
+export async function bulkFamilyApplicationAction(form: FormData): Promise<BulkDecisionResult> {
   const actor = await requireWorkspaceActor();
-  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "REJECTED";
-  const reason = optional(form, "reason") ?? `Bulk application ${decision.toLowerCase()}`;
-  let succeeded = 0;
-  let failed = 0;
-  for (const [campusKey, ids] of selectedCampusRecords(form, "familyApplicationId")) {
-    await runWithCampus(campusKey, async () => {
-      for (const applicationId of ids) {
-        const result = await decideFamilyApplication({ actor, applicationId, decision, reason });
-        if (result.ok) succeeded += 1;
-        else failed += 1;
-      }
-    });
+  const rawDecision = value(form, "bulkAction");
+  if (rawDecision !== "APPROVED" && rawDecision !== "REJECTED") {
+    return { ok: false, reason: "INVALID_ACTION" };
   }
-  revalidatePath("/admin/applications");
-  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+  const selected = selectedCampusRecordsForDecision(form, "familyApplicationId");
+  const result = await decideApplicationsBulk({
+    actor,
+    kind: "family",
+    decision: rawDecision,
+    reason: optional(form, "reason") ?? `Bulk application ${rawDecision.toLowerCase()}`,
+    records: selected.records,
+  });
+  if (result.ok) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/applications");
+    revalidatePath("/super-admin/applications");
+  }
+  return mergeInvalidSelections(result, selected.invalid);
 }
 
-export async function bulkMembershipExitAction(form: FormData) {
+export async function bulkMembershipExitAction(form: FormData): Promise<BulkDecisionResult> {
   const actor = await requireWorkspaceActor();
-  const decision = value(form, "bulkAction") === "APPROVED" ? "APPROVED" : "DECLINED";
-  const reason = optional(form, "reason") ?? `Bulk exit ${decision.toLowerCase()}`;
-  let succeeded = 0;
-  let failed = 0;
-  for (const [campusKey, ids] of selectedCampusRecords(form, "exitRequestId")) {
-    await runWithCampus(campusKey, async () => {
-      for (const requestId of ids) {
-        const result = await decideMembershipExit({ actor, requestId, decision, reason });
-        if (result.ok) succeeded += 1;
-        else failed += 1;
-      }
-    });
+  const rawDecision = value(form, "bulkAction");
+  if (rawDecision !== "APPROVED" && rawDecision !== "DECLINED") {
+    return { ok: false, reason: "INVALID_ACTION" };
   }
-  revalidatePath("/admin/applications");
-  bulkRedirect(actor, form, "/admin/applications", succeeded, failed);
+  const selected = selectedCampusRecordsForDecision(form, "exitRequestId");
+  const result = await decideApplicationsBulk({
+    actor,
+    kind: "exit",
+    decision: rawDecision,
+    reason: optional(form, "reason") ?? `Bulk exit ${rawDecision.toLowerCase()}`,
+    records: selected.records,
+  });
+  if (result.ok) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/applications");
+    revalidatePath("/super-admin/applications");
+  }
+  return mergeInvalidSelections(result, selected.invalid);
 }
 
 export async function decideUnitApplicationInlineAction(form: FormData) {
@@ -1646,6 +1676,7 @@ export async function applyForumTransferAction(form: FormData) {
     fromLevel: value(form, "fromLevel"),
     toLevel: value(form, "toLevel"),
     familyId: value(form, "familyId") || null,
+    previewToken: value(form, "previewToken") || null,
     reason: value(form, "reason"),
     confirmation: value(form, "confirmation"),
   };
@@ -1678,6 +1709,7 @@ export async function promoteForumAction(form: FormData) {
     fromLevel,
     toLevel,
     familyId,
+    previewToken: value(form, "previewToken") || null,
     reason: value(form, "reason"),
     confirmation: value(form, "confirmation"),
   });

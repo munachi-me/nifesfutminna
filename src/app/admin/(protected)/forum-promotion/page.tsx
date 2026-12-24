@@ -18,6 +18,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   CONFIRMATION_REQUIRED: "Type the confirmation phrase exactly.",
   NO_ELIGIBLE_MEMBERS: "No active members were found in the selected forum.",
   STATE_CHANGED: "The forum level changed while you were reviewing it. Try again.",
+  TRANSACTION_FAILED: "The forum move could not be completed. Nothing was changed. Try again.",
   TARGET_MUST_BE_LOWER: "The target level must be lower than the current level.",
 };
 
@@ -41,12 +42,9 @@ export default async function ForumsPage({
   const globalDirectory = Boolean(actor.isSuperAdmin && !params.campus && !actor.workspaceBase?.includes("/campus"));
   const selectedCampus = globalDirectory ? null : campusContext.selected;
   const campusKey = selectedCampus?.key ?? "";
-  const direction = params.direction === "demote" ? "demote" : "promote";
-  const fromLevel = params.from ?? (direction === "demote" ? "200" : "100");
-  const toLevel = params.to ?? (direction === "demote"
-    ? String(Math.max(Number(fromLevel) - 100, 100))
-    : String(Math.min(Number(fromLevel) + 100, 500)));
-  const familyId = params.family ?? "";
+  const levels = ["100", "200", "300", "400", "500"];
+  const requestedDirection = params.direction === "demote" ? "demote" : "promote";
+  const requestedFamilyId = (params.family ?? "").trim();
   const forums = selectedCampus ? await prisma.campusFamily.findMany({
     where: { campusId: selectedCampus.id, isActive: true },
     include: {
@@ -56,6 +54,27 @@ export default async function ForumsPage({
     },
     orderBy: [{ academicLevel: "asc" }, { identity: { name: "asc" } }],
   }) : [];
+  const selectedForum = requestedFamilyId
+    ? forums.find((forum) => forum.id === requestedFamilyId)
+    : undefined;
+  const forumSelectionError = requestedFamilyId && !selectedForum ? "SOURCE_FORUM_NOT_FOUND" : null;
+  let direction: "promote" | "demote" = requestedDirection;
+  if (selectedForum) {
+    const level = Number(selectedForum.academicLevel);
+    if (level >= 500) direction = "demote";
+    else if (level <= 100) direction = "promote";
+  }
+  const requestedFrom = params.from && levels.includes(params.from) ? params.from : null;
+  const fromLevel = selectedForum?.academicLevel ?? requestedFrom ?? (direction === "demote" ? "200" : "100");
+  const requestedTo = params.to && levels.includes(params.to) ? params.to : null;
+  const targetLevels = levels.filter((level) =>
+    direction === "promote" ? Number(level) > Number(fromLevel) : Number(level) < Number(fromLevel),
+  );
+  const defaultTo = direction === "promote"
+    ? String(Math.min(Number(fromLevel) + 100, 500))
+    : String(Math.max(Number(fromLevel) - 100, 100));
+  const toLevel = requestedTo && targetLevels.includes(requestedTo) ? requestedTo : defaultTo;
+  const familyId = selectedForum?.id ?? "";
   const forumOptions = forums.map((forum) => ({
     id: forum.id,
     name: forum.identity.name,
@@ -89,7 +108,11 @@ export default async function ForumsPage({
           {params.skipped && params.skipped !== "0" ? ` ${params.skipped} member(s) were skipped.` : ""}
         </Notice>
       ) : null}
-      {params.error ? <Notice tone="error">{ERROR_MESSAGES[params.error] ?? `Promotion failed (${params.error}).`}</Notice> : null}
+      {forumSelectionError || params.error ? (
+        <Notice tone="error">
+          {ERROR_MESSAGES[forumSelectionError ?? params.error ?? ""] ?? `Promotion failed (${forumSelectionError ?? params.error}).`}
+        </Notice>
+      ) : null}
 
       <CampusTabs
         campuses={campusContext.campuses}
@@ -106,11 +129,18 @@ export default async function ForumsPage({
             <div key={owner.key} className="border-t border-[var(--app-border)] py-3 first:border-t-0 first:pt-0">
               <p className="text-sm font-semibold text-[var(--app-text)]">{owner.key} campus · {forums.length} active forum{forums.length === 1 ? "" : "s"}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {forums.map((forum) => (
-                  <a key={`${owner.key}:${forum.id}`} href={`${base}/forum-promotion?campus=${owner.key.toLowerCase()}&family=${forum.id}`} className="rounded-lg border border-[var(--app-border)] px-2.5 py-1.5 text-xs text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">
-                    {forum.identity.name} ({forum.academicLevel}L · {forum._count.memberships})
-                  </a>
-                ))}
+                {forums.map((forum) => {
+                  const level = Number(forum.academicLevel);
+                  const direction = level >= 500 ? "demote" : "promote";
+                  const target = direction === "promote"
+                    ? String(Math.min(level + 100, 500))
+                    : String(Math.max(level - 100, 100));
+                  return (
+                    <a key={`${owner.key}:${forum.id}`} href={`${base}/forum-promotion?campus=${owner.key.toLowerCase()}&family=${forum.id}&from=${forum.academicLevel}&direction=${direction}&to=${target}`} className="rounded-lg border border-[var(--app-border)] px-2.5 py-1.5 text-xs text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)]">
+                      {forum.identity.name} ({forum.academicLevel}L · {forum._count.memberships})
+                    </a>
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -119,6 +149,7 @@ export default async function ForumsPage({
 
       {!globalDirectory && selectedCampus ? (
         <ForumTransferPanel
+          key={`${campusKey}:${familyId}:${fromLevel}:${direction}:${toLevel}`}
           campusKey={campusKey}
           campusName={selectedCampus.name}
           forums={forumOptions}

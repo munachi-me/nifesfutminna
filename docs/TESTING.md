@@ -8,6 +8,7 @@ npm run lint
 npm test
 npm run test:e2e   # requires a running app
 npm run audit:positions  # read-only executive conflict audit
+npm run db:audit-global-duplicates  # read-only duplicate audit for global event records
 npm run build
 ```
 
@@ -21,6 +22,11 @@ npm run build
 | Announcement audiences, publishing authority and scoped deletion | `tests/unit/announcements.test.ts` |
 | Upload MIME/size validation, PDF allowance, audio/video rejection | `tests/unit/storage.test.ts` |
 | Membership rules (multiple units, forum family, no self reassignment) | `tests/unit/membership-rules.test.ts` |
+| Forum preview-token stability and integrity | `tests/unit/forum-transfer-token.test.ts` |
+| Forum transaction rollback on designation or audit failure | `tests/integration/forum-transfer-designation-rollback.test.ts`, `tests/integration/forum-transfer-audit-rollback.test.ts` |
+| Forum transfer concurrency, stale previews and FYB dual designation | `tests/integration/forum-transfer-integrity.test.ts` |
+| Bulk unit/forum application decisions, partial failures and campus qualification | `tests/integration/bulk-application-decisions.test.ts` |
+| Audit/email/alert idempotency and storage snapshot dedupe | `tests/integration/global-record-idempotency.test.ts`, `tests/unit/storage-usage-dedupe.test.ts` |
 | Gmail SMTP configuration defaults | `tests/unit/notifications.test.ts` |
 | Rate limiting | `tests/unit/rate-limit.test.ts` |
 | Super Administrator credentials, signed sessions and admin-context tokens | `tests/unit/admin-authentication.test.ts` |

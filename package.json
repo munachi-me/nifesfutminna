@@ -20,6 +20,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:audit-exclusive-positions": "tsx scripts/audit-exclusive-positions.ts",
     "db:audit-duplicates": "tsx scripts/audit-duplicates.ts",
+    "db:audit-global-duplicates": "tsx scripts/audit-global-record-duplicates.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:generate": "prisma generate",
     "audit:positions": "tsx scripts/audit-position-conflicts.ts"

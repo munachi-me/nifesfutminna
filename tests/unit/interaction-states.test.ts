@@ -81,6 +81,16 @@ describe("interaction primitives", () => {
     expect(bulk).toContain("form.requestSubmit()");
   });
 
+  it("keeps inline bulk application decisions asynchronous and selection-aware", () => {
+    const bulk = read("src/components/app/BulkApplicationActionBar.tsx");
+    expect(bulk).toContain("router.refresh()");
+    expect(bulk).toContain('data-bulk-record');
+    expect(bulk).toContain("Unsuccessful selections remain selected");
+    expect(bulk).toContain("busyRef.current");
+    const row = read("src/components/tables/ClickableTableRow.tsx");
+    expect(row).toContain("data-bulk-record={recordId}");
+  });
+
   it("defines consistent pointer, focus, danger and pending styles", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain("--app-danger:");

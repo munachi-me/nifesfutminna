@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/client";
 import { can, type Actor } from "@/lib/rbac/authorize";
 import { recordAudit } from "@/modules/audit/audit.service";
@@ -17,6 +18,8 @@ export interface ForumPromotionInput {
   fromLevel: string;
   toLevel: string;
   familyId?: string | null;
+  /** Opaque token returned by preview; prevents applying a stale selection. */
+  previewToken?: string | null;
 }
 
 interface ForumMember {
@@ -24,6 +27,58 @@ interface ForumMember {
   name: string;
   currentFamily: string | null;
   skippedReason: string | null;
+}
+
+const FAMILY_INCLUDE = {
+  identity: true,
+  headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
+  memberships: {
+    where: {
+      status: "ACTIVE",
+      user: {
+        status: "ACTIVE",
+        isGraduate: false,
+        anonymizedAt: null,
+      },
+    },
+    include: { user: { select: { id: true, name: true, academicLevel: true } } },
+  },
+} satisfies Prisma.CampusFamilyInclude;
+
+type ResolvedFamily = Prisma.CampusFamilyGetPayload<{ include: typeof FAMILY_INCLUDE }>;
+
+/**
+ * Stable fingerprint of every input that a preview describes. The apply step
+ * recomputes it from the transaction's current rows so a preview cannot be
+ * applied after another administrator changes the forum or its membership.
+ */
+export function forumTransferToken(params: {
+  campusId: string;
+  direction: ForumTransferDirection;
+  fromLevel: string;
+  toLevel: string;
+  families: Array<{
+    id: string;
+    academicLevel: string;
+    memberships: Array<{ user: { id: string } }>;
+  }>;
+}): string {
+  const families = [...params.families]
+    .sort((left, right) => left.id.localeCompare(right.id))
+    .map((family) => ({
+      id: family.id,
+      level: family.academicLevel,
+      members: [...family.memberships].map((membership) => membership.user.id).sort(),
+    }));
+  return createHash("sha256")
+    .update(JSON.stringify({
+      campusId: params.campusId,
+      direction: params.direction,
+      fromLevel: params.fromLevel,
+      toLevel: params.toLevel,
+      families,
+    }))
+    .digest("hex");
 }
 
 async function resolveForumTransfer(actor: Actor, input: ForumPromotionInput, direction: ForumTransferDirection) {
@@ -49,37 +104,28 @@ async function resolveForumTransfer(actor: Actor, input: ForumPromotionInput, di
     return { ok: false as const, reason: "FORBIDDEN" };
   }
 
-  const families = await prisma.campusFamily.findMany({
-    where: {
-      campusId: campus.id,
-      isActive: true,
-      academicLevel: input.fromLevel,
-      ...(input.familyId ? { id: input.familyId } : {}),
-    },
-    include: {
-      identity: true,
-      headTerms: { where: { endedAt: null }, include: { user: { select: { name: true } } } },
-      memberships: {
-        where: {
-          status: "ACTIVE",
-          user: {
-            status: "ACTIVE",
-            isGraduate: false,
-            anonymizedAt: null,
-            academicLevel: input.fromLevel,
-          },
-        },
-        include: { user: { select: { id: true, name: true } } },
-      },
-    },
+  const familyFilter = input.familyId
+    ? { id: input.familyId }
+    : { academicLevel: input.fromLevel };
+  const families: ResolvedFamily[] = await prisma.campusFamily.findMany({
+    where: { campusId: campus.id, isActive: true, ...familyFilter },
+    include: FAMILY_INCLUDE,
     orderBy: { identity: { name: "asc" } },
   });
 
   if (families.length === 0) return { ok: false as const, reason: "SOURCE_FORUM_NOT_FOUND" };
+  if (input.familyId && families[0]?.academicLevel !== input.fromLevel) {
+    return { ok: false as const, reason: "STATE_CHANGED" };
+  }
+
+  const eligibleFamilies = families.map((family) => ({
+    ...family,
+    memberships: family.memberships.filter((membership) => membership.user.academicLevel === input.fromLevel),
+  }));
 
   const seen = new Set<string>();
   const members: ForumMember[] = [];
-  for (const family of families) {
+  for (const family of eligibleFamilies) {
     for (const membership of family.memberships) {
       if (seen.has(membership.user.id)) continue;
       seen.add(membership.user.id);
@@ -96,11 +142,18 @@ async function resolveForumTransfer(actor: Actor, input: ForumPromotionInput, di
   return {
     ok: true as const,
     campus,
-    families,
+    families: eligibleFamilies,
     direction,
     fromLevel: input.fromLevel,
     toLevel: input.toLevel,
     members,
+    previewToken: forumTransferToken({
+      campusId: campus.id,
+      direction,
+      fromLevel: input.fromLevel,
+      toLevel: input.toLevel,
+      families: eligibleFamilies,
+    }),
   };
 }
 
@@ -113,6 +166,7 @@ function previewTransfer(
     campus: { id: resolved.campus.id, key: resolved.campus.key, name: resolved.campus.name },
     fromLevel: resolved.fromLevel,
     toLevel: resolved.toLevel,
+    previewToken: resolved.previewToken,
     families: resolved.families.map((family) => ({
       id: family.id,
       name: family.identity.name,
@@ -157,9 +211,13 @@ async function ensureIncomingForum(tx: Prisma.TransactionClient, campusId: strin
   return true;
 }
 
-async function syncFamilyHeadDesignations(actor: Actor, families: Array<{ id: string; campusId: string; academicLevel: string }>) {
+async function syncFamilyHeadDesignations(
+  actor: Actor,
+  families: Array<{ id: string; campusId: string; academicLevel: string }>,
+  db: Prisma.TransactionClient,
+) {
   for (const family of families) {
-    const heads = await prisma.familyHeadTerm.findMany({ where: { familyId: family.id, endedAt: null } });
+    const heads = await db.familyHeadTerm.findMany({ where: { familyId: family.id, endedAt: null } });
     for (const head of heads) {
       await syncFamilyHeadTags({
         userId: head.userId,
@@ -167,145 +225,159 @@ async function syncFamilyHeadDesignations(actor: Actor, families: Array<{ id: st
         campusId: family.campusId,
         familyLevel: family.academicLevel,
         assignedById: actorUserId(actor),
-      });
+      }, db);
     }
   }
 }
 
-export async function promoteForums(actor: Actor, input: ForumPromotionInput & { reason: string; confirmation: string }) {
+function isStateChanged(error: unknown): boolean {
+  return error instanceof Error && error.message === "FORUM_STATE_CHANGED";
+}
+
+async function performForumTransfer(
+  actor: Actor,
+  input: ForumPromotionInput & { reason: string; confirmation: string },
+  direction: ForumTransferDirection,
+  confirmation: string,
+) {
   if (!input.reason.trim()) return { ok: false as const, reason: "REASON_REQUIRED" };
-  if (input.confirmation !== FORUM_CONFIRMATION) return { ok: false as const, reason: "CONFIRMATION_REQUIRED" };
-  const resolved = await resolveForumTransfer(actor, input, "promote");
+  if (input.confirmation !== confirmation) return { ok: false as const, reason: "CONFIRMATION_REQUIRED" };
+
+  const resolved = await resolveForumTransfer(actor, input, direction);
   if (!resolved.ok) return resolved;
-  if (resolved.members.length === 0) return { ok: false as const, reason: "NO_ELIGIBLE_MEMBERS" };
+  if (direction === "promote" && resolved.members.length === 0) {
+    return { ok: false as const, reason: "NO_ELIGIBLE_MEMBERS" };
+  }
 
   const familyBefore = resolved.families.map((family) => ({
     id: family.id,
     name: family.identity.name,
     level: family.academicLevel,
   }));
+  const familyAfter = familyBefore.map((family) => ({ ...family, academicLevel: resolved.toLevel }));
+  const familyIds = resolved.families.map((family) => family.id);
+  const memberIds = resolved.members.map((member) => member.id);
+  const expectedToken = input.previewToken?.trim() || resolved.previewToken;
   let incomingForumCreated = false;
 
   try {
     await prisma.$transaction(
       async (tx) => {
-        const familyIds = resolved.families.map((family) => family.id);
-        const current = await tx.campusFamily.findMany({
-          where: { id: { in: familyIds }, academicLevel: resolved.fromLevel },
-          select: { id: true },
+        const currentFamilies = await tx.campusFamily.findMany({
+          where: { id: { in: familyIds }, campusId: resolved.campus.id, isActive: true },
+          include: FAMILY_INCLUDE,
         });
-        if (current.length !== familyIds.length) throw new Error("FORUM_STATE_CHANGED");
-        const memberIds = resolved.members.map((member) => member.id);
-        await tx.user.updateMany({ where: { id: { in: memberIds } }, data: { academicLevel: resolved.toLevel } });
-        await tx.campusFamily.updateMany({
-          where: { id: { in: familyIds } },
+        if (
+          currentFamilies.length !== familyIds.length ||
+          currentFamilies.some((family) => family.academicLevel !== resolved.fromLevel)
+        ) {
+          throw new Error("FORUM_STATE_CHANGED");
+        }
+
+        const currentEligibleFamilies = currentFamilies.map((family) => ({
+          ...family,
+          memberships: family.memberships.filter((membership) => membership.user.academicLevel === resolved.fromLevel),
+        }));
+        const currentToken = forumTransferToken({
+          campusId: resolved.campus.id,
+          direction,
+          fromLevel: resolved.fromLevel,
+          toLevel: resolved.toLevel,
+          families: currentEligibleFamilies,
+        });
+        if (currentToken !== expectedToken) throw new Error("FORUM_STATE_CHANGED");
+
+        if (memberIds.length > 0) {
+          const membersUpdated = await tx.user.updateMany({
+            where: {
+              id: { in: memberIds },
+              campusId: resolved.campus.id,
+              academicLevel: resolved.fromLevel,
+            },
+            data: { academicLevel: resolved.toLevel },
+          });
+          if (membersUpdated.count !== memberIds.length) throw new Error("FORUM_STATE_CHANGED");
+        }
+
+        const familiesUpdated = await tx.campusFamily.updateMany({
+          where: {
+            id: { in: familyIds },
+            campusId: resolved.campus.id,
+            academicLevel: resolved.fromLevel,
+            isActive: true,
+          },
           data: { academicLevel: resolved.toLevel },
         });
-        if (resolved.fromLevel === "100") {
+        if (familiesUpdated.count !== familyIds.length) throw new Error("FORUM_STATE_CHANGED");
+
+        if (direction === "promote" && resolved.fromLevel === "100") {
           incomingForumCreated = await ensureIncomingForum(tx, resolved.campus.id);
         }
+
+        await syncFamilyHeadDesignations(
+          actor,
+          familyAfter.map((family) => ({ ...family, campusId: resolved.campus.id })),
+          tx,
+        );
+
+        await recordAudit({
+          ...actorAuditFields(actor),
+          action: `forum.${direction}`,
+          entityType: "Campus",
+          entityId: resolved.campus.id,
+          reason: input.reason.trim(),
+          before: {
+            level: resolved.fromLevel,
+            families: familyBefore,
+          },
+          after: {
+            level: resolved.toLevel,
+            families: familyAfter,
+            ...(direction === "promote"
+              ? { promoted: resolved.members.length, incomingForumCreated }
+              : { demoted: resolved.members.length }),
+            sampleMemberIds: memberIds.slice(0, 20),
+            operation: direction,
+          },
+          idempotencyKey: `forum.${direction}:${resolved.campus.id}:${expectedToken}`,
+        }, tx);
       },
       { timeout: 30_000 },
     );
   } catch (error) {
-    if (error instanceof Error && error.message === "FORUM_STATE_CHANGED") {
-      return { ok: false as const, reason: "STATE_CHANGED" };
-    }
-    throw error;
+    if (isStateChanged(error)) return { ok: false as const, reason: "STATE_CHANGED" };
+    console.error("[forum-transfer] transaction failed", error instanceof Error ? error.message : "unknown error");
+    return { ok: false as const, reason: "TRANSACTION_FAILED" };
   }
-
-  const familyAfter = familyBefore.map((family) => ({ ...family, academicLevel: resolved.toLevel }));
-  await syncFamilyHeadDesignations(actor, familyAfter.map((family) => ({ ...family, campusId: resolved.campus.id })));
-
-  await recordAudit({
-    ...actorAuditFields(actor),
-    action: "forum.promote",
-    entityType: "Campus",
-    entityId: resolved.campus.id,
-    reason: input.reason.trim(),
-    before: { level: resolved.fromLevel, families: familyBefore.map((family) => ({ ...family, academicLevel: family.level })) },
-    after: {
-      level: resolved.toLevel,
-      families: familyAfter,
-      promoted: resolved.members.length,
-      incomingForumCreated,
-      sampleMemberIds: resolved.members.slice(0, 20).map((member) => member.id),
-    },
-  });
 
   return {
     ok: true as const,
-    promoted: resolved.members.length,
-    skipped: 0,
+    moved: resolved.members.length,
     families: familyAfter,
     incomingForumCreated,
   };
 }
 
-export async function demoteForums(actor: Actor, input: ForumPromotionInput & { reason: string; confirmation: string }) {
-  if (!input.reason.trim()) return { ok: false as const, reason: "REASON_REQUIRED" };
-  if (input.confirmation !== FORUM_DEMOTION_CONFIRMATION) {
-    return { ok: false as const, reason: "CONFIRMATION_REQUIRED" };
-  }
-  const resolved = await resolveForumTransfer(actor, input, "demote");
-  if (!resolved.ok) return resolved;
-
-  const familyBefore = resolved.families.map((family) => ({
-    id: family.id,
-    name: family.identity.name,
-    level: family.academicLevel,
-  }));
-
-  try {
-    await prisma.$transaction(
-      async (tx) => {
-        const familyIds = resolved.families.map((family) => family.id);
-        const current = await tx.campusFamily.findMany({
-          where: { id: { in: familyIds }, academicLevel: resolved.fromLevel },
-          select: { id: true },
-        });
-        if (current.length !== familyIds.length) throw new Error("FORUM_STATE_CHANGED");
-        const memberIds = resolved.members.map((member) => member.id);
-        if (memberIds.length > 0) {
-          await tx.user.updateMany({ where: { id: { in: memberIds } }, data: { academicLevel: resolved.toLevel } });
-        }
-        await tx.campusFamily.updateMany({
-          where: { id: { in: familyIds } },
-          data: { academicLevel: resolved.toLevel },
-        });
-      },
-      { timeout: 30_000 },
-    );
-  } catch (error) {
-    if (error instanceof Error && error.message === "FORUM_STATE_CHANGED") {
-      return { ok: false as const, reason: "STATE_CHANGED" };
-    }
-    throw error;
-  }
-
-  const familyAfter = familyBefore.map((family) => ({ ...family, academicLevel: resolved.toLevel }));
-  await syncFamilyHeadDesignations(actor, familyAfter.map((family) => ({ ...family, campusId: resolved.campus.id })));
-
-  await recordAudit({
-    ...actorAuditFields(actor),
-    action: "forum.demote",
-    entityType: "Campus",
-    entityId: resolved.campus.id,
-    reason: input.reason.trim(),
-    before: { level: resolved.fromLevel, families: familyBefore.map((family) => ({ ...family, academicLevel: family.level })) },
-    after: {
-      level: resolved.toLevel,
-      families: familyAfter,
-      demoted: resolved.members.length,
-      sampleMemberIds: resolved.members.slice(0, 20).map((member) => member.id),
-    },
-  });
-
+export async function promoteForums(actor: Actor, input: ForumPromotionInput & { reason: string; confirmation: string }) {
+  const result = await performForumTransfer(actor, input, "promote", FORUM_CONFIRMATION);
+  if (!result.ok) return result;
   return {
     ok: true as const,
-    demoted: resolved.members.length,
+    promoted: result.moved,
     skipped: 0,
-    families: familyAfter,
+    families: result.families,
+    incomingForumCreated: result.incomingForumCreated,
+  };
+}
+
+export async function demoteForums(actor: Actor, input: ForumPromotionInput & { reason: string; confirmation: string }) {
+  const result = await performForumTransfer(actor, input, "demote", FORUM_DEMOTION_CONFIRMATION);
+  if (!result.ok) return result;
+  return {
+    ok: true as const,
+    demoted: result.moved,
+    skipped: 0,
+    families: result.families,
   };
 }
 

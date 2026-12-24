@@ -1393,6 +1393,7 @@ model StorageUsageSnapshot {
   bandwidthBytes  Float
   transformations Int
   creditsUsed     Float?
+  dedupeKey       String?  @unique
   capturedAt      DateTime @default(now())
 
   @@index([capturedAt])
@@ -1482,18 +1483,19 @@ enum AuditActorType {
 }
 
 model AuditLog {
-  id         String         @id @default(cuid())
-  actorType  AuditActorType @default(USER)
-  actorId    String?
-  actorLabel String?
-  action     String
-  entityType String
-  entityId   String
-  before     Json?
-  after      Json?
-  reason     String?
-  ipAddress  String?
-  createdAt  DateTime       @default(now())
+  id             String         @id @default(cuid())
+  actorType      AuditActorType @default(USER)
+  actorId        String?
+  actorLabel     String?
+  action         String
+  entityType     String
+  entityId       String
+  before         Json?
+  after          Json?
+  reason         String?
+  ipAddress      String?
+  idempotencyKey String?        @unique
+  createdAt      DateTime       @default(now())
 
   actor User? @relation(fields: [actorId], references: [id])
 
@@ -1543,6 +1545,7 @@ model AdminAlert {
   id             String    @id @default(cuid())
   category       String
   message        String
+  dedupeKey      String?   @unique
   acknowledgedAt DateTime?
   createdAt      DateTime  @default(now())
 }
