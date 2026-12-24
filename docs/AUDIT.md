@@ -66,7 +66,7 @@ The development prompt expected Next.js 16 and Prisma 7. The installed versions 
 
 | Item | Impact |
 |---|---|
-| Production Netlify deployment and live smoke test | Deployment readiness is verified locally, not on Netlify. |
+| Production smoke test | Deployment readiness is verified locally; a full live smoke test is still pending. |
 | Gmail App Password and a real send test | Email cannot be proven until the account configuration is supplied. |
 | Domain DNS access | The public/app host split cannot be finalised. |
 | Automated restore test | A backup is not proven until a restore succeeds. |

@@ -6,7 +6,7 @@ The System Guide supplied by the project owner is the source of truth. See `docs
 
 ## Stack
 
-Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL + Prisma 6 · Better Auth (email/password) · Cloudinary · Gmail SMTP via Nodemailer · Netlify · Vitest · Playwright.
+Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL + Prisma 6 · Better Auth (email/password) · Cloudinary · Gmail SMTP via Nodemailer · Vercel · Vitest · Playwright.
 
 ## Quick start
 
@@ -106,7 +106,7 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 
 ## Deployment
 
-Netlify runs `npm run build` and publishes `.next` through `@netlify/plugin-nextjs`. Set production environment variables in Netlify, keep `BETTER_AUTH_URL` on the production HTTPS origin, and run `prisma migrate deploy` once against `DATABASE_URL` before releasing. See `docs/DEPLOYMENT.md`.
+Vercel runs `npm run vercel-build` (which delegates to `npm run build`) and deploys the Next.js app. Set production environment variables in Vercel, keep `BETTER_AUTH_URL` on the production HTTPS origin, and use the direct `DATABASE_URL` for migrations and the pooled `DATABASE_URL_POOLED` at runtime. See `docs/DEPLOYMENT.md`.
 
 ## Security notes
 

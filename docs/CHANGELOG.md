@@ -175,7 +175,7 @@
 
 ## 0.4.7 — 2026-12-06 (reminders, follow-up, forum rollover and certificates)
 
-- Raised the Server Action body limit to 6 MB so 5 MB profile photos no longer fail with a 1 MB error. This stays under Netlify's synchronous function payload limit.
+- Raised the Server Action body limit to 6 MB so 5 MB profile photos no longer fail with a 1 MB error. Production uploads are now constrained by Vercel's 4.5 MB function request limit.
 - Added idempotent program reminders within 24 hours and 2 hours of a program, sent through in-app notifications and email.
 - Added `.ics` calendar downloads for eligible members.
 - Added an attendance follow-up page that lists non-attendees and ranks consecutive absences across recent sessions of the same program.
@@ -282,7 +282,7 @@
 
 - `npm run build` now runs `prisma generate` before `next build`.
 - Added a `postinstall` Prisma generation step for fresh installs and CI.
-- Documented the Netlify stale-build-cache remedy for Prisma relation type errors.
+- Documented the deployment stale-build-cache remedy for Prisma relation type errors.
 - Serialized Vitest files and raised hook timeouts so PostgreSQL integration suites do not contend for the same records.
 
 ## 0.2.3 — 2026-12-05 (administrator authentication separation)

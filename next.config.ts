@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp"],
   experimental: {
     // Registration and profile-photo Server Actions accept images up to 5 MB.
-    // Netlify's synchronous function payload limit is 6 MB, so keep this at 6mb.
+    // Vercel Functions cap request bodies at 4.5 MB, so production uploads must
+    // stay below that cap or bypass the function with direct Cloudinary uploads.
     serverActions: { bodySizeLimit: "6mb" },
   },
   images: {

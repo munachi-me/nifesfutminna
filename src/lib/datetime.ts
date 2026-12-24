@@ -1,7 +1,7 @@
 /**
  * The application is operated on West Africa Time (UTC+1, no DST). HTML
  * datetime-local values have no timezone, so they must be interpreted
- * explicitly instead of relying on the server's timezone (UTC on Netlify).
+ * explicitly instead of relying on the server's timezone (UTC on Vercel).
  */
 export const APP_TIME_ZONE = "Africa/Lagos";
 const APP_UTC_OFFSET = "+01:00";

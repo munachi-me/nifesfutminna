@@ -1,6 +1,6 @@
 # Environment variables
 
-Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production values belong in Netlify's environment settings and must differ from development secrets.
+Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production values belong in Vercel's environment settings and must differ from development secrets.
 
 | Variable | Required | Purpose |
 |---|---|---|
