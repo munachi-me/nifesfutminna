@@ -249,7 +249,7 @@ export default async function AttendancePage({
                     <td className="font-medium text-[var(--app-text)]">{record.session.program.title}</td>
                     <td className="text-[var(--app-text-secondary)]">{formatWhen(record.createdAt)}</td>
                     <td className="text-[var(--app-text-muted)]">{record.markedVia.toLowerCase()}</td>
-                    <td className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">{record.status.toLowerCase()}</td>
+                    <td className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wide text-emerald-700">{record.status.toLowerCase()}</td>
                   </tr>
                 ))}
               </tbody>

@@ -42,12 +42,12 @@ function statusTone(status: string): string {
 }
 
 function FlyerStatus({ record }: { record: AdminBirthdayRecord }) {
-  if (!record.occurrence) return <span className="text-[11px] text-[var(--app-text-subtle)]">Not generated</span>;
+  if (!record.occurrence) return <span className="whitespace-nowrap text-[11px] text-[var(--app-text-subtle)]">Not generated</span>;
   if (record.occurrence.excludedAt) {
-    return <span className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone("SKIPPED")}`}>Excluded</span>;
+    return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone("SKIPPED")}`}>Excluded</span>;
   }
   return (
-    <span className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(record.occurrence.flyerStatus)}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(record.occurrence.flyerStatus)}`}>
       {statusLabel[record.occurrence.flyerStatus] ?? record.occurrence.flyerStatus}
     </span>
   );

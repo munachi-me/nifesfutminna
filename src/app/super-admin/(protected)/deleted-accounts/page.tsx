@@ -95,7 +95,7 @@ export default async function DeletedAccountsPage({
                       <td className="px-3 py-3 font-medium text-[var(--app-text-secondary)]">{user.name}</td>
                       <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{user.campus?.key ?? "—"} · {user.campus?.name ?? "—"}</td>
                       <td className="px-3 py-3 text-xs text-[var(--app-text-muted)]">{user.anonymizedAt?.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs">
                         {failed > 0 ? <span className="font-semibold text-red-700">{failed} failed</span> : pending > 0 ? <span className="font-semibold text-amber-700">{pending} pending</span> : request?.cleanupCompletedAt ? <span className="text-emerald-700">Complete</span> : "No personal assets"}
                       </td>
                       <td className="px-3 py-3"><StatusBadge status={user.status} /></td>

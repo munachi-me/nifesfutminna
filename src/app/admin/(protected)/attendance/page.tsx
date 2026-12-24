@@ -188,7 +188,7 @@ export default async function AdminAttendance({
                     <td>{session.program.title}</td>
                     <td>{session.program.campus?.key ?? session.program.unit?.campus.key ?? session.program.family?.campus.key ?? "Both"}</td>
                     <td className="text-[11px] text-[var(--app-text-muted)]">{formatDateTimeWAT(session.windowStart)} → {formatDateTimeWAT(session.windowEnd)}</td>
-                    <td>{session.status.toLowerCase()}</td>
+                    <td className="whitespace-nowrap">{session.status.toLowerCase()}</td>
                     <td>{session._count.records} <span className="text-[var(--app-text-subtle)]">· {session._count.corrections} corrections</span></td>
                   <td className="app-action-cell">
                       <RowActionMenu label={`Actions for ${session.title ?? session.program.title}`}>

@@ -146,7 +146,7 @@ export function StatusBadge({ status }: { status: string }) {
   const normalized = status.toUpperCase();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${statusToneClass(normalized)}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${statusToneClass(normalized)}`}
     >
       <span className="h-1 w-1 rounded-full bg-current" aria-hidden />
       {statusLabel(normalized)}
