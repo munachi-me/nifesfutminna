@@ -436,16 +436,30 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<{ ok: bo
   return { ok: true, jobId: job.id };
 }
 
+export function storageUsageDedupeKey(provider: string, now = new Date()): string {
+  return `storage-usage:${provider}:${now.toISOString().slice(0, 13)}`;
+}
+
 export async function recordStorageUsage(): Promise<void> {
   if (!isStorageConfigured()) throw new Error("STORAGE_NOT_CONFIGURED");
-  const usage = await getStorageProvider().usage();
-  await prisma.storageUsageSnapshot.create({
-    data: {
-      provider: getStorageProvider().name,
+  const storage = getStorageProvider();
+  const usage = await storage.usage();
+  const dedupeKey = storageUsageDedupeKey(storage.name);
+  await prisma.storageUsageSnapshot.upsert({
+    where: { dedupeKey },
+    update: {
       storageBytes: usage.storageBytes,
       bandwidthBytes: usage.bandwidthBytes,
       transformations: usage.transformations,
       creditsUsed: usage.creditsUsed,
+    },
+    create: {
+      provider: storage.name,
+      storageBytes: usage.storageBytes,
+      bandwidthBytes: usage.bandwidthBytes,
+      transformations: usage.transformations,
+      creditsUsed: usage.creditsUsed,
+      dedupeKey,
     },
   });
 }

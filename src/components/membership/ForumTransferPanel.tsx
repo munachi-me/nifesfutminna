@@ -23,6 +23,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   CONFIRMATION_REQUIRED: "Type the confirmation phrase exactly.",
   NO_ELIGIBLE_MEMBERS: "No active members were found in the selected forum.",
   STATE_CHANGED: "The forum level changed while you were reviewing it. Close this preview and try again.",
+  TRANSACTION_FAILED: "The forum move could not be completed. Nothing was changed. Try again.",
 };
 
 export interface ForumOption {
@@ -140,6 +141,7 @@ export function ForumTransferPanel({
     formData.set("fromLevel", fromLevel);
     formData.set("toLevel", toLevel);
     if (familyId) formData.set("familyId", familyId);
+    if (preview?.previewToken) formData.set("previewToken", preview.previewToken);
     setApplyError(null);
     startApply(async () => {
       const result = await applyForumTransferAction(formData);

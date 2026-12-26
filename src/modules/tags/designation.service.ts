@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import {
   designationsForFamilyHead,
@@ -6,6 +7,8 @@ import {
   DESIGNATION,
 } from "@/lib/rbac/designations";
 
+type TagDatabase = Pick<Prisma.TransactionClient, "tag" | "userTag">;
+
 export interface TagScope {
   campusId?: string | null;
   unitId?: string | null;
@@ -13,8 +16,8 @@ export interface TagScope {
   dcgGroupId?: string | null;
 }
 
-async function tagId(key: string): Promise<string | null> {
-  const tag = await prisma.tag.findUnique({ where: { key } });
+async function tagId(key: string, db: TagDatabase = prisma): Promise<string | null> {
+  const tag = await db.tag.findUnique({ where: { key } });
   return tag?.id ?? null;
 }
 
@@ -23,10 +26,10 @@ export async function assignTag(params: {
   key: string;
   scope: TagScope;
   assignedById?: string | null;
-}): Promise<void> {
-  const id = await tagId(params.key);
+}, db: TagDatabase = prisma): Promise<void> {
+  const id = await tagId(params.key, db);
   if (!id) return;
-  const existing = await prisma.userTag.findFirst({
+  const existing = await db.userTag.findFirst({
     where: {
       userId: params.userId,
       tagId: id,
@@ -38,7 +41,7 @@ export async function assignTag(params: {
     },
   });
   if (existing) return;
-  await prisma.userTag.create({
+  await db.userTag.create({
     data: {
       userId: params.userId,
       tagId: id,
@@ -55,10 +58,10 @@ export async function endTag(params: {
   userId: string;
   key: string;
   scope: TagScope;
-}): Promise<void> {
-  const id = await tagId(params.key);
+}, db: TagDatabase = prisma): Promise<void> {
+  const id = await tagId(params.key, db);
   if (!id) return;
-  await prisma.userTag.updateMany({
+  await db.userTag.updateMany({
     where: {
       userId: params.userId,
       tagId: id,
@@ -108,21 +111,21 @@ export async function syncFamilyHeadTags(params: {
   campusId: string;
   familyLevel: string;
   assignedById?: string | null;
-}): Promise<void> {
+}, db: TagDatabase = prisma): Promise<void> {
   for (const key of designationsForFamilyHead(params.familyLevel)) {
     await assignTag({
       userId: params.userId,
       key,
       scope: { campusId: params.campusId, familyId: params.familyId },
       assignedById: params.assignedById,
-    });
+    }, db);
   }
   if (params.familyLevel !== "500") {
     await endTag({
       userId: params.userId,
       key: DESIGNATION.FYB_CORD,
       scope: { campusId: params.campusId, familyId: params.familyId },
-    });
+    }, db);
   }
 }
 

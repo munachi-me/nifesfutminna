@@ -12,7 +12,7 @@ import { FilterResultCount } from "@/components/app/FilterBar";
 import { resolveCampusContext } from "@/lib/rbac/campus-context";
 import { filterHref } from "@/lib/filters";
 import { adminCampusSectionPath } from "@/lib/routes";
-import { BulkActionBar } from "@/components/app/BulkActionBar";
+import { BulkApplicationActionBar } from "@/components/app/BulkApplicationActionBar";
 import { SelectAllCheckbox } from "@/components/SelectAllCheckbox";
 import { bulkFamilyApplicationAction, bulkMembershipExitAction, bulkUnitApplicationAction } from "@/app/admin/actions";
 
@@ -128,12 +128,11 @@ export default async function AdminApplications({
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Forum applications ({familyApplications.length})</h2>
           {status === "PENDING" ? (
-            <BulkActionBar
+            <BulkApplicationActionBar
               formId="forum-applications-bulk"
               selectedName="familyApplicationId"
               action={bulkFamilyApplicationAction}
               noun="forum applications"
-              returnTo={returnTo}
               actions={[
                 { label: "Approve", value: "APPROVED", icon: "check" },
                 { label: "Reject", value: "REJECTED", tone: "danger", confirmTitle: "Reject selected forum applications?", confirmDescription: "Applicants will be notified. General membership is unaffected." },
@@ -151,7 +150,7 @@ export default async function AdminApplications({
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
                       const familyHref = adminCampusSectionPath(actor, application.campusKey, `/families/${application.familyId}`);
                       return (
-                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref} recordId={`${application.campusKey}:${application.id}`}>
                         {status === "PENDING" ? (
                           <td className="w-8">
                             <input type="checkbox" form="forum-applications-bulk" name="familyApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
@@ -180,12 +179,11 @@ export default async function AdminApplications({
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Unit applications ({unitApplications.length})</h2>
           {status === "PENDING" ? (
-            <BulkActionBar
+            <BulkApplicationActionBar
               formId="unit-applications-bulk"
               selectedName="unitApplicationId"
               action={bulkUnitApplicationAction}
               noun="unit applications"
-              returnTo={returnTo}
               actions={[
                 { label: "Approve", value: "APPROVED", icon: "check" },
                 { label: "Reject", value: "REJECTED", tone: "danger", confirmTitle: "Reject selected unit applications?", confirmDescription: "Applicants will be notified. General membership is unaffected." },
@@ -203,7 +201,7 @@ export default async function AdminApplications({
                       const memberHref = adminCampusSectionPath(actor, application.campusKey, `/members/${application.user.id}`);
                       const unitHref = adminCampusSectionPath(actor, application.campusKey, `/units/${application.unitId}`);
                       return (
-                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref}>
+                      <ClickableTableRow key={`${application.campusKey}:${application.id}`} href={memberHref} recordId={`${application.campusKey}:${application.id}`}>
                         {status === "PENDING" ? (
                           <td className="w-8">
                             <input type="checkbox" form="unit-applications-bulk" name="unitApplicationId" value={`${application.campusKey}:${application.id}`} aria-label={`Select ${application.user.name}`} className="h-4 w-4" />
@@ -233,12 +231,11 @@ export default async function AdminApplications({
           <h2 className="text-sm font-semibold text-[var(--app-text)]">Membership exit requests ({exitRequests.length})</h2>
         </div>
         {status === "PENDING" ? (
-          <BulkActionBar
+          <BulkApplicationActionBar
             formId="exit-requests-bulk"
             selectedName="exitRequestId"
             action={bulkMembershipExitAction}
             noun="exit requests"
-            returnTo={returnTo}
             actions={[
               { label: "Approve exit", value: "APPROVED", icon: "check" },
               { label: "Decline", value: "DECLINED", tone: "danger", confirmTitle: "Decline selected exit requests?", confirmDescription: "Members stay in their groups. The decision is recorded." },
@@ -261,7 +258,7 @@ export default async function AdminApplications({
                         ? adminCampusSectionPath(actor, request.campus.key, `/families/${request.familyId}`)
                         : adminCampusSectionPath(actor, request.campus.key, `/dcg/${request.dcgGroupId}`);
                     return (
-                      <ClickableTableRow key={`${request.campus.key}:${request.id}`} href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)}>
+                      <ClickableTableRow key={`${request.campus.key}:${request.id}`} href={adminCampusSectionPath(actor, request.campus.key, `/members/${request.userId}`)} recordId={`${request.campus.key}:${request.id}`}>
                         {status === "PENDING" ? (
                           <td className="w-8">
                             <input type="checkbox" form="exit-requests-bulk" name="exitRequestId" value={`${request.campus.key}:${request.id}`} aria-label={`Select ${request.user.name}`} className="h-4 w-4" />

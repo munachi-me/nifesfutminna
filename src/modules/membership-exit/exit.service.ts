@@ -110,6 +110,7 @@ async function notifyReviewers(key: CampusKey, request: ExitRequestWithRelations
         ? { type: "FAMILY", id: request.familyId, campusId: request.campusId }
         : { type: "DCG", id: request.dcgGroupId, campusId: request.campusId },
     link: "/admin/applications",
+    dedupeKey: (userId) => `membership-exit-request:${request.id}:${userId}`,
   }));
 }
 

@@ -69,9 +69,13 @@ Campus administrators with both `members:manage` and `families:reassign` can ope
 
 The preview shows each affected forum, its current level, its resulting level and its members. Family LCs are not skipped: they advance with their forum, so a 500L Family LC remains the Family LC and automatically holds the FYB Cord designation.
 
-Applying the promotion requires a reason and the exact phrase `PROMOTE FORUM`. The action updates the forum's `academicLevel` and each active member's academic level in one transaction. It does not rename, merge or duplicate a forum, and it does not create a new family membership. Forum identity, forum ID, Family LC terms and membership history are preserved.
+Applying the promotion requires a reason and the exact phrase `PROMOTE FORUM`. The action updates the forum's `academicLevel` and each active member's academic level in one transaction, re-syncs the Family LC/FYB Cord tags and writes the audit row in that same transaction. A preview token is recomputed from the current forum and membership rows before the update, so a stale preview is rejected with a refresh message. It does not rename, merge or duplicate a forum, and it does not create a new family membership. Forum identity, forum ID, Family LC terms and membership history are preserved.
 
-Each campus advances independently because the academic level belongs to the campus forum record, not the shared family identity. When a campus has no 100L forum left after promotion, the system creates the incoming 100L **Freshers** forum. The whole change is audited as `forum.promote`.
+Each campus advances independently because the academic level belongs to the campus forum record, not the shared family identity. When a campus has no 100L forum left after promotion, the system creates the incoming 100L **Freshers** forum. The whole change is audited as `forum.promote` or `forum.demote`, including before/after forum levels and the affected member sample.
+
+## Application decisions
+
+Pending unit applications, forum applications and membership exit requests can be approved or rejected/reviewed from the row action menu or as a bulk selection. Bulk decisions keep the campus recorded on each selection, continue after an individual failure, return the successful and unsuccessful `campus:record` ids, and refresh the filtered list in place without a redirect. Unsuccessful selections remain selected so they can be reviewed again.
 
 ## Training records and certificates
 

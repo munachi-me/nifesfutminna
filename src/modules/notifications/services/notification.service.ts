@@ -127,8 +127,22 @@ function isCategoryEnabled(
   }
 }
 
-export async function notifyMany(params: Omit<NotifyParams, "userId"> & { userIds: string[] }): Promise<void> {
-  await Promise.all(params.userIds.map((userId) => notify({ ...params, userId })));
+export async function notifyMany(
+  params: Omit<NotifyParams, "userId" | "dedupeKey"> & {
+    userIds: string[];
+    dedupeKey?: string | ((userId: string) => string);
+  },
+): Promise<void> {
+  const { userIds, dedupeKey, ...rest } = params;
+  await Promise.all(
+    userIds.map((userId) =>
+      notify({
+        ...rest,
+        userId,
+        dedupeKey: typeof dedupeKey === "function" ? dedupeKey(userId) : dedupeKey,
+      }),
+    ),
+  );
 }
 
 export async function updateNotificationPreferences(

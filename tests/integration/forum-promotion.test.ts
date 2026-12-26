@@ -191,7 +191,7 @@ suite("forum promotion", () => {
       confirmation: "DEMOTE FORUM",
     });
     expect(repeated.ok).toBe(false);
-    if (!repeated.ok) expect(repeated.reason).toBe("SOURCE_FORUM_NOT_FOUND");
+    if (!repeated.ok) expect(repeated.reason).toBe("STATE_CHANGED");
   });
 
 });
