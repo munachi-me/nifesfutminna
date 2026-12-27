@@ -9,7 +9,7 @@ import {
 } from "@/modules/birthdays/birthday-flyer";
 import { loadFont, templateAssetPath } from "@/modules/birthdays/flyer/assets";
 import { renderBirthdayFlyer, validatePhoto } from "@/modules/birthdays/flyer/render";
-import { FlyerTemplateUnavailableError, getFlyerTemplateConfig, requireFlyerTemplateConfig } from "@/modules/birthdays/flyer/template-registry";
+import { selectFlyerTemplate } from "@/modules/birthdays/flyer/template-registry";
 import { JANUARY_TEMPLATE } from "@/modules/birthdays/flyer/templates/january";
 import { fitTextBlock, sanitizeForFont, wrapWords } from "@/modules/birthdays/flyer/text-layout";
 
@@ -59,11 +59,12 @@ describe("birthday settings and file helpers", () => {
 });
 
 describe("monthly template registry", () => {
-  it("configures January only and never falls back to January for other months", () => {
-    expect(getFlyerTemplateConfig(1)?.id).toBe("january");
-    expect(getFlyerTemplateConfig(2)).toBeNull();
-    expect(getFlyerTemplateConfig(13)).toBeNull();
-    expect(() => requireFlyerTemplateConfig(2)).toThrow(FlyerTemplateUnavailableError);
+  it("selects January for every birthday month while January is the only template", () => {
+    for (let month = 1; month <= 12; month += 1) {
+      expect(selectFlyerTemplate(month)?.templateMonth).toBe(1);
+    }
+    expect(selectFlyerTemplate(2)?.isFallback).toBe(true);
+    expect(selectFlyerTemplate(1)?.isFallback).toBe(false);
   });
 
   it("keeps every text box inside the canvas and clear of the tagline", () => {
