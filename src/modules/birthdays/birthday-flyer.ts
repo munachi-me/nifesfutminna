@@ -107,3 +107,23 @@ export function birthdayProfileHash(
     settings.message,
   ].join("|");
 }
+
+/**
+ * Cache identity for a rendered flyer. It covers the selected template (ID,
+ * configVersion and the month it was registered for), the template-settings
+ * version, and the birthday's real day and month. A flyer rendered with January's
+ * template for a February birthday therefore never matches a flyer rendered with
+ * February's own template once February is added.
+ */
+export function birthdayFlyerTemplateKey(
+  selection: { templateMonth: number; config: { id: string; configVersion: number } },
+  templateVersion: number,
+  birthday: { day: number; month: number },
+): string {
+  return [
+    `template=${selection.config.id}@${selection.config.configVersion}`,
+    `templateMonth=${selection.templateMonth}`,
+    `settings=${templateVersion}`,
+    `birthday=${birthday.month}-${birthday.day}`,
+  ].join(";");
+}

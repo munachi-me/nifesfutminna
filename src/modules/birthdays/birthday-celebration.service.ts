@@ -26,6 +26,7 @@ import {
 import {
   DEFAULT_BIRTHDAY_TEMPLATE,
   birthdayFlyerFileName,
+  birthdayFlyerTemplateKey,
   birthdayProfileHash,
   normalizeBirthdayTemplateSettings,
   type BirthdayTemplateSettings,
@@ -33,7 +34,7 @@ import {
 } from "./birthday-flyer";
 import type { BirthdayMember, BirthdayView } from "./birthday.service";
 import { renderBirthdayFlyer } from "./flyer/render";
-import { getFlyerTemplateConfig } from "./flyer/template-registry";
+import { hasUsableFlyerTemplate, selectFlyerTemplate } from "./flyer/template-registry";
 import { computeFlyerExpiry, isFlyerLive } from "./birthday-flyer-retention";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { getAdminBirthdayView } from "./birthday.service";
@@ -412,9 +413,10 @@ export async function publishBirthdayOccurrence(
   const member = flyerMember(row);
   if (!member) return { occurrenceId, status: "SKIPPED", generated: false, error: "INCOMPLETE_PROFILE" };
 
-  // No fallback to another month's template: show an explicit unavailable state instead.
-  const flyerConfig = getFlyerTemplateConfig(occurrence.occurrenceMonth);
-  if (!flyerConfig) {
+  // Exact month when registered; otherwise the nearest preceding configured month
+  // (with wraparound). The birthday's real day and month are still drawn on the flyer.
+  const selection = selectFlyerTemplate(occurrence.occurrenceMonth);
+  if (!selection) {
     await prisma.birthdayOccurrence.update({
       where: { id: occurrenceId },
       data: { flyerStatus: "SKIPPED", flyerError: "TEMPLATE_UNAVAILABLE", publishedAt: null },
@@ -422,10 +424,15 @@ export async function publishBirthdayOccurrence(
     return { occurrenceId, status: "SKIPPED", generated: false, error: "TEMPLATE_UNAVAILABLE" };
   }
 
+  const flyerConfig = selection.config;
   const template = await activeTemplate();
   const hash = createHash("sha256")
     .update(
-      birthdayProfileHash(member, `${flyerConfig.id}:${flyerConfig.configVersion}:${template.version}`, template.settings),
+      birthdayProfileHash(
+        member,
+        birthdayFlyerTemplateKey(selection, template.version, { day: occurrence.occurrenceDay, month: occurrence.occurrenceMonth }),
+        template.settings,
+      ),
     )
     .digest("hex");
 
@@ -568,7 +575,8 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
   const template = await activeTemplate();
   const member = flyerMember(row);
   const flyerAvailable = Boolean(occurrence.publishedAt) && isFlyerLive(occurrence);
-  const templateAvailable = Boolean(getFlyerTemplateConfig(occurrence.occurrenceMonth));
+  // Available whenever any usable template exists, including through fallback.
+  const templateAvailable = hasUsableFlyerTemplate();
   return {
     occurrenceId: occurrence.id,
     memberId: row.id,

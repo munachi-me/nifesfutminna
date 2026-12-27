@@ -188,6 +188,31 @@ suite("birthday celebration publication and access", () => {
     expect(refreshed.publishedAt).toBeNull();
   });
 
+  it("renders a February birthday with the January fallback template instead of skipping it", async () => {
+    // Only January is configured, so a February birthday must reach rendering and use the fallback.
+    const feb = await prisma.birthdayOccurrence.create({
+      data: {
+        userId: publicUser.id,
+        occurrenceYear: today.year - 1,
+        occurrenceMonth: 2,
+        occurrenceDay: 14,
+        flyerStatus: "PENDING",
+      },
+    });
+    try {
+      const result = await publishBirthdayOccurrence(feb.id, { force: true, publish: false });
+      expect(result.error).not.toBe("TEMPLATE_UNAVAILABLE");
+      // Rendering succeeded; the storage upload is what fails in this environment.
+      expect(result.error).toBe("STORAGE_NOT_CONFIGURED");
+      const refreshed = await prisma.birthdayOccurrence.findUniqueOrThrow({ where: { id: feb.id } });
+      expect(refreshed.flyerStatus).toBe("FAILED");
+      expect(refreshed.occurrenceDay).toBe(14);
+      expect(refreshed.occurrenceMonth).toBe(2);
+    } finally {
+      await prisma.birthdayOccurrence.delete({ where: { id: feb.id } });
+    }
+  });
+
   it("returns the member's banner metadata, configurable message and PNG download URL", async () => {
     const celebration = await getOwnBirthdayCelebration(memberActor, now);
     expect(celebration).not.toBeNull();
