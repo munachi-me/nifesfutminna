@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/rbac/authorize";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { isStorageConfigured } from "@/lib/storage";
 import { todayInLagos } from "@/modules/birthdays/birthday.rules";
+import { computeFlyerExpiry } from "@/modules/birthdays/birthday-flyer-retention";
 import {
   claimBirthdayPopup,
   ensureBirthdayOccurrence,
@@ -20,7 +21,7 @@ const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 // Pinned to January: only the January flyer template is configured, and a month
 // without a template is reported as TEMPLATE_UNAVAILABLE rather than rendered.
-const now = new Date("2027-01-15T10:00:00Z");
+const now = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 15, 10));
 const today = todayInLagos(now);
 
 const cloudinaryKeys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const;
@@ -232,7 +233,13 @@ suite("birthday celebration publication and access", () => {
     });
     await prisma.birthdayOccurrence.update({
       where: { id: occurrence!.id },
-      data: { flyerStatus: "READY", flyerFileId: file.id, publishedAt: new Date() },
+      data: {
+        flyerStatus: "READY",
+        flyerFileId: file.id,
+        publishedAt: new Date(),
+        generatedAt: new Date(),
+        flyerExpiresAt: computeFlyerExpiry(new Date()),
+      },
     });
 
     const publicAccess = await getBirthdayFlyerAccess(null, occurrence!.id);
@@ -241,6 +248,11 @@ suite("birthday celebration publication and access", () => {
 
     const selfAccess = await getBirthdayFlyerAccess(memberActor, occurrence!.id);
     expect(selfAccess?.file.id).toBe(file.id);
+
+    // An expired flyer is never served, even before the cleanup job removes it.
+    await prisma.birthdayOccurrence.update({ where: { id: occurrence!.id }, data: { flyerExpiresAt: new Date(Date.now() - 1000) } });
+    expect(await getBirthdayFlyerAccess(null, occurrence!.id)).toBeNull();
+    await prisma.birthdayOccurrence.update({ where: { id: occurrence!.id }, data: { flyerExpiresAt: computeFlyerExpiry(new Date()) } });
 
     const bossoOccurrence = await ensureBirthdayOccurrence(bossoUser.id, now);
     await prisma.birthdayOccurrence.update({
