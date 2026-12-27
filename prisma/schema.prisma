@@ -621,6 +621,7 @@ model BirthdayOccurrence {
   flyerTemplateVersion Int?
   flyerProfileHash     String?
   generatedAt          DateTime?
+  flyerExpiresAt       DateTime?
   publishedAt          DateTime?
   excludedAt           DateTime?
   excludedReason       String?
@@ -636,6 +637,7 @@ model BirthdayOccurrence {
   @@index([occurrenceYear, occurrenceMonth, occurrenceDay])
   @@index([publishedAt])
   @@index([flyerStatus])
+  @@index([flyerExpiresAt])
 }
 
 // The Family Head relationship is historical. The FYB Cord is not a separate

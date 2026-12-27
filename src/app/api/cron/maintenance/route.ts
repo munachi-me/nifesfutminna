@@ -5,6 +5,7 @@ import { recordStorageUsage } from "@/modules/files/files.service";
 import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
 import { sendBirthdayNotificationsForCampus } from "@/modules/birthdays/birthday-notifications.service";
 import { publishTodayBirthdays } from "@/modules/birthdays/birthday-celebration.service";
+import { runBirthdayFlyerCleanup } from "@/modules/birthdays/birthday-flyer-cleanup.service";
 
 /**
  * Scheduled maintenance: expires attendance windows and records storage usage.
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest) {
     data: { status: "EXPIRED" },
   });
   const reminders = await sendProgramReminders({ now }).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+  const flyerCleanup = await runBirthdayFlyerCleanup(now).catch(() => ({ status: "failed" as const }));
   const birthdayPublication = await publishTodayBirthdays(now).catch(() => ({ eligible: 0, generated: 0, failed: 0, unpublished: 0 }));
   const birthdays = await Promise.all(
     campusKeys.map((key) =>
@@ -51,6 +53,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    flyerCleanup,
     expiredSessions: results.reduce((total, row) => total + row.expired, 0),
     reminders: {
       programs: results.reduce((total, row) => total + row.reminders.programs, 0),
