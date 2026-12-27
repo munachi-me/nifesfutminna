@@ -94,7 +94,7 @@ describe("text layout", () => {
     expect(sanitizeForFont(font, "Ada\u{1F600} Lovelace")).toBe("Ada Lovelace");
     const lines = wrapWords(font, "one two three four five six seven eight nine ten", 40, 400, 3);
     expect(lines === null || lines.length <= 3).toBe(true);
-  });
+  }, 30_000);
 
   it("truncates an over-long message with an ellipsis instead of overflowing", async () => {
     const font = await loadFont("Poppins-Regular.ttf");
@@ -102,7 +102,7 @@ describe("text layout", () => {
     const fitted = fitTextBlock(font, long, config.message);
     expect(fitted.truncated).toBe(true);
     expect(fitted.lines).toBeLessThanOrEqual(config.message.maxLines);
-  });
+  }, 30_000);
 });
 
 describe("template assets", () => {

@@ -137,27 +137,28 @@ export function fitTextBlock(font: Font, value: string, options: BlockOptions): 
     }
   }
 
-  // Last resort at the minimum size: trim the text until it fits with an ellipsis.
+  // Last resort at the minimum size: keep the longest prefix that fits, with an ellipsis.
+  // Binary search keeps this fast for long messages.
   const size = options.minSize;
-  let candidate = text;
-  while (candidate.length > 0) {
-    const shortened = `${candidate.trimEnd()}${ELLIPSIS}`;
+  let low = 0;
+  let high = text.length;
+  let best: FittedText | null = null;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const shortened = `${text.slice(0, mid).trimEnd()}${ELLIPSIS}`;
     const lines = wrapWords(font, shortened, size, options.box.width, options.maxLines);
     if (lines && blockHeight(font, lines.length, size, options.lineHeight) <= options.box.height) {
-      return {
-        svg: linePaths(
-          font,
-          lines.map((line) => [{ text: line, color: options.color }]),
-          options.box,
-          size,
-          options.lineHeight,
-        ),
+      best = {
+        svg: linePaths(font, lines.map((line) => [{ text: line, color: options.color }]), options.box, size, options.lineHeight),
         size,
         lines: lines.length,
         truncated: true,
       };
+      low = mid + 1;
+    } else {
+      high = mid - 1;
     }
-    candidate = candidate.slice(0, -1);
   }
+  if (best) return best;
   throw new Error("TEXT_DOES_NOT_FIT");
 }
