@@ -28,11 +28,14 @@ import {
   birthdayFlyerFileName,
   birthdayProfileHash,
   normalizeBirthdayTemplateSettings,
-  renderBirthdayFlyer,
   type BirthdayTemplateSettings,
   type FlyerMember,
 } from "./birthday-flyer";
 import type { BirthdayMember, BirthdayView } from "./birthday.service";
+import { renderBirthdayFlyer } from "./flyer/render";
+import { getFlyerTemplateConfig } from "./flyer/template-registry";
+import { computeFlyerExpiry, isFlyerLive } from "./birthday-flyer-retention";
+import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { getAdminBirthdayView } from "./birthday.service";
 
 const CELEBRATION_USER_SELECT = {
@@ -97,6 +100,7 @@ export interface BirthdayCelebration {
   year: number;
   flyerStatus: BirthdayFlyerStatus;
   flyerAvailable: boolean;
+  templateAvailable: boolean;
   previewUrl: string;
   downloadUrl: string;
   jpgDownloadUrl: string;
@@ -261,18 +265,6 @@ async function activeTemplate(): Promise<{ id: string; version: number; settings
   return { id: created.id, version: created.version, settings: normalizeBirthdayTemplateSettings(created.settings) };
 }
 
-let logoCache: Buffer | null | undefined;
-
-async function logoBuffer(): Promise<Buffer | null> {
-  if (logoCache !== undefined) return logoCache;
-  try {
-    logoCache = await readFile(path.join(process.cwd(), "public", "nifes-logo.png"));
-  } catch {
-    logoCache = null;
-  }
-  return logoCache;
-}
-
 async function loadPhoto(fileId: string | null): Promise<Buffer | null> {
   if (!fileId) return null;
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
@@ -420,15 +412,26 @@ export async function publishBirthdayOccurrence(
   const member = flyerMember(row);
   if (!member) return { occurrenceId, status: "SKIPPED", generated: false, error: "INCOMPLETE_PROFILE" };
 
+  // No fallback to another month's template: show an explicit unavailable state instead.
+  const flyerConfig = getFlyerTemplateConfig(occurrence.occurrenceMonth);
+  if (!flyerConfig) {
+    await prisma.birthdayOccurrence.update({
+      where: { id: occurrenceId },
+      data: { flyerStatus: "SKIPPED", flyerError: "TEMPLATE_UNAVAILABLE", publishedAt: null },
+    });
+    return { occurrenceId, status: "SKIPPED", generated: false, error: "TEMPLATE_UNAVAILABLE" };
+  }
+
   const template = await activeTemplate();
   const hash = createHash("sha256")
-    .update(birthdayProfileHash(member, template.version, template.settings))
+    .update(
+      birthdayProfileHash(member, `${flyerConfig.id}:${flyerConfig.configVersion}:${template.version}`, template.settings),
+    )
     .digest("hex");
 
   if (
     !options.force &&
-    occurrence.flyerStatus === "READY" &&
-    occurrence.flyerFileId &&
+    isFlyerLive(occurrence) &&
     occurrence.flyerTemplateVersion === template.version &&
     occurrence.flyerProfileHash === hash
   ) {
@@ -436,6 +439,16 @@ export async function publishBirthdayOccurrence(
       await prisma.birthdayOccurrence.update({ where: { id: occurrenceId }, data: { publishedAt: new Date() } });
     }
     return { occurrenceId, status: "READY", generated: false };
+  }
+
+  // Per-member cap on real renders. Reuse of a live flyer never reaches this point.
+  const generationLimit = checkRateLimit({
+    key: rateLimitKey("birthday-flyer-generate", member.id),
+    maxAttempts: 6,
+    windowMs: 10 * 60_000,
+  });
+  if (!generationLimit.allowed) {
+    return { occurrenceId, status: occurrence.flyerStatus, generated: false, error: "RATE_LIMITED" };
   }
 
   const claim = await prisma.birthdayOccurrence.updateMany({
@@ -454,8 +467,19 @@ export async function publishBirthdayOccurrence(
   }
 
   try {
-    const [photo, logo] = await Promise.all([loadPhoto(row.photoFileId), logoBuffer()]);
-    const rendered = await renderBirthdayFlyer({ member, template: template.settings, photo, logo });
+    const photo = await loadPhoto(row.photoFileId);
+    const rendered = await renderBirthdayFlyer({
+      config: flyerConfig,
+      content: {
+        day: occurrence.occurrenceDay,
+        month: occurrence.occurrenceMonth,
+        name: member.name,
+        familyName: member.familyName,
+        message: template.settings.message,
+      },
+      photo,
+      format: "jpeg",
+    });
     const file = await uploadGeneratedFile({
       name: birthdayFlyerFileName(row.name, occurrence.occurrenceYear),
       mimeType: "image/jpeg",
@@ -465,6 +489,7 @@ export async function publishBirthdayOccurrence(
       scopeCampusId: row.campusId,
       description: `Birthday flyer ${occurrence.occurrenceYear}`,
     });
+    const generatedAt = new Date();
     const oldFileId = occurrence.flyerFileId;
     await prisma.birthdayOccurrence.update({
       where: { id: occurrenceId },
@@ -474,7 +499,8 @@ export async function publishBirthdayOccurrence(
         flyerFileId: file.id,
         flyerTemplateVersion: template.version,
         flyerProfileHash: hash,
-        generatedAt: new Date(),
+        generatedAt,
+        flyerExpiresAt: computeFlyerExpiry(generatedAt),
         publishedAt: shouldPublish ? occurrence.publishedAt ?? new Date() : occurrence.publishedAt,
       },
     });
@@ -541,7 +567,8 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
   if (!occurrence) return null;
   const template = await activeTemplate();
   const member = flyerMember(row);
-  const flyerAvailable = occurrence.flyerStatus === "READY" && Boolean(occurrence.publishedAt) && Boolean(occurrence.flyerFileId);
+  const flyerAvailable = Boolean(occurrence.publishedAt) && isFlyerLive(occurrence);
+  const templateAvailable = Boolean(getFlyerTemplateConfig(occurrence.occurrenceMonth));
   return {
     occurrenceId: occurrence.id,
     memberId: row.id,
@@ -558,6 +585,7 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
     year: occurrence.occurrenceYear,
     flyerStatus: occurrence.flyerStatus,
     flyerAvailable,
+    templateAvailable,
     previewUrl: `/api/birthdays/${occurrence.id}/flyer`,
     downloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
     jpgDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
@@ -601,7 +629,7 @@ export async function getPublicBirthdayView(now = new Date()): Promise<PublicBir
   const byUser = new Map(todayOccurrences.map((occurrence) => [occurrence.userId, occurrence]));
   const todayCelebrants = todayRows.map((row) => {
     const occurrence = byUser.get(row.id);
-    const flyerAvailable = Boolean(occurrence?.publishedAt && occurrence.flyerStatus === "READY" && occurrence.flyerFileId);
+    const flyerAvailable = Boolean(occurrence?.publishedAt && isFlyerLive(occurrence));
     return publicCelebrant(row, occurrence?.id ?? null, "Today", flyerAvailable);
   });
 
@@ -675,7 +703,7 @@ export async function getBirthdayFlyerAccess(actor: Actor | null, occurrenceId: 
   const isAdmin = Boolean(actor && can(actor, "birthdays:manage", { campusId: occurrence.user.campusId }));
   if (!isPublic && !isSelf && !isAdmin) return null;
 
-  if ((isSelf || isAdmin) && (!occurrence.flyerFileId || occurrence.flyerStatus !== "READY")) {
+  if ((isSelf || isAdmin) && !isFlyerLive(occurrence)) {
     await publishBirthdayOccurrence(occurrence.id, {
       publish: isPublic || (isSelf && eligibleForPublication(occurrence.user)),
     });
@@ -684,7 +712,8 @@ export async function getBirthdayFlyerAccess(actor: Actor | null, occurrenceId: 
     where: { id: occurrenceId },
     include: { user: { select: CELEBRATION_USER_SELECT }, flyerFile: true },
   });
-  if (!refreshed?.flyerFile) return null;
+  // Expired flyers are never served, even if the cleanup job has not removed them yet.
+  if (!refreshed?.flyerFile || !isFlyerLive(refreshed)) return null;
   return { occurrence: refreshed, file: refreshed.flyerFile, isPublic };
 }
 

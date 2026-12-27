@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ["sharp"],
+  // Birthday flyer templates and Poppins fonts are read from disk at render time,
+  // so they must be bundled into every serverless function that can render a flyer.
+  outputFileTracingIncludes: { "/**": ["./assets/birthday-templates/**/*"] },
   experimental: {
     // Registration and profile-photo Server Actions accept images up to 5 MB.
     // Vercel Functions cap request bodies at 4.5 MB, so production uploads must
