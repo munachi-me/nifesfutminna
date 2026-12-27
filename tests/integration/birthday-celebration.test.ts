@@ -18,7 +18,9 @@ import {
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const now = new Date();
+// Pinned to January: only the January flyer template is configured, and a month
+// without a template is reported as TEMPLATE_UNAVAILABLE rather than rendered.
+const now = new Date("2027-01-15T10:00:00Z");
 const today = todayInLagos(now);
 
 const cloudinaryKeys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const;
