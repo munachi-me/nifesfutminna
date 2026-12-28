@@ -29,8 +29,8 @@ export interface FlyerContent {
 export interface RenderBirthdayFlyerInput {
   config: FlyerTemplateConfig;
   content: FlyerContent;
-  /** Raw bytes of the member's stored profile photo, or null if there is none. */
-  photo: Buffer | null;
+  /** Raw bytes of the member's stored profile photo. A flyer is never generated without one. */
+  photo: Buffer;
   format?: "jpeg" | "png";
 }
 
@@ -44,7 +44,7 @@ export interface RenderedBirthdayFlyer {
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_PIXELS = 40_000_000;
 const ALLOWED_PHOTO_FORMATS = new Set(["jpeg", "png", "webp"]);
-const PLACEHOLDER_PHOTO_FILL = "#e5e7eb";
+
 
 interface TemplateRaster {
   width: number;
@@ -64,6 +64,46 @@ function isChromaGreen(data: Buffer, offset: number): boolean {
   const b = data[offset + 2] ?? 0;
   // Core chroma green, plus anti-aliased edge pixels that blend green into the gold frame.
   return (g > 200 && r < 90 && b < 90) || (g > 150 && g - r > 70 && g - b > 70);
+}
+
+function isGreenFringe(data: Buffer, offset: number): boolean {
+  const r = data[offset] ?? 0;
+  const g = data[offset + 1] ?? 0;
+  const b = data[offset + 2] ?? 0;
+  // A pixel on the green-to-gold transition, not solid gold or white background.
+  return g > 170 && g + 8 >= r && g > b + 40;
+}
+
+/** Grow the opening by up to `passes` pixels to include the anti-aliased green fringe. */
+function expandGreenFringe(
+  data: Buffer,
+  width: number,
+  height: number,
+  opening: Uint8Array,
+  initial: PixelBox,
+  passes = 2,
+): PixelBox {
+  let bounds = { ...initial };
+  for (let pass = 0; pass < passes; pass += 1) {
+    const left = Math.max(0, bounds.x - 1);
+    const top = Math.max(0, bounds.y - 1);
+    const right = Math.min(width - 1, bounds.x + bounds.width);
+    const bottom = Math.min(height - 1, bounds.y + bounds.height);
+    for (let y = top; y <= bottom; y += 1) {
+      for (let x = left; x <= right; x += 1) {
+        const index = y * width + x;
+        if (opening[index] || !isGreenFringe(data, index * 4)) continue;
+        opening[index] = 1;
+        bounds = {
+          x: Math.min(bounds.x, x),
+          y: Math.min(bounds.y, y),
+          width: Math.max(bounds.x + bounds.width, x + 1) - Math.min(bounds.x, x),
+          height: Math.max(bounds.y + bounds.height, y + 1) - Math.min(bounds.y, y),
+        };
+      }
+    }
+  }
+  return bounds;
 }
 
 /** Iterative flood fill over the chroma-green region that contains the seed. */
@@ -124,7 +164,8 @@ async function buildRaster(config: FlyerTemplateConfig): Promise<TemplateRaster>
 
   const seedX = Math.round(config.photo.seed.x * scale);
   const seedY = Math.round(config.photo.seed.y * scale);
-  const { opening, bounds } = floodFillOpening(data, width, height, seedX, seedY);
+  const { opening, bounds: initialBounds } = floodFillOpening(data, width, height, seedX, seedY);
+  const bounds = expandGreenFringe(data, width, height, opening, initialBounds);
 
   const expected = config.photo.expectedBounds;
   const tolerance = config.photo.tolerance * scale + 1;
@@ -162,7 +203,8 @@ function loadRaster(config: FlyerTemplateConfig): Promise<TemplateRaster> {
 }
 
 export async function validatePhoto(photo: Buffer): Promise<void> {
-  if (photo.length === 0 || photo.length > MAX_PHOTO_BYTES) throw new Error("PHOTO_TOO_LARGE_OR_EMPTY");
+  if (!Buffer.isBuffer(photo) || photo.length === 0) throw new Error("PHOTO_REQUIRED");
+  if (photo.length > MAX_PHOTO_BYTES) throw new Error("PHOTO_TOO_LARGE_OR_EMPTY");
   let format: string | undefined;
   let width = 0;
   let height = 0;
@@ -179,7 +221,7 @@ export async function validatePhoto(photo: Buffer): Promise<void> {
 }
 
 /** Photo fitted to the opening and clipped to its exact shape, so it never covers the frame. */
-async function photoLayer(raster: TemplateRaster, config: FlyerTemplateConfig, photo: Buffer | null) {
+async function photoLayer(raster: TemplateRaster, config: FlyerTemplateConfig, photo: Buffer) {
   const { bounds, opening, width } = raster;
   const mask = Buffer.alloc(bounds.width * bounds.height * 4);
   for (let y = 0; y < bounds.height; y += 1) {
@@ -193,20 +235,13 @@ async function photoLayer(raster: TemplateRaster, config: FlyerTemplateConfig, p
     .png()
     .toBuffer();
 
-  let base: Sharp;
-  if (photo) {
-    await validatePhoto(photo);
-    const fitted = await sharp(photo, { limitInputPixels: MAX_PHOTO_PIXELS })
-      .rotate()
-      .resize(bounds.width, bounds.height, { fit: "cover", position: config.photo.position })
-      .png()
-      .toBuffer();
-    base = sharp(fitted);
-  } else {
-    base = sharp({
-      create: { width: bounds.width, height: bounds.height, channels: 4, background: PLACEHOLDER_PHOTO_FILL },
-    });
-  }
+  await validatePhoto(photo);
+  const fitted = await sharp(photo, { limitInputPixels: MAX_PHOTO_PIXELS })
+    .rotate()
+    .resize(bounds.width, bounds.height, { fit: "cover", position: config.photo.position })
+    .png()
+    .toBuffer();
+  const base: Sharp = sharp(fitted);
   const clipped = await base.composite([{ input: maskPng, blend: "dest-in" }]).png().toBuffer();
   return { input: clipped, left: bounds.x, top: bounds.y };
 }
@@ -262,7 +297,7 @@ export async function renderBirthdayFlyer(input: RenderBirthdayFlyerInput): Prom
     raw: { width: raster.width, height: raster.height, channels: 4 },
   }).composite([layer, { input: text, left: 0, top: 0 }]);
 
-  const format = input.format ?? "jpeg";
+  const format = input.format ?? "png";
   const buffer =
     format === "png"
       ? await composed.png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer()

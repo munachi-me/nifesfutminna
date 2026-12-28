@@ -9,7 +9,11 @@ import {
 } from "@/modules/birthdays/birthday-flyer";
 import { loadFont, templateAssetPath } from "@/modules/birthdays/flyer/assets";
 import { renderBirthdayFlyer, validatePhoto } from "@/modules/birthdays/flyer/render";
-import { selectFlyerTemplate } from "@/modules/birthdays/flyer/template-registry";
+import {
+  flyerTemplateUnavailableMessage,
+  isFlyerTemplateConfigured,
+  selectFlyerTemplate,
+} from "@/modules/birthdays/flyer/template-registry";
 import { JANUARY_TEMPLATE } from "@/modules/birthdays/flyer/templates/january";
 import { fitTextBlock, sanitizeForFont, wrapWords } from "@/modules/birthdays/flyer/text-layout";
 
@@ -29,6 +33,37 @@ async function rawRgba(file: Buffer) {
 
 async function solidPhoto(color: { r: number; g: number; b: number }) {
   return sharp({ create: { width: 600, height: 800, channels: 3, background: color } }).jpeg().toBuffer();
+}
+
+async function changedBounds(a: Buffer, b: Buffer) {
+  const [pa, pb] = await Promise.all([rawRgba(a), rawRgba(b)]);
+  const width = pa.info.width as number;
+  let minX = width;
+  let minY = pa.info.height as number;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < pa.info.height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const o = (y * width + x) * 4;
+      if (pa.data[o] !== pb.data[o] || pa.data[o + 1] !== pb.data[o + 1] || pa.data[o + 2] !== pb.data[o + 2]) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+function expectInsideChangedBox(
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+  box: { x: number; y: number; width: number; height: number },
+) {
+  expect(bounds.minX).toBeGreaterThanOrEqual(Math.floor(box.x * scale) - 2);
+  expect(bounds.maxX).toBeLessThanOrEqual(Math.ceil((box.x + box.width) * scale) + 2);
+  expect(bounds.minY).toBeGreaterThanOrEqual(Math.floor(box.y * scale) - 2);
+  expect(bounds.maxY).toBeLessThanOrEqual(Math.ceil((box.y + box.height) * scale) + 2);
 }
 
 describe("birthday settings and file helpers", () => {
@@ -51,20 +86,25 @@ describe("birthday settings and file helpers", () => {
   });
 
   it("creates stable download filenames", () => {
-    expect(birthdayFlyerFileName("Chiamaka Adaeze Nwachukwu-Okafor", 2026)).toBe(
-      "NIFES-Birthday-Chiamaka-Adaeze-Nwachukwu-Okafor-2026.jpg",
+    expect(birthdayFlyerFileName("Chiamaka Adaeze Nwachukwu-Okafor", 2026, "png")).toBe(
+      "NIFES-Birthday-Chiamaka-Adaeze-Nwachukwu-Okafor-2026.png",
     );
     expect(birthdayFlyerFileName("  ", 2026, "png")).toBe("NIFES-Birthday-Member-2026.png");
   });
 });
 
 describe("monthly template registry", () => {
-  it("selects January for every birthday month while January is the only template", () => {
-    for (let month = 1; month <= 12; month += 1) {
-      expect(selectFlyerTemplate(month)?.templateMonth).toBe(1);
-    }
-    expect(selectFlyerTemplate(2)?.isFallback).toBe(true);
-    expect(selectFlyerTemplate(1)?.isFallback).toBe(false);
+  it("selects a template only for the birthday's exact month", () => {
+    expect(selectFlyerTemplate(1)).toMatchObject({ requestedMonth: 1, templateMonth: 1 });
+    expect(selectFlyerTemplate(2)).toBeNull();
+    expect(selectFlyerTemplate(12)).toBeNull();
+    expect(isFlyerTemplateConfigured(1)).toBe(true);
+    expect(isFlyerTemplateConfigured(2)).toBe(false);
+  });
+
+  it("returns a clear message for a month whose artwork is not configured", () => {
+    expect(flyerTemplateUnavailableMessage(2)).toContain("February");
+    expect(flyerTemplateUnavailableMessage(2)).toContain("not available");
   });
 
   it("keeps every text box inside the canvas and clear of the tagline", () => {
@@ -90,11 +130,19 @@ describe("monthly template registry", () => {
 
 describe("text layout", () => {
   it("has glyphs for the date separator and wraps long text within the line limit", async () => {
-    const font = await loadFont("Poppins-Bold.ttf");
+    const font = await loadFont("BarlowCondensed-SemiBold.ttf");
     expect(font.charToGlyphIndex("•")).not.toBe(0);
     expect(sanitizeForFont(font, "Ada\u{1F600} Lovelace")).toBe("Ada Lovelace");
     const lines = wrapWords(font, "one two three four five six seven eight nine ten", 40, 400, 3);
     expect(lines === null || lines.length <= 3).toBe(true);
+  }, 30_000);
+
+  it("wraps a long name at a readable size instead of shrinking it to one tiny line", async () => {
+    const font = await loadFont("BarlowCondensed-SemiBold.ttf");
+    const fitted = fitTextBlock(font, "Abdulrahman Ibrahim Bello Mohammed Abubakar Usman Nasiru Garba", config.name);
+    expect(fitted.lines).toBeGreaterThan(1);
+    expect(fitted.size).toBeGreaterThan(config.name.minSize);
+    expect(fitted.truncated).toBe(false);
   }, 30_000);
 
   it("truncates an over-long message with an ellipsis instead of overflowing", async () => {
@@ -109,33 +157,45 @@ describe("text layout", () => {
 describe("template assets", () => {
   it("loads the clean January template, not the reference, at the configured native size", async () => {
     const clean = await sharp(templateAssetPath(config.cleanAsset)).metadata();
+    const reference = await sharp(templateAssetPath(config.referenceAsset!)).metadata();
     expect(clean.width).toBe(config.canvas.width);
     expect(clean.height).toBe(config.canvas.height);
+    expect(reference.width).toBe(config.canvas.width);
+    expect(reference.height).toBe(config.canvas.height);
     expect(config.cleanAsset).toBe("january.png");
     expect(config.referenceAsset).toBe("january-reference.png");
   });
 
-  it("rejects photos that are not supported images", async () => {
+  it("rejects photos that are missing, empty or not supported images", async () => {
     await expect(validatePhoto(Buffer.from("not an image"))).rejects.toThrow("PHOTO_UNREADABLE");
-    await expect(validatePhoto(Buffer.alloc(0))).rejects.toThrow("PHOTO_TOO_LARGE_OR_EMPTY");
+    await expect(validatePhoto(Buffer.alloc(0))).rejects.toThrow("PHOTO_REQUIRED");
+    await expect(
+      renderBirthdayFlyer({ config, content, photo: null as unknown as Buffer }),
+    ).rejects.toThrow("PHOTO_REQUIRED");
   });
 });
 
 describe("flyer rendering", () => {
-  it("renders a 1080x1350 JPEG and PNG with the clean template aspect ratio", async () => {
-    const jpeg = await renderBirthdayFlyer({ config, content, photo: null });
-    expect(jpeg.mimeType).toBe("image/jpeg");
-    expect([jpeg.width, jpeg.height]).toEqual([1080, 1350]);
-    const jpegMeta = await sharp(jpeg.buffer).metadata();
-    expect([jpegMeta.width, jpegMeta.height]).toEqual([1080, 1350]);
-
-    const png = await renderBirthdayFlyer({ config, content, photo: null, format: "png" });
+  it("renders a high-quality PNG by default at the clean template aspect ratio", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const png = await renderBirthdayFlyer({ config, content, photo });
     expect(png.mimeType).toBe("image/png");
-    expect((await sharp(png.buffer).metadata()).format).toBe("png");
+    expect([png.width, png.height]).toEqual([1080, 1350]);
+    const meta = await sharp(png.buffer).metadata();
+    expect([meta.width, meta.height]).toEqual([1080, 1350]);
+    expect(meta.format).toBe("png");
+  }, 30_000);
+
+  it("can also encode a JPEG download", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const jpeg = await renderBirthdayFlyer({ config, content, photo, format: "jpeg" });
+    expect(jpeg.mimeType).toBe("image/jpeg");
+    expect((await sharp(jpeg.buffer).metadata()).format).toBe("jpeg");
   }, 30_000);
 
   it("preserves the permanent tagline pixels exactly (PNG output, no lossy step)", async () => {
-    const png = await renderBirthdayFlyer({ config, content, photo: null, format: "png" });
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const png = await renderBirthdayFlyer({ config, content, photo });
     const template = await sharp(templateAssetPath(config.cleanAsset))
       .resize({ width: config.outputWidth })
       .png()
@@ -148,9 +208,9 @@ describe("flyer rendering", () => {
     expect(a.data.equals(b.data)).toBe(true);
   }, 30_000);
 
-  it("places the photo inside the frame opening and never over the gold frame", async () => {
+  it("places the photo inside the frame opening and never leaves the chroma green visible", async () => {
     const blue = await solidPhoto({ r: 20, g: 60, b: 220 });
-    const png = await renderBirthdayFlyer({ config, content, photo: blue, format: "png" });
+    const png = await renderBirthdayFlyer({ config, content, photo: blue });
     const raw = await rawRgba(png.buffer);
     const at = (x: number, y: number) => {
       const o = (y * (raw.info.width as number) + x) * 4;
@@ -163,9 +223,42 @@ describe("flyer rendering", () => {
     // A point in the gold frame ring, left of the opening, stays gold (red > blue).
     const [fr, , fb] = at(370, 500);
     expect(fr ?? 0).toBeGreaterThan(fb ?? 0);
+    // No chroma-key green remains anywhere in the output.
+    let green = 0;
+    for (let i = 0; i < raw.data.length; i += 4) {
+      const rr = raw.data[i]!;
+      const gg = raw.data[i + 1]!;
+      const bb = raw.data[i + 2]!;
+      if (gg > 150 && gg - rr > 70 && gg - bb > 70) green += 1;
+    }
+    expect(green).toBe(0);
   }, 30_000);
 
-  it("renders long names and long messages without throwing", async () => {
+
+  it("draws the date only inside the measured date slot", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const [a, b] = await Promise.all([
+      renderBirthdayFlyer({ config, content: { ...content, day: 15 }, photo }),
+      renderBirthdayFlyer({ config, content: { ...content, day: 16 }, photo }),
+    ]);
+    expectInsideChangedBox(await changedBounds(a.buffer, b.buffer), config.date.box);
+  }, 30_000);
+
+  it("keeps name, family and message changes inside their configured boxes", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const base = await renderBirthdayFlyer({ config, content, photo });
+    const [name, family, message] = await Promise.all([
+      renderBirthdayFlyer({ config, content: { ...content, name: "Complete Full Name" }, photo }),
+      renderBirthdayFlyer({ config, content: { ...content, familyName: "Rehoboth" }, photo }),
+      renderBirthdayFlyer({ config, content: { ...content, message: "A short birthday blessing." }, photo }),
+    ]);
+    expectInsideChangedBox(await changedBounds(base.buffer, name.buffer), config.name.box);
+    expectInsideChangedBox(await changedBounds(base.buffer, family.buffer), config.family.box);
+    expectInsideChangedBox(await changedBounds(base.buffer, message.buffer), config.message.box);
+  }, 60_000);
+
+  it("renders long names and long messages without overflowing", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
     const result = await renderBirthdayFlyer({
       config,
       content: {
@@ -174,7 +267,7 @@ describe("flyer rendering", () => {
         familyName: "Oluwaseun Adeyemi Bankole Olatunji",
         message: "Blessings upon blessings. ".repeat(40),
       },
-      photo: null,
+      photo,
     });
     expect([result.width, result.height]).toEqual([1080, 1350]);
   }, 30_000);

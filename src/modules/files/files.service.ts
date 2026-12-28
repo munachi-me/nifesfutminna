@@ -310,6 +310,7 @@ export async function uploadGeneratedFile(params: {
   scopeCampusId?: string | null;
   folder?: string;
   description?: string;
+  visibility?: "PUBLIC" | "PRIVATE";
 }): Promise<StoredFile> {
   const validation = validateUpload(params.mimeType, params.content.byteLength);
   if (!validation.ok) throw new Error(validation.reason);
@@ -322,7 +323,7 @@ export async function uploadGeneratedFile(params: {
     name: originalName,
     mimeType: params.mimeType,
     content: params.content,
-    visibility: "PUBLIC",
+    visibility: params.visibility ?? "PUBLIC",
     category: params.category,
     folder: params.folder ?? "nifes/birthdays",
   });
@@ -338,7 +339,7 @@ export async function uploadGeneratedFile(params: {
       uploadedById: null,
       category: params.category,
       scopeCampusId: params.scopeCampusId ?? null,
-      visibility: "PUBLIC",
+      visibility: params.visibility ?? "PUBLIC",
       mimeType: params.mimeType,
       sizeBytes: params.content.byteLength,
       originalName,

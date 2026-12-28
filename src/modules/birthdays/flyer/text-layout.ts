@@ -116,8 +116,10 @@ export function fitTextBlock(font: Font, value: string, options: BlockOptions): 
   const text = sanitizeForFont(font, value);
   if (!text) return { svg: "", size: options.minSize, lines: 0, truncated: false };
 
-  for (let lineCount = 1; lineCount <= options.maxLines; lineCount += 1) {
-    for (let size = options.maxSize; size >= options.minSize; size -= 1) {
+  // Prefer the largest readable size. A long name may wrap to two lines rather
+  // than shrinking to an unreadably small single line.
+  for (let size = options.maxSize; size >= options.minSize; size -= 1) {
+    for (let lineCount = 1; lineCount <= options.maxLines; lineCount += 1) {
       if (blockHeight(font, lineCount, size, options.lineHeight) > options.box.height) continue;
       const lines = wrapWords(font, text, size, options.box.width, lineCount);
       if (lines) {

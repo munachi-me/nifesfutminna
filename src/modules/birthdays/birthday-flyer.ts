@@ -70,7 +70,7 @@ export function normalizeBirthdayTemplateSettings(value: unknown): BirthdayTempl
   return {
     eyebrow: clean(raw.eyebrow, DEFAULT_BIRTHDAY_TEMPLATE.eyebrow, 48),
     greeting: clean(raw.greeting, DEFAULT_BIRTHDAY_TEMPLATE.greeting, 40),
-    message: clean(raw.message, DEFAULT_BIRTHDAY_TEMPLATE.message, 180),
+    message: clean(raw.message, DEFAULT_BIRTHDAY_TEMPLATE.message, 240),
     footer: clean(raw.footer, DEFAULT_BIRTHDAY_TEMPLATE.footer, 72),
     accent: normalizeAccent(raw.accent),
     chapter: clean(raw.chapter, DEFAULT_BIRTHDAY_TEMPLATE.chapter, 40),

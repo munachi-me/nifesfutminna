@@ -58,3 +58,22 @@ The original migration ends duplicate assignments by setting `effectiveUntil`,
 assignments, family terms or audit rows. The current schema keeps the same
 history model: ended records remain queryable, and active records are selected
 with `effectiveUntil IS NULL`, `endedAt IS NULL`, or `status = 'ACTIVE'`.
+
+## Duplicate birthday retention migration (P3009)
+
+The production database had already received the birthday retention schema from
+an orphaned `20261226130000_birthday_flyer_retention` migration record, while
+`main` contained `20261227120000_birthday_flyer_retention`. The latter failed
+with PostgreSQL `42701` because `flyerExpiresAt` already existed, and Prisma
+reported `P3009`.
+
+Resolution used the following safe sequence:
+
+1. Read `_prisma_migrations` and `information_schema.columns` without changing anything.
+2. Confirmed `flyerExpiresAt`, its index and the generation-time backfill already existed.
+3. Ran `prisma migrate resolve --applied 20261227120000_birthday_flyer_retention`.
+4. Ran `prisma migrate deploy` and confirmed there were no pending migrations.
+
+Never use `prisma migrate reset` against production. If the schema changes were
+only partially present, write a corrective additive migration instead of marking
+the failed one applied.

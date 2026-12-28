@@ -19,8 +19,8 @@ import {
 
 const suite = process.env.DATABASE_URL ? describe : describe.skip;
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-// Pinned to January: only the January flyer template is configured, and a month
-// without a template is reported as TEMPLATE_UNAVAILABLE rather than rendered.
+// Pinned to January: only the January flyer template is configured. A birthday
+// in another month is reported as TEMPLATE_UNAVAILABLE and is never rendered.
 const now = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 15, 10));
 const today = todayInLagos(now);
 
@@ -145,6 +145,24 @@ suite("birthday celebration publication and access", () => {
       campusId: gkCampusId,
       permissions: managePermissions,
     }];
+    const photo = await prisma.storedFile.create({
+      data: {
+        storageProvider: "test",
+        storageKey: `qa-birthday-profile-${suffix}`,
+        resourceType: "image",
+        format: "png",
+        secureUrl: "/nifes-logo.png",
+        ownerId: publicUser.id,
+        category: "PROFILE_PHOTO",
+        scopeCampusId: gkCampusId,
+        visibility: "PUBLIC",
+        mimeType: "image/png",
+        sizeBytes: 20_000,
+        originalName: "qa-birthday-profile.png",
+      },
+    });
+    await prisma.user.update({ where: { id: publicUser.id }, data: { photoFileId: photo.id } });
+
     memberActor = actor(publicUser.id, gkCampusId, "GK", []);
     otherMemberActor = actor(hiddenUser.id, gkCampusId, "GK", []);
     optOutActor = actor(optOutUser.id, gkCampusId, "GK", []);
@@ -188,8 +206,35 @@ suite("birthday celebration publication and access", () => {
     expect(refreshed.publishedAt).toBeNull();
   });
 
-  it("renders a February birthday with the January fallback template instead of skipping it", async () => {
-    // Only January is configured, so a February birthday must reach rendering and use the fallback.
+
+  it("does not start a second render while a generation claim is active", async () => {
+    const claimed = await prisma.birthdayOccurrence.create({
+      data: {
+        userId: publicUser.id,
+        occurrenceYear: today.year - 2,
+        occurrenceMonth: today.month,
+        occurrenceDay: today.day,
+        flyerStatus: "GENERATING",
+      },
+    });
+    try {
+      const active = await publishBirthdayOccurrence(claimed.id, { force: true, publish: false });
+      expect(active).toMatchObject({ status: "GENERATING", generated: false });
+
+      // A stale claim (older than five minutes) may be taken over. Rendering
+      // then reaches the storage step, which fails in this environment.
+      await prisma.birthdayOccurrence.update({
+        where: { id: claimed.id },
+        data: { updatedAt: new Date(Date.now() - 6 * 60 * 1000) },
+      });
+      const retried = await publishBirthdayOccurrence(claimed.id, { force: true, publish: false });
+      expect(retried.error).toBe("STORAGE_NOT_CONFIGURED");
+    } finally {
+      await prisma.birthdayOccurrence.delete({ where: { id: claimed.id } });
+    }
+  });
+
+  it("reports an unavailable template for a February birthday instead of reusing January", async () => {
     const feb = await prisma.birthdayOccurrence.create({
       data: {
         userId: publicUser.id,
@@ -201,13 +246,11 @@ suite("birthday celebration publication and access", () => {
     });
     try {
       const result = await publishBirthdayOccurrence(feb.id, { force: true, publish: false });
-      expect(result.error).not.toBe("TEMPLATE_UNAVAILABLE");
-      // Rendering succeeded; the storage upload is what fails in this environment.
-      expect(result.error).toBe("STORAGE_NOT_CONFIGURED");
+      expect(result).toMatchObject({ status: "SKIPPED", generated: false, error: "TEMPLATE_UNAVAILABLE" });
       const refreshed = await prisma.birthdayOccurrence.findUniqueOrThrow({ where: { id: feb.id } });
-      expect(refreshed.flyerStatus).toBe("FAILED");
-      expect(refreshed.occurrenceDay).toBe(14);
-      expect(refreshed.occurrenceMonth).toBe(2);
+      expect(refreshed.flyerStatus).toBe("SKIPPED");
+      expect(refreshed.flyerError).toBe("TEMPLATE_UNAVAILABLE");
+      expect(refreshed.flyerFileId).toBeNull();
     } finally {
       await prisma.birthdayOccurrence.delete({ where: { id: feb.id } });
     }
@@ -220,8 +263,10 @@ suite("birthday celebration publication and access", () => {
       name: publicUser.name,
       firstName: publicUser.name.split(" ")[0],
       campusName: "Gidan Kwano",
-      photoUrl: null,
+      photoUrl: `/api/members/${publicUser.id}/photo`,
       designation: null,
+      templateAvailable: true,
+      templateMessage: null,
     });
     expect(celebration?.message.length).toBeGreaterThan(10);
     expect(celebration?.chapter.length).toBeGreaterThan(0);

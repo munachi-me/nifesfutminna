@@ -34,7 +34,11 @@ import {
 } from "./birthday-flyer";
 import type { BirthdayMember, BirthdayView } from "./birthday.service";
 import { renderBirthdayFlyer } from "./flyer/render";
-import { hasUsableFlyerTemplate, selectFlyerTemplate } from "./flyer/template-registry";
+import {
+  flyerTemplateUnavailableMessage,
+  isFlyerTemplateConfigured,
+  selectFlyerTemplate,
+} from "./flyer/template-registry";
 import { computeFlyerExpiry, isFlyerLive } from "./birthday-flyer-retention";
 import { checkRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { getAdminBirthdayView } from "./birthday.service";
@@ -102,6 +106,7 @@ export interface BirthdayCelebration {
   flyerStatus: BirthdayFlyerStatus;
   flyerAvailable: boolean;
   templateAvailable: boolean;
+  templateMessage: string | null;
   previewUrl: string;
   downloadUrl: string;
   jpgDownloadUrl: string;
@@ -171,15 +176,12 @@ function birthdayOf(row: { birthdayDay: number | null; birthdayMonth: number | n
     : null;
 }
 
+function flyerEligible(row: CelebrationRow): boolean {
+  return Boolean(row.status === "ACTIVE" && !row.anonymizedAt && row.campusId && birthdayOf(row));
+}
+
 function eligibleForPublication(row: CelebrationRow): boolean {
-  return Boolean(
-    row.status === "ACTIVE" &&
-      !row.anonymizedAt &&
-      row.campusId &&
-      row.birthdayVisible &&
-      row.birthdayPublic &&
-      birthdayOf(row),
-  );
+  return Boolean(flyerEligible(row) && row.birthdayVisible && row.birthdayPublic);
 }
 
 function publicDesignation(row: CelebrationRow, now = new Date()): string | null {
@@ -393,7 +395,6 @@ export async function publishBirthdayOccurrence(
   occurrenceId: string,
   options: { force?: boolean; publish?: boolean } = {},
 ): Promise<PublishBirthdayResult> {
-  const shouldPublish = options.publish ?? true;
   const occurrence = await prisma.birthdayOccurrence.findUnique({
     where: { id: occurrenceId },
     include: { user: { select: CELEBRATION_USER_SELECT } },
@@ -401,9 +402,14 @@ export async function publishBirthdayOccurrence(
   if (!occurrence) return { occurrenceId, status: "FAILED", generated: false, error: "NOT_FOUND" };
 
   const row = occurrence.user;
-  if (!eligibleForPublication(row)) {
+  const publicEligible = eligibleForPublication(row);
+  const shouldPublish = (options.publish ?? true) && publicEligible;
+  if (!flyerEligible(row)) {
     await unpublishOccurrence(occurrenceId, "NOT_ELIGIBLE");
     return { occurrenceId, status: "SKIPPED", generated: false, error: "NOT_ELIGIBLE" };
+  }
+  if (!publicEligible && occurrence.publishedAt) {
+    await prisma.birthdayOccurrence.update({ where: { id: occurrenceId }, data: { publishedAt: null } });
   }
   if (occurrence.excludedAt) {
     await unpublishOccurrence(occurrenceId, "EXCLUDED");
@@ -413,8 +419,7 @@ export async function publishBirthdayOccurrence(
   const member = flyerMember(row);
   if (!member) return { occurrenceId, status: "SKIPPED", generated: false, error: "INCOMPLETE_PROFILE" };
 
-  // Exact month when registered; otherwise the nearest preceding configured month
-  // (with wraparound). The birthday's real day and month are still drawn on the flyer.
+  // Exact month only. Never reuse January's artwork for another month.
   const selection = selectFlyerTemplate(occurrence.occurrenceMonth);
   if (!selection) {
     await prisma.birthdayOccurrence.update({
@@ -475,6 +480,7 @@ export async function publishBirthdayOccurrence(
 
   try {
     const photo = await loadPhoto(row.photoFileId);
+    if (!photo) throw new Error("MISSING_PROFILE_PHOTO");
     const rendered = await renderBirthdayFlyer({
       config: flyerConfig,
       content: {
@@ -485,16 +491,17 @@ export async function publishBirthdayOccurrence(
         message: template.settings.message,
       },
       photo,
-      format: "jpeg",
+      format: "png",
     });
     const file = await uploadGeneratedFile({
-      name: birthdayFlyerFileName(row.name, occurrence.occurrenceYear),
-      mimeType: "image/jpeg",
+      name: birthdayFlyerFileName(row.name, occurrence.occurrenceYear, "png"),
+      mimeType: "image/png",
       content: rendered.buffer,
       category: "BIRTHDAY_FLYER",
       ownerId: row.id,
       scopeCampusId: row.campusId,
       description: `Birthday flyer ${occurrence.occurrenceYear}`,
+      visibility: publicEligible ? "PUBLIC" : "PRIVATE",
     });
     const generatedAt = new Date();
     const oldFileId = occurrence.flyerFileId;
@@ -574,9 +581,9 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
   if (!occurrence) return null;
   const template = await activeTemplate();
   const member = flyerMember(row);
-  const flyerAvailable = Boolean(occurrence.publishedAt) && isFlyerLive(occurrence);
-  // Available whenever any usable template exists, including through fallback.
-  const templateAvailable = hasUsableFlyerTemplate();
+  const published = Boolean(occurrence.publishedAt) && eligibleForPublication(row);
+  const flyerAvailable = isFlyerLive(occurrence);
+  const templateAvailable = isFlyerTemplateConfigured(birthday.month);
   return {
     occurrenceId: occurrence.id,
     memberId: row.id,
@@ -594,12 +601,13 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
     flyerStatus: occurrence.flyerStatus,
     flyerAvailable,
     templateAvailable,
+    templateMessage: templateAvailable ? null : flyerTemplateUnavailableMessage(birthday.month),
     previewUrl: `/api/birthdays/${occurrence.id}/flyer`,
     downloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
     jpgDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
     pngDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=png`,
-    shareUrl: flyerAvailable ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/birthdays/${occurrence.id}` : null,
-    publicHref: flyerAvailable ? `/birthdays/${occurrence.id}` : null,
+    shareUrl: flyerAvailable && published ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/birthdays/${occurrence.id}` : null,
+    publicHref: flyerAvailable && published ? `/birthdays/${occurrence.id}` : null,
   };
 }
 

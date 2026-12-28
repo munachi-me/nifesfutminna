@@ -140,7 +140,8 @@ export function BirthdayFlyerPreview({
                 <div className="max-w-sm">
                   <p className="font-display text-xl font-extrabold text-white">The flyer is not ready yet.</p>
                   <p className="mt-2 text-xs leading-5 text-white/60">
-                    We could not load the artwork. Check your connection and try again, or come back shortly.
+                    {celebration.templateMessage ??
+                      "We could not load the artwork. Check your connection and try again, or come back shortly."}
                   </p>
                   <button type="button" onClick={retry} className="mt-4 rounded-full bg-[#d4a72c] px-4 py-2 text-xs font-bold text-[#06142e] transition hover:bg-[#f0c75e]">
                     Try again
@@ -200,7 +201,7 @@ export function BirthdayFlyerPreview({
             ) : null}
 
             <p className="mt-auto border-t border-white/10 pt-3 text-[10px] leading-4 text-white/45">
-              {note ?? "The flyer uses only public profile details: name, photograph, campus, forum, unit and approved designation."}
+              {note ?? "The flyer uses only the name, photograph, birthday day and month, family name and birthday message."}
             </p>
           </aside>
         </div>

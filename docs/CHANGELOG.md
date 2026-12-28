@@ -1,5 +1,16 @@
 # Changelog
 
+## Sharp-only birthday flyer generator — 2026-12-28
+
+- Replaced the birthday flyer renderer with a deterministic Sharp + opentype.js pipeline that uses the official clean January artwork as the only background and the reference artwork only for calibration.
+- The flyer now draws only `DD•MM`, the required profile photograph, the full name, `<FAMILY> FAMILY`, and the birthday message. The NIFES logo, white background, ribbons, gold frame, heading, rounded rectangle and permanent tagline remain untouched.
+- Added exact-month template selection. January is never reused for another month; unconfigured months are reported as `TEMPLATE_UNAVAILABLE` with a clear member-facing message.
+- Bundled Barlow Condensed SemiBold (SIL OFL) as the licensed display stand-in for Fixture Condensed; Poppins Bold and Regular remain for the family name and message.
+- Flyers are generated as high-quality PNGs, retained for exactly 24 hours, deleted from Cloudinary before their database records are cleared, and retried safely when deletion fails.
+- Added a required-photo guard, chroma-green fringe cleanup, long-name wrapping, long-message fitting, private-flyer storage for opted-out members, and PNG/JPG download handling.
+- Updated the birthday dashboard, admin message editor, README, architecture, testing and flyer operations documentation. Added regression coverage for exact-month selection, no January fallback, photo framing, zero residual green, tagline preservation and 24-hour expiry.
+- Resolved the Vercel `P3009` failure caused by a duplicate `birthday_flyer_retention` migration: verified the production schema already contained the column, index and backfill, marked the migration applied, and confirmed `prisma migrate deploy` is clean.
+
 ## Forum movement, inline decisions, duplicate guards and auth gutters — 2026-12-23
 
 - Added forum demotion beside promotion under one “Forum movement” workspace. Both directions preview in place, keep the same forum identity and Family Head, and record before/after audit entries.
