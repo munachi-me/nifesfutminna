@@ -11,8 +11,10 @@ import { loadFont, templateAssetPath } from "@/modules/birthdays/flyer/assets";
 import { renderBirthdayFlyer, validatePhoto } from "@/modules/birthdays/flyer/render";
 import {
   flyerTemplateUnavailableMessage,
+  hasUsableFlyerTemplate,
   isFlyerTemplateConfigured,
   selectFlyerTemplate,
+  selectFlyerTemplateFrom,
 } from "@/modules/birthdays/flyer/template-registry";
 import { JANUARY_TEMPLATE } from "@/modules/birthdays/flyer/templates/january";
 import { fitTextBlock, sanitizeForFont, wrapWords } from "@/modules/birthdays/flyer/text-layout";
@@ -94,17 +96,19 @@ describe("birthday settings and file helpers", () => {
 });
 
 describe("monthly template registry", () => {
-  it("selects a template only for the birthday's exact month", () => {
-    expect(selectFlyerTemplate(1)).toMatchObject({ requestedMonth: 1, templateMonth: 1 });
-    expect(selectFlyerTemplate(2)).toBeNull();
-    expect(selectFlyerTemplate(12)).toBeNull();
+  it("uses January for every month while it is the only configured template", () => {
+    expect(selectFlyerTemplate(1)).toMatchObject({ requestedMonth: 1, templateMonth: 1, isFallback: false });
+    expect(selectFlyerTemplate(2)).toMatchObject({ requestedMonth: 2, templateMonth: 1, isFallback: true });
+    expect(selectFlyerTemplate(12)).toMatchObject({ requestedMonth: 12, templateMonth: 1, isFallback: true });
     expect(isFlyerTemplateConfigured(1)).toBe(true);
     expect(isFlyerTemplateConfigured(2)).toBe(false);
+    expect(hasUsableFlyerTemplate()).toBe(true);
   });
 
-  it("returns a clear message for a month whose artwork is not configured", () => {
-    expect(flyerTemplateUnavailableMessage(2)).toContain("February");
-    expect(flyerTemplateUnavailableMessage(2)).toContain("not available");
+  it("returns an unavailable message only when no template exists at all", () => {
+    expect(hasUsableFlyerTemplate({})).toBe(false);
+    expect(flyerTemplateUnavailableMessage()).toContain("temporarily unavailable");
+    expect(flyerTemplateUnavailableMessage()).not.toContain("February");
   });
 
   it("keeps every text box inside the canvas and clear of the tagline", () => {
@@ -234,6 +238,35 @@ describe("flyer rendering", () => {
     expect(green).toBe(0);
   }, 30_000);
 
+
+  it("uses the actual birthday month even when the template is a fallback", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const selection = selectFlyerTemplateFrom({ 1: config }, 2)!;
+    const [february, march] = await Promise.all([
+      renderBirthdayFlyer({ config: selection.config, content: { ...content, month: 2 }, photo }),
+      renderBirthdayFlyer({ config: selection.config, content: { ...content, month: 3 }, photo }),
+    ]);
+    expectInsideChangedBox(await changedBounds(february.buffer, march.buffer), config.date.box);
+  }, 30_000);
+
+  it("uses the selected template's own text geometry for a fallback", async () => {
+    const photo = await solidPhoto({ r: 20, g: 60, b: 220 });
+    const shifted = {
+      ...config,
+      id: "january-shifted",
+      name: { ...config.name, box: { ...config.name.box, y: config.name.box.y - 80 } },
+    };
+    const selection = selectFlyerTemplateFrom({ 1: shifted }, 2)!;
+    const [first, second] = await Promise.all([
+      renderBirthdayFlyer({ config: selection.config, content: { ...content, month: 2 }, photo }),
+      renderBirthdayFlyer({
+        config: selection.config,
+        content: { ...content, month: 2, name: "Different Full Name" },
+        photo,
+      }),
+    ]);
+    expectInsideChangedBox(await changedBounds(first.buffer, second.buffer), shifted.name.box);
+  }, 30_000);
 
   it("draws the date only inside the measured date slot", async () => {
     const photo = await solidPhoto({ r: 20, g: 60, b: 220 });

@@ -36,7 +36,7 @@ import type { BirthdayMember, BirthdayView } from "./birthday.service";
 import { renderBirthdayFlyer } from "./flyer/render";
 import {
   flyerTemplateUnavailableMessage,
-  isFlyerTemplateConfigured,
+  hasUsableFlyerTemplate,
   selectFlyerTemplate,
 } from "./flyer/template-registry";
 import { computeFlyerExpiry, isFlyerLive } from "./birthday-flyer-retention";
@@ -419,7 +419,8 @@ export async function publishBirthdayOccurrence(
   const member = flyerMember(row);
   if (!member) return { occurrenceId, status: "SKIPPED", generated: false, error: "INCOMPLETE_PROFILE" };
 
-  // Exact month only. Never reuse January's artwork for another month.
+  // Use the exact month, otherwise the nearest preceding configured month with
+  // calendar wraparound. The birthday's real day and month are still rendered.
   const selection = selectFlyerTemplate(occurrence.occurrenceMonth);
   if (!selection) {
     await prisma.birthdayOccurrence.update({
@@ -583,7 +584,7 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
   const member = flyerMember(row);
   const published = Boolean(occurrence.publishedAt) && eligibleForPublication(row);
   const flyerAvailable = isFlyerLive(occurrence);
-  const templateAvailable = isFlyerTemplateConfigured(birthday.month);
+  const templateAvailable = hasUsableFlyerTemplate();
   return {
     occurrenceId: occurrence.id,
     memberId: row.id,
@@ -601,7 +602,7 @@ export async function getOwnBirthdayCelebration(actor: Actor, now = new Date()):
     flyerStatus: occurrence.flyerStatus,
     flyerAvailable,
     templateAvailable,
-    templateMessage: templateAvailable ? null : flyerTemplateUnavailableMessage(birthday.month),
+    templateMessage: templateAvailable ? null : flyerTemplateUnavailableMessage(),
     previewUrl: `/api/birthdays/${occurrence.id}/flyer`,
     downloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,
     jpgDownloadUrl: `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`,

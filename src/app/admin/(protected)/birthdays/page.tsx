@@ -18,6 +18,7 @@ import { campusShortName } from "@/lib/campus-label";
 import { hasPermissionAssignment } from "@/lib/rbac/authorize";
 import { getAdminBirthdayView } from "@/modules/birthdays/birthday.service";
 import { getAdminBirthdayManagementView, type AdminBirthdayRecord } from "@/modules/birthdays/birthday-celebration.service";
+import { hasUsableFlyerTemplate } from "@/modules/birthdays/flyer/template-registry";
 import {
   bulkBirthdayAction,
   excludeBirthdayOccurrenceAction,
@@ -47,7 +48,8 @@ function FlyerStatus({ record }: { record: AdminBirthdayRecord }) {
     return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone("SKIPPED")}`}>Excluded</span>;
   }
   if (record.occurrence.flyerError === "TEMPLATE_UNAVAILABLE") {
-    return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone("SKIPPED")}`}>Template unavailable</span>;
+    const label = hasUsableFlyerTemplate() ? "Needs regeneration" : "Template unavailable";
+    return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone("SKIPPED")}`}>{label}</span>;
   }
   return (
     <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(record.occurrence.flyerStatus)}`}>

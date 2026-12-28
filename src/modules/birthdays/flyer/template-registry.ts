@@ -4,9 +4,16 @@ import { JANUARY_TEMPLATE } from "./templates/january";
 /**
  * Monthly template registry and template selection.
  *
- * A birthday month must have its own configured template. January is never
- * reused for another month: an unconfigured month is reported as unavailable
- * instead of producing a flyer with the wrong design.
+ * A birthday always gets a flyer if at least one usable template is registered.
+ * Selection order (deterministic, independent of registration order):
+ *   1. the birthday month's own template;
+ *   2. otherwise the nearest preceding configured month;
+ *   3. wrapping from January back to December when needed.
+ * Only an empty registry yields no template at all.
+ *
+ * The selected template's full configuration (background, photo opening, text
+ * boxes, fonts) is used as one unit. The birthday's real day and month are still
+ * drawn on the flyer.
  */
 
 export type FlyerTemplateRegistry = Readonly<Partial<Record<number, FlyerTemplateConfig>>>;
@@ -14,8 +21,10 @@ export type FlyerTemplateRegistry = Readonly<Partial<Record<number, FlyerTemplat
 export interface FlyerTemplateSelection {
   /** Birthday month the flyer is for (1-12). */
   requestedMonth: number;
-  /** Month whose template is used. Always the requested month. */
+  /** Month whose template was actually used. Equals requestedMonth unless a fallback applied. */
   templateMonth: number;
+  /** True when templateMonth differs from requestedMonth. */
+  isFallback: boolean;
   config: FlyerTemplateConfig;
 }
 
@@ -32,21 +41,6 @@ export const FLYER_TEMPLATE_REGISTRY: FlyerTemplateRegistry = {
   [JANUARY_TEMPLATE.month]: JANUARY_TEMPLATE,
 };
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
-
 function assertValidMonth(month: unknown): asserts month is number {
   if (typeof month !== "number" || !Number.isInteger(month) || month < 1 || month > 12) {
     throw new InvalidFlyerMonthError(month);
@@ -54,17 +48,31 @@ function assertValidMonth(month: unknown): asserts month is number {
 }
 
 /**
- * Pure selection over any registry. Exact month only: a missing template
- * returns null so the caller can show a clear unavailable message.
+ * Pure selection over any registry. Exported so tests and future callers can
+ * supply a registry; production code uses `selectFlyerTemplate`.
+ * Returns null only when the registry holds no usable template.
  */
 export function selectFlyerTemplateFrom(
   registry: FlyerTemplateRegistry,
   month: number,
 ): FlyerTemplateSelection | null {
   assertValidMonth(month);
-  const config = registry[month];
-  if (!config) return null;
-  return { requestedMonth: month, templateMonth: month, config };
+
+  // Walk backwards from the requested month, wrapping January to December.
+  // Distance 0 is the exact month; 1..11 are preceding months.
+  for (let distance = 0; distance < 12; distance += 1) {
+    const candidate = ((month - 1 - distance + 12) % 12) + 1;
+    const config = registry[candidate];
+    if (config) {
+      return {
+        requestedMonth: month,
+        templateMonth: candidate,
+        isFallback: distance !== 0,
+        config,
+      };
+    }
+  }
+  return null;
 }
 
 /** Selects the template for a birthday month from the shipped registry. */
@@ -72,15 +80,23 @@ export function selectFlyerTemplate(month: number): FlyerTemplateSelection | nul
   return selectFlyerTemplateFrom(FLYER_TEMPLATE_REGISTRY, month);
 }
 
-/** True when the exact birthday month has a configured template. */
-export function isFlyerTemplateConfigured(month: number, registry: FlyerTemplateRegistry = FLYER_TEMPLATE_REGISTRY): boolean {
-  return Boolean(selectFlyerTemplateFrom(registry, month));
+/** True when at least one usable template is registered. */
+export function hasUsableFlyerTemplate(registry: FlyerTemplateRegistry = FLYER_TEMPLATE_REGISTRY): boolean {
+  return Object.values(registry).some((config) => Boolean(config));
 }
 
-/** Human-readable message for a month whose artwork has not been supplied. */
-export function flyerTemplateUnavailableMessage(month: number): string {
+/** True only when the exact birthday month has its own template. Diagnostics/tests. */
+export function isFlyerTemplateConfigured(
+  month: number,
+  registry: FlyerTemplateRegistry = FLYER_TEMPLATE_REGISTRY,
+): boolean {
   assertValidMonth(month);
-  return `${MONTH_NAMES[month - 1]} birthday flyers are not available yet. The official ${MONTH_NAMES[month - 1]} design has not been added.`;
+  return Boolean(registry[month]);
+}
+
+/** Human-readable message used only when the registry has no template at all. */
+export function flyerTemplateUnavailableMessage(): string {
+  return "Birthday flyers are temporarily unavailable because no monthly flyer template is configured.";
 }
 
 /** Months with their own registered template, ascending. */
