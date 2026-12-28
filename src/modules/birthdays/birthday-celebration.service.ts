@@ -384,6 +384,23 @@ export async function unpublishCurrentBirthdayForUser(userId: string, reason: st
   if (occurrence) await unpublishOccurrence(occurrence.id, reason);
 }
 
+type FlyerStage = "font" | "photo" | "template" | "render" | "storage";
+type StagedError = Error & { flyerStage?: FlyerStage };
+
+function markFlyerStage(error: unknown, stage: FlyerStage): StagedError {
+  const staged: StagedError = error instanceof Error ? (error as StagedError) : new Error(String(error));
+  staged.flyerStage = stage;
+  return staged;
+}
+
+function flyerFailureStage(message: string): FlyerStage {
+  if (message.startsWith("FONT_")) return "font";
+  if (message.startsWith("PHOTO_") || message.includes("PROFILE_PHOTO")) return "photo";
+  if (message.startsWith("TEMPLATE_")) return "template";
+  if (message.includes("STORAGE") || message.startsWith("FILE_")) return "storage";
+  return "render";
+}
+
 export interface PublishBirthdayResult {
   occurrenceId: string;
   status: BirthdayFlyerStatus;
@@ -503,6 +520,8 @@ export async function publishBirthdayOccurrence(
       scopeCampusId: row.campusId,
       description: `Birthday flyer ${occurrence.occurrenceYear}`,
       visibility: publicEligible ? "PUBLIC" : "PRIVATE",
+    }).catch((error: unknown) => {
+      throw markFlyerStage(error, "storage");
     });
     const generatedAt = new Date();
     const oldFileId = occurrence.flyerFileId;
@@ -524,6 +543,8 @@ export async function publishBirthdayOccurrence(
   } catch (error) {
     const message = error instanceof Error ? error.message : "FLYER_GENERATION_FAILED";
     const safeMessage = message.includes("STORAGE_NOT_CONFIGURED") ? "STORAGE_NOT_CONFIGURED" : message.slice(0, 300);
+    const stage = (error as StagedError).flyerStage ?? flyerFailureStage(safeMessage);
+    console.error("[birthday-flyer] generation failed", { occurrenceId, stage, error: safeMessage });
     const hasPreviousFlyer = occurrence.flyerStatus === "READY" && Boolean(occurrence.flyerFileId);
     await prisma.birthdayOccurrence.update({
       where: { id: occurrenceId },

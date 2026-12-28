@@ -1,5 +1,8 @@
+import { copyFile, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import * as opentypeModule from "opentype.js";
 import {
   BIRTHDAY_ACCENTS,
   DEFAULT_BIRTHDAY_TEMPLATE,
@@ -7,7 +10,13 @@ import {
   birthdayProfileHash,
   normalizeBirthdayTemplateSettings,
 } from "@/modules/birthdays/birthday-flyer";
-import { loadFont, templateAssetPath } from "@/modules/birthdays/flyer/assets";
+import {
+  FONT_DIR,
+  loadFont,
+  parseFontBuffer,
+  resolveFontParser,
+  templateAssetPath,
+} from "@/modules/birthdays/flyer/assets";
 import { renderBirthdayFlyer, validatePhoto } from "@/modules/birthdays/flyer/render";
 import {
   flyerTemplateUnavailableMessage,
@@ -130,6 +139,64 @@ describe("monthly template registry", () => {
     expect(box.y).toBeGreaterThan(2635 + 3);
     expect(box.y + box.height).toBeLessThan(2993 - 3);
   });
+});
+
+const FONT_FILES = ["BarlowCondensed-SemiBold.ttf", "Poppins-Bold.ttf", "Poppins-Regular.ttf"] as const;
+
+async function fontArrayBuffer(fileName: string) {
+  const buffer = await readFile(path.join(FONT_DIR, fileName));
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
+}
+
+describe("font loading", () => {
+  it("resolves the production opentype module shape and parses every bundled font", async () => {
+    const parser = resolveFontParser();
+    expect(typeof parser).toBe("function");
+    for (const fileName of FONT_FILES) {
+      const font = await loadFont(fileName);
+      expect(font.unitsPerEm, fileName).toBeGreaterThan(0);
+      expect(font.charToGlyphIndex("A"), fileName).toBeGreaterThan(0);
+    }
+  }, 30_000);
+
+  it("supports a CommonJS default-wrapped parser without relying on that shape alone", async () => {
+    const parser = resolveFontParser({ default: { parse: opentypeModule.parse } });
+    const font = parser(await fontArrayBuffer("Poppins-Regular.ttf"));
+    expect(font.charToGlyphIndex("A")).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("fails with a useful internal error when the parser is unavailable", () => {
+    expect(() => resolveFontParser({})).toThrow("FONT_PARSER_UNAVAILABLE");
+  });
+
+  it("rejects empty, truncated and non-font buffers before parsing", () => {
+    expect(() => parseFontBuffer("empty.ttf", Buffer.alloc(0))).toThrow("FONT_EMPTY");
+    expect(() => parseFontBuffer("short.ttf", Buffer.from("short"))).toThrow("FONT_INVALID_BUFFER");
+    const notAFont = Buffer.alloc(32);
+    notAFont.write("not-a-font", 0, "ascii");
+    expect(() => parseFontBuffer("fake.ttf", notAFont)).toThrow("FONT_INVALID_SIGNATURE");
+  });
+
+  it("reports parser failures with the font name and reason", async () => {
+    const buffer = Buffer.from(await readFile(path.join(FONT_DIR, "Poppins-Regular.ttf")));
+    expect(() => parseFontBuffer("Poppins-Regular.ttf", buffer, () => { throw new Error("parse exploded"); })).toThrow(
+      "FONT_PARSE_FAILED: Poppins-Regular.ttf: parse exploded",
+    );
+  });
+
+  it("evicts a failed font load so the same name can recover", async () => {
+    const fileName = `recovery-${Date.now()}.ttf`;
+    const target = path.join(FONT_DIR, fileName);
+    await writeFile(target, Buffer.from("not a font, but long enough to reach signature validation"));
+    try {
+      await expect(loadFont(fileName)).rejects.toThrow("FONT_INVALID_SIGNATURE");
+      await copyFile(path.join(FONT_DIR, "Poppins-Regular.ttf"), target);
+      const recovered = await loadFont(fileName);
+      expect(recovered.charToGlyphIndex("A")).toBeGreaterThan(0);
+    } finally {
+      await unlink(target).catch(() => undefined);
+    }
+  }, 30_000);
 });
 
 describe("text layout", () => {
