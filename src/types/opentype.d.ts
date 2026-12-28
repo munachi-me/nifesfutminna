@@ -20,8 +20,6 @@ declare module "opentype.js" {
     getPath(text: string, x: number, y: number, fontSize: number, options?: Record<string, unknown>): Path;
   }
 
-  const opentype: {
-    parse(buffer: ArrayBuffer): Font;
-  };
-  export default opentype;
+  /** OpenType/TrueType parser exported by opentype.js 2.x. */
+  export function parse(buffer: ArrayBuffer): Font;
 }
