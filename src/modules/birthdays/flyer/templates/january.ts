@@ -9,10 +9,10 @@ import type { FlyerTemplateConfig } from "../template-config";
  *   locate the dynamic fields. It is never used as a background.
  *
  * Fonts: the design calls for Fixture Condensed for the date and name. The
- * licensed Fixture file is not available in this repository, so Poppins Bold
- * is used as a stand-in for the "display" role. To switch, add the licensed
- * .otf to assets/birthday-templates/fonts/ and change `fonts.display.file`.
- * Re-check the measured boxes afterwards, since Fixture is narrower.
+ * licensed Fixture file is not available, so the SIL Open Font License
+ * Barlow Condensed SemiBold is bundled as the closest licensed stand-in.
+ * Replace `fonts.display.file` with the licensed Fixture Condensed file when
+ * it is supplied, then re-check the measured boxes because the metrics differ.
  */
 const PINK = "#e91e63";
 const INK = "#000000";
@@ -27,8 +27,8 @@ export const JANUARY_TEMPLATE: FlyerTemplateConfig = {
   outputWidth: 1080,
   fonts: {
     display: {
-      file: "Poppins-Bold.ttf",
-      note: "Stand-in for Fixture Condensed (licence pending). Replace when the licensed file is supplied.",
+      file: "BarlowCondensed-SemiBold.ttf",
+      note: "Licensed stand-in for Fixture Condensed (SIL OFL). Replace when the licensed Fixture file is supplied.",
     },
     family: { file: "Poppins-Bold.ttf", note: "Poppins Bold 700 for the family name." },
     body: { file: "Poppins-Regular.ttf", note: "Poppins Regular 400 for the birthday message." },
@@ -37,16 +37,16 @@ export const JANUARY_TEMPLATE: FlyerTemplateConfig = {
     // Green chroma-key opening inside the gold frame, measured by flood fill.
     seed: { x: 1305, y: 1100 },
     expectedBounds: { x: 941, y: 879, width: 728, height: 963 },
-    // Allows for the anti-aliased green edge (about 2 px per side) that the mask includes.
-    tolerance: 10,
+    // Allows for the anti-aliased green-to-gold fringe included by the mask.
+    tolerance: 16,
     position: "north",
   },
   date: {
     // Top-right "DD•MM" slot in the reference.
     box: { x: 2215, y: 163, width: 196, height: 98 },
     font: "display",
-    maxSize: 96,
-    minSize: 40,
+    maxSize: 130,
+    minSize: 52,
     dayColor: PINK,
     ink: INK,
   },
@@ -75,9 +75,9 @@ export const JANUARY_TEMPLATE: FlyerTemplateConfig = {
     box: { x: 500, y: 2668, width: 1606, height: 290 },
     font: "body",
     maxSize: 50,
-    minSize: 36,
-    maxLines: 4,
-    lineHeight: 1.45,
+    minSize: 34,
+    maxLines: 5,
+    lineHeight: 1.4,
     color: INK,
   },
   layerOrder: [

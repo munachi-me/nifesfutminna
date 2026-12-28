@@ -82,24 +82,30 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
               {celebration.message}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--birthday-accent)] px-4 py-2.5 text-xs font-extrabold text-[#06142e] shadow-[0_10px_30px_-14px_rgba(212,167,44,0.8)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
-              >
-                <Icon name="image" className="h-4 w-4" /> View Flyer
-              </button>
-              <a
-                href={celebration.pngDownloadUrl}
-                download
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[var(--birthday-accent)] hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
-              >
-                <Icon name="download" className="h-4 w-4" /> Download Flyer
-              </a>
-            </div>
+            {celebration.templateAvailable ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--birthday-accent)] px-4 py-2.5 text-xs font-extrabold text-[#06142e] shadow-[0_10px_30px_-14px_rgba(212,167,44,0.8)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
+                >
+                  <Icon name="image" className="h-4 w-4" /> View Flyer
+                </button>
+                <a
+                  href={celebration.pngDownloadUrl}
+                  download
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[var(--birthday-accent)] hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
+                >
+                  <Icon name="download" className="h-4 w-4" /> Download Flyer
+                </a>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-xs leading-5 text-white/70">
+                {celebration.templateMessage ?? "The birthday flyer design for this month is not available yet."}
+              </p>
+            )}
 
             <p className="mt-3 truncate text-[10px] font-medium text-white/40" title={[celebration.campusName, celebration.familyName, celebration.unitNames.join(" · ")].filter(Boolean).join("  •  ")}>
               {[celebration.campusName, celebration.familyName, celebration.unitNames.join(" · ")].filter(Boolean).join("  •  ")}

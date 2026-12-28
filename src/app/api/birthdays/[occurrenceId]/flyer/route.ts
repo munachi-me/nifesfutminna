@@ -47,6 +47,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ occ
     const download = request.nextUrl.searchParams.get("download") === "1";
     const requestedFormat = request.nextUrl.searchParams.get("format")?.toLowerCase();
     const wantsPng = requestedFormat === "png";
+    const wantsJpeg = requestedFormat === "jpg" || requestedFormat === "jpeg";
     const file = access.file;
     if (!download && !wantsPng && file.visibility === "PUBLIC" && file.secureUrl) {
       return Response.redirect(file.secureUrl, 302);
@@ -58,24 +59,28 @@ export async function GET(request: NextRequest, context: { params: Promise<{ occ
     const upstream = await fetchFlyer(file);
     if (!upstream) return new Response("Flyer temporarily unavailable", { status: 503 });
 
+    const contentType = wantsPng ? "image/png" : wantsJpeg ? "image/jpeg" : file.mimeType || "image/png";
     const headers = new Headers({
-      "Content-Type": wantsPng ? "image/png" : file.mimeType || "image/jpeg",
+      "Content-Type": contentType,
       "Cache-Control": access.isPublic ? "public, max-age=3600, s-maxage=86400" : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     });
     const fileName = wantsPng
       ? file.originalName.replace(/\.[^.]+$/, "") + ".png"
-      : file.originalName;
+      : wantsJpeg
+        ? file.originalName.replace(/\.[^.]+$/, "") + ".jpg"
+        : file.originalName;
     if (download) {
       headers.set("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);
     } else {
       headers.set("Content-Disposition", `inline; filename="${encodeURIComponent(fileName)}"`);
     }
-    if (wantsPng) {
-      const png = await sharp(Buffer.from(await upstream.arrayBuffer()))
-        .png({ compressionLevel: 9, adaptiveFiltering: true })
-        .toBuffer();
-      return new Response(png, { headers });
+    if (wantsPng || wantsJpeg) {
+      const source = Buffer.from(await upstream.arrayBuffer());
+      const converted = wantsPng
+        ? await sharp(source).png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer()
+        : await sharp(source).jpeg({ quality: 94, chromaSubsampling: "4:4:4", mozjpeg: true }).toBuffer();
+      return new Response(converted, { headers });
     }
     return new Response(upstream.body, { headers });
   } catch {
