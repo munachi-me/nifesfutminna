@@ -15,6 +15,16 @@ async function documentOverflow(page: Page) {
   }));
 }
 
+function lagosBirthday() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
+    day: "2-digit",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: "day" | "month") => Number(parts.find((entry) => entry.type === type)?.value);
+  return { day: part("day"), month: part("month") };
+}
+
 async function loginMember(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
@@ -126,6 +136,45 @@ test("member notification dialog and directory grid stay inside mobile viewports
     );
     expect(count, `directory grid at ${width}px`).toBe(columns);
     expect((await documentOverflow(page)).scrollWidth, `directory at ${width}px`).toBeLessThanOrEqual(width + 1);
+  }
+});
+
+test("birthday banner fits mobile and tablet widths without page overflow", async ({ page }) => {
+  test.setTimeout(180_000);
+  const birthday = lagosBirthday();
+  await prisma.user.update({
+    where: { id: memberId },
+    data: {
+      birthdayDay: birthday.day,
+      birthdayMonth: birthday.month,
+      birthdayVisible: true,
+      birthdayPublic: true,
+    },
+  });
+  await loginMember(page);
+
+  for (const width of [320, 360, 375, 390, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/dashboard");
+    const banner = page.locator("[data-birthday-banner]");
+    await expect(banner).toBeVisible({ timeout: 30_000 });
+
+    const box = await banner.boundingBox();
+    expect(box, `birthday banner at ${width}px`).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(-1);
+    expect(box!.x + box!.width, `birthday banner at ${width}px`).toBeLessThanOrEqual(width + 1);
+    expect((await documentOverflow(page)).scrollWidth, `dashboard at ${width}px`).toBeLessThanOrEqual(width + 1);
+
+    const clipped = await banner.evaluate((card) => {
+      const cardRect = card.getBoundingClientRect();
+      return [...card.querySelectorAll<HTMLElement>("h2, p, button, a, [data-profile-image], img")]
+        .filter((node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && (rect.left < cardRect.left - 1 || rect.right > cardRect.right + 1);
+        })
+        .map((node) => node.tagName.toLowerCase());
+    });
+    expect(clipped, `birthday content at ${width}px`).toEqual([]);
   }
 });
 
