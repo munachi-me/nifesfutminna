@@ -56,11 +56,11 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
         role="status"
         aria-label={`Happy Birthday, ${celebration.name}!`}
         data-birthday-banner
-        className="relative isolate min-h-[22rem] overflow-hidden rounded-[1.75rem] border bg-[#06142e] text-white shadow-[0_26px_80px_-40px_rgba(3,11,27,0.95)] sm:aspect-[16/9] sm:min-h-[24rem]"
+        className="relative isolate min-h-[22rem] w-full max-w-full min-w-0 overflow-hidden rounded-[1.75rem] border bg-[#06142e] text-white shadow-[0_26px_80px_-40px_rgba(3,11,27,0.95)] sm:aspect-[16/9] sm:min-h-[24rem]"
         style={{ borderColor: `${celebration.accent}66` }}
       >
         <BannerArt accent={celebration.accent} />
-        <div className="relative grid h-full gap-5 p-5 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:items-center sm:p-7 lg:p-9">
+        <div className="relative grid h-full w-full min-w-0 gap-5 p-5 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:items-center sm:p-7 lg:p-9">
           <div className="order-2 min-w-0 sm:order-1">
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white p-1 shadow-sm">
@@ -75,19 +75,19 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
             <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--birthday-accent)]" style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}>
               A fellowship celebration
             </p>
-            <h2 className="mt-1.5 max-w-2xl font-display text-[1.9rem] font-extrabold leading-[1.02] tracking-[-0.045em] text-white sm:text-3xl lg:text-[2.5rem]">
+            <h2 className="mt-1.5 max-w-2xl break-words font-display text-[1.9rem] font-extrabold leading-[1.02] tracking-[-0.045em] text-white [overflow-wrap:anywhere] sm:text-3xl lg:text-[2.5rem]">
               Happy Birthday, {celebration.firstName}!
             </h2>
-            <p className="mt-2 max-w-xl text-xs leading-5 text-white/70 sm:text-sm sm:leading-6">
+            <p className="mt-2 max-w-xl break-words text-xs leading-5 text-white/70 [overflow-wrap:anywhere] sm:text-sm sm:leading-6">
               {celebration.message}
             </p>
 
             {celebration.templateAvailable ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--birthday-accent)] px-4 py-2.5 text-xs font-extrabold text-[#06142e] shadow-[0_10px_30px_-14px_rgba(212,167,44,0.8)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-[var(--birthday-accent)] px-4 py-2.5 text-xs font-extrabold text-[#06142e] shadow-[0_10px_30px_-14px_rgba(212,167,44,0.8)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
                 >
                   <Icon name="image" className="h-4 w-4" /> View Flyer
@@ -95,7 +95,7 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
                 <a
                   href={celebration.pngDownloadUrl}
                   download
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[var(--birthday-accent)] hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[var(--birthday-accent)] hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}
                 >
                   <Icon name="download" className="h-4 w-4" /> Download Flyer
@@ -112,8 +112,8 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
             </p>
           </div>
 
-          <div className="order-1 flex justify-center sm:order-2 sm:justify-end">
-            <div className="relative aspect-square w-36 shrink-0 sm:w-44 lg:w-56">
+          <div className="order-1 flex min-w-0 max-w-full justify-center sm:order-2 sm:justify-end">
+            <div className="relative aspect-square w-36 max-w-full shrink-0 sm:w-44 lg:w-56">
               <span className="absolute -inset-3 rounded-full border" style={{ borderColor: `${celebration.accent}59` }} />
               <span className="absolute -bottom-2 -right-2 h-full w-full rounded-full bg-[#173a78]" aria-hidden />
               <span className="absolute inset-0 overflow-hidden rounded-full border-[5px] border-[var(--birthday-accent)] bg-[#173a78] shadow-[0_24px_50px_-18px_rgba(0,0,0,0.8)]" style={{ "--birthday-accent": celebration.accent } as React.CSSProperties}>

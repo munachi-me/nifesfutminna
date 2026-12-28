@@ -58,6 +58,8 @@ describe("profile card system", () => {
   it("builds a responsive 16:9 birthday banner with the member photo and flyer actions", () => {
     const greeting = read("src/components/birthdays/BirthdayGreeting.tsx");
     expect(greeting).toContain("data-birthday-banner");
+    expect(greeting).toContain("w-full max-w-full min-w-0");
+    expect(greeting).toContain("[overflow-wrap:anywhere]");
     expect(greeting).toContain("sm:aspect-[16/9]");
     expect(greeting).toContain("Happy Birthday, {celebration.firstName}!");
     expect(greeting).toContain("View Flyer");
