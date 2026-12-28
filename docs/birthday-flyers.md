@@ -89,14 +89,51 @@ to Sharp.
 
 ## Monthly template selection
 
-Each birthday month must have its own configured template. Selection is exact:
-`selectFlyerTemplate(month)` in
-`src/modules/birthdays/flyer/template-registry.ts`.
+Selection is deterministic and does not depend on the order templates are
+registered. `selectFlyerTemplate(month)` in
+`src/modules/birthdays/flyer/template-registry.ts` returns the requested month,
+the month of the template actually selected, whether it is a fallback, and the
+complete selected configuration.
 
-- January is configured and is selected only for January birthdays.
-- February to December return `null` until their artwork and configuration are added.
-- A missing month is marked `SKIPPED` with `TEMPLATE_UNAVAILABLE`. The member dashboard shows a clear message such as “February birthday flyers are not available yet…”. January is **never** reused for another month.
-- Adding a month later only requires its clean/reference images and a new config object; the rendering service does not change.
+Priority:
+
+1. The birthday month's own template, when configured.
+2. Otherwise the closest preceding configured month.
+3. If no preceding month is configured, keep searching backwards with calendar
+   wraparound from January to December.
+4. Return `null` / `TEMPLATE_UNAVAILABLE` only when the registry contains no
+   usable template at all.
+
+The shipped registry currently contains January only, so every other month
+uses January as a fallback. Adding February changes March–December to February
+until a closer template is registered; adding September moves September onward
+to September.
+
+| Registry | February birthday | March birthday | December birthday |
+|---|---|---|---|
+| January | January | January | January |
+| January, February | February | February | February |
+| January, February, September | February | February | September |
+
+The selected template is used as one complete configuration: clean background,
+reference measurements, photo opening and mask, date position, name position,
+family position, message position, fonts, colours and layout. The renderer never
+combines one month's background with another month's coordinates.
+
+A fallback changes only the visual template. The flyer still draws the
+celebrant's actual birthday day and month, full registered name, current family
+name, existing birthday message and existing profile photograph.
+
+The selected template ID, `configVersion` and template month are included in the
+flyer cache identity together with the real birthday day and month. A flyer
+rendered with January's template for a February birthday therefore does not
+match a flyer rendered after February's own template is added.
+
+Template availability in the member interface means that at least one usable
+template exists. An unavailable message is shown only when the registry is
+empty, not when a fallback can be used. Existing occurrences that still carry a
+stale `TEMPLATE_UNAVAILABLE` error are labelled "Needs regeneration" in the
+admin view.
 
 ## Adding a new month
 
@@ -105,13 +142,13 @@ Each birthday month must have its own configured template. Selection is exact:
 3. Create `src/modules/birthdays/flyer/templates/<month>.ts` exporting a `FlyerTemplateConfig` whose `month` matches the registry key.
 4. Register it in `FLYER_TEMPLATE_REGISTRY` in `template-registry.ts`.
 5. Run the tests and inspect a rendered sample. `validateFlyerTemplateRegistry` rejects a config registered under the wrong month.
-6. Update the template-unavailable test expectations for the newly configured month if needed.
+6. Re-run the selection tests. The new month automatically becomes the preferred template for its own birthdays and for later months until a closer template is added. No service change is needed.
 
 ## Rendering pipeline
 
 1. Authenticate and authorise the request (`getBirthdayFlyerAccess`).
 2. Read the celebrant's data from the database (name, family, profile photo, birthday day and month, the editable message). Client input is never trusted.
-3. Select the exact birthday month's template. Stop with `TEMPLATE_UNAVAILABLE` if it is not configured.
+3. Select the exact birthday month's template, otherwise the nearest preceding configured month with calendar wraparound. Stop with `TEMPLATE_UNAVAILABLE` only when the registry is empty.
 4. Load the clean template, resize it to 1080 px wide, locate the photo opening by flood fill, remove the green fringe, check its bounds, and paint it white in the cached background.
 5. Validate the profile photo (non-empty, ≤ 10 MB, ≤ 40 MP, JPEG/PNG/WebP only), fit it to the opening, and mask it to the opening's exact shape.
 6. Draw the date, name, family and message as SVG paths from the local fonts.
@@ -158,7 +195,7 @@ authenticated route.
 
 ## Testing
 
-- `tests/unit/birthday-flyer.test.ts`: exact-month registry and unavailable message, geometry, font glyphs and wrapping, template dimensions, photo validation, required photo, 1080×1350 PNG/JPEG output, exact tagline pixels, zero residual chroma green, photo kept inside the frame opening, and long name/message fitting.
-- `tests/unit/flyer-template-selection.test.ts`: exact-month selection, no January fallback, invalid months, empty registry, registry integrity and cache identity.
+- `tests/unit/birthday-flyer.test.ts`: exact and fallback registry selection, empty-registry message, geometry, font glyphs and wrapping, template dimensions, photo validation, required photo, 1080×1350 PNG/JPEG output, exact tagline pixels, zero residual chroma green, photo kept inside the frame opening, actual birthday month under a fallback, selected-template geometry, and long name/message fitting.
+- `tests/unit/flyer-template-selection.test.ts`: exact-month selection, nearest-previous fallback, multiple templates, calendar wraparound, only-January and only-later-month registries, empty registry, invalid months, registration-order independence, selection after adding a template, registry integrity and cache invalidation.
 - `tests/unit/birthday-flyer-retention.test.ts`: exact 24-hour expiry, live-flyer rules, ordering of Cloudinary delete before record clear, retry on failure, and refusal to delete non-flyer files.
-- `tests/integration/birthday-celebration.test.ts`: publication, storage failure, February `TEMPLATE_UNAVAILABLE`, metadata/download URLs, public/self/admin access, cross-campus denial, popup claim-once and publication scope (requires Postgres; runs in CI).
+- `tests/integration/birthday-celebration.test.ts`: publication, storage failure, February fallback generation (manual and automatic), member fallback availability, metadata/download URLs, public/self/admin access, cross-campus denial, popup claim-once and publication scope (requires Postgres; runs in CI).

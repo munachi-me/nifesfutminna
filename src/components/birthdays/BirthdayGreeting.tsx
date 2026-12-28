@@ -103,7 +103,7 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
               </div>
             ) : (
               <p className="mt-4 rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-xs leading-5 text-white/70">
-                {celebration.templateMessage ?? "The birthday flyer design for this month is not available yet."}
+                {celebration.templateMessage ?? "Birthday flyers are temporarily unavailable."}
               </p>
             )}
 

@@ -1,14 +1,22 @@
 # Changelog
 
+## Birthday template fallback — 2026-12-28
+
+- Birthday flyers now select the exact month's template when registered, otherwise the nearest preceding configured month, wrapping from January to December. A missing monthly template no longer blocks generation while any template exists.
+- The selected template supplies its complete background, reference measurements, photo opening, text positions, fonts, colours and layout; the celebrant's actual day, month, name, family, message and photograph are unchanged.
+- Template availability in the member UI now means that at least one template exists. `TEMPLATE_UNAVAILABLE` is reserved for an empty registry.
+- The selected template ID, `configVersion` and month are included in the flyer cache identity, so adding a closer monthly template invalidates the previous fallback flyer.
+- Added selection tests for exact months, previous-month fallback, multiple templates, wraparound, single-template registries, empty registries, invalid months, order independence, cache invalidation and fallback rendering geometry, plus integration coverage for automatic and manual February generation with only January configured.
+
 ## Sharp-only birthday flyer generator — 2026-12-28
 
 - Replaced the birthday flyer renderer with a deterministic Sharp + opentype.js pipeline that uses the official clean January artwork as the only background and the reference artwork only for calibration.
 - The flyer now draws only `DD•MM`, the required profile photograph, the full name, `<FAMILY> FAMILY`, and the birthday message. The NIFES logo, white background, ribbons, gold frame, heading, rounded rectangle and permanent tagline remain untouched.
-- Added exact-month template selection. January is never reused for another month; unconfigured months are reported as `TEMPLATE_UNAVAILABLE` with a clear member-facing message.
+- Template selection initially used the exact birthday month only; superseded the same day by the nearest-previous fallback entry above.
 - Bundled Barlow Condensed SemiBold (SIL OFL) as the licensed display stand-in for Fixture Condensed; Poppins Bold and Regular remain for the family name and message.
 - Flyers are generated as high-quality PNGs, retained for exactly 24 hours, deleted from Cloudinary before their database records are cleared, and retried safely when deletion fails.
 - Added a required-photo guard, chroma-green fringe cleanup, long-name wrapping, long-message fitting, private-flyer storage for opted-out members, and PNG/JPG download handling.
-- Updated the birthday dashboard, admin message editor, README, architecture, testing and flyer operations documentation. Added regression coverage for exact-month selection, no January fallback, photo framing, zero residual green, tagline preservation and 24-hour expiry.
+- Updated the birthday dashboard, admin message editor, README, architecture, testing and flyer operations documentation. Added regression coverage for template selection, photo framing, zero residual green, tagline preservation and 24-hour expiry.
 - Resolved the Vercel `P3009` failure caused by a duplicate `birthday_flyer_retention` migration: verified the production schema already contained the column, index and backfill, marked the migration applied, and confirmed `prisma migrate deploy` is clean.
 
 ## Forum movement, inline decisions, duplicate guards and auth gutters — 2026-12-23
