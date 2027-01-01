@@ -75,12 +75,14 @@ export function FilterPopover({
   children: ReactNode;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const previousOverflowRef = useRef("");
   const [open, setOpen] = useState(false);
 
   const closePanel = () => {
     const details = detailsRef.current;
     if (!details) return;
     details.removeAttribute("open");
+    document.body.style.overflow = previousOverflowRef.current;
     details.querySelector<HTMLElement>("summary")?.focus();
   };
 
@@ -107,6 +109,7 @@ export function FilterPopover({
     if (!open) return;
     const mobile = window.matchMedia("(max-width: 640px)");
     const previousOverflow = document.body.style.overflow;
+    previousOverflowRef.current = previousOverflow;
     const applyLock = () => {
       document.body.style.overflow = mobile.matches ? "hidden" : previousOverflow;
     };
