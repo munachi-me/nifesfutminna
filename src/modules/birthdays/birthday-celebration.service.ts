@@ -727,6 +727,17 @@ export async function getPublicBirthdayFlyer(occurrenceId: string) {
   if (!occurrence || !occurrence.publishedAt || occurrence.excludedAt || !eligibleForPublication(occurrence.user)) return null;
   const member = flyerMember(occurrence.user);
   if (!member) return null;
+
+  // A direct public URL may be the first request after midnight. Use the same
+  // guarded generation workflow instead of treating the expired asset as live.
+  if (!isFlyerLive(occurrence)) {
+    await publishBirthdayOccurrence(occurrence.id, { publish: true }).catch(() => undefined);
+    const refreshed = await prisma.birthdayOccurrence.findUnique({
+      where: { id: occurrence.id },
+      include: { user: { select: CELEBRATION_USER_SELECT } },
+    });
+    if (refreshed) return { occurrence: refreshed, member, user: refreshed.user };
+  }
   return { occurrence, member, user: occurrence.user };
 }
 
@@ -741,10 +752,10 @@ export async function getBirthdayFlyerAccess(actor: Actor | null, occurrenceId: 
   const isAdmin = Boolean(actor && can(actor, "birthdays:manage", { campusId: occurrence.user.campusId }));
   if (!isPublic && !isSelf && !isAdmin) return null;
 
-  if ((isSelf || isAdmin) && !isFlyerLive(occurrence)) {
+  if ((isPublic || isSelf || isAdmin) && !isFlyerLive(occurrence)) {
     await publishBirthdayOccurrence(occurrence.id, {
       publish: isPublic || (isSelf && eligibleForPublication(occurrence.user)),
-    });
+    }).catch(() => undefined);
   }
   const refreshed = await prisma.birthdayOccurrence.findUnique({
     where: { id: occurrenceId },

@@ -240,7 +240,7 @@ suite("birthday flyer regeneration", () => {
     expect(refreshed.flyerProfileHash).toMatch(/^[a-f0-9]{64}$/);
     expect(refreshed.generatedAt!.getTime()).toBeGreaterThan(before.generatedAt!.getTime());
     expect(refreshed.flyerExpiresAt).not.toBeNull();
-    expect(Math.abs(refreshed.flyerExpiresAt!.getTime() - refreshed.generatedAt!.getTime() - 24 * 60 * 60 * 1000)).toBeLessThan(5_000);
+    expect(refreshed.flyerExpiresAt!.toISOString()).toBe(computeFlyerExpiry(refreshed.generatedAt!).toISOString());
 
     expect(await prisma.storedFile.findUnique({ where: { id: oldFileId } })).toBeNull();
     const replacement = await prisma.storedFile.findUniqueOrThrow({ where: { id: refreshed.flyerFileId! } });

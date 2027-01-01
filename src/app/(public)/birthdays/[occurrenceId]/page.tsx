@@ -8,6 +8,7 @@ import { SITE } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 import { birthdayFlyerFileName } from "@/modules/birthdays/birthday-flyer";
 import { getPublicBirthdayFlyer } from "@/modules/birthdays/birthday-celebration.service";
+import { isFlyerLive } from "@/modules/birthdays/birthday-flyer-retention";
 import { formatBirthdayShort } from "@/modules/birthdays/birthday.rules";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export default async function PublicBirthdayFlyerPage({ params }: { params: Prom
   const shareUrl = `${base}/birthdays/${occurrence.id}`;
   const downloadUrl = `/api/birthdays/${occurrence.id}/flyer?download=1&format=jpg`;
   const pngDownloadUrl = `/api/birthdays/${occurrence.id}/flyer?download=1&format=png`;
-  const flyerAvailable = occurrence.flyerStatus === "READY" && Boolean(occurrence.flyerFileId);
+  const flyerAvailable = isFlyerLive(occurrence);
   const meta = [member.campusKey, member.familyName, member.unitNames.join(", "), member.designation].filter(Boolean).join(" • ");
 
   return (

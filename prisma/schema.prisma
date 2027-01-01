@@ -119,6 +119,8 @@ model User {
   membershipExitRequests     MembershipExitRequest[]       @relation("MembershipExitRequester")
   membershipExitDecisions    MembershipExitRequest[]       @relation("MembershipExitDecider")
   BirthdayOccurrence         BirthdayOccurrence[]
+  birthdayNotesReceived      BirthdayNote[]                @relation("BirthdayNoteRecipient")
+  birthdayNotesSent          BirthdayNote[]                @relation("BirthdayNoteSender")
   executiveAssignments       ExecutiveAssignment[]         @relation("ExecutiveAssignmentUser")
   executiveAssignmentsMade   ExecutiveAssignment[]         @relation("ExecutiveAssignmentAssignedBy")
 
@@ -601,6 +603,37 @@ model BirthdayTemplate {
   activatedAt DateTime?
 
   @@index([isActive])
+}
+
+enum BirthdayNotePrivacy {
+  PUBLIC
+  CELEBRANT_ONLY
+  ANONYMOUS
+}
+
+/**
+ * A member-written note for a celebrant whose birthday is today. senderId is
+ * retained for rate limiting, abuse handling and the celebrant-only mode, but
+ * it is never projected for ANONYMOUS notes.
+ */
+model BirthdayNote {
+  id             String              @id @default(cuid())
+  recipientId    String
+  senderId       String
+  message        String              @db.VarChar(500)
+  privacy        BirthdayNotePrivacy
+  readAt         DateTime?
+  expiresAt      DateTime
+  idempotencyKey String?             @unique
+  createdAt      DateTime            @default(now())
+
+  recipient     User           @relation("BirthdayNoteRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender        User           @relation("BirthdayNoteSender", fields: [senderId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([recipientId, expiresAt])
+  @@index([senderId, recipientId, createdAt])
+  @@index([expiresAt])
 }
 
 /**
@@ -1421,14 +1454,19 @@ model Notification {
   recipientScopeId   String?
   scopeCampusId      String?
   link               String?
+  birthdayNoteId     String?
+  expiresAt          DateTime?
   dedupeKey          String?                      @unique
   readAt             DateTime?
   createdAt          DateTime                     @default(now())
   user               User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthdayNote       BirthdayNote?                @relation(fields: [birthdayNoteId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
   @@index([userId, recipientContext, readAt])
   @@index([recipientContext, scopeCampusId])
+  @@index([birthdayNoteId])
+  @@index([expiresAt])
 }
 
 model NotificationPreference {

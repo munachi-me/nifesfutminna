@@ -17,29 +17,40 @@ const campusAdmin: Actor = {
   assignments: [],
 };
 
+function andParts(where: { AND?: unknown }): unknown[] {
+  return Array.isArray(where.AND) ? where.AND : [];
+}
+
+function expectActiveExpiry(where: { AND?: unknown }) {
+  expect(where.AND).toEqual([
+    expect.any(Object),
+    { OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }] },
+  ]);
+}
+
 describe("notification recipient scope", () => {
   it("lets the Super Administrator update any administrative notification", () => {
-    expect(notificationRecipientWhere(superAdmin, "ADMIN")).toEqual({ recipientContext: "ADMIN" });
+    const where = notificationRecipientWhere(superAdmin, "ADMIN");
+    expect(andParts(where)[0]).toEqual({ recipientContext: "ADMIN" });
+    expectActiveExpiry(where);
   });
 
   it("keeps the Super Administrator member inbox tied to its own recipient id", () => {
-    expect(notificationRecipientWhere(superAdmin, "MEMBER")).toEqual({
-      userId: "super_admin",
-      recipientContext: "MEMBER",
-    });
+    const where = notificationRecipientWhere(superAdmin, "MEMBER");
+    expect(andParts(where)[0]).toEqual({ userId: "super_admin", recipientContext: "MEMBER" });
+    expectActiveExpiry(where);
   });
 
   it("keeps ordinary administrators limited to their own notifications and scope", () => {
-    expect(notificationRecipientWhere(campusAdmin, "ADMIN")).toMatchObject({
-      userId: "admin-1",
-      recipientContext: "ADMIN",
-    });
+    const where = notificationRecipientWhere(campusAdmin, "ADMIN");
+    expect(andParts(where)[0]).toMatchObject({ userId: "admin-1", recipientContext: "ADMIN" });
+    expectActiveExpiry(where);
   });
 
   it("adds the read filter without dropping the recipient scope", () => {
-    expect(notificationWhereForActor(superAdmin, { context: "ADMIN", filter: "unread" })).toEqual({
-      recipientContext: "ADMIN",
-      readAt: null,
-    });
+    const where = notificationWhereForActor(superAdmin, { context: "ADMIN", filter: "unread" });
+    expect(where.readAt).toBeNull();
+    expect(andParts(where)[0]).toEqual({ recipientContext: "ADMIN" });
+    expectActiveExpiry(where);
   });
 });

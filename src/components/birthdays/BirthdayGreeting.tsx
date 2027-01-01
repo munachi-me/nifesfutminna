@@ -56,11 +56,11 @@ export function BirthdayGreeting({ celebration }: { celebration: BirthdayCelebra
         role="status"
         aria-label={`Happy Birthday, ${celebration.name}!`}
         data-birthday-banner
-        className="relative isolate min-h-[22rem] w-full max-w-full min-w-0 overflow-hidden rounded-[1.75rem] border bg-[#06142e] text-white shadow-[0_26px_80px_-40px_rgba(3,11,27,0.95)] sm:aspect-[16/9] sm:min-h-[24rem]"
+        className="relative isolate min-h-[20rem] w-full max-w-full min-w-0 overflow-hidden rounded-[1.75rem] border bg-[#06142e] text-white shadow-[0_26px_80px_-40px_rgba(3,11,27,0.95)] sm:min-h-[22rem]"
         style={{ borderColor: `${celebration.accent}66` }}
       >
         <BannerArt accent={celebration.accent} />
-        <div className="relative grid h-full w-full min-w-0 gap-5 p-5 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:items-center sm:p-7 lg:p-9">
+        <div className="relative grid w-full min-w-0 gap-5 p-5 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:items-center sm:p-7 lg:p-9" data-birthday-banner-content>
           <div className="order-2 min-w-0 sm:order-1">
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white p-1 shadow-sm">

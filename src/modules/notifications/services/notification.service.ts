@@ -30,6 +30,9 @@ export interface NotifyParams {
   link?: string;
   email?: boolean;
   dedupeKey?: string;
+  /** In-app notifications tied to short-lived content disappear with it. */
+  expiresAt?: Date;
+  birthdayNoteId?: string;
 }
 
 /**
@@ -58,6 +61,8 @@ export async function notify(params: NotifyParams): Promise<void> {
           recipientScopeId: params.context === "ADMIN" ? (params.scope?.id ?? null) : null,
           scopeCampusId: params.context === "ADMIN" ? (params.scope?.campusId ?? null) : null,
           link: params.link,
+          birthdayNoteId: params.birthdayNoteId,
+          expiresAt: params.expiresAt,
           dedupeKey: params.dedupeKey,
         },
       });

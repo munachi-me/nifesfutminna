@@ -85,7 +85,7 @@ Each record receives a unique certificate code. The member can download a PDF fr
 
 ## Program reminders and calendar
 
-The scheduled maintenance cron sends in-app and email reminders for programs starting within 24 hours and again within 2 hours. Members can disable program notifications in Settings. Reminder dispatches are idempotent: the same member receives each reminder kind once per program.
+The scheduled maintenance cron removes expired birthday flyers, birthday notes and their notifications, publishes eligible birthday flyers, and sends in-app and email reminders for programs starting within 24 hours and again within 2 hours. Members can disable program notifications in Settings. Reminder dispatches are idempotent: the same member receives each reminder kind once per program.
 
 ### Notification inbox
 

@@ -160,7 +160,7 @@ download action.
 
 ## Retention and cleanup
 
-- A flyer is valid for **exactly 24 hours after successful generation** (`flyerExpiresAt = generatedAt + 24h`). It is not tied to midnight or the birthday.
+- A flyer is valid until the **next Nigerian midnight** (`flyerExpiresAt = nextLagosMidnight(generatedAt)`). A flyer generated at 23:59 WAT expires one minute later at 00:00 WAT; it is not a rolling 24-hour window.
 - A live flyer (`READY`, attached and before expiry) is reused. It is regenerated only when the profile photo, family name, message, selected template (ID, `configVersion` and month), template settings, birthday day or month changes, or when it has expired.
 - Expired flyers are never served. Public visitors get a 404. The owner or an administrator triggers a fresh render.
 - `GET /api/cron/maintenance` (protected by `Authorization: Bearer $CRON_SECRET`) calls `runBirthdayFlyerCleanup`. For each expired flyer it:
@@ -169,7 +169,7 @@ download action.
   3. if the remote delete fails, keeps the record and its expiry, and retries on the next run.
 - Only `BIRTHDAY_FLYER` files can be deleted. Templates and profile photos are never touched.
 - Cleanup does nothing when storage is not configured, so records are never dropped while assets might still exist.
-- Migration `20261227120000_birthday_flyer_retention` adds `flyerExpiresAt` and backfills existing flyers as generation time + 24 hours. Old flyers therefore expire on the next cleanup run.
+- Migration `20261227120000_birthday_flyer_retention` adds `flyerExpiresAt`. Migration `20261228120000_birthday_notes_calendar_expiry` backfills existing flyers to the next Lagos midnight and adds birthday notes plus notification expiry. The older `20261226130000_birthday_flyer_retention` history entry is a no-op compatibility marker because production applied the same column under that original timestamp.
 
 ## Concurrency and rate limits
 
@@ -197,5 +197,5 @@ authenticated route.
 
 - `tests/unit/birthday-flyer.test.ts`: exact and fallback registry selection, empty-registry message, geometry, font glyphs and wrapping, template dimensions, photo validation, required photo, 1080×1350 PNG/JPEG output, exact tagline pixels, zero residual chroma green, photo kept inside the frame opening, actual birthday month under a fallback, selected-template geometry, and long name/message fitting.
 - `tests/unit/flyer-template-selection.test.ts`: exact-month selection, nearest-previous fallback, multiple templates, calendar wraparound, only-January and only-later-month registries, empty registry, invalid months, registration-order independence, selection after adding a template, registry integrity and cache invalidation.
-- `tests/unit/birthday-flyer-retention.test.ts`: exact 24-hour expiry, live-flyer rules, ordering of Cloudinary delete before record clear, retry on failure, and refusal to delete non-flyer files.
+- `tests/unit/birthday-flyer-retention.test.ts`: next-midnight expiry, live-flyer rules, ordering of Cloudinary delete before record clear, retry on failure, and refusal to delete non-flyer files.
 - `tests/integration/birthday-celebration.test.ts`: publication, storage failure, February fallback generation (manual and automatic), member fallback availability, metadata/download URLs, public/self/admin access, cross-campus denial, popup claim-once and publication scope (requires Postgres; runs in CI).
