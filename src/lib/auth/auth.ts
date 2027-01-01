@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP, username } from "better-auth/plugins";
+import { bearer, emailOTP, username } from "better-auth/plugins";
 import type { PrismaClient } from "@prisma/client";
 import { normalizeCampusKey, prisma, type CampusKey } from "@/lib/db/client";
 
@@ -120,6 +120,7 @@ function createAuth(db: PrismaClient) {
           });
         },
       }),
+      bearer(),
       nextCookies(),
     ],
   });

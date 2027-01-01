@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/ui";
 import { PendingButton } from "@/components/PendingButton";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
+import { PwaInstallCard } from "@/components/pwa/PwaInstallCard";
+import { WebPushToggle } from "@/components/pwa/WebPushToggle";
 import { getCurrentActor } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/client";
 import {
@@ -59,6 +61,7 @@ export default async function SettingsPage({
   const preference = user.notificationPreference ?? {
     emailEnabled: true,
     inAppEnabled: true,
+    pushEnabled: true,
     applicationUpdates: true,
     announcementUpdates: true,
     programUpdates: true,
@@ -211,6 +214,13 @@ export default async function SettingsPage({
                     <span className="mt-0.5 block text-xs text-slate-500">Send important updates to your email address.</span>
                   </span>
                 </label>
+                <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm sm:col-span-2">
+                  <input name="pushEnabled" type="checkbox" defaultChecked={preference.pushEnabled} className="mt-0.5" />
+                  <span>
+                    <span className="block font-semibold text-slate-800">Device push notifications</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">Send routine updates to installed devices. Security and account notices are always delivered.</span>
+                  </span>
+                </label>
               </div>
 
               <div>
@@ -234,6 +244,10 @@ export default async function SettingsPage({
 
               <PendingButton label="Save preferences" pendingLabel="Saving…" className="btn-primary" />
             </form>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <WebPushToggle />
+              <PwaInstallCard />
+            </div>
           </Card>
 
           <Card

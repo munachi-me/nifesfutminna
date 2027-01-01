@@ -1,13 +1,25 @@
 {
+  "id": "/",
   "name": "NIFES FUTMinna",
   "short_name": "NIFES FUTMinna",
   "description": "Public website and verified member platform for NIFES FUTMinna (Gidan Kwano and Bosso campuses).",
-  "start_url": "/",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#17162e",
+  "categories": ["education", "social", "lifestyle"],
   "icons": [
-    { "src": "/nifes-logo.png", "sizes": "500x500", "type": "image/png", "purpose": "any" },
-    { "src": "/nifes-logo-badge.png", "sizes": "any", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/nifes-logo.png", "sizes": "500x500", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "short_name": "Dashboard", "url": "/dashboard", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Birthdays", "short_name": "Birthdays", "url": "/birthdays", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Notifications", "short_name": "Inbox", "url": "/notifications", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

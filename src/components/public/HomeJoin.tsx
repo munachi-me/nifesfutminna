@@ -19,7 +19,7 @@ export function HomeJoin() {
           Whether you are exploring faith or have walked with Jesus for years, come and belong before you perform.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/register" className="public-btn public-btn-light">Join the fellowship</Link>
+          <Link href="/download" className="public-btn public-btn-light">Join the fellowship</Link>
           <Link href="/contact" className="public-btn public-btn-ghost">Talk to us</Link>
         </div>
         </PublicReveal>

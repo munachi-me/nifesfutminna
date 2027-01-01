@@ -306,7 +306,7 @@ export default async function CampusPage({ params }: { params: Promise<{ campusK
             <h2 className="display-tight mt-2 text-2xl sm:text-3xl">Start with a Sunday.</h2>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/register" className="public-btn public-btn-light">Join the fellowship</Link>
+            <Link href="/download" className="public-btn public-btn-light">Join the fellowship</Link>
             <Link href="/contact" className="public-btn public-btn-ghost">Ask a question</Link>
           </div>
         </Container>

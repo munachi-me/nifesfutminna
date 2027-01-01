@@ -126,7 +126,7 @@ export default function Fellowship() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/contact" className="public-btn public-btn-light">Plan a visit</Link>
-            <Link href="/register" className="public-btn public-btn-ghost">Join the fellowship</Link>
+            <Link href="/download" className="public-btn public-btn-ghost">Join the fellowship</Link>
           </div>
         </Container>
       </section>

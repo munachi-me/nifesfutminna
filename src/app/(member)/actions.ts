@@ -269,6 +269,7 @@ export async function updateNotificationPreferencesAction(form: FormData) {
   await updateNotificationPreferences(actor.id, {
     emailEnabled: form.get("emailEnabled") === "on",
     inAppEnabled: form.get("inAppEnabled") === "on",
+    pushEnabled: form.get("pushEnabled") === "on",
     applicationUpdates: form.get("applicationUpdates") === "on",
     announcementUpdates: form.get("announcementUpdates") === "on",
     programUpdates: form.get("programUpdates") === "on",
