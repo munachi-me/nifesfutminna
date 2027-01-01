@@ -18,16 +18,19 @@ export function MemberBirthdayCard({
   member,
   href,
   label,
+  noteRecipient,
 }: {
   member: BirthdayMember;
   href: string;
   label?: string | null;
+  noteRecipient?: { id: string; name: string } | null;
 }) {
   return (
     <MemberProfileCard
       href={href}
       member={{ ...memberCard(member), birthdayLabel: label ?? member.birthdayLabel }}
       personRowVariant="birthday"
+      noteRecipient={noteRecipient}
     />
   );
 }
@@ -37,10 +40,12 @@ const birthdayGrid = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-c
 export function MemberBirthdayTodayStrip({
   members,
   hrefFor,
+  currentUserId,
   title = "Today's birthdays",
 }: {
   members: BirthdayMember[];
   hrefFor: (member: BirthdayMember) => string;
+  currentUserId?: string;
   title?: string;
 }) {
   if (members.length === 0) return null;
@@ -55,7 +60,13 @@ export function MemberBirthdayTodayStrip({
       </div>
       <div className={`${birthdayGrid} p-3`}>
         {members.map((member) => (
-          <MemberBirthdayCard key={`${member.campusKey}:${member.id}`} member={member} href={hrefFor(member)} label="Today" />
+          <MemberBirthdayCard
+            key={`${member.campusKey}:${member.id}`}
+            member={member}
+            href={hrefFor(member)}
+            label="Today"
+            noteRecipient={member.id === currentUserId ? null : { id: member.id, name: member.name }}
+          />
         ))}
       </div>
     </section>

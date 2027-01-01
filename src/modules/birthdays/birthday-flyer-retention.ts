@@ -1,14 +1,14 @@
 /**
- * 24-hour retention for generated birthday flyers. This module is pure (no
+ * Calendar-day retention for generated birthday flyers. This module is pure (no
  * database or storage imports) so the rules can be unit tested. The Prisma and
  * Cloudinary wiring lives in birthday-flyer-cleanup.service.ts.
  */
 
-export const FLYER_RETENTION_MS = 24 * 60 * 60 * 1000;
+import { nextLagosMidnight } from "./calendar-expiry";
 
-/** Expiry is 24 hours after successful generation, not midnight or the end of the birthday. */
+/** Expiry is the next Nigerian midnight, not a rolling 24 hours after generation. */
 export function computeFlyerExpiry(generatedAt: Date): Date {
-  return new Date(generatedAt.getTime() + FLYER_RETENTION_MS);
+  return nextLagosMidnight(generatedAt);
 }
 
 export interface FlyerState {

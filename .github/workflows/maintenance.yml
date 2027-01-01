@@ -2,7 +2,7 @@ name: Scheduled maintenance and birthdays
 
 on:
   schedule:
-    - cron: "10 * * * *" # hourly, ten minutes past the hour
+    - cron: "*/15 * * * *" # every 15 minutes; GitHub may delay scheduled runs
   workflow_dispatch:
 
 jobs:

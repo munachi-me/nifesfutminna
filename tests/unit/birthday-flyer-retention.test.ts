@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  FLYER_RETENTION_MS,
   cleanupExpiredFlyers,
   computeFlyerExpiry,
   isFlyerLive,
@@ -20,10 +19,11 @@ function fakePort(overrides: Partial<FlyerCleanupPort> = {}) {
   return port;
 }
 
-describe("24-hour flyer retention", () => {
-  it("expires exactly 24 hours after generation, not at midnight", () => {
-    expect(computeFlyerExpiry(generatedAt).getTime() - generatedAt.getTime()).toBe(FLYER_RETENTION_MS);
-    expect(FLYER_RETENTION_MS).toBe(24 * 60 * 60 * 1000);
+describe("calendar-day flyer retention", () => {
+  it("expires at the next Lagos midnight, not 24 hours after generation", () => {
+    expect(computeFlyerExpiry(generatedAt).toISOString()).toBe("2026-12-27T23:00:00.000Z");
+    expect(computeFlyerExpiry(new Date("2026-12-27T22:59:00.000Z")).toISOString()).toBe("2026-12-27T23:00:00.000Z");
+    expect(computeFlyerExpiry(new Date("2026-12-27T23:00:00.000Z")).toISOString()).toBe("2026-12-28T23:00:00.000Z");
   });
 
   it("is live only while READY, attached and strictly before expiry", () => {

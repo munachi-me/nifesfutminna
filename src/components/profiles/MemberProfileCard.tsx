@@ -2,6 +2,7 @@ import { Icon } from "@/components/dashboard/Icon";
 import { isValidContactPhone, phoneHref, whatsappHref } from "@/modules/leadership/leadership.rules";
 import { campusShortName } from "@/lib/campus-label";
 import { ProfileCardShell } from "./ProfileCardShell";
+import { BirthdayNoteAction } from "@/components/birthdays/BirthdayNoteAction";
 
 export interface MemberProfileCardData {
   id: string;
@@ -31,6 +32,7 @@ export function MemberProfileCard({
   sizes,
   priority,
   personRowVariant = "directory",
+  noteRecipient,
 }: {
   member: MemberProfileCardData;
   href: string;
@@ -39,6 +41,7 @@ export function MemberProfileCard({
   sizes?: string;
   priority?: boolean;
   personRowVariant?: "directory" | "birthday";
+  noteRecipient?: { id: string; name: string } | null;
 }) {
   const canContact = Boolean(member.isExco && isValidContactPhone(member.phone));
   const callHref = canContact ? phoneHref(member.phone!) : null;
@@ -88,6 +91,11 @@ export function MemberProfileCard({
         <p className="mt-1 truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-[var(--app-brand-text)]">
           {member.birthdayLabel}
         </p>
+      ) : null}
+      {noteRecipient ? (
+        <div className="relative z-20 mt-2">
+          <BirthdayNoteAction recipientId={noteRecipient.id} recipientName={noteRecipient.name} />
+        </div>
       ) : null}
     </ProfileCardShell>
   );

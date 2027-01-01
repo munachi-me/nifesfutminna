@@ -29,7 +29,7 @@ export default async function BirthdayTemplatePage({
         actions={<Link href={`${base}/birthdays`} className="btn-secondary px-3 py-1.5 text-xs">Back to birthdays</Link>}
       />
 
-      {saved ? <Notice tone="success">Message version {version} is now active. New flyers use it immediately; existing 24-hour flyers remain valid until they expire.</Notice> : null}
+      {saved ? <Notice tone="success">Message version {version} is now active. New flyers use it immediately; existing flyers remain valid until the next Nigerian midnight.</Notice> : null}
       {error ? <Notice tone="error">The message could not be saved ({error}). Check the fields and try again.</Notice> : null}
 
       <form action={saveBirthdayTemplateAction} className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
@@ -63,7 +63,7 @@ export default async function BirthdayTemplatePage({
           <section className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-4 text-xs leading-5 text-[var(--app-text-muted)]">
             <p className="font-bold text-[var(--app-text)]">How the flyer is made</p>
             <p className="mt-2">The server uses Sharp and locally stored fonts with the clean monthly template. It is deterministic and does not call an AI image service.</p>
-            <p className="mt-2">A profile photograph is required. Flyers are PNG, 1080 × 1350, and expire exactly 24 hours after generation.</p>
+            <p className="mt-2">A profile photograph is required. Flyers are PNG, 1080 × 1350, and expire at the next Nigerian midnight after generation.</p>
           </section>
         </aside>
       </form>

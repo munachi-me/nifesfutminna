@@ -66,7 +66,7 @@ Server credentials never use a `NEXT_PUBLIC_` prefix and are never exposed to th
 
 The application exposes `/api/cron/maintenance`, protected by `Authorization: Bearer $CRON_SECRET`.
 
-GitHub Actions runs the maintenance job hourly through `.github/workflows/maintenance.yml`. It expires attendance windows, records storage usage, sends program reminders and publishes/sends birthday notifications.
+GitHub Actions runs the maintenance job every 15 minutes through `.github/workflows/maintenance.yml`. It expires attendance windows, records storage usage, sends program reminders, publishes/sends birthday notifications, and removes expired birthday notes and notifications. Access checks enforce expiry immediately; GitHub schedules can be delayed, so the cron is a cleanup mechanism, not the access-control boundary.
 
 Repository secrets required by that workflow:
 

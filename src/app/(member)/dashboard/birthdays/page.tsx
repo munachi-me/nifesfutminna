@@ -5,13 +5,17 @@ import { MemberBirthdayCard, MemberBirthdayTodayStrip, MemberBirthdayWeekPanel }
 import { getCurrentActor } from "@/lib/auth/server";
 import { getMemberBirthdayView } from "@/modules/birthdays/birthday.service";
 import { getOwnBirthdayCelebration } from "@/modules/birthdays/birthday-celebration.service";
+import { getBirthdayNoteSummary } from "@/modules/birthdays/birthday-note.service";
 import { MONTH_NAMES, formatBirthday, todayInLagos } from "@/modules/birthdays/birthday.rules";
 
 export default async function MemberBirthdaysPage() {
   const actor = await getCurrentActor();
   if (!actor) return null;
   const view = await getMemberBirthdayView(actor);
-  const celebration = view.ownIsToday ? await getOwnBirthdayCelebration(actor) : null;
+  const [celebration, noteSummary] = await Promise.all([
+    view.ownIsToday ? getOwnBirthdayCelebration(actor) : Promise.resolve(null),
+    getBirthdayNoteSummary(actor),
+  ]);
   const today = todayInLagos();
   const monthName = MONTH_NAMES[today.month - 1]!;
   const upcoming = view.week.filter((member) => member.occurrenceLabel !== "Today");
@@ -28,6 +32,12 @@ export default async function MemberBirthdaysPage() {
             <span className="rounded-full bg-[var(--app-surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--app-text-muted)]">
               {view.ownBirthday ? formatBirthday(view.ownBirthday) : "Birthday not set"}
             </span>
+            <Link href="/dashboard/birthday-notes" className="btn-secondary">
+              Birthday notes
+              {noteSummary.receivedUnread > 0 ? (
+                <span className="ml-1.5 rounded-full bg-[var(--app-brand)] px-1.5 py-0.5 text-[9px] font-extrabold text-white">{noteSummary.receivedUnread}</span>
+              ) : null}
+            </Link>
             <Link href="/settings" className="btn-secondary">Privacy & birthday</Link>
           </div>
         }
@@ -43,7 +53,7 @@ export default async function MemberBirthdaysPage() {
         </Notice>
       ) : null}
 
-      <MemberBirthdayTodayStrip members={view.today} hrefFor={hrefFor} />
+      <MemberBirthdayTodayStrip members={view.today} hrefFor={hrefFor} currentUserId={actor.id} />
 
       <MemberBirthdayWeekPanel members={upcoming} hrefFor={hrefFor} viewAllHref="/dashboard/birthdays" />
 
@@ -91,6 +101,32 @@ export default async function MemberBirthdaysPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="app-panel overflow-hidden" aria-labelledby="birthday-notes-heading">
+        <div className="app-panel-header">
+          <div>
+            <h2 id="birthday-notes-heading" className="app-panel-title">Birthday notes</h2>
+            <p className="mt-0.5 text-[11px] text-[var(--app-text-muted)]">
+              Notes sent to you and notes shared with today&apos;s celebrants. They expire at midnight WAT.
+            </p>
+          </div>
+          <Link href="/dashboard/birthday-notes" className="text-[11px] font-semibold text-[var(--app-link)] hover:underline">Open notes</Link>
+        </div>
+        <div className="grid gap-2 p-3 sm:grid-cols-2">
+          <Link href="/dashboard/birthday-notes" className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 transition hover:border-[var(--app-border-strong)]">
+            <span className="block text-xs font-semibold text-[var(--app-text)]">Received notes</span>
+            <span className="mt-0.5 block text-[11px] text-[var(--app-text-muted)]">
+              {noteSummary.receivedTotal === 0 ? "No notes yet today." : `${noteSummary.receivedTotal} received · ${noteSummary.receivedUnread} unread`}
+            </span>
+          </Link>
+          <Link href="/dashboard/birthday-notes?tab=today" className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 transition hover:border-[var(--app-border-strong)]">
+            <span className="block text-xs font-semibold text-[var(--app-text)]">Today&apos;s notes</span>
+            <span className="mt-0.5 block text-[11px] text-[var(--app-text-muted)]">
+              {noteSummary.todayTotal === 0 ? "No notes shared yet today." : `${noteSummary.todayTotal} shared with today's celebrants`}
+            </span>
+          </Link>
+        </div>
       </section>
 
       <p className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-4 py-3 text-xs leading-5 text-[var(--app-text-muted)]">

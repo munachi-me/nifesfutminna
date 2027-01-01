@@ -104,7 +104,7 @@ export default async function Dashboard({
         <KpiCard label="Birthdays today" value={birthdayCount} detail={birthdayCount ? "Celebrating today" : "No birthdays today"} href="/dashboard/birthdays" icon="birthday" tone="brand" />
       </KpiGrid>
 
-      <MemberBirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} />
+      <MemberBirthdayTodayStrip members={birthdays.today} hrefFor={birthdayHref} currentUserId={actor.id} />
       <MemberBirthdayWeekPanel members={upcomingBirthdays} hrefFor={birthdayHref} viewAllHref="/dashboard/birthdays" />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">

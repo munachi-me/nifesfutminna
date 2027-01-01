@@ -61,7 +61,9 @@ This file is the canonical URL reference for the NIFES FUTMinna application. New
 - `/admin/members`, `/admin/members/[userId]`
 - `/birthdays` — public birthday celebrations for members who opted in, with upcoming birthdays and a 45-day window.
 - `/birthdays/[occurrenceId]` — public celebration page for one published flyer, with share/download actions.
-- `/dashboard/birthdays` — member birthday list, today, this week, same-birthday and monthly sections.
+- `/dashboard/birthdays` — member birthday list, today, this week, same-birthday and monthly sections. Today's cards expose a Write a note action; upcoming cards do not.
+- `/dashboard/birthday-notes` — private Received inbox and the Today's Notes view.
+- `/dashboard/birthday-notes/[noteId]` — celebrant-only note detail. Returns 404 for another member or an expired note.
 - `/admin/birthdays` — scoped birthday list and flyer management (generate, regenerate, publish/hide, exclude).
 - `/admin/birthdays/template` — publish a new flyer template version; mirrors at `/super-admin/birthdays/template`.
 - `/admin/families`, `/admin/families/[familyId]` — family/forum records.
@@ -85,7 +87,7 @@ Super Administrator global routes mirror these under `/super-admin`, plus `/supe
 ## Public and member routes
 
 - Public: `/`, `/about`, `/campuses`, `/campuses/[campusKey]`, `/programs`, `/programs/[programId]`, `/announcements`, `/announcements/[announcementId]`, `/services`, `/services/request`, `/prayer-request`, `/fellowship`, `/fellowship/units`, `/fellowship/families`, `/fellowship/dcg`, `/leadership`, `/gallery`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/verify-email`, `/onboarding`, `/forgot-password`, `/reset-password`, `/certificates/[code]`.
-- Member: `/dashboard`, `/dashboard/programs`, `/dashboard/programs/[programId]`, `/dashboard/announcements`, `/dashboard/announcements/[announcementId]`, `/dashboard/certificates`, `/dashboard/memberships`, `/directory`, `/directory/[userId]`, `/families`, `/units`, `/dcg`, `/dcg/[groupId]`, `/dcg/find`, `/dcg/manage`, `/dcg/attendance/[sessionId]`, `/dashboard/birthdays`, `/attendance`, `/attendance/check-in`, `/notifications`, `/settings`, `/settings/security`, `/profile`.
+- Member: `/dashboard`, `/dashboard/birthday-notes`, `/dashboard/birthday-notes/[noteId]`, `/dashboard/programs`, `/dashboard/programs/[programId]`, `/dashboard/announcements`, `/dashboard/announcements/[announcementId]`, `/dashboard/certificates`, `/dashboard/memberships`, `/directory`, `/directory/[userId]`, `/families`, `/units`, `/dcg`, `/dcg/[groupId]`, `/dcg/find`, `/dcg/manage`, `/dcg/attendance/[sessionId]`, `/dashboard/birthdays`, `/attendance`, `/attendance/check-in`, `/notifications`, `/settings`, `/settings/security`, `/profile`.
 
 ## Legacy redirects
 

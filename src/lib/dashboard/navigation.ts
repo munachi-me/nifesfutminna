@@ -48,6 +48,7 @@ export function memberNavigation(): DashboardNavGroup[] {
         { label: "My Unit", href: "/units", icon: "units" },
         { label: "My DCG", href: "/dcg", icon: "dcg" },
         { label: "Birthdays", href: "/dashboard/birthdays", icon: "birthday" },
+        { label: "Birthday notes", href: "/dashboard/birthday-notes", icon: "mail" },
         { label: "Member Directory", href: "/directory", icon: "members" },
       ],
     },

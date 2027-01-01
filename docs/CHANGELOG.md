@@ -1,5 +1,14 @@
 # Changelog
 
+## Responsive birthday cards, birthday notes and calendar-day expiry — 2026-12-28
+
+- Removed the mandatory 16:9 birthday banner frame. The banner now grows with its text and photograph at every width; the E2E suite checks 320, 768 and 1280 px for width and document overflow.
+- Added member birthday notes from today's birthday cards. Members choose public name, celebrant-only name, or anonymous visibility. The private Received inbox is celebrant-only; Today's Notes hides hidden-name and anonymous authors. Anonymous sender identity is retained only for server-side rate limiting and abuse handling and is never returned by projections.
+- Added `BirthdayNote`, `Notification.expiresAt` and `Notification.birthdayNoteId` through migration `20261228120000_birthday_notes_calendar_expiry`, with database checks, indexes and a five-notes-per-sender/recipient/day cap enforced inside a serializable transaction. Optional idempotency keys prevent duplicate taps and retries.
+- Replaced rolling 24-hour flyer retention with the next Nigerian midnight. Notes, their notifications and flyers now become inaccessible at 00:00 WAT even when cleanup is delayed; the maintenance cron removes the rows and Cloudinary assets afterwards. The public flyer path regenerates an expired flyer through the existing guarded workflow.
+- Added a no-op compatibility migration for the production-only `20261226130000_birthday_flyer_retention` history entry, so `prisma migrate deploy` is clean on both production and fresh CI databases.
+- Added unit, integration and Playwright coverage for timezone-independent midnight expiry, privacy projections, cross-campus notes, duplicate prevention, rate limits, celebrant-only detail access, note cleanup and responsive banner behaviour.
+
 ## Birthday template fallback — 2026-12-28
 
 - Birthday flyers now select the exact month's template when registered, otherwise the nearest preceding configured month, wrapping from January to December. A missing monthly template no longer blocks generation while any template exists.

@@ -67,9 +67,15 @@ export function adminNotificationScopeWhere(actor: Actor): Prisma.NotificationWh
 }
 
 export function notificationRecipientWhere(actor: Actor, context: NotificationContext): Prisma.NotificationWhereInput {
-  if (context === "MEMBER") return { userId: actor.id, recipientContext: "MEMBER" };
-  if (actor.isSuperAdmin) return { recipientContext: "ADMIN" };
-  return { userId: actor.id, ...adminNotificationScopeWhere(actor) };
+  const base: Prisma.NotificationWhereInput =
+    context === "MEMBER"
+      ? { userId: actor.id, recipientContext: "MEMBER" }
+      : actor.isSuperAdmin
+        ? { recipientContext: "ADMIN" }
+        : { userId: actor.id, ...adminNotificationScopeWhere(actor) };
+  // A birthday-note notification is unusable as soon as its note expires,
+  // even if the scheduled cleanup has not deleted the row yet.
+  return { AND: [base, { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }] };
 }
 
 export function notificationWhereForActor(
