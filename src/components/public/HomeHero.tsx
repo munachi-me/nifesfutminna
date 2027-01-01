@@ -20,7 +20,7 @@ export function HomeHero() {
             One fellowship. Two campuses. A generation learning to follow Jesus with their whole lives.
           </p>
           <div className="public-rise public-rise-delay-3 mt-6 flex flex-wrap gap-3">
-            <Link href="/register" className="public-btn public-btn-dark">
+            <Link href="/download" className="public-btn public-btn-dark">
               Join us <span aria-hidden>↗</span>
             </Link>
             <Link href="/fellowship" className="public-btn public-btn-outline">

@@ -115,7 +115,7 @@ export function PublicMobileNav() {
               {label}
             </Link>
           ))}
-          <Link href="/register" className="public-btn public-btn-dark mt-2">
+          <Link href="/download" className="public-btn public-btn-dark mt-2">
             Join the fellowship
           </Link>
         </nav>

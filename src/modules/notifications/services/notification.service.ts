@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { sendTemplatedEmail } from "./email.service";
+import { sendPushToUser } from "./push.service";
 import { emailTemplates } from "../templates";
 
 export type NotificationCategory =
@@ -45,6 +46,7 @@ export async function notify(params: NotifyParams): Promise<void> {
   const essential = params.category === "SECURITY" || params.category === "SYSTEM";
   const inAppEnabled = (preference?.inAppEnabled ?? true) || essential;
   const emailEnabled = (preference?.emailEnabled ?? true) || essential;
+  const pushEnabled = (preference?.pushEnabled ?? true) || essential;
   const categoryEnabled = isCategoryEnabled(preference, params.category);
 
   let notificationId: string | undefined;
@@ -75,7 +77,21 @@ export async function notify(params: NotifyParams): Promise<void> {
     }
   }
 
-  if (params.email && emailEnabled && categoryEnabled) {
+  let pushSent = 0;
+  if (pushEnabled && categoryEnabled) {
+    const push = await sendPushToUser(params.userId, {
+      title: params.title,
+      body: params.body,
+      url: params.link ?? "/notifications",
+      notificationId: notificationId ?? null,
+      category: params.category,
+    }).catch(() => ({ sent: 0, failed: 0, skipped: true }));
+    pushSent = push.sent;
+  }
+
+  // Routine email is a fallback for members without a working push channel.
+  // Security and account notices always use email when requested.
+  if (params.email && emailEnabled && categoryEnabled && (essential || pushSent === 0)) {
     const user = await prisma.user.findUnique({
       where: { id: params.userId },
       select: { email: true, name: true },
@@ -155,6 +171,7 @@ export async function updateNotificationPreferences(
   data: {
     emailEnabled: boolean;
     inAppEnabled: boolean;
+    pushEnabled: boolean;
     applicationUpdates: boolean;
     announcementUpdates: boolean;
     programUpdates: boolean;

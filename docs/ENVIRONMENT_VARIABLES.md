@@ -25,6 +25,14 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`. Production value
 | `SMTP_PASSWORD` | Email | Gmail App Password, never the account password |
 | `EMAIL_FROM` | Email | From name/address |
 | `CRON_SECRET` | Scheduled tasks | Protects the maintenance endpoint |
+| `WEB_PUSH_VAPID_PUBLIC_KEY` | Web Push | VAPID public key served to browsers |
+| `WEB_PUSH_VAPID_PRIVATE_KEY` | Web Push | VAPID private key; server-only |
+| `WEB_PUSH_VAPID_SUBJECT` | Web Push | `mailto:` contact for the push service |
+| `EXPO_ACCESS_TOKEN` | Optional | Enhanced security token for the Expo Push Service |
+| `EXPO_PUBLIC_API_URL` | Mobile build | API origin baked into the Expo app |
+| `EXPO_PUBLIC_EAS_PROJECT_ID` | Mobile push | EAS project ID used to request Expo push tokens |
+| `NEXT_PUBLIC_ANDROID_APK_URL` | Optional | Public Android APK link shown on `/download` |
+| `NEXT_PUBLIC_IOS_APP_URL` | Optional | Public iOS/TestFlight link shown on `/download` |
 
 `DIRECT_URL` is not required by the current provider and Prisma configuration, so it is not included. One database serves both campuses; there are no campus-specific connection variables.
 

@@ -127,7 +127,7 @@ export default function About() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/campuses" className="public-btn public-btn-light">Find your campus</Link>
-            <Link href="/register" className="public-btn public-btn-ghost">Join the fellowship</Link>
+            <Link href="/download" className="public-btn public-btn-ghost">Join the fellowship</Link>
           </div>
         </Container>
       </section>

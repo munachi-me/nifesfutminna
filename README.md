@@ -6,7 +6,7 @@ The System Guide supplied by the project owner is the source of truth. See `docs
 
 ## Stack
 
-Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL + Prisma 6 · Better Auth (email/password) · Cloudinary · Gmail SMTP via Nodemailer · Vercel · Vitest · Playwright.
+Next.js 15 (App Router) · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL + Prisma 6 · Better Auth (email/password) · Cloudinary · Gmail SMTP via Nodemailer · Vercel · Expo SDK 58 (Android/iOS) · PWA + Web Push · Vitest · Playwright.
 
 ## Quick start
 
@@ -31,6 +31,8 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright smoke, auth, theme and responsive tests |
 | `npm run db:migrate` / `db:deploy` / `db:seed` / `db:generate` | Prisma workflows |
+| `npx tsc --noEmit -p apps/mobile/tsconfig.json` | Type check the Expo app |
+| `cd apps/mobile && npx expo start` | Run the Android/iOS app |
 
 ## Structure
 
@@ -42,6 +44,9 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - `src/modules/reports` — server-side dataset builders and real CSV, Excel and PDF renderers. Every export reuses the same scope checks as the corresponding admin page and writes an audit event.
 - `src/modules/files/asset-cleanup.service.ts` — durable Cloudinary deletion jobs, retry backoff, account-deletion asset selection and orphan detection.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
+- `src/app/api/mobile/v1` — bearer-authenticated JSON API for the Expo app. It reuses the same services and permission checks as the web app.
+- `apps/mobile` — Expo Router app for Android and iOS with SecureStore, Expo Push and QR attendance scanning. See `docs/MULTI_PLATFORM.md`.
+- `packages/contracts` — shared TypeScript DTOs used by the web API and mobile app.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.
 - `src/modules` — membership, forum promotion, programs, announcements, attendance, birthdays, DCG, service requests, members, registration, leadership, notifications, reports and audit services.
@@ -58,6 +63,14 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - Account deletion approves in three steps: queue personal assets, anonymise the account, then process Cloudinary deletion jobs. Organisational attachments and scoped documents are retained. Email delivery payloads and audit samples are scrubbed of personal identifiers.
 - Reports export CSV, XLSX and PDF with real generated files, formula-injection neutralisation, masked or permission-gated contact data and a maximum row guard.
 - See `docs/REPORTING_AND_EXPORTS.md` and `docs/PLATFORM_MANAGEMENT.md` for operational details.
+
+## Multi-platform delivery
+
+- The member experience is available on desktop web, installable mobile web/PWA, Android and iOS.
+- Native clients authenticate with a Better Auth bearer token and call `/api/mobile/v1`; there is no second identity or permission model.
+- Push delivery is provider-independent: Expo Push for native devices, standards-based Web Push for browsers, with email fallback.
+- The public `/download` page explains installation. Public "Join us" links lead there; registration remains available from the page.
+- See `docs/MULTI_PLATFORM.md` for API routes, auth flow, build steps and push setup.
 
 ## Product rules that must not regress
 

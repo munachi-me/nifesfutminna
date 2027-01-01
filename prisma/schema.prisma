@@ -105,6 +105,7 @@ model User {
   trainingIssued             TrainingCompletion[]          @relation("TrainingCompletionIssuer")
   notifications              Notification[]
   notificationPreference     NotificationPreference?
+  pushDevices                PushDevice[]
   auditEntries               AuditLog[]
   files                      StoredFile[]                  @relation("OwnedFiles")
   uploads                    StoredFile[]                  @relation("UploadedFiles")
@@ -1469,11 +1470,52 @@ model Notification {
   @@index([expiresAt])
 }
 
+enum PushDeviceKind {
+  EXPO
+  WEB
+}
+
+enum PushDevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+/// One row per notification destination. Native devices use an Expo push token;
+/// browsers use a Web Push endpoint plus its VAPID subscription keys. Tokens are
+/// unique so a device re-registering under the same member never duplicates sends.
+model PushDevice {
+  id            String             @id @default(cuid())
+  userId        String
+  kind          PushDeviceKind
+  platform      PushDevicePlatform
+  token         String             @unique
+  endpoint      String?
+  p256dh        String?
+  auth          String?
+  deviceName    String?
+  appVersion    String?
+  userAgent     String?
+  enabled       Boolean            @default(true)
+  lastSeenAt    DateTime           @default(now())
+  lastFailureAt DateTime?
+  failureCount  Int                @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, enabled])
+  @@index([kind, enabled])
+  @@index([platform, enabled])
+}
+
 model NotificationPreference {
   id                  String  @id @default(cuid())
   userId              String  @unique
   emailEnabled        Boolean @default(true)
   inAppEnabled        Boolean @default(true)
+  pushEnabled         Boolean @default(true)
   applicationUpdates  Boolean @default(true)
   announcementUpdates Boolean @default(true)
   programUpdates      Boolean @default(true)
