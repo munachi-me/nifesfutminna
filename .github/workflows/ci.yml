@@ -35,6 +35,13 @@ jobs:
       - run: npm run db:seed
       - run: npm run lint
       - run: npm run typecheck
+      - run: npx tsc --noEmit -p apps/mobile/tsconfig.json
+      - name: Validate Expo config
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: production
+          EXPO_PUBLIC_EAS_PROJECT_ID: 00000000-0000-0000-0000-000000000000
+        run: npx expo config --type public > /dev/null
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

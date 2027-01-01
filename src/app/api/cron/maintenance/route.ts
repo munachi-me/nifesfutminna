@@ -3,6 +3,7 @@ import { normalizeCampusKey, prisma } from "@/lib/db/client";
 import { runWithCampus } from "@/lib/db/campus-context";
 import { recordStorageUsage } from "@/modules/files/files.service";
 import { sendProgramReminders } from "@/modules/programs/program-reminders.service";
+import { checkExpoPushReceipts } from "@/modules/notifications/services/push.service";
 import { sendBirthdayNotificationsForCampus } from "@/modules/birthdays/birthday-notifications.service";
 import { publishTodayBirthdays } from "@/modules/birthdays/birthday-celebration.service";
 import { runBirthdayFlyerCleanup } from "@/modules/birthdays/birthday-flyer-cleanup.service";
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
     data: { status: "EXPIRED" },
   });
   const reminders = await sendProgramReminders({ now }).catch(() => ({ programs: 0, sent: 0, skipped: 0 }));
+  const pushReceipts = await checkExpoPushReceipts(now).catch(() => ({ checked: 0, invalid: 0, failed: 0, pending: 0 }));
   const flyerCleanup = await runBirthdayFlyerCleanup(now).catch(() => ({ status: "failed" as const }));
   const noteCleanup = await runBirthdayNoteCleanup(now).catch(() => ({ status: "failed" as const }));
   const birthdayPublication = await publishTodayBirthdays(now).catch(() => ({ eligible: 0, generated: 0, failed: 0, unpublished: 0 }));
@@ -57,6 +59,7 @@ export async function GET(request: NextRequest) {
     ok: true,
     flyerCleanup,
     noteCleanup,
+    pushReceipts,
     expiredSessions: results.reduce((total, row) => total + row.expired, 0),
     reminders: {
       programs: results.reduce((total, row) => total + row.reminders.programs, 0),

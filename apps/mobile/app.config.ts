@@ -1,23 +1,34 @@
 import type { ExpoConfig } from "expo/config";
 
+type AppVariant = "development" | "preview" | "production";
+
+const variant: AppVariant =
+  process.env.APP_VARIANT === "development" || process.env.APP_VARIANT === "preview"
+    ? process.env.APP_VARIANT
+    : "production";
+const suffix = variant === "production" ? "" : `.${variant}`;
+const appName = variant === "production" ? "NIFES FUTMinna" : `NIFES FUTMinna ${variant === "development" ? "Dev" : "Preview"}`;
+const appScheme = variant === "production" ? "nifesfutminna" : `nifesfutminna-${variant}`;
+
 const config: ExpoConfig = {
-  name: "NIFES FUTMinna",
+  name: appName,
   slug: "nifes-futminna",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
-  scheme: "nifesfutminna",
+  scheme: appScheme,
   userInterfaceStyle: "light",
   ios: {
     supportsTablet: true,
-    bundleIdentifier: "ng.nifesfutminna.app",
+    bundleIdentifier: `ng.nifesfutminna.app${suffix}`,
     infoPlist: {
       NSCameraUsageDescription: "Take a profile photo for your NIFES member profile.",
       NSPhotoLibraryUsageDescription: "Choose a profile photo for your NIFES member profile.",
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
-    package: "ng.nifesfutminna.app",
+    package: `ng.nifesfutminna.app${suffix}`,
     adaptiveIcon: {
       backgroundColor: "#17162e",
       foregroundImage: "./assets/android-icon-foreground.png",
@@ -26,6 +37,7 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     permissions: ["POST_NOTIFICATIONS"],
+    blockedPermissions: ["android.permission.RECORD_AUDIO"],
   },
   web: {
     favicon: "./assets/favicon.png",
@@ -47,6 +59,7 @@ const config: ExpoConfig = {
       "expo-camera",
       {
         cameraPermission: "Scan the NIFES event QR code to check in.",
+        recordAudioAndroid: false,
       },
     ],
     [
@@ -58,9 +71,12 @@ const config: ExpoConfig = {
     ],
   ],
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL ?? "https://nifesfutminna.vercel.app",
+    variant,
+    apiUrl: process.env.EXPO_PUBLIC_API_URL ?? "https://nifesfutminna.com.ng",
     eas: {
-      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "",
+      projectId:
+        process.env.EXPO_PUBLIC_EAS_PROJECT_ID ??
+        "decd5e90-65ec-4097-ba25-72dadb812048",
     },
   },
 };

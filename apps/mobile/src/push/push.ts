@@ -45,6 +45,11 @@ export async function registerPushDevice(authToken: string): Promise<{ ok: boole
     },
   });
   if (!result.ok) return { ok: false, reason: "REGISTER_FAILED" };
+
+  const previous = await SecureStore.getItemAsync(PUSH_TOKEN_KEY);
+  if (previous && previous !== token.data) {
+    await apiFetch("/devices", { method: "DELETE", token: authToken, body: { token: previous } }).catch(() => undefined);
+  }
   await SecureStore.setItemAsync(PUSH_TOKEN_KEY, token.data);
   return { ok: true };
 }
