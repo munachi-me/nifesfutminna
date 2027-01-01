@@ -61,6 +61,10 @@ The API intentionally does not expose a second authorization model. It calls `ap
 
 `apps/mobile` requests an Expo push token and registers it at `POST /api/mobile/v1/devices`. Expo routes the message to FCM/APNs using the EAS project credentials. Add `EXPO_PUBLIC_EAS_PROJECT_ID` to the mobile build; without it the app still works and simply skips native push registration.
 
+The server validates Expo token shapes, stores the ticket returned for each accepted push and checks Expo receipts in the scheduled maintenance run. Tokens that Expo reports as unregistered or invalid are disabled. A device that refreshes its token disables its previous token for the same member.
+
+EAS profiles and device installation steps are in `docs/MOBILE_EXPO_EAS.md`.
+
 ### Web Push
 
 Generate VAPID keys once:
@@ -79,7 +83,17 @@ npm install
 EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo start
 ```
 
-For a real device, use a LAN URL or a tunnel. For push on Android/iOS, use a development build, not Expo Go, because remote push is not available in Expo Go on current SDKs.
+For a real device, use a LAN URL or a tunnel. For push on Android/iOS, use a development or preview build, not Expo Go, because remote push is not available in Expo Go on current SDKs.
+
+```bash
+cd apps/mobile
+npx expo run:android            # local development build
+npx expo start --dev-client     # connect to a local dev build
+npx eas-cli build --platform android --profile preview
+npx eas-cli build --platform ios --profile preview
+```
+
+EAS project setup, credentials, app identifiers and physical-device test steps are in `docs/MOBILE_EXPO_EAS.md`.
 
 Type check the app independently:
 
@@ -100,14 +114,16 @@ The root TypeScript project excludes `apps/mobile`; the mobile app has its own E
 
 - Next.js deployment is unchanged; Vercel remains the web host.
 - Add the Web Push and mobile public environment variables to the web deployment.
-- Add `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_EAS_PROJECT_ID` to the EAS build profile.
-- Run `npx prisma migrate deploy` before deploying the web app so `PushDevice` and `NotificationPreference.pushEnabled` exist.
-- Native builds need EAS credentials for FCM/APNs. Do not commit keystores, service account JSON or `.p8` files.
+- Add `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_EAS_PROJECT_ID` to each EAS environment.
+- Run `npx prisma migrate deploy` before deploying the web app so `PushDevice`, its Expo receipt columns and `NotificationPreference.pushEnabled` exist.
+- Native builds need EAS credentials for FCM/APNs. Do not commit keystores, service account JSON, `google-services.json` or `.p8` files.
+- The scheduled maintenance workflow checks Expo receipts; keep `CRON_SECRET` configured on the deployment.
 
 ## Security boundaries
 
 - The bearer token is stored in the OS keychain/keystore through SecureStore.
 - Push device tokens are tied to the authenticated user; disabling a device only affects that user's row.
+- Expo token values are shape-validated before storage, and Web Push endpoints must use HTTPS.
 - Private member contact details and attendance remain scoped on the server.
-- The mobile app never receives Cloudinary or SMTP secrets.
-- Device registration is rate-limited only by the authenticated session; invalid tokens are disabled after the push provider reports them.
+- The mobile app never receives Cloudinary, SMTP or Expo server secrets.
+- Device registration is rate-limited only by the authenticated session; invalid tokens are disabled after Expo tickets or receipts report them.

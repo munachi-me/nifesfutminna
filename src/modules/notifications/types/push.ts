@@ -18,6 +18,7 @@ export interface PushSendResult {
   ok: boolean;
   invalid?: boolean;
   error?: string;
+  ticketId?: string;
 }
 
 export interface PushProvider {

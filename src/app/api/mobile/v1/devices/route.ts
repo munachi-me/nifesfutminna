@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { isMobileResponse, mobileError, mobileJson, requireMobileActor } from "@/lib/api/mobile";
+import { isExpoPushToken } from "@/modules/notifications/push-token";
 import type { MobilePlatform } from "@nifes/contracts";
 
 const PLATFORMS = new Set<MobilePlatform>(["ANDROID", "IOS", "WEB"]);
@@ -23,7 +24,13 @@ export async function POST(request: Request) {
   const platform = body?.platform && PLATFORMS.has(body.platform) ? body.platform : null;
   if (!token || !platform) return mobileError("INVALID_DEVICE", 400);
   const kind = body?.kind === "WEB" ? "WEB" : "EXPO";
-  if (kind === "WEB" && (!body?.endpoint || !body?.p256dh || !body?.auth)) {
+  if (kind === "EXPO" && (platform === "WEB" || !isExpoPushToken(token))) {
+    return mobileError("INVALID_EXPO_TOKEN", 400);
+  }
+  if (kind === "WEB" && (platform !== "WEB" || !body?.endpoint || !body.p256dh || !body.auth)) {
+    return mobileError("INVALID_SUBSCRIPTION", 400);
+  }
+  if (kind === "WEB" && !/^https:\/\//.test(body?.endpoint ?? "")) {
     return mobileError("INVALID_SUBSCRIPTION", 400);
   }
 

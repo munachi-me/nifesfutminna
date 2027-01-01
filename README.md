@@ -32,7 +32,9 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 | `npm run test:e2e` | Playwright smoke, auth, theme and responsive tests |
 | `npm run db:migrate` / `db:deploy` / `db:seed` / `db:generate` | Prisma workflows |
 | `npx tsc --noEmit -p apps/mobile/tsconfig.json` | Type check the Expo app |
-| `cd apps/mobile && npx expo start` | Run the Android/iOS app |
+| `cd apps/mobile && npx expo start` | Run the Android/iOS app in Expo Go |
+| `cd apps/mobile && npm run start:dev-client` | Run the app against a development build |
+| `cd apps/mobile && npm run build:android:preview` | Build an installable Android preview APK with EAS |
 
 ## Structure
 
@@ -45,7 +47,7 @@ The seed is idempotent and never creates fake members. It creates both campus ro
 - `src/modules/files/asset-cleanup.service.ts` — durable Cloudinary deletion jobs, retry backoff, account-deletion asset selection and orphan detection.
 - `src/app/api` — Better Auth, health, static QR check-in, private file delivery, service intake, cron and system alert endpoints.
 - `src/app/api/mobile/v1` — bearer-authenticated JSON API for the Expo app. It reuses the same services and permission checks as the web app.
-- `apps/mobile` — Expo Router app for Android and iOS with SecureStore, Expo Push and QR attendance scanning. See `docs/MULTI_PLATFORM.md`.
+- `apps/mobile` — Expo Router app for Android and iOS with SecureStore, Expo Push and QR attendance scanning. See `docs/MULTI_PLATFORM.md` and `docs/MOBILE_EXPO_EAS.md`.
 - `packages/contracts` — shared TypeScript DTOs used by the web API and mobile app.
 - `src/lib/rbac` — permissions, designations and the server-side authorization core.
 - `src/lib/storage` + `src/modules/files` — provider-independent storage interface, Cloudinary adapter and file metadata.

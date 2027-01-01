@@ -1,13 +1,47 @@
 import type { PushPayload, PushProvider, PushSendResult, PushTarget } from "../types/push";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
+const EXPO_RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
 const BATCH_SIZE = 100;
+const RECEIPT_BATCH_SIZE = 1000;
+
+export interface ExpoReceipt {
+  status?: "ok" | "error";
+  message?: string;
+  details?: { error?: string };
+}
 
 interface ExpoTicket {
   status?: "ok" | "error";
   id?: string;
   message?: string;
   details?: { error?: string };
+}
+
+function expoHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...(process.env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}),
+  };
+}
+
+/** Fetch delivery receipts for tickets returned by the Expo Push Service. */
+export async function getExpoPushReceipts(ticketIds: string[]): Promise<Record<string, ExpoReceipt>> {
+  const receipts: Record<string, ExpoReceipt> = {};
+  for (let offset = 0; offset < ticketIds.length; offset += RECEIPT_BATCH_SIZE) {
+    const batch = ticketIds.slice(offset, offset + RECEIPT_BATCH_SIZE);
+    const response = await fetch(EXPO_RECEIPTS_URL, {
+      method: "POST",
+      headers: expoHeaders(),
+      body: JSON.stringify({ ids: batch }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`EXPO_RECEIPTS_HTTP_${response.status}`);
+    const body = (await response.json().catch(() => null)) as { data?: Record<string, ExpoReceipt> } | null;
+    Object.assign(receipts, body?.data ?? {});
+  }
+  return receipts;
 }
 
 /**
@@ -40,11 +74,7 @@ export const expoPushProvider: PushProvider = {
       try {
         const response = await fetch(EXPO_PUSH_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            ...(process.env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}),
-          },
+          headers: expoHeaders(),
           body: JSON.stringify(messages),
           signal: AbortSignal.timeout(10_000),
         });
@@ -56,7 +86,7 @@ export const expoPushProvider: PushProvider = {
         batch.forEach((target, index) => {
           const ticket = body?.data?.[index];
           if (ticket?.status === "ok") {
-            results.push({ token: target.token, ok: true });
+            results.push({ token: target.token, ok: true, ticketId: ticket.id });
             return;
           }
           const invalid = ticket?.details?.error === "DeviceNotRegistered" || ticket?.details?.error === "InvalidCredentials";

@@ -1500,6 +1500,8 @@ model PushDevice {
   lastSeenAt    DateTime           @default(now())
   lastFailureAt DateTime?
   failureCount  Int                @default(0)
+  expoTicketId  String?
+  expoTicketAt  DateTime?
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
@@ -1508,6 +1510,7 @@ model PushDevice {
   @@index([userId, enabled])
   @@index([kind, enabled])
   @@index([platform, enabled])
+  @@index([expoTicketAt])
 }
 
 model NotificationPreference {
