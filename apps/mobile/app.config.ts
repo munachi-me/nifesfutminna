@@ -24,6 +24,7 @@ const config: ExpoConfig = {
     infoPlist: {
       NSCameraUsageDescription: "Take a profile photo for your NIFES member profile.",
       NSPhotoLibraryUsageDescription: "Choose a profile photo for your NIFES member profile.",
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
@@ -73,7 +74,9 @@ const config: ExpoConfig = {
     variant,
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? "https://nifesfutminna.com.ng",
     eas: {
-      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "",
+      projectId:
+        process.env.EXPO_PUBLIC_EAS_PROJECT_ID ??
+        "decd5e90-65ec-4097-ba25-72dadb812048",
     },
   },
 };

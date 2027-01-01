@@ -31,10 +31,12 @@ npx eas-cli login
 npx eas-cli init
 ```
 
-`eas init` links the repository to an Expo project and prints its project ID.
-Put that ID in the EAS build environment as `EXPO_PUBLIC_EAS_PROJECT_ID`. The
-value is public and is safe to commit, but keeping it in EAS environment
-variables avoids editing the repository for every environment.
+The project is linked to `@munachi-me/nifes-futminna` with project ID
+`decd5e90-65ec-4097-ba25-72dadb812048`. The ID is public and is committed in
+`apps/mobile/app.config.ts` as the fallback. `EXPO_PUBLIC_EAS_PROJECT_ID` can
+override it per EAS environment.
+
+If the project has to be recreated, run `eas init`, then update that fallback.
 
 Create the three EAS environments in the Expo dashboard:
 
