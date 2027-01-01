@@ -34,6 +34,8 @@ test("public footer includes the developer attribution", async ({ page }) => {
   const footer = page.locator("footer").last();
   await expect(footer.getByText("Developed by Munachi")).toBeVisible();
   const github = footer.getByRole("link", { name: "GitHub profile for Munachi (opens in a new tab)" });
+  await expect(github).toHaveText("");
+  await expect(github.locator("svg")).toBeVisible();
   await expect(github).toHaveAttribute("href", "https://github.com/munachi-me");
   await expect(github).toHaveAttribute("target", "_blank");
   await expect(github).toHaveAttribute("rel", /noopener/);

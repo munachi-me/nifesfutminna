@@ -8,7 +8,8 @@ describe("DeveloperAttribution", () => {
     const html = renderToStaticMarkup(createElement(DeveloperAttribution, { tone: "dark" }));
 
     expect(html).toContain("Developed by Munachi");
-    expect(html).toContain("GitHub");
+    expect(html).not.toContain(">GitHub<");
+    expect(html).toContain('fill="currentColor"');
     expect(html).toContain('href="https://github.com/munachi-me"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');

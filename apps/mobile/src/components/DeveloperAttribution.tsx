@@ -25,8 +25,7 @@ export function DeveloperAttribution() {
         onPress={() => void openGitHub()}
         style={({ pressed }) => [styles.linkButton, pressed ? styles.pressed : null]}
       >
-        <Text style={styles.link}>GitHub</Text>
-        <Ionicons name="open-outline" size={12} color={colors.muted} />
+        <Ionicons name="logo-github" size={16} color={colors.inkSoft} />
       </Pressable>
     </View>
   );
@@ -35,7 +34,6 @@ export function DeveloperAttribution() {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 2, paddingTop: 4 },
   text: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  linkButton: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 2, paddingVertical: 4 },
-  link: { color: colors.inkSoft, fontSize: 11, lineHeight: 17, fontWeight: "700", textDecorationLine: "underline" },
+  linkButton: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2, paddingVertical: 4 },
   pressed: { opacity: 0.65 },
 });
