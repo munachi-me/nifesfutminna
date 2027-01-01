@@ -10,6 +10,7 @@ import { superAdminLogoutAction } from "@/app/super-admin/login/actions";
 import { enterAdminWorkspaceAction, returnToMemberWorkspaceAction, switchAdminContextAction } from "@/app/workspace-actions";
 import { Icon, type IconName } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
+import { DeveloperAttribution } from "@/components/DeveloperAttribution";
 import { QueryToasts } from "@/components/ToastProvider";
 import { CrudDialogProvider } from "@/components/crud/CrudDialogProvider";
 import { PendingButton } from "@/components/PendingButton";
@@ -565,10 +566,11 @@ export function DashboardShell({
           <footer className="app-footer border-t">
             <div className={`mx-auto flex w-full flex-col gap-1.5 px-4 py-3 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-7 ${variant === "admin" ? "max-w-[1560px]" : "max-w-[1320px]"}`}>
               <p>© {new Date().getFullYear()} NIFES FUTMinna</p>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <Link href="/">Public website</Link>
                 <Link href="/privacy">Privacy</Link>
                 <Link href="/contact">Help</Link>
+                <DeveloperAttribution tone="app" />
               </div>
             </div>
           </footer>
