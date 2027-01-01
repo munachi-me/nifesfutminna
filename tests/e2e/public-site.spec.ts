@@ -29,6 +29,26 @@ for (const [path, heading] of PUBLIC_PAGES) {
   });
 }
 
+test("public footer includes the developer attribution", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.locator("footer").last();
+  await expect(footer.getByText("Developed by Munachi")).toBeVisible();
+  const github = footer.getByRole("link", { name: "GitHub profile for Munachi (opens in a new tab)" });
+  await expect(github).toHaveText("");
+  await expect(github.locator("svg")).toBeVisible();
+  await expect(github).toHaveAttribute("href", "https://github.com/munachi-me");
+  await expect(github).toHaveAttribute("target", "_blank");
+  await expect(github).toHaveAttribute("rel", /noopener/);
+});
+
+test("public footer attribution does not overflow on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const footer = page.locator("footer").last();
+  await expect(footer.getByRole("link", { name: "GitHub profile for Munachi (opens in a new tab)" })).toBeVisible();
+  expect(await footer.evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(false);
+});
+
 test("forums alias redirects to the canonical public page", async ({ page }) => {
   await page.goto("/forums");
   await expect(page).toHaveURL(/\/fellowship\/families$/);

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DeveloperAttribution } from "@/components/DeveloperAttribution";
 import { SocialLinks } from "@/components/public/SocialLinks";
 import { PublicDesktopNav } from "@/components/public/PublicDesktopNav";
 import { PublicMobileNav } from "@/components/public/PublicMobileNav";
@@ -144,7 +145,10 @@ export function PublicFooter() {
 
         <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11px] text-[#777180] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} NIFES FUTMinna. All rights reserved.</p>
-          <p>Students reaching students for Christ.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:justify-end">
+            <p>Students reaching students for Christ.</p>
+            <DeveloperAttribution tone="dark" />
+          </div>
         </div>
       </div>
     </footer>

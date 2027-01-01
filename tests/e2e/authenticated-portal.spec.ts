@@ -98,6 +98,9 @@ test("member portal has a focused shell and redesigned dashboard", async ({ page
   await loginAsMember(page);
 
   await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening), E2E/ })).toBeVisible();
+  const footer = page.locator("footer.app-footer");
+  await expect(footer.getByText("Developed by Munachi")).toBeVisible();
+  await expect(footer.getByRole("link", { name: "GitHub profile for Munachi (opens in a new tab)" })).toHaveAttribute("href", "https://github.com/munachi-me");
   const sidebar = page.getByRole("navigation", { name: "Member portal navigation" });
   await expect(sidebar.getByText("Your space")).toBeVisible();
   await expect(sidebar.getByText("Community")).toBeVisible();
@@ -138,6 +141,9 @@ test("Super Admin workspace uses the simplified control-centre shell", async ({ 
   await page.goto("/super-admin");
 
   await expect(page.getByRole("heading", { level: 1, name: "Control centre" })).toBeVisible();
+  const footer = page.locator("footer.app-footer");
+  await expect(footer.getByText("Developed by Munachi")).toBeVisible();
+  await expect(footer.getByRole("link", { name: "GitHub profile for Munachi (opens in a new tab)" })).toHaveAttribute("href", "https://github.com/munachi-me");
   await page.goto("/super-admin/birthdays");
   await expect(page.getByRole("heading", { level: 1, name: "Birthdays" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Later this month" })).toBeVisible();

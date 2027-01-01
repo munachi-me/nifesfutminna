@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Button, Card, Field, InlineError, Page, SectionHeader } from "../src/components/ui";
+import { DeveloperAttribution } from "../src/components/DeveloperAttribution";
 import { useAuth } from "../src/auth/AuthProvider";
 import { apiFetch, errorMessage, mediaUrl } from "../src/api/client";
 import { registerPushDevice, unregisterPushDevice } from "../src/push/push";
@@ -196,6 +197,13 @@ export default function SettingsScreen() {
           onPress={() => Alert.alert("Sign out", "Sign out of this device?", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void signOut() }])}
           style={{ marginTop: 12 }}
         />
+      </Card>
+
+      <SectionHeader title="About" />
+      <Card>
+        <Text style={styles.prefLabel}>NIFES FUTMinna mobile</Text>
+        <Text style={styles.prefHint}>The official member app for the fellowship at Gidan Kwano and Bosso.</Text>
+        <DeveloperAttribution />
       </Card>
       <View style={{ height: 32 }} />
     </Page>
