@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Manrope } from "next/font/google";
 import "./globals.css";
 import { AppToaster } from "@/components/ToastProvider";
-import { PwaProvider } from "@/components/pwa/PwaProvider";
+import { PwaListener } from "@/components/pwa/PwaStore";
 
 const display = Archivo({
   subsets: ["latin"],
@@ -70,10 +70,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen bg-white font-sans text-slate-900 antialiased">
-        <PwaProvider>
-          {children}
-          <AppToaster />
-        </PwaProvider>
+        <PwaListener />
+        {children}
+        <AppToaster />
       </body>
     </html>
   );

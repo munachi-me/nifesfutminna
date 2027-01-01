@@ -1,6 +1,6 @@
 "use client";
 
-import { usePwa } from "./PwaProvider";
+import { usePwa } from "./PwaStore";
 
 export function PwaInstallCard() {
   const { canInstall, installed, promptInstall } = usePwa();

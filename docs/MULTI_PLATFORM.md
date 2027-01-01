@@ -93,7 +93,7 @@ The root TypeScript project excludes `apps/mobile`; the mobile app has its own E
 
 - `public/manifest.webmanifest` declares standalone display, app icons, shortcuts and `/dashboard` as the start URL.
 - `public/sw.js` caches only the offline fallback and public shell assets. It never caches `/api`, `/admin`, `/files` or authenticated pages.
-- `PwaProvider` registers the worker, captures `beforeinstallprompt` and manages Web Push.
+- `PwaStore` is a non-wrapping client store mounted by `PwaListener`; it registers the worker, captures `beforeinstallprompt` and manages Web Push without wrapping page content.
 - `/download` is the public installation and information page. Public "Join us" links point there rather than directly at registration.
 
 ## Deployment notes

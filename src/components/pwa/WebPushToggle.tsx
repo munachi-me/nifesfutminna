@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePwa } from "./PwaProvider";
+import { usePwa } from "./PwaStore";
 
 export function WebPushToggle() {
   const { pushState, enablePush, disablePush } = usePwa();
