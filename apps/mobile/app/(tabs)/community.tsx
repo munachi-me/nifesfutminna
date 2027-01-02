@@ -6,12 +6,15 @@ import { Badge, Button, Card, EmptyState, InlineError, Page, Segmented } from ".
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { CommunityResponse } from "../../src/types";
-import { colors, radius } from "../../src/theme";
+import { radius, type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 type Tab = "units" | "families" | "dcg";
 
 export default function CommunityScreen() {
   const { token, user } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("units");
   const [data, setData] = useState<CommunityResponse | null>(null);
@@ -172,16 +175,17 @@ export default function CommunityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8, paddingBottom: 8 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 3, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
   iconButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   intro: { marginTop: 6, marginBottom: 16, fontSize: 12, lineHeight: 19, color: colors.muted },
-  adminCard: { marginTop: 12, backgroundColor: colors.ink, borderRadius: radius.md, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  adminCard: { marginTop: 12, backgroundColor: colors.hero, borderRadius: radius.md, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
   adminIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.pinkWash, alignItems: "center", justifyContent: "center" },
-  adminTitle: { fontSize: 13, fontWeight: "800", color: colors.white },
-  adminBody: { marginTop: 2, fontSize: 10, color: "#ffffffa8" },
+  adminTitle: { fontSize: 13, fontWeight: "800", color: colors.heroText },
+  adminBody: { marginTop: 2, fontSize: 10, color: colors.heroMuted },
   list: { marginTop: 12, gap: 8 },
   card: { padding: 15 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
@@ -189,4 +193,5 @@ const styles = StyleSheet.create({
   cardSub: { marginTop: 3, fontSize: 10, lineHeight: 15, color: colors.muted },
   cardBody: { marginTop: 8, fontSize: 12, lineHeight: 18, color: colors.muted },
   cardActions: { marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 8 },
-});
+  });
+}

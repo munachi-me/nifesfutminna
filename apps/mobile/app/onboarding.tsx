@@ -7,11 +7,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../src/components/ui";
 import { useAuth } from "../src/auth/AuthProvider";
 import { errorMessage, mediaUrl } from "../src/api/client";
-import { colors, radius } from "../src/theme";
+import { radius, type ThemeColors } from "../src/theme";
+import { useTheme, useThemedStyles } from "../src/theme-context";
 
 const LEVELS = ["100", "200", "300", "400", "500"] as const;
 
 export default function OnboardingScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user, completeOnboarding, busy, signOut } = useAuth();
   const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
@@ -147,7 +150,8 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingBottom: 60 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -174,4 +178,5 @@ const styles = StyleSheet.create({
   birthdayInput: { fontSize: 18, textAlign: "center" },
   signOut: { marginTop: 20, alignItems: "center" },
   signOutText: { color: colors.muted, fontSize: 12, fontWeight: "700", textDecorationLine: "underline" },
-});
+  });
+}

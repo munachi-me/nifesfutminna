@@ -1,8 +1,9 @@
 import { Link, Stack } from "expo-router";
 import { Text, View } from "react-native";
-import { colors } from "../src/theme";
+import { useTheme } from "../src/theme-context";
 
 export default function NotFound() {
+  const { colors } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, backgroundColor: colors.paper, gap: 12 }}>
       <Stack.Screen options={{ title: "Not found" }} />

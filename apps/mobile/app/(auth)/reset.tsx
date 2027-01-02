@@ -4,9 +4,12 @@ import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../../src/components/ui";
 import { apiFetch, errorMessage } from "../../src/api/client";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function ResetScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ token?: string }>();
   const router = useRouter();
   const [token, setToken] = useState(params.token ?? "");
@@ -48,10 +51,12 @@ export default function ResetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingTop: 36, paddingBottom: 48 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 8, marginBottom: 22, fontSize: 38, lineHeight: 42, fontWeight: "800", letterSpacing: -1.6, color: colors.ink },
   link: { marginTop: 24, textAlign: "center", color: colors.pink, fontSize: 12, fontWeight: "800" },
-});
+  });
+}

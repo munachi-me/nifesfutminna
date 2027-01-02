@@ -5,9 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../../src/components/ui";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { errorMessage } from "../../src/api/client";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function RegisterScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { register, busy } = useAuth();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -59,7 +62,8 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingBottom: 48 },
   heading: { marginTop: 20, marginBottom: 24 },
@@ -74,4 +78,5 @@ const styles = StyleSheet.create({
   footer: { flexDirection: "row", gap: 6, justifyContent: "center", marginTop: 24, alignItems: "center" },
   footerText: { color: colors.muted, fontSize: 12 },
   linkStrong: { color: colors.pink, fontSize: 13, fontWeight: "900" },
-});
+  });
+}

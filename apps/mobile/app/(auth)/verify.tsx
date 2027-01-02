@@ -5,9 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../../src/components/ui";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { errorMessage } from "../../src/api/client";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function VerifyScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { email } = useLocalSearchParams<{ email?: string }>();
   const { verifyEmail, resendVerification, busy } = useAuth();
   const router = useRouter();
@@ -87,7 +90,8 @@ export default function VerifyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingTop: 36, paddingBottom: 48 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 },
@@ -106,4 +110,5 @@ const styles = StyleSheet.create({
   successMarkText: { color: colors.white, fontSize: 32, fontWeight: "900" },
   successTitle: { fontSize: 30, fontWeight: "800", letterSpacing: -1, color: colors.ink },
   successBody: { fontSize: 13, lineHeight: 20, color: colors.muted, textAlign: "center", marginBottom: 8 },
-});
+  });
+}

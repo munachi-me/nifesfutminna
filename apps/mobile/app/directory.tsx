@@ -6,9 +6,12 @@ import { Avatar, Badge, Button, EmptyState, InlineError, Page } from "../src/com
 import { useAuth } from "../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../src/api/client";
 import type { MobileDirectoryMember, MobileDirectoryResponse } from "../src/types";
-import { colors } from "../src/theme";
+import { type ThemeColors } from "../src/theme";
+import { useTheme, useThemedStyles } from "../src/theme-context";
 
 function MemberRow({ member, onPress }: { member: MobileDirectoryMember; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} style={styles.row}>
       <Avatar uri={member.photoUrl} name={member.name} size={48} />
@@ -27,6 +30,8 @@ function MemberRow({ member, onPress }: { member: MobileDirectoryMember; onPress
 
 export default function DirectoryScreen() {
   const { token, user } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [campus, setCampus] = useState<"" | "GK" | "BOSSO">(user?.campusKey === "BOSSO" ? "BOSSO" : "GK");
@@ -70,7 +75,7 @@ export default function DirectoryScreen() {
   }
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}>
@@ -123,7 +128,8 @@ export default function DirectoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -144,4 +150,5 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, fontWeight: "800", color: colors.ink },
   meta: { marginTop: 2, fontSize: 10, color: colors.muted },
   units: { marginTop: 2, fontSize: 9, color: colors.pink, fontWeight: "700" },
-});
+  });
+}

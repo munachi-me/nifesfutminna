@@ -6,9 +6,12 @@ import { Avatar, Badge, Card, EmptyState, InlineError, Page, SectionHeader } fro
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { BirthdayView, MobileBirthdayNotesResponse, MobileBirthdayMember } from "../../src/types";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function MemberRow({ member, onPress }: { member: MobileBirthdayMember; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} style={styles.memberRow}>
       <Avatar uri={member.photoUrl} name={member.name} size={46} />
@@ -26,6 +29,8 @@ function MemberRow({ member, onPress }: { member: MobileBirthdayMember; onPress:
 
 export default function BirthdaysScreen() {
   const { token } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [view, setView] = useState<BirthdayView | null>(null);
   const [notes, setNotes] = useState<MobileBirthdayNotesResponse["summary"] | null>(null);
@@ -60,7 +65,7 @@ export default function BirthdaysScreen() {
   }
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>Celebrate</Text>
@@ -110,7 +115,8 @@ export default function BirthdaysScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8, paddingBottom: 8 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 3, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
@@ -128,4 +134,5 @@ const styles = StyleSheet.create({
   memberName: { fontSize: 14, fontWeight: "800", color: colors.ink },
   memberMeta: { marginTop: 2, fontSize: 10, color: colors.muted },
   birthdayLabel: { fontSize: 9, fontWeight: "800", color: colors.pink, maxWidth: 78, textAlign: "right" },
-});
+  });
+}

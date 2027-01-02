@@ -4,14 +4,15 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
 import { AuthProvider, useAuth } from "../src/auth/AuthProvider";
 import { PushProvider } from "../src/push/PushProvider";
 import { Button, LoadingScreen } from "../src/components/ui";
-import { colors } from "../src/theme";
-import { Text, View } from "react-native";
+import { ThemeProvider, useTheme } from "../src/theme-context";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { ready, token, user, sessionError, refresh } = useAuth();
+  const { colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -48,18 +49,29 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function ThemedApp() {
+  const { resolved, colors } = useTheme();
+  return (
+    <>
+      <StatusBar style={resolved === "dark" ? "light" : "dark"} />
+      <AuthGate>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }} />
+      </AuthGate>
+    </>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AuthProvider>
-          <PushProvider>
-            <StatusBar style="dark" />
-            <AuthGate>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }} />
-            </AuthGate>
-          </PushProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <PushProvider>
+              <ThemedApp />
+            </PushProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

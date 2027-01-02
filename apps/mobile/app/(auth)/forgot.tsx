@@ -4,9 +4,12 @@ import { Link, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../../src/components/ui";
 import { apiFetch, errorMessage } from "../../src/api/client";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function ForgotScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +52,8 @@ export default function ForgotScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingTop: 36, paddingBottom: 48 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -57,4 +61,5 @@ const styles = StyleSheet.create({
   intro: { marginTop: 12, marginBottom: 22, fontSize: 14, lineHeight: 22, color: colors.muted },
   notice: { backgroundColor: colors.greenWash, borderRadius: 12, padding: 12, marginBottom: 16, color: colors.green, fontSize: 12, lineHeight: 18, fontWeight: "600" },
   link: { marginTop: 24, textAlign: "center", color: colors.pink, fontSize: 12, fontWeight: "800" },
-});
+  });
+}

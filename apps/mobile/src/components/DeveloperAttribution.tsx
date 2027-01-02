@@ -1,10 +1,23 @@
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../theme";
+import { type ThemeColors } from "../theme";
+import { useTheme, useThemedStyles } from "../theme-context";
 
 const GITHUB_PROFILE = "https://github.com/munachi-me";
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 2, paddingTop: 4 },
+    text: { color: colors.muted, fontSize: 11, lineHeight: 17 },
+    linkButton: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2, paddingVertical: 4 },
+    pressed: { opacity: 0.65 },
+  });
+}
+
 export function DeveloperAttribution() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   async function openGitHub() {
     try {
       await Linking.openURL(GITHUB_PROFILE);
@@ -30,10 +43,3 @@ export function DeveloperAttribution() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 2, paddingTop: 4 },
-  text: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  linkButton: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2, paddingVertical: 4 },
-  pressed: { opacity: 0.65 },
-});

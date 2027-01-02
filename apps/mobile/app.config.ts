@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme: appScheme,
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
     bundleIdentifier: `ng.nifesfutminna.app${suffix}`,
@@ -30,7 +30,7 @@ const config: ExpoConfig = {
   android: {
     package: `ng.nifesfutminna.app${suffix}`,
     adaptiveIcon: {
-      backgroundColor: "#17162e",
+      backgroundColor: "#f7f8fa",
       foregroundImage: "./assets/android-icon-foreground.png",
       backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
@@ -46,7 +46,19 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
-    "expo-splash-screen",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash-icon.png",
+        imageWidth: 220,
+        resizeMode: "contain",
+        backgroundColor: "#f7f8fa",
+        dark: {
+          image: "./assets/splash-icon.png",
+          backgroundColor: "#0b0f17",
+        },
+      },
+    ],
     "expo-image",
     "expo-web-browser",
     [

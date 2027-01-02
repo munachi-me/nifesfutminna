@@ -1,5 +1,16 @@
 # Changelog
 
+## Mobile theme, app identity and scoped admin parity — 2026-12-05
+
+- Added a native light, dark and system theme with SecureStore persistence, theme-aware tab bar, status bar, navigation bar and all member, auth, onboarding, settings and admin screens.
+- Added an in-app portal switcher for members with active scoped administrative positions. The member and admin portals share one session but keep separate navigation.
+- Added native admin announcements, programs, attendance sessions, static QR sharing, manual marking, close/reopen controls and scoped member search.
+- Added native private prayer requests, external service requests and certificate verification links.
+- Replaced the Expo launcher assets with the official NIFES logo: iOS/store icon, Android adaptive foreground/background/monochrome, splash and favicon. Set `userInterfaceStyle` to `automatic` with light and dark splash variants.
+- Added `/api/mobile/v1/admin/announcements`, `/admin/programs`, `/admin/attendance`, `/admin/members`, `/services/catalog` and `/certificates` endpoints. Every admin endpoint reuses the web service layer and server-side campus, unit, family, DCG and gender checks.
+- Added unit coverage for mobile audience derivation and permission scopes, including negative checks for ordinary members and cross-campus audiences.
+- Documented EAS authentication troubleshooting for the `bearer token is invalid` state and the mobile/web theme split.
+
 ## Responsive birthday cards, birthday notes and calendar-day expiry — 2026-12-28
 
 - Removed the mandatory 16:9 birthday banner frame. The banner now grows with its text and photograph at every width; the E2E suite checks 320, 768 and 1280 px for width and document overflow.

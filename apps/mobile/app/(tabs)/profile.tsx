@@ -4,9 +4,12 @@ import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
 import { Avatar, Badge, Button, Card, Page, SectionHeader } from "../../src/components/ui";
 import { useAuth } from "../../src/auth/AuthProvider";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function MenuRow({ icon, label, detail, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; detail?: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} style={styles.menuRow}>
       <View style={styles.menuIcon}><Ionicons name={icon} size={19} color={colors.pink} /></View>
@@ -21,6 +24,8 @@ function MenuRow({ icon, label, detail, onPress }: { icon: keyof typeof Ionicons
 
 export default function ProfileScreen() {
   const { user, signOut } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   if (!user) return null;
 
@@ -92,7 +97,8 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8, paddingBottom: 8 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 3, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
@@ -116,4 +122,5 @@ const styles = StyleSheet.create({
   menuLabel: { fontSize: 13, fontWeight: "800", color: colors.ink },
   menuDetail: { marginTop: 2, fontSize: 10, color: colors.muted },
   version: { textAlign: "center", marginTop: 18, fontSize: 10, color: colors.muted },
-});
+  });
+}
