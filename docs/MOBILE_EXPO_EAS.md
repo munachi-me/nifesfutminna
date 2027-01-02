@@ -249,6 +249,12 @@ Create the access token in the Expo dashboard under Account → Access tokens.
 Never commit the token. `eas project:info` can still succeed with an invalid
 session because it only reads the committed project ID.
 
+If `eas whoami` succeeds but `eas project:info` returns
+`Entity Not Authorized: AppEntity[...]`, the token is valid but its viewer has
+no READ access to that EAS project. The viewer is often a robot account. Invite
+the robot to the project or use an Expo token for an account that owns or can
+access the project. This is separate from local login state.
+
 ## Local development
 
 ```bash
