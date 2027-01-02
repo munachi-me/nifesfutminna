@@ -6,7 +6,8 @@ import { Badge, Button, EmptyState, InlineError, Page, Segmented } from "../../s
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { MobileNotification, MobileNotificationResponse } from "../../src/types";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function timeAgo(value: string) {
   const diff = Date.now() - new Date(value).getTime();
@@ -38,6 +39,8 @@ function routeForLink(link: string | null) {
 
 export default function NotificationsScreen() {
   const { token } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [data, setData] = useState<MobileNotificationResponse | null>(null);
@@ -80,7 +83,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>Updates</Text>
@@ -120,7 +123,8 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8, paddingBottom: 8 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 3, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
@@ -135,4 +139,5 @@ const styles = StyleSheet.create({
   itemTitle: { marginTop: 7, fontSize: 15, fontWeight: "800", color: colors.ink },
   itemBody: { marginTop: 4, fontSize: 12, lineHeight: 18, color: colors.muted },
   unreadDot: { position: "absolute", top: 14, right: 12, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pinkBright },
-});
+  });
+}

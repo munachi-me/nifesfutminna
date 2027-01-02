@@ -5,9 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, InlineError } from "../../src/components/ui";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { errorMessage } from "../../src/api/client";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { login, busy } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams<{ verified?: string; email?: string }>();
@@ -88,7 +91,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 24, paddingBottom: 48 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
@@ -107,4 +111,5 @@ const styles = StyleSheet.create({
   linkStrong: { color: colors.pink, fontSize: 13, fontWeight: "900" },
   footer: { flexDirection: "row", gap: 6, justifyContent: "center", marginTop: 24, alignItems: "center" },
   footerText: { color: colors.muted, fontSize: 12 },
-});
+  });
+}

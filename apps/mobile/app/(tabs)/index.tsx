@@ -6,7 +6,8 @@ import { Avatar, Button, Card, EmptyState, InlineError, Page, SectionHeader, Sta
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { MobileDashboard } from "../../src/types";
-import { colors, radius } from "../../src/theme";
+import { radius, type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function shortDate(value: string) {
   const date = new Date(value);
@@ -19,6 +20,8 @@ function time(value: string) {
 
 export default function HomeScreen() {
   const { user, token, refresh: refreshUser } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [data, setData] = useState<MobileDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,11 +77,16 @@ export default function HomeScreen() {
           <Text style={styles.campus}>{campus}</Text>
         </View>
         <View style={styles.topActions}>
-          <Pressable onPress={() => router.push("/(tabs)/notifications")} style={styles.iconButton}>
+          {user?.adminPositions.length ? (
+            <Pressable onPress={() => router.push("/admin")} style={styles.iconButton} accessibilityLabel="Open admin portal">
+              <Ionicons name="shield-checkmark-outline" size={19} color={colors.brand} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push("/(tabs)/notifications")} style={styles.iconButton} accessibilityLabel="Open notifications">
             <Ionicons name="notifications-outline" size={20} color={colors.ink} />
             {data?.unreadNotifications ? <View style={styles.dot} /> : null}
           </Pressable>
-          <Pressable onPress={() => router.push("/(tabs)/profile")}>
+          <Pressable onPress={() => router.push("/(tabs)/more")} accessibilityLabel="Open account menu">
             <Avatar uri={data?.user.photoUrl ?? user?.photoUrl} name={data?.user.name ?? user?.name ?? "Member"} size={42} />
           </Pressable>
         </View>
@@ -112,6 +120,7 @@ export default function HomeScreen() {
           { label: "Programs", icon: "calendar-outline" as const, href: "/programs" },
           { label: "Attendance", icon: "qr-code-outline" as const, href: "/attendance" },
           { label: "Directory", icon: "search-outline" as const, href: "/directory" },
+          { label: "Notices", icon: "megaphone-outline" as const, href: "/(tabs)/announcements" },
           { label: "My community", icon: "people-outline" as const, href: "/(tabs)/community" },
         ].map((item) => (
           <Pressable key={item.label} onPress={() => router.push(item.href as never)} style={styles.quickCard}>
@@ -148,7 +157,7 @@ export default function HomeScreen() {
 
       <SectionHeader
         title="Announcements"
-        action={<Pressable onPress={() => router.push("/announcements")}><Text style={styles.link}>All notices</Text></Pressable>}
+        action={<Pressable onPress={() => router.push("/(tabs)/announcements")}><Text style={styles.link}>All notices</Text></Pressable>}
       />
       {data?.announcements.length ? (
         data.announcements.slice(0, 4).map((announcement) => (
@@ -186,7 +195,8 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   loadingText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8, paddingBottom: 14 },
@@ -195,14 +205,14 @@ const styles = StyleSheet.create({
   topActions: { flexDirection: "row", alignItems: "center", gap: 10 },
   iconButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 9, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pinkBright, borderWidth: 1, borderColor: colors.white },
-  hero: { backgroundColor: colors.ink, borderRadius: radius.lg, padding: 22, overflow: "hidden", marginBottom: 12 },
-  heroGlow: { position: "absolute", width: 210, height: 210, borderRadius: 105, backgroundColor: "#c2186f44", top: -90, right: -70 },
-  heroEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase", color: "#ff9bce" },
-  heroTitle: { marginTop: 7, fontSize: 34, fontWeight: "800", letterSpacing: -1.2, color: colors.white },
-  heroBody: { marginTop: 8, fontSize: 12, lineHeight: 19, color: "#ffffffb8", maxWidth: 300 },
+  hero: { backgroundColor: colors.hero, borderRadius: radius.lg, padding: 22, overflow: "hidden", marginBottom: 12 },
+  heroGlow: { position: "absolute", width: 210, height: 210, borderRadius: 105, backgroundColor: `${colors.pinkBright}44`, top: -90, right: -70 },
+  heroEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.6, textTransform: "uppercase", color: colors.heroAccent },
+  heroTitle: { marginTop: 7, fontSize: 34, fontWeight: "800", letterSpacing: -1.2, color: colors.heroText },
+  heroBody: { marginTop: 8, fontSize: 12, lineHeight: 19, color: colors.heroMuted, maxWidth: 300 },
   heroActions: { flexDirection: "row", gap: 8, marginTop: 18 },
   heroButton: { flex: 1 },
-  heroGhost: { borderWidth: 1, borderColor: "#ffffff55" },
+  heroGhost: { borderWidth: 1, borderColor: colors.heroMuted },
   stats: { flexDirection: "row", gap: 8, marginTop: 4 },
   quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   quickCard: { width: "48.5%", backgroundColor: colors.white, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: 13, flexDirection: "row", alignItems: "center", gap: 10 },
@@ -221,9 +231,10 @@ const styles = StyleSheet.create({
   announcementTitle: { flex: 1, fontSize: 14, fontWeight: "800", color: colors.ink },
   pin: { fontSize: 8, fontWeight: "900", color: colors.pink, letterSpacing: 0.8 },
   announcementBody: { marginTop: 5, fontSize: 12, lineHeight: 18, color: colors.muted },
-  announcementMeta: { marginTop: 8, fontSize: 9, fontWeight: "700", color: "#918a95", textTransform: "uppercase", letterSpacing: 0.5 },
+  announcementMeta: { marginTop: 8, fontSize: 9, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5 },
   birthdayRow: { gap: 8, paddingBottom: 4 },
   birthdayCard: { width: 92, backgroundColor: colors.white, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: 12, alignItems: "center", gap: 6 },
   birthdayName: { fontSize: 11, fontWeight: "800", color: colors.ink, maxWidth: 80 },
   birthdayMeta: { fontSize: 9, color: colors.pink, fontWeight: "800", textAlign: "center" },
-});
+  });
+}

@@ -6,12 +6,15 @@ import { Badge, Card, InlineError, Page } from "../../src/components/ui";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { MobileBirthdayNote } from "../../src/types";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 export default function NoteScreen() {
   const { noteId } = useLocalSearchParams<{ noteId: string }>();
   const { token } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [note, setNote] = useState<MobileBirthdayNote | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +46,8 @@ export default function NoteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -52,4 +56,5 @@ const styles = StyleSheet.create({
   sender: { marginTop: 18, fontSize: 13, fontWeight: "800", color: colors.pink },
   meta: { marginTop: 4, fontSize: 10, color: colors.muted },
   loading: { marginTop: 20, fontSize: 13, color: colors.muted },
-});
+  });
+}

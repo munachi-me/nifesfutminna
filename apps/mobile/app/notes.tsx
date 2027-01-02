@@ -6,7 +6,8 @@ import { Badge, EmptyState, InlineError, Page, Segmented } from "../src/componen
 import { useAuth } from "../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../src/api/client";
 import type { MobileBirthdayNotesResponse } from "../src/types";
-import { colors } from "../src/theme";
+import { type ThemeColors } from "../src/theme";
+import { useTheme, useThemedStyles } from "../src/theme-context";
 
 function timeAgo(value: string) {
   const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60_000);
@@ -20,6 +21,8 @@ function timeAgo(value: string) {
 export default function NotesScreen() {
   const { token } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<"received" | "today">("received");
   const [data, setData] = useState<MobileBirthdayNotesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export default function NotesScreen() {
   const notes = tab === "received" ? data?.received ?? [] : data?.today ?? [];
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}>
@@ -88,7 +91,8 @@ export default function NotesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -106,4 +110,5 @@ const styles = StyleSheet.create({
   message: { marginTop: 7, fontSize: 13, lineHeight: 20, color: colors.inkSoft },
   time: { marginTop: 8, fontSize: 9, color: colors.muted, fontWeight: "600" },
   dot: { position: "absolute", top: 14, right: 12, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pinkBright },
-});
+  });
+}

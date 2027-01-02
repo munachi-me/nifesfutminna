@@ -4,13 +4,14 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Button, Card, Field, InlineError, Page, SectionHeader } from "../src/components/ui";
+import { Button, Card, Field, InlineError, Page, SectionHeader, Segmented } from "../src/components/ui";
 import { DeveloperAttribution } from "../src/components/DeveloperAttribution";
 import { useAuth } from "../src/auth/AuthProvider";
 import { apiFetch, errorMessage, mediaUrl } from "../src/api/client";
 import { registerPushDevice, unregisterPushDevice } from "../src/push/push";
 import type { MobileNotificationPreferences } from "../src/types";
-import { colors } from "../src/theme";
+import { type ThemeColors } from "../src/theme";
+import { useTheme, useThemedStyles } from "../src/theme-context";
 
 const LEVELS = ["100", "200", "300", "400", "500"] as const;
 const PREFERENCE_LABELS: Array<[keyof MobileNotificationPreferences, string, string]> = [
@@ -27,6 +28,8 @@ const PREFERENCE_LABELS: Array<[keyof MobileNotificationPreferences, string, str
 
 export default function SettingsScreen() {
   const { user, token, updateProfile, refresh, busy, signOut } = useAuth();
+  const { colors, mode, setMode } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
@@ -159,6 +162,23 @@ export default function SettingsScreen() {
         <Button label="Save profile" onPress={() => void saveProfile()} loading={saving || busy} />
       </Card>
 
+      <SectionHeader title="Appearance" />
+      <Card>
+        <Text style={styles.prefLabel}>Theme</Text>
+        <Text style={styles.prefHint}>Choose a light or dark interface, or follow this device automatically.</Text>
+        <View style={{ marginTop: 12 }}>
+          <Segmented
+            value={mode}
+            onChange={(value) => void setMode(value)}
+            options={[
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+              { value: "system", label: "System" },
+            ]}
+          />
+        </View>
+      </Card>
+
       <SectionHeader title="Notifications" />
       <Card>
         {prefs ? PREFERENCE_LABELS.map(([key, label, hint]) => (
@@ -170,8 +190,8 @@ export default function SettingsScreen() {
             <Switch
               value={Boolean(prefs[key])}
               onValueChange={(value) => setPrefs({ ...prefs, [key]: value })}
-              trackColor={{ false: "#d6d0c7", true: "#c2186f66" }}
-              thumbColor={prefs[key] ? colors.pink : "#f4f1eb"}
+              trackColor={{ false: colors.sand, true: `${colors.brand}66` }}
+              thumbColor={prefs[key] ? colors.brand : colors.white}
             />
           </View>
         )) : <Text style={styles.loading}>Loading preferences…</Text>}
@@ -210,7 +230,8 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -225,7 +246,7 @@ const styles = StyleSheet.create({
   photoHint: { marginTop: 2, fontSize: 10, lineHeight: 15, color: colors.muted },
   label: { fontSize: 12, fontWeight: "800", color: colors.inkSoft, marginBottom: 8 },
   levelRow: { flexDirection: "row", gap: 6, marginBottom: 14 },
-  level: { flex: 1, minHeight: 42, borderRadius: 999, borderWidth: 1, borderColor: "#11101633", alignItems: "center", justifyContent: "center" },
+  level: { flex: 1, minHeight: 42, borderRadius: 999, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   levelActive: { backgroundColor: colors.pink, borderColor: colors.pink },
   levelText: { fontSize: 11, fontWeight: "800", color: colors.inkSoft },
   levelTextActive: { color: colors.white },
@@ -235,4 +256,5 @@ const styles = StyleSheet.create({
   prefHint: { marginTop: 2, fontSize: 10, lineHeight: 15, color: colors.muted },
   loading: { fontSize: 12, color: colors.muted },
   pushActions: { flexDirection: "row", gap: 8, marginTop: 12 },
-});
+  });
+}

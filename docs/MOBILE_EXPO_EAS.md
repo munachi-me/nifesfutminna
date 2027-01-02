@@ -21,6 +21,47 @@ they can coexist on a test device.
 The EAS project slug remains `nifes-futminna` for every variant. Do not create a
 second Expo project for preview or development.
 
+## App identity assets and theme
+
+The Expo app uses the official NIFES logo for every launcher surface:
+
+| Asset | Purpose |
+|---|---|
+| `apps/mobile/assets/icon.png` | 1024 × 1024 iOS/store icon with the logo on a white field |
+| `apps/mobile/assets/android-icon-foreground.png` | Android adaptive foreground inside the safe zone |
+| `apps/mobile/assets/android-icon-background.png` | Android adaptive background |
+| `apps/mobile/assets/android-icon-monochrome.png` | Android 13+ themed icon |
+| `apps/mobile/assets/splash-icon.png` | Light and dark splash artwork |
+| `apps/mobile/assets/favicon.png` | Expo web favicon |
+
+`app.config.ts` sets `userInterfaceStyle: "automatic"` and provides a light and
+dark splash configuration. The native theme is stored in SecureStore under
+`nifes.mobile.themeMode` and supports Light, Dark and System. It is separate
+from the web theme, which remains in `localStorage` under `nifes-theme`.
+
+Members can switch theme from More → Appearance or Settings → Appearance. The
+choice applies immediately across the member and admin portals, including the
+tab bar, cards, inputs, status bar and Android navigation bar.
+
+## Member and admin parity
+
+The native app shares the web authorization model through
+`/api/mobile/v1`. It now covers:
+
+- Member dashboard, directory, programs, announcements, attendance, birthdays,
+  birthday notes, notifications and profile settings.
+- Portal switcher for members who hold an active scoped admin position.
+- Admin announcements with server-checked audience choices.
+- Admin programs with campus, unit, family and DCG scopes.
+- Admin attendance sessions, static event QR links, manual marking and
+  close/reopen controls.
+- Admin member search with campus and gender scope enforced by the server.
+- Private prayer requests, external service requests and training certificate
+  verification links.
+
+Server-only credentials remain out of the mobile bundle. The app only reads
+`EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_EAS_PROJECT_ID`.
+
 ## One-time Expo project setup
 
 EAS needs an Expo account. This is separate from the app's member accounts.
@@ -189,6 +230,24 @@ Omit the `Authorization` header when `EXPO_ACCESS_TOKEN` is not configured.
 - Device tokens are disabled when Expo reports them as unregistered or invalid.
 - Web Push and native push share the same notification service, so permission
   and audience checks stay server-side.
+
+## EAS authentication troubleshooting
+
+`eas whoami` returning `bearer token is invalid` means the local Expo session
+expired or was never completed. It is not a project configuration error. Fix it
+with one of these paths:
+
+```bash
+cd apps/mobile
+npx eas-cli login
+# or, for CI and non-interactive shells:
+export EXPO_TOKEN="<Expo access token>"
+npx eas-cli whoami
+```
+
+Create the access token in the Expo dashboard under Account → Access tokens.
+Never commit the token. `eas project:info` can still succeed with an invalid
+session because it only reads the committed project ID.
 
 ## Local development
 

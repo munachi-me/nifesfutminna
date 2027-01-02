@@ -248,3 +248,130 @@ export interface MobileApiError {
   error: string;
   message?: string;
 }
+
+export interface MobileScopeOption {
+  id: string;
+  name: string;
+  detail?: string | null;
+}
+
+export interface MobileAdminAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  audience: string;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  isPinned: boolean;
+  scopeLabel: string;
+  campusName: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+}
+
+export interface MobileAdminAnnouncementOptions {
+  audiences: string[];
+  campuses: MobileScopeOption[];
+  units: MobileScopeOption[];
+  families: MobileScopeOption[];
+  dcgGroups: MobileScopeOption[];
+}
+
+export interface MobileAdminAnnouncementsResponse {
+  announcements: MobileAdminAnnouncement[];
+  options: MobileAdminAnnouncementOptions;
+}
+
+export interface MobileAdminProgram {
+  id: string;
+  title: string;
+  description: string | null;
+  scope: string;
+  status: string;
+  startsAt: string;
+  endsAt: string | null;
+  venue: string | null;
+  campusName: string | null;
+  scopeLabel: string;
+  attendanceEnabled: boolean;
+}
+
+export interface MobileAdminProgramsResponse {
+  programs: MobileAdminProgram[];
+  options: {
+    campuses: MobileScopeOption[];
+    units: MobileScopeOption[];
+    families: MobileScopeOption[];
+    dcgGroups: MobileScopeOption[];
+    scopes: string[];
+  };
+}
+
+export interface MobileAdminAttendanceSession {
+  id: string;
+  title: string;
+  status: string;
+  windowStart: string;
+  windowEnd: string;
+  programId: string;
+  programTitle: string;
+  campusKey: string | null;
+  checkIns: number;
+  corrections: number;
+  checkInUrl: string | null;
+}
+
+export interface MobileAdminAttendanceResponse {
+  sessions: MobileAdminAttendanceSession[];
+  programs: Array<{ id: string; title: string; startsAt: string; scope: string; campusName: string | null }>;
+}
+
+export interface MobileAdminSessionMember {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  level: string | null;
+  department: string | null;
+  status: string;
+  checkedIn: boolean;
+  markedVia: string | null;
+}
+
+export interface MobileAdminSessionDetail {
+  session: MobileAdminAttendanceSession;
+  members: MobileAdminSessionMember[];
+}
+
+export interface MobileAdminMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  gender: "MALE" | "FEMALE" | null;
+  campusKey: string | null;
+  campusName: string | null;
+  academicLevel: string | null;
+  department: string | null;
+  status: string;
+  unitNames: string[];
+  familyName: string | null;
+  tags: MobileTag[];
+  photoUrl: string | null;
+}
+
+export interface MobileServiceCatalogItem {
+  id: string;
+  name: string;
+  description: string | null;
+  campusId: string;
+  campusKey: string;
+  campusName: string;
+  unitName: string;
+}
+
+export interface MobileCertificate {
+  id: string;
+  title: string;
+  certificateCode: string;
+  completedAt: string;
+  verifyUrl: string;
+}

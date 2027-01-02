@@ -6,7 +6,8 @@ import { Badge, Button, Card, EmptyState, InlineError, Page } from "../src/compo
 import { useAuth } from "../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../src/api/client";
 import type { MobileProgram } from "../src/types";
-import { colors } from "../src/theme";
+import { type ThemeColors } from "../src/theme";
+import { useTheme, useThemedStyles } from "../src/theme-context";
 
 function formatRange(program: MobileProgram) {
   const start = new Date(program.startsAt);
@@ -22,6 +23,8 @@ function formatRange(program: MobileProgram) {
 export default function ProgramsScreen() {
   const { token } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [programs, setPrograms] = useState<MobileProgram[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +66,7 @@ export default function ProgramsScreen() {
   const ordered = [...programs].sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : 0));
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}>
@@ -104,7 +107,8 @@ export default function ProgramsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -122,4 +126,5 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 7 },
   body: { marginTop: 10, fontSize: 12, lineHeight: 18, color: colors.muted },
   location: { marginTop: 8, fontSize: 11, color: colors.muted },
-});
+  });
+}

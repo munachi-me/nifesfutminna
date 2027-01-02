@@ -3,11 +3,12 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { Badge, Button, Card, EmptyState, Field, InlineError, Page, Stat } from "../src/components/ui";
-import { useAuth } from "../src/auth/AuthProvider";
-import { apiFetch, errorMessage } from "../src/api/client";
-import type { AttendanceResponse } from "../src/types";
-import { colors } from "../src/theme";
+import { Badge, Button, Card, EmptyState, Field, InlineError, Page, Stat } from "../../src/components/ui";
+import { useAuth } from "../../src/auth/AuthProvider";
+import { apiFetch, errorMessage } from "../../src/api/client";
+import type { AttendanceResponse } from "../../src/types";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function tokenFromScan(value: string): string | null {
   try {
@@ -24,8 +25,10 @@ function formatDate(value: string) {
 }
 
 export default function AttendanceScreen() {
-  const { token: authToken } = useAuth();
+  const { token: authToken, user } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ token?: string }>();
   const [data, setData] = useState<AttendanceResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,13 +96,17 @@ export default function AttendanceScreen() {
   }
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.eyebrow}>Presence</Text>
           <Text style={styles.title}>Attendance.</Text>
         </View>
+        {user?.adminPositions.length ? (
+          <Pressable onPress={() => router.push("/admin/attendance")} style={styles.adminButton}>
+            <Ionicons name="shield-checkmark-outline" size={17} color={colors.brand} />
+          </Pressable>
+        ) : null}
       </View>
       <Text style={styles.intro}>Your own attendance is private. Check in with the event QR code or paste the check-in link.</Text>
       <InlineError message={error} />
@@ -151,9 +158,10 @@ export default function AttendanceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
-  back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  adminButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 2, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
   intro: { marginTop: 6, marginBottom: 12, fontSize: 12, lineHeight: 19, color: colors.muted },
@@ -174,4 +182,5 @@ const styles = StyleSheet.create({
   excused: { backgroundColor: colors.amber },
   historyTitle: { fontSize: 13, fontWeight: "700", color: colors.ink },
   historyMeta: { marginTop: 2, fontSize: 10, color: colors.muted },
-});
+  });
+}

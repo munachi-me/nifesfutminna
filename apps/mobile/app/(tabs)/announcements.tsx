@@ -2,18 +2,21 @@ import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Badge, Card, EmptyState, InlineError, Page } from "../src/components/ui";
-import { useAuth } from "../src/auth/AuthProvider";
-import { apiFetch, errorMessage } from "../src/api/client";
-import type { MobileAnnouncement } from "../src/types";
-import { colors } from "../src/theme";
+import { Badge, Card, EmptyState, InlineError, Page } from "../../src/components/ui";
+import { useAuth } from "../../src/auth/AuthProvider";
+import { apiFetch, errorMessage } from "../../src/api/client";
+import type { MobileAnnouncement } from "../../src/types";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 function date(value: string) {
   return new Date(value).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
 export default function AnnouncementsScreen() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [items, setItems] = useState<MobileAnnouncement[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -39,13 +42,17 @@ export default function AnnouncementsScreen() {
   }
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.pink} />}>
+    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} />}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.eyebrow}>Stay informed</Text>
           <Text style={styles.title}>Announcements.</Text>
         </View>
+        {user?.permissions.includes("announcements:manage") ? (
+          <Pressable onPress={() => router.push("/admin/announcements")} style={styles.adminButton}>
+            <Ionicons name="shield-checkmark-outline" size={17} color={colors.brand} />
+          </Pressable>
+        ) : null}
       </View>
       <Text style={styles.intro}>Notices for your campus, units and family. Pinned items appear first.</Text>
       <InlineError message={error} />
@@ -69,9 +76,10 @@ export default function AnnouncementsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
-  back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  adminButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
   title: { marginTop: 2, fontSize: 32, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
   intro: { marginTop: 6, marginBottom: 14, fontSize: 12, lineHeight: 19, color: colors.muted },
@@ -82,4 +90,5 @@ const styles = StyleSheet.create({
   body: { marginTop: 8, fontSize: 13, lineHeight: 20, color: colors.inkSoft },
   metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
   meta: { fontSize: 9, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
-});
+  });
+}

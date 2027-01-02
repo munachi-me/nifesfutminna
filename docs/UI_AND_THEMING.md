@@ -33,6 +33,23 @@ Theme selection is stored in `localStorage` under `nifes-theme` and applied as `
 
 `src/app/globals.css` defines the application tokens, including surfaces, text, borders, brand and accent colors, focus, sidebar, popover, and shadow values. The member and admin variants provide distinct light and dark palettes. Legacy Tailwind color mappings keep older forms and tables readable; new authenticated components should use semantic `--app-*` tokens.
 
+## Native app theme model
+
+The Expo app has its own theme provider in `apps/mobile/src/theme-context.tsx`.
+It stores `light`, `dark` or `system` in SecureStore under
+`nifes.mobile.themeMode`, resolves the system scheme with `useColorScheme`, and
+updates the Android navigation bar through `expo-system-ui`.
+
+`apps/mobile/src/theme.ts` defines the shared `ThemeColors` contract and the
+light and dark palettes. Screens use `useTheme()` for colours and
+`useThemedStyles(createStyles)` for memoised StyleSheet factories. Do not import
+the static palette directly in new native screens.
+
+The native theme is independent of the web theme. The web reads
+`nifes-theme` from `localStorage`; the app reads SecureStore. Both follow the
+same brand, accent and semantic naming so the two surfaces stay visually
+consistent.
+
 ## Reusable components and notifications
 
 `src/components/ui.tsx` provides `Card`, `PageHeader`, `Stat`, `StatusBadge`, `Notice`, and `EmptyState`. Shared form, button, navigation, panel, and table styles are defined in `globals.css`.

@@ -40,6 +40,25 @@ export async function apiFetch<T>(
   }
 }
 
+export async function publicFetch<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<ApiResult<T>> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+    const data = (await response.json().catch(() => ({}))) as T;
+    return { ok: response.ok, status: response.status, data };
+  } catch {
+    return { ok: false, status: 0, data: { error: "NETWORK_ERROR" } as T };
+  }
+}
+
 export function apiUrl(path: string): string {
   return `${API_URL}${path}`;
 }
@@ -77,6 +96,35 @@ export function errorMessage(data: unknown, fallback = "Something went wrong. Pl
     FORBIDDEN: "You do not have permission to do that.",
     UNAUTHENTICATED: "Please sign in again.",
     ACCOUNT_UNAVAILABLE: "This account is not available. Contact an administrator.",
+    TITLE_REQUIRED: "Enter a title.",
+    BODY_REQUIRED: "Enter the message or details.",
+    START_REQUIRED: "Choose a start date and time.",
+    WINDOW_REQUIRED: "Choose a check-in window.",
+    INVALID_WINDOW: "The end time must be after the start time.",
+    INVALID_START: "Choose a valid start date and time.",
+    INVALID_EXPIRY: "Choose a valid expiry date.",
+    AUDIENCE_NOT_ALLOWED: "Your role cannot publish to that audience.",
+    UNIT_REQUIRED: "Choose a unit.",
+    FAMILY_REQUIRED: "Choose a family.",
+    DCG_REQUIRED: "Choose a DCG group.",
+    INVALID_SCOPE: "Choose a valid program scope.",
+    PROGRAM_REQUIRED: "Choose a program.",
+    MEMBER_REQUIRED: "Choose a member.",
+    SESSION_ALREADY_OPEN: "This program already has an open check-in session.",
+    DUPLICATE_CHECK_IN: "This member is already checked in.",
+    INVALID_ACTION: "That action is not supported.",
+    PROGRAM_NOT_ACTIVE: "This program is not open for attendance.",
+    ATTENDANCE_DISABLED: "Attendance is not enabled for this program.",
+    NOT_ELIGIBLE: "This member is not eligible for this program.",
+    INVALID_DECISION: "Choose approve or reject.",
+    SERVICE_TYPE_NOT_FOUND: "Choose a valid service.",
+    SERVICE_NOT_AVAILABLE_FOR_CAMPUS: "That service is not available for the selected campus.",
+    NAME_REQUIRED: "Enter your name.",
+    PHONE_REQUIRED: "Enter a phone number.",
+    DETAILS_REQUIRED: "Describe the support you need.",
+    INVALID_EMAIL: "Enter a valid email address.",
+    INVALID_PHONE: "Enter a valid phone number.",
+    INVALID_BODY: "Check the form and try again.",
   };
   return messages[code] ?? fallback;
 }

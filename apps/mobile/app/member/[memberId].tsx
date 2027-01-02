@@ -6,7 +6,8 @@ import { Avatar, Badge, Button, Card, InlineError, Page, Segmented } from "../..
 import { useAuth } from "../../src/auth/AuthProvider";
 import { apiFetch, errorMessage } from "../../src/api/client";
 import type { MobileDirectoryMember } from "../../src/types";
-import { colors } from "../../src/theme";
+import { type ThemeColors } from "../../src/theme";
+import { useTheme, useThemedStyles } from "../../src/theme-context";
 
 type Privacy = "PUBLIC" | "CELEBRANT_ONLY" | "ANONYMOUS";
 
@@ -14,6 +15,8 @@ export default function MemberScreen() {
   const { memberId, celebrate } = useLocalSearchParams<{ memberId: string; celebrate?: string }>();
   const { token, user } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [member, setMember] = useState<MobileDirectoryMember | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -128,7 +131,8 @@ export default function MemberScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.8, textTransform: "uppercase", color: colors.pink },
@@ -147,4 +151,5 @@ const styles = StyleSheet.create({
   noteBody: { marginTop: 4, fontSize: 11, lineHeight: 17, color: colors.muted },
   noteInput: { minHeight: 100, borderRadius: 14, borderWidth: 1, borderColor: "#11101633", padding: 12, marginTop: 12, fontSize: 14, color: colors.ink, textAlignVertical: "top" },
   counter: { alignSelf: "flex-end", marginTop: 4, marginBottom: 10, fontSize: 9, color: colors.muted },
-});
+  });
+}
